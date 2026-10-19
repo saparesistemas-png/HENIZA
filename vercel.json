@@ -10,6 +10,11 @@
     }
   },
   "rewrites": [
+    { "source": "/api/health", "destination": "/api/misc?r=health" },
+    { "source": "/api/system-status", "destination": "/api/misc?r=system-status" },
+    { "source": "/api/budgets", "destination": "/api/misc?r=budgets" },
+    { "source": "/api/history", "destination": "/api/misc?r=history" },
+    { "source": "/api/stock", "destination": "/api/misc?r=stock" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
