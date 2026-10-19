@@ -3,7 +3,7 @@ import {
   loadRemoteUsers,
   signToken,
   verifyRemotePassword,
-} from '../_lib/authTokens';
+} from '../_lib/authTokens.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
