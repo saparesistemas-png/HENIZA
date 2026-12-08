@@ -138,7 +138,7 @@ export default function ServiceFlowPanel({
       const dataUrl = await compressImage(file);
       const limits = limitsForSlot(slotId);
       const result = await validateImageDataUrl(dataUrl, limits);
-      if (!result.ok) {
+      if (result.ok === false) {
         setSuccessToast(
           'Validação reprovada: ' + (result.errors[0] || 'refaça a foto no padrão.')
         );
