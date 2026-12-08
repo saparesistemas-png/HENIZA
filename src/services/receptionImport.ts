@@ -19,7 +19,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return Boolean(value && typeof value === 'object' && !Array.isArray(value));
 }
 
-export function importReceptionPayload(payload: unknown): ImportResult {
+export async function importReceptionPayload(payload: unknown): Promise<ImportResult> {
   if (!isRecord(payload) || payload.schemaVersion !== RECEPTION_SCHEMA_VERSION) {
     return { ok: false, message: 'Versão do pacote não reconhecida.' };
   }
@@ -84,6 +84,10 @@ export function importReceptionPayload(payload: unknown): ImportResult {
     updatedAt: createdAt,
   };
 
-  saveCase(imported);
+  try {
+    await saveCase(imported);
+  } catch {
+    return { ok: false, message: 'Falha ao persistir a OS no armazenamento local. Nenhuma importação foi confirmada.' };
+  }
   return { ok: true, case: imported };
 }
