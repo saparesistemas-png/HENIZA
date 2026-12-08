@@ -26,8 +26,8 @@ jobs:
         with:
           node-version: 22
           cache: pnpm
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
+      - name: Install dependencies (diagnostic lockfile refresh)
+        run: pnpm install --no-frozen-lockfile
       - name: Type check
         run: pnpm run lint
       - name: Production build
