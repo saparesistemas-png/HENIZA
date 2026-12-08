@@ -109,7 +109,7 @@ export default function ServiceFlowPanel({
     if (!file) return;
     try {
       const payload: unknown = JSON.parse(await file.text());
-      const result = importReceptionPayload(payload);
+      const result = await importReceptionPayload(payload);
       if (!result.ok) {
         setSuccessToast(result.message);
         return;
