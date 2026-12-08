@@ -95,7 +95,10 @@ export default function ServiceFlowPanel({
 
   const update = (next: ServiceFlowCase) => {
     setFlow(next);
-    saveCase(next);
+    void saveCase(next).catch((err) => {
+      console.warn('[HENIZA] Falha ao persistir OS', err);
+      setSuccessToast('A OS foi atualizada na tela, mas houve falha na persistência local.');
+    });
     onCaseChange?.(next);
   };
 
