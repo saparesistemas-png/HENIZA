@@ -30,7 +30,7 @@ import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
-import { getPendingCount } from './authService';
+import { getPendingCount, logout } from './authService';
 
 import {
   t,
@@ -110,11 +110,12 @@ export default function App() {
     setActiveView(target);
     setWorkspaceTab(pendingWorkspaceTab);
     setPendingView(null);
-    setSuccessToast(`Bem-vindo, ${user.name}! Acesso liberado.`);
+    setSuccessToast(user.online ? `Sessão online iniciada: ${user.name}.` : `Modo local/offline iniciado: ${user.name}. Dados não sincronizados.`);
   };
 
   const handleLogout = () => {
     setAuthUser(null);
+    logout();
     try {
       localStorage.removeItem('oficia_auth_user');
     } catch (err) {
@@ -270,7 +271,7 @@ export default function App() {
             {authUser ? (
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {/* Admin Management Button (Visible when logged in as Admin) */}
-                {(authUser.isAdmin === true) && (
+                {(authUser.isAdmin === true && authUser.online === true) && (
                   <button
                     onClick={() => setIsAdminModalOpen(true)}
                     className="relative text-[10px] font-mono font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.2)] shrink-0"
@@ -289,9 +290,9 @@ export default function App() {
                 )}
 
                 <div className="flex items-center gap-1 bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda shadow-sm shrink-0">
-                  <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin === true ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
+                  <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin === true && authUser.online === true ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
                   <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[65px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})`}>
-                    {authUser.isAdmin === true ? authUser.name : authUser.name}
+                    {authUser.name}
                   </span>
                   <button
                     onClick={handleLogout}
