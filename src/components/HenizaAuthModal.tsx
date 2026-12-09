@@ -99,13 +99,13 @@ export default function HenizaAuthModal({
     setErrorMessage('');
     setSuccessNotice(null);
 
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      setErrorMessage('Preencha os campos obrigatórios (Nome, E-mail e Senha).');
+    if (!name.trim() || !email.trim() || !password.trim() || !workshop.trim()) {
+      setErrorMessage('Preencha nome, e-mail, senha e oficina.');
       return;
     }
 
-    if (password.trim().length < 4) {
-      setErrorMessage('A senha deve conter no mínimo 4 caracteres.');
+    if (password.trim().length < 10) {
+      setErrorMessage('A senha deve conter no mínimo 10 caracteres.');
       return;
     }
 
