@@ -9,10 +9,7 @@ import chat from './api/chat';
 import misc from './api/misc';
 import knowledge from './api/knowledge';
 import feed from './api/feed';
-import authLogin from './api/auth/login';
-import authSession from './api/auth/session';
-import authRegister from './api/auth/register';
-import authUsers from './api/auth/users';
+import auth from './api/auth';
 
 dotenv.config();
 
@@ -24,10 +21,14 @@ async function start() {
   const app = express();
   app.use(express.json({ limit: '25mb' }));
 
-  app.all('/api/auth/login', asExpress(authLogin));
-  app.all('/api/auth/session', asExpress(authSession));
-  app.all('/api/auth/register', asExpress(authRegister));
-  app.all('/api/auth/users', asExpress(authUsers));
+  const useAuth = (action: string) => (req: any, res: any) => {
+    req.query = { ...req.query, action };
+    return asExpress(auth)(req, res);
+  };
+  app.all('/api/auth/login', useAuth('login'));
+  app.all('/api/auth/session', useAuth('session'));
+  app.all('/api/auth/register', useAuth('register'));
+  app.all('/api/auth/users', useAuth('users'));
 
   const useMisc = (route: string) => (req: any, res: any) => {
     req.query = { ...req.query, r: route };
