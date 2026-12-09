@@ -1,5 +1,5 @@
 import crypto from 'crypto';
-import { isPostgresEnabled, query } from './pg';
+import { isPostgresEnabled, query } from './pg.js';
 
 export type AccountStatus = 'pendente' | 'aprovado' | 'recusado';
 export type AccountRole = 'Administrador' | 'Técnico Especialista' | 'Operador de Oficina';
