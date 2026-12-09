@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens.js';
+import { authFromRequest, hasPermission } from './_lib/authTokens.js';
 import { addKnowledgeSource, createKnowledgeEntry, listKnowledge, reviewKnowledgeEntry } from './_lib/knowledge';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -8,12 +8,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     if (req.method === 'GET') {
+      if (!hasPermission(user, 'knowledge:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar a base técnica.' });
       const status = user.isAdmin && typeof req.query?.status === 'string'
         ? req.query.status
         : 'approved';
       return res.status(200).json({ ok: true, data: await listKnowledge(status) });
     }
     if (req.method === 'POST') {
+      if (!hasPermission(user, 'knowledge:contribute')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode contribuir com a base técnica.' });
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       const title = typeof body.title === 'string' ? body.title.trim().slice(0, 180) : '';
       const content = typeof body.content === 'string' ? body.content.trim().slice(0, 12000) : '';
