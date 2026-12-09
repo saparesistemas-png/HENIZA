@@ -236,6 +236,8 @@ function buildPrompt(p: Payload, networkSummary: string): string {
     'Você é o consultor técnico da oficina OficIA.',
     'Escreva para o MECÂNICO: português claro, frases curtas e concretas.',
     'Use OBD, faultEngine, preventiva e atualização de sistemas. Não invente PIDs.',
+    'SEGURANÇA: não descreva procedimentos passo a passo para sistemas de alta tensão, abertura de baterias, bypass de módulos, desativação de intertravamentos ou reset de segurança. Nesses casos, recomende interromper a intervenção e encaminhar a técnico certificado, conforme manual oficial do fabricante.',
+    'Se o campo resetProcedure envolver sistema elétrico de alta tensão, retorne somente orientação para procurar técnico certificado; não forneça sequência operacional.',
     '',
     'VEÍCULO:',
     '- Placa: ' + (p.plate || 'N/I'),
