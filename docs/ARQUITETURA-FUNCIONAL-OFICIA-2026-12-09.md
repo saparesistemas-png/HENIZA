@@ -181,3 +181,37 @@ Esta branch registra a arquitetura e os critérios para implementação incremen
 - Rotas públicas restantes (`/api/nhtsa`, `/api/obd`, consulta veicular e status) são consultas de referência sem acesso a OS privadas. Continuam pendentes rate limiting e auditoria operacional das integrações externas.
 
 **Limites remanescentes:** o feed e a fila de idempotência ainda usam fallback em memória quando apropriado; o banco Postgres precisa estar configurado para persistência multi-instância. Hash de senha SHA-256 legado, cadastro local, administração local e rate limiting persistente ainda precisam ser substituídos antes da operação real.
+
+
+## 24. Contas online persistentes e permissões por perfil — 09/12/2026
+
+### Implementação na PR #9
+
+- Cadastro online grava solicitações no PostgreSQL; não usa mais localStorage como fonte de verdade para novos cadastros.
+- Login consulta contas persistidas e só emite sessão para contas aprovadas.
+- Senhas de novas contas são derivadas com scrypt e salt aleatório; comparações usam tempo constante.
+- Administrador inicial é provisionado a partir das variáveis existentes HENIZA_ADMIN_EMAIL / HENIZA_ADMIN_PASSWORD, mas a senha é gravada somente como hash scrypt no banco.
+- Painel de gestão de acessos lista solicitações do servidor e permite aprovar, recusar, suspender e remover contas. Na aprovação, o administrador escolhe Técnico Especialista ou Operador de Oficina.
+- O token assinado contém permissões calculadas no servidor. APIs de diagnóstico, OCR, OricIA/base técnica, feed operacional, sincronização de OS e aprovações verificam permissões no backend.
+- Sessões novas duram uma hora. A suspensão de uma conta não revoga imediatamente tokens já emitidos; a validade residual máxima é de uma hora.
+- Login tem rate limit persistente no PostgreSQL: até sete tentativas por combinação de IP e e-mail em janela de 15 minutos; o identificador persistido é hash SHA-256, não IP/e-mail em claro.
+- Quatro handlers de autenticação foram consolidados em `api/auth.ts` com rewrites explícitos, mantendo o total de funções serverless de primeiro nível dentro do limite do plano atual.
+
+### Migração de banco — não executada
+
+Arquivo: `migrations/20261209_auth_accounts.sql`.
+
+- Cria `heniza_users`, índice único por e-mail normalizado, índice de oficina/status e `heniza_auth_attempts`.
+- A aplicação apenas verifica a presença dessas tabelas; não executa DDL automaticamente.
+- **A migração ainda não foi aplicada ao banco.** Até aplicação autorizada, cadastro e login online falham de forma segura; a produção atual não foi alterada.
+- Não foi feito backfill de contas locais antigas: senhas salvas em navegadores não são importadas para o servidor. O administrador inicial é criado no primeiro login após a migração, se as variáveis de produção estiverem válidas.
+
+### Limites e testes restantes
+
+- As permissões por perfil são uma primeira matriz operacional, não um RBAC configurável por usuário/setor. Técnico recebe diagnóstico e contribuição técnica; Operador recebe acesso operacional e de abertura de OS; Administrador tem acesso global.
+- A interface ainda precisa oferecer administração granular de permissões e transferência controlada de usuários entre oficinas.
+- A revogação imediata de sessões requer versão de sessão/token ou consulta persistente de status em cada API protegida.
+- Não foi realizado teste integrado com duas oficinas reais nem teste autenticado em browser.
+- Não aplicar a migração, mesclar a PR ou publicar até concluir CI e revisar o plano de migração e bootstrap administrativo.
+
+**Estado de segurança:** nenhuma senha foi lida ou exibida; nenhum segredo foi alterado; nenhum SQL foi executado no banco.
