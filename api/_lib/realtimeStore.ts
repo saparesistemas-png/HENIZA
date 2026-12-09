@@ -1,5 +1,7 @@
 /**
- * Feed em tempo real — Postgres se DATABASE_URL, senão memória.
+ * Feed operacional privado — Postgres se DATABASE_URL, senão memória.
+ * Toda consulta filtrada por oficina exige correspondência exata, inclusive
+ * para eventos antigos sem workshop_id.
  */
 import { isPostgresEnabled, query } from './pg';
 
@@ -55,6 +57,7 @@ async function ensureFeedSchema(): Promise<void> {
     );
     CREATE INDEX IF NOT EXISTS idx_heniza_feed_at ON heniza_feed (at DESC);
     CREATE INDEX IF NOT EXISTS idx_heniza_feed_plate ON heniza_feed (plate);
+    CREATE INDEX IF NOT EXISTS idx_heniza_feed_workshop_at ON heniza_feed (workshop_id, at DESC);
   `);
   global.__henizaFeedSchemaReady = true;
 }
@@ -190,9 +193,9 @@ export async function listFeedSince(opts: {
   return mem()
     .filter((e) => {
       if (sinceTs && Date.parse(e.at) <= sinceTs) return false;
-      if (opts.plate && e.plate && e.plate !== opts.plate.toUpperCase()) return false;
-      if (opts.chassis && e.chassis && e.chassis !== opts.chassis.toUpperCase()) return false;
-      if (opts.workshopId && e.workshopId && e.workshopId !== opts.workshopId) return false;
+      if (opts.plate && e.plate !== opts.plate.toUpperCase()) return false;
+      if (opts.chassis && e.chassis !== opts.chassis.toUpperCase()) return false;
+      if (opts.workshopId && e.workshopId !== opts.workshopId) return false;
       return true;
     })
     .slice(0, limit);

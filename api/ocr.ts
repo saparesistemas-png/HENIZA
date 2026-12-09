@@ -2,6 +2,7 @@
  * POST /api/ocr — extrai placa, km e códigos DTC de foto de evidência (Gemini).
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 
 export const config = { maxDuration: 30 };
 
@@ -39,20 +40,20 @@ function localFallback(hint?: string): OcrResult {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  const user = authFromRequest(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+  if (!hasPermission(user, 'diagnosis:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode enviar evidências para análise.' });
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const image = body.image as string | undefined;
-    const slotId = String(body.slotId || '');
-    const hint = String(body.hint || '');
+    const image = typeof body.image === 'string' ? body.image : undefined;
+    const slotId = String(body.slotId || '').slice(0, 80);
+    const hint = String(body.hint || '').slice(0, 2000);
 
-    if (!image || !image.startsWith('data:image')) {
-      return res.status(400).json({ ok: false, error: 'Envie dataUrl de imagem' });
+    if (!image || image.length > 6_000_000 || !/^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=\r\n]+$/.test(image)) {
+      return res.status(400).json({ ok: false, error: 'Envie imagem PNG, JPEG ou WebP válida, com até 4 MB.' });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;

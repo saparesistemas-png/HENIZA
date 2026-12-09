@@ -8,7 +8,6 @@ import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.j
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
 
-
   if (r === 'vehicle-lookup') {
     if (req.method !== 'GET') {
       res.setHeader('Allow', 'GET');
@@ -112,10 +111,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'budgets' || r === 'history' || r === 'stock') {
-    if (req.method !== 'POST') {
-      return res.status(405).json({ ok: false, error: 'Method not allowed' });
-    }
-    return res.status(200).json({ ok: true });
+    return res.status(501).json({
+      ok: false,
+      implemented: false,
+      error: 'Este módulo ainda não possui persistência de servidor. Nenhum dado foi gravado.',
+    });
   }
 
   return res.status(404).json({ ok: false, error: 'Not found' });

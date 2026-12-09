@@ -17,8 +17,7 @@ import {
   SystemUser, 
   getStoredUsers, 
   setRequestStatus, 
-  deleteUserRequest, 
-  ADMIN_CREDENTIALS 
+  deleteUserRequest 
 } from '../authService';
 
 interface AdminAccessModalProps {
@@ -36,43 +35,53 @@ export default function AdminAccessModal({
   const [filter, setFilter] = useState<'pendente' | 'aprovado' | 'todos'>('pendente');
   const [searchQuery, setSearchQuery] = useState('');
   const [notification, setNotification] = useState<string | null>(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, 'Técnico Especialista' | 'Operador de Oficina'>>({});
 
-  const loadUsers = () => {
-    const list = getStoredUsers();
-    setUsers(list);
+  const loadUsers = async () => {
+    setIsLoading(true);
+    try {
+      const list = await getStoredUsers();
+      setUsers(list);
+    } catch (error) {
+      setNotification(error instanceof Error ? error.message : 'Não foi possível carregar os acessos.');
+    } finally {
+      setIsLoading(false);
+    }
   };
 
   useEffect(() => {
     if (isOpen) {
-      loadUsers();
+      void loadUsers();
     }
   }, [isOpen]);
 
   if (!isOpen) return null;
 
-  const handleApprove = (userId: string, name: string) => {
-    const res = setRequestStatus(userId, 'aprovado');
+  const handleApprove = async (userId: string, name: string, role: 'Técnico Especialista' | 'Operador de Oficina' = 'Técnico Especialista') => {
+    const res = await setRequestStatus(userId, 'aprovado', role);
     if (res.success) {
       setNotification(`Acesso de "${name}" AUTORIZADO com sucesso!`);
-      loadUsers();
+      void loadUsers();
       if (onStatusChange) onStatusChange();
       setTimeout(() => setNotification(null), 4000);
     }
   };
 
-  const handleReject = (userId: string, name: string) => {
-    const res = setRequestStatus(userId, 'recusado');
+  const handleReject = async (userId: string, name: string) => {
+    const res = await setRequestStatus(userId, 'recusado');
     if (res.success) {
       setNotification(`Pedido de "${name}" RECUSADO.`);
-      loadUsers();
+      void loadUsers();
       if (onStatusChange) onStatusChange();
       setTimeout(() => setNotification(null), 4000);
     }
   };
 
-  const handleDelete = (userId: string, name: string) => {
+  const handleDelete = async (userId: string, name: string) => {
     if (window.confirm(`Tem certeza que deseja remover o registro de "${name}"?`)) {
-      deleteUserRequest(userId);
+      const deleted = await deleteUserRequest(userId);
+      if (!deleted) { setNotification('Não foi possível remover o cadastro.'); return; }
       setNotification(`Registro de "${name}" removido.`);
       loadUsers();
       if (onStatusChange) onStatusChange();
@@ -82,7 +91,7 @@ export default function AdminAccessModal({
 
   // Filter users (excluding the main admin itself from the request list to keep focus on applicants)
   const filteredUsers = users
-    .filter(u => !u.isAdmin && u.email.toLowerCase() !== ADMIN_CREDENTIALS.email.toLowerCase())
+    .filter(u => !u.isAdmin)
     .filter(u => {
       if (filter === 'pendente') return u.status === 'pendente';
       if (filter === 'aprovado') return u.status === 'aprovado';
@@ -120,14 +129,14 @@ export default function AdminAccessModal({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-black text-white font-display">
-                  Painel do Administrador • Pedidos de Acesso
+                  Gestão de acessos
                 </h3>
                 <span className="text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  Gestão OficIA
+SERVIDOR
                 </span>
               </div>
               <p className="text-xs text-slate-300 font-mono mt-0.5">
-                Administrador: <strong className="text-tech-destaque">{ADMIN_CREDENTIALS.email}</strong>
+                <strong className="text-amber-300">Aprovações gravadas no banco e validadas pelo servidor.</strong>
               </p>
             </div>
           </div>
@@ -208,7 +217,9 @@ export default function AdminAccessModal({
 
         {/* Lista de Pedidos de Acesso */}
         <div className="p-4 overflow-y-auto flex-1 space-y-3">
-          {filteredUsers.length === 0 ? (
+          {isLoading ? (
+            <div className="text-center py-12 text-sm text-slate-400">Carregando cadastros do servidor…</div>
+          ) : filteredUsers.length === 0 ? (
             <div className="text-center py-12 px-4 border border-dashed border-tech-borda rounded-xl bg-tech-fundo/40">
               <AlertCircle className="w-8 h-8 text-slate-500 mx-auto mb-2" />
               <p className="text-sm font-semibold text-slate-300">
@@ -280,8 +291,17 @@ export default function AdminAccessModal({
                   <div className="flex items-center gap-2 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-tech-borda">
                     {applicant.status === 'pendente' && (
                       <>
+                        <select
+                          value={roleDrafts[applicant.id] || 'Técnico Especialista'}
+                          onChange={(event) => setRoleDrafts((current) => ({ ...current, [applicant.id]: event.target.value as 'Técnico Especialista' | 'Operador de Oficina' }))}
+                          aria-label={`Perfil de acesso de ${applicant.name}`}
+                          className="px-2 py-1.5 bg-tech-fundo border border-tech-borda rounded-lg text-xs text-white"
+                        >
+                          <option value="Técnico Especialista">Técnico</option>
+                          <option value="Operador de Oficina">Operador</option>
+                        </select>
                         <button
-                          onClick={() => handleApprove(applicant.id, applicant.name)}
+                          onClick={() => void handleApprove(applicant.id, applicant.name, roleDrafts[applicant.id] || 'Técnico Especialista')}
                           className="px-3 py-1.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-lg transition shadow-[0_0_12px_rgba(0,255,102,0.3)] flex items-center gap-1 cursor-pointer"
                         >
                           <UserCheck className="w-3.5 h-3.5" />
@@ -289,7 +309,7 @@ export default function AdminAccessModal({
                         </button>
 
                         <button
-                          onClick={() => handleReject(applicant.id, applicant.name)}
+                          onClick={() => void handleReject(applicant.id, applicant.name)}
                           className="px-3 py-1.5 bg-red-950/80 hover:bg-red-900 text-red-300 border border-red-500/40 font-mono text-xs font-semibold rounded-lg transition flex items-center gap-1 cursor-pointer"
                         >
                           <UserX className="w-3.5 h-3.5" />
@@ -317,7 +337,7 @@ export default function AdminAccessModal({
                     )}
 
                     <button
-                      onClick={() => handleDelete(applicant.id, applicant.name)}
+                      onClick={() => void handleDelete(applicant.id, applicant.name)}
                       className="p-1.5 text-slate-500 hover:text-red-400 rounded-lg hover:bg-slate-800 transition cursor-pointer"
                       title="Excluir do sistema"
                     >
@@ -334,11 +354,11 @@ export default function AdminAccessModal({
         <div className="p-3 bg-tech-fundo/90 border-t border-tech-borda flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-mono">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-tech-destaque animate-pulse" />
-            <span>Os técnicos autorizados recebem liberação imediata para login com sua senha.</span>
+            <span>As alterações são aplicadas no servidor. O acesso só é liberado após aprovação.</span>
           </div>
 
           <button
-            onClick={loadUsers}
+            onClick={() => void loadUsers()}
             className="text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer text-[11px]"
           >
             <RefreshCw className="w-3 h-3" />

@@ -8,6 +8,8 @@ import diagnose from './api/diagnose';
 import chat from './api/chat';
 import misc from './api/misc';
 import knowledge from './api/knowledge';
+import feed from './api/feed';
+import auth from './api/auth';
 
 dotenv.config();
 
@@ -18,6 +20,15 @@ const PORT = Number(process.env.PORT) || 3000;
 async function start() {
   const app = express();
   app.use(express.json({ limit: '25mb' }));
+
+  const useAuth = (action: string) => (req: any, res: any) => {
+    req.query = { ...req.query, action };
+    return asExpress(auth)(req, res);
+  };
+  app.all('/api/auth/login', useAuth('login'));
+  app.all('/api/auth/session', useAuth('session'));
+  app.all('/api/auth/register', useAuth('register'));
+  app.all('/api/auth/users', useAuth('users'));
 
   const useMisc = (route: string) => (req: any, res: any) => {
     req.query = { ...req.query, r: route };
@@ -32,6 +43,7 @@ async function start() {
   app.post('/api/budgets', useMisc('budgets'));
   app.post('/api/stock', useMisc('stock'));
   app.post('/api/history', useMisc('history'));
+  app.all('/api/feed', asExpress(feed));
   app.get('/api/knowledge', asExpress(knowledge));
   app.post('/api/knowledge', asExpress(knowledge));
   app.patch('/api/knowledge', asExpress(knowledge));

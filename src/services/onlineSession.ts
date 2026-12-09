@@ -13,6 +13,7 @@ export type OnlineUser = {
   role: string;
   workshop?: string;
   isAdmin?: boolean;
+  permissions?: string[];
 };
 
 export function getOnlineToken(): string | null {

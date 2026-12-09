@@ -1,4 +1,5 @@
 import { offlineStore } from '../store/offlineStore';
+import { authHeaders } from './onlineSession';
 
 export interface DiagnosisRequest {
   description: string;
@@ -126,7 +127,7 @@ async function callOnlineApi(request: DiagnosisRequest): Promise<DiagnosisResult
   try {
     const res = await fetch('/api/diagnose', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify(request),
     });
     const json = await res.json();

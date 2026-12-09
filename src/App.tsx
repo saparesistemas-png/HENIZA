@@ -24,13 +24,13 @@ import {
 
 import OficIAWorkspace from './components/OficIAWorkspace';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark } from './components/HenizaBrand';
-import HenizaHome from './components/HenizaHome';
+import SectorDashboard, { WorkspaceTab } from './components/SectorDashboard';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
 import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
-import { getPendingCount, ADMIN_CREDENTIALS } from './authService';
+import { getPendingCount, logout } from './authService';
 
 import {
   t,
@@ -60,16 +60,18 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
-  const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(() => getPendingCount());
+  const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(0);
   const [pendingView, setPendingView] = useState<'diagnostico' | 'instrucoes' | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('oficia');
+  const [pendingWorkspaceTab, setPendingWorkspaceTab] = useState<WorkspaceTab>('oficia');
 
   // Monitor pending registration requests for administrator
   useEffect(() => {
-    const updateCount = () => {
-      setPendingRequestsCount(getPendingCount());
+    const updateCount = async () => {
+      setPendingRequestsCount(await getPendingCount());
     };
-    updateCount();
-    const interval = setInterval(updateCount, 3000);
+    void updateCount();
+    const interval = setInterval(() => void updateCount(), 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -84,6 +86,17 @@ export default function App() {
     setActiveView(view);
   };
 
+  const handleOpenWorkspace = (tab: WorkspaceTab) => {
+    setWorkspaceTab(tab);
+    if (!authUser) {
+      setPendingWorkspaceTab(tab);
+      setPendingView('diagnostico');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setActiveView('diagnostico');
+  };
+
   const handleLoginSuccess = (user: AuthUser) => {
     setAuthUser(user);
     try {
@@ -95,12 +108,14 @@ export default function App() {
     setPendingRequestsCount(getPendingCount());
     const target = pendingView || 'diagnostico';
     setActiveView(target);
+    setWorkspaceTab(pendingWorkspaceTab);
     setPendingView(null);
-    setSuccessToast(`Bem-vindo, ${user.name}! Acesso liberado.`);
+    setSuccessToast(user.online ? `Sessão online iniciada: ${user.name}.` : `Modo local/offline iniciado: ${user.name}. Dados não sincronizados.`);
   };
 
   const handleLogout = () => {
     setAuthUser(null);
+    logout();
     try {
       localStorage.removeItem('oficia_auth_user');
     } catch (err) {
@@ -256,7 +271,7 @@ export default function App() {
             {authUser ? (
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {/* Admin Management Button (Visible when logged in as Admin) */}
-                {(authUser.isAdmin || authUser.email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase()) && (
+                {(authUser.isAdmin === true && authUser.online === true) && (
                   <button
                     onClick={() => setIsAdminModalOpen(true)}
                     className="relative text-[10px] font-mono font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.2)] shrink-0"
@@ -275,9 +290,9 @@ export default function App() {
                 )}
 
                 <div className="flex items-center gap-1 bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda shadow-sm shrink-0">
-                  <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin || authUser.email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
+                  <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin === true && authUser.online === true ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
                   <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[65px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})`}>
-                    {authUser.isAdmin || authUser.email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() ? 'Natanael' : authUser.name}
+                    {authUser.name}
                   </span>
                   <button
                     onClick={handleLogout}
@@ -407,9 +422,10 @@ export default function App() {
           ========================================================================= */}
       <main className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 print:p-0">
         {activeView === 'home' && (
-          <HenizaHome 
-            onNavigate={handleNavigate} 
-            isLoggedIn={!!authUser} 
+          <SectorDashboard
+            onNavigate={handleNavigate}
+            onOpenWorkspace={handleOpenWorkspace}
+            isLoggedIn={!!authUser}
             onOpenInstallModal={() => setIsInstallModalOpen(true)}
           />
         )}
@@ -465,6 +481,7 @@ export default function App() {
               </div>
 
               <OficIAWorkspace 
+                initialTab={workspaceTab}
                 lang={lang}
                 isOffline={isOffline}
                 setSuccessToast={setSuccessToast}
@@ -541,7 +558,7 @@ export default function App() {
       <AdminAccessModal
         isOpen={isAdminModalOpen}
         onClose={() => setIsAdminModalOpen(false)}
-        onStatusChange={() => setPendingRequestsCount(getPendingCount())}
+        onStatusChange={() => { void getPendingCount().then(setPendingRequestsCount); }}
       />
 
       {/* MODAL DE INSTRUÇÕES DE INSTALAÇÃO NO SMARTPHONE (PWA / QR CODE) */}

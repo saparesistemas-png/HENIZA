@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 import {
   searchTechnicalNetwork,
   mergeNetworkIntoDiagnosis,
@@ -395,8 +396,13 @@ async function callGemini(
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
+  const user = authFromRequest(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+  if (!hasPermission(user, 'diagnosis:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não tem acesso ao diagnóstico.' });
+
 
   const startedAt = Date.now();
   const hasOlp = Boolean(process.env.OPEN_LABOR_API_KEY);

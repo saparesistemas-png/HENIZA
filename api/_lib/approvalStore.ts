@@ -3,6 +3,7 @@
  * - Com DATABASE_URL / POSTGRES_URL → Postgres
  * - Sem URL → memória (dev / fallback)
  */
+import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
@@ -48,13 +49,11 @@ function byToken(): Map<string, string> {
 }
 
 function newToken(): string {
-  const a = Math.random().toString(36).slice(2, 10);
-  const b = Math.random().toString(36).slice(2, 10);
-  return `${a}${b}`;
+  return crypto.randomBytes(32).toString('base64url');
 }
 
 function newId(): string {
-  return `apv-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+  return `apv-${crypto.randomUUID()}`;
 }
 
 function rowFromDb(r: Record<string, unknown>): ApprovalRequest {
@@ -133,8 +132,10 @@ export async function createApproval(
     'id' | 'token' | 'status' | 'createdAt' | 'updatedAt' | 'expiresAt'
   > & { ttlHours?: number }
 ): Promise<ApprovalRequest> {
+  if (!input.workshop?.trim()) throw new Error('workshop obrigatório');
   const now = new Date();
-  const ttl = (input.ttlHours ?? 72) * 3600 * 1000;
+  const ttlHours = Math.min(168, Math.max(1, Number(input.ttlHours ?? 72) || 72));
+  const ttl = ttlHours * 3600 * 1000;
   const row: ApprovalRequest = {
     ...input,
     id: newId(),
@@ -209,16 +210,16 @@ export async function getByToken(tok: string): Promise<ApprovalRequest | null> {
   return next;
 }
 
-export async function getById(id: string): Promise<ApprovalRequest | null> {
+export async function getById(id: string, workshopId?: string): Promise<ApprovalRequest | null> {
   if (isPostgresEnabled()) {
     await ensureApprovalSchema();
-    const res = await query(`SELECT * FROM heniza_approvals WHERE id = $1 LIMIT 1`, [id]);
-    if (res?.rows?.[0]) {
-      return expireIfNeeded(rowFromDb(res.rows[0] as Record<string, unknown>));
-    }
+    const res = workshopId
+      ? await query(`SELECT * FROM heniza_approvals WHERE id = $1 AND workshop = $2 LIMIT 1`, [id, workshopId])
+      : await query(`SELECT * FROM heniza_approvals WHERE id = $1 LIMIT 1`, [id]);
+    if (res?.rows?.[0]) return expireIfNeeded(rowFromDb(res.rows[0] as Record<string, unknown>));
   }
   const row = byId().get(id);
-  return row ? expireIfNeeded(row) : null;
+  return row && (!workshopId || row.workshop === workshopId) ? expireIfNeeded(row) : null;
 }
 
 export async function decide(
@@ -259,21 +260,20 @@ export async function decide(
   return updated;
 }
 
-export async function listRecent(limit = 40): Promise<ApprovalRequest[]> {
+export async function listRecent(limit = 40, workshopId?: string): Promise<ApprovalRequest[]> {
+  const boundedLimit = Math.max(1, Math.min(100, Math.floor(limit)));
   if (isPostgresEnabled()) {
     await ensureApprovalSchema();
-    const res = await query(
-      `SELECT * FROM heniza_approvals ORDER BY created_at DESC LIMIT $1`,
-      [limit]
-    );
-    if (res?.rows) {
-      return res.rows.map((r) => expireIfNeeded(rowFromDb(r as Record<string, unknown>)));
-    }
+    const res = workshopId
+      ? await query(`SELECT * FROM heniza_approvals WHERE workshop = $1 ORDER BY created_at DESC LIMIT $2`, [workshopId, boundedLimit])
+      : await query(`SELECT * FROM heniza_approvals ORDER BY created_at DESC LIMIT $1`, [boundedLimit]);
+    if (res?.rows) return res.rows.map((r) => expireIfNeeded(rowFromDb(r as Record<string, unknown>)));
   }
   return Array.from(byId().values())
+    .filter((row) => !workshopId || row.workshop === workshopId)
     .map(expireIfNeeded)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
-    .slice(0, limit);
+    .slice(0, boundedLimit);
 }
 
 export async function healthPostgres(): Promise<{ ok: boolean; mode: string; error?: string }> {
