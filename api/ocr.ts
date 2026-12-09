@@ -2,7 +2,7 @@
  * POST /api/ocr — extrai placa, km e códigos DTC de foto de evidência (Gemini).
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 
 export const config = { maxDuration: 30 };
 
@@ -42,7 +42,9 @@ function localFallback(hint?: string): OcrResult {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
-  if (!authFromRequest(req)) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+  const user = authFromRequest(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+  if (!hasPermission(user, 'diagnosis:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode enviar evidências para análise.' });
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
