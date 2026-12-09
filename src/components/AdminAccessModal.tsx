@@ -36,6 +36,7 @@ export default function AdminAccessModal({
   const [searchQuery, setSearchQuery] = useState('');
   const [notification, setNotification] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [roleDrafts, setRoleDrafts] = useState<Record<string, 'Técnico Especialista' | 'Operador de Oficina'>>({});
 
   const loadUsers = async () => {
     setIsLoading(true);
@@ -57,8 +58,8 @@ export default function AdminAccessModal({
 
   if (!isOpen) return null;
 
-  const handleApprove = async (userId: string, name: string) => {
-    const res = await setRequestStatus(userId, 'aprovado');
+  const handleApprove = async (userId: string, name: string, role: 'Técnico Especialista' | 'Operador de Oficina' = 'Técnico Especialista') => {
+    const res = await setRequestStatus(userId, 'aprovado', role);
     if (res.success) {
       setNotification(`Acesso de "${name}" AUTORIZADO com sucesso!`);
       void loadUsers();
@@ -290,8 +291,17 @@ SERVIDOR
                   <div className="flex items-center gap-2 shrink-0 border-t md:border-t-0 pt-2 md:pt-0 border-tech-borda">
                     {applicant.status === 'pendente' && (
                       <>
+                        <select
+                          value={roleDrafts[applicant.id] || 'Técnico Especialista'}
+                          onChange={(event) => setRoleDrafts((current) => ({ ...current, [applicant.id]: event.target.value as 'Técnico Especialista' | 'Operador de Oficina' }))}
+                          aria-label={`Perfil de acesso de ${applicant.name}`}
+                          className="px-2 py-1.5 bg-tech-fundo border border-tech-borda rounded-lg text-xs text-white"
+                        >
+                          <option value="Técnico Especialista">Técnico</option>
+                          <option value="Operador de Oficina">Operador</option>
+                        </select>
                         <button
-                          onClick={() => void handleApprove(applicant.id, applicant.name)}
+                          onClick={() => void handleApprove(applicant.id, applicant.name, roleDrafts[applicant.id] || 'Técnico Especialista')}
                           className="px-3 py-1.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-lg transition shadow-[0_0_12px_rgba(0,255,102,0.3)] flex items-center gap-1 cursor-pointer"
                         >
                           <UserCheck className="w-3.5 h-3.5" />
