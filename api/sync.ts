@@ -67,13 +67,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const scopedKey = idempotencyKey ? `${targetWorkshop}:${idempotencyKey}` : '';
     const keys = seenKeys();
     if (scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true });
-    if (scopedKey) {
+
+    const rememberSuccess = () => {
+      if (!scopedKey) return;
       keys.add(scopedKey);
       if (keys.size > 5000) {
         const first = keys.values().next().value;
         if (first) keys.delete(first);
       }
-    }
+    };
 
     const payload = body.payload;
     if (type === 'CASE_UPSERT') {
@@ -122,6 +124,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         /* feed is best-effort; case persistence remains authoritative */
       }
 
+      rememberSuccess();
       return res.status(200).json({
         ok: true,
         id,
@@ -143,6 +146,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       } catch {
         /* best effort metadata event */
       }
+      rememberSuccess();
       return res.status(200).json({
         ok: true,
         photoId: payload?.photoId,
