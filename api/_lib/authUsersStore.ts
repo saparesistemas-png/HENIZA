@@ -47,26 +47,15 @@ export function verifyPassword(password: string, encoded: string): boolean {
 
 export async function ensureAuthSchema(): Promise<void> {
   requireDatabase();
-  await query(`
-    CREATE TABLE IF NOT EXISTS heniza_users (
-      id TEXT PRIMARY KEY,
-      name TEXT NOT NULL,
-      email TEXT NOT NULL,
-      password_hash TEXT NOT NULL,
-      workshop TEXT NOT NULL,
-      role TEXT NOT NULL,
-      status TEXT NOT NULL DEFAULT 'pendente',
-      is_admin BOOLEAN NOT NULL DEFAULT FALSE,
-      requested_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      reviewed_at TIMESTAMPTZ,
-      permissions JSONB NOT NULL DEFAULT '[]'::jsonb,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
-    )
-  `);
-  await query('CREATE UNIQUE INDEX IF NOT EXISTS heniza_users_email_lower_uq ON heniza_users (LOWER(email))');
-  await query('CREATE INDEX IF NOT EXISTS heniza_users_workshop_status_idx ON heniza_users (workshop, status)');
-  await query(`CREATE TABLE IF NOT EXISTS heniza_auth_attempts (attempt_key TEXT PRIMARY KEY, window_started TIMESTAMPTZ NOT NULL DEFAULT NOW(), attempts INTEGER NOT NULL DEFAULT 0, blocked_until TIMESTAMPTZ)`);
+  const result = await query(
+    `SELECT
+       to_regclass('public.heniza_users') AS users_table,
+       to_regclass('public.heniza_auth_attempts') AS attempts_table`
+  );
+  const row = result?.rows?.[0] as { users_table?: string | null; attempts_table?: string | null } | undefined;
+  if (!row?.users_table || !row?.attempts_table) {
+    throw new Error('Migração de autenticação pendente. Aplique o SQL versionado antes de habilitar cadastros online.');
+  }
 }
 
 function accountFromRow(row: Record<string, unknown>): Account {
