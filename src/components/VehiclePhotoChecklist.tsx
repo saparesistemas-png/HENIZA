@@ -87,7 +87,8 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
     const identity = (plate || chassis).replace(/[^a-z0-9]/gi, '').toUpperCase();
     return identity ? identity : 'veiculo-nao-identificado';
   }, [plate, chassis]);
-  const visitDate = new Date().toISOString().slice(0, 10);
+  const today = new Date();
+  const visitDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
   const prefix = `${vehicleKey}|${visitDate}|`;
 
   useEffect(() => {
@@ -168,6 +169,8 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
         <div className="h-full rounded-full bg-tech-destaque transition-all" style={{ width: `${(completed / PHOTO_SLOTS.length) * 100}%` }} />
       </div>
 
+      {!plate && !chassis && <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 p-2 text-xs text-amber-100">Informe a placa ou o chassi antes de iniciar a captura para evitar misturar fotos de veículos diferentes.</p>}
+
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
         {PHOTO_SLOTS.map((slot, index) => (
           <label key={slot.id} className="cursor-pointer overflow-hidden rounded-xl border border-tech-borda bg-tech-fundo">
@@ -188,7 +191,7 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
               <span className="block text-[10px] text-slate-500">{slot.hint}</span>
               <span className="flex items-center gap-1 text-[10px] font-semibold text-tech-destaque"><ImagePlus className="h-3 w-3" /> {photos[slot.id] ? 'Trocar foto' : 'Fotografar'}</span>
             </div>
-            <input type="file" accept="image/*" capture="environment" className="sr-only" onChange={(event) => { void handlePhoto(slot, event.target.files?.[0]); event.currentTarget.value = ''; }} />
+            <input type="file" accept="image/*" capture="environment" disabled={!plate && !chassis} className="sr-only" onChange={(event) => { void handlePhoto(slot, event.target.files?.[0]); event.currentTarget.value = ''; }} />
           </label>
         ))}
       </div>
