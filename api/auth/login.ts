@@ -1,23 +1,24 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import {
+  hasAuthSecret,
   loadRemoteUsers,
   signToken,
   verifyRemotePassword,
 } from '../_lib/authTokens.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  if (!hasAuthSecret()) {
+    return res.status(503).json({ ok: false, error: 'Autenticação online não configurada no servidor.' });
+  }
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '').trim();
-    if (!email || !password) {
-      return res.status(400).json({ ok: false, error: 'E-mail e senha obrigatórios' });
+    const password = String(body.password || '');
+    if (!email || !password || email.length > 254 || password.length > 1024) {
+      return res.status(400).json({ ok: false, error: 'E-mail e senha válidos são obrigatórios.' });
     }
 
     const users = loadRemoteUsers();
@@ -49,7 +50,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       },
       mode: 'online',
     });
-  } catch (e: any) {
-    return res.status(500).json({ ok: false, error: e?.message || 'login error' });
+  } catch {
+    return res.status(503).json({ ok: false, error: 'Não foi possível autenticar no momento.' });
   }
 }
