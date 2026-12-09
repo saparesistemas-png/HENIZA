@@ -1,10 +1,10 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import OficIA from './OficIA';
 import OricIAConsole from './OricIAConsole';
 import PredicIAInsights from './PredicIAInsights';
 import GestaoOficina from './GestaoOficina';
 
-type Props = React.ComponentProps<typeof OficIA>;
+type Props = React.ComponentProps<typeof OficIA> & { initialTab?: (typeof tabs)[number]['id'] };
 type VehicleContext = { plate: string; chassis: string; make: string; model: string };
 
 const tabs = [
@@ -15,7 +15,10 @@ const tabs = [
 ] as const;
 
 export default function OficIAWorkspace(props: Props) {
-  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]['id']>('oficia');
+  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]['id']>(props.initialTab || 'oficia');
+  useEffect(() => {
+    if (props.initialTab) setActiveTab(props.initialTab);
+  }, [props.initialTab]);
   const [vehicle, setVehicle] = useState<VehicleContext>({ plate: '', chassis: '', make: '', model: '' });
 
   return (
