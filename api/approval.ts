@@ -23,10 +23,11 @@ function publicBase(req: VercelRequest): string {
 
 function escapeHtml(s: string): string {
   return String(s || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
 }
 
 function htmlPage(row: ApprovalRequest, base: string): string {
@@ -215,6 +216,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'approval',
+          workshopId: row.workshop,
           plate: row.plate,
           chassis: row.chassis,
           caseId: row.caseId,
