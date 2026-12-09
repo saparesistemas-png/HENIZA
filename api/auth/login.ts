@@ -1,10 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import {
-  hasAuthSecret,
-  loadRemoteUsers,
-  signToken,
-  verifyRemotePassword,
-} from '../_lib/authTokens.js';
+import { hasAuthSecret, signToken } from '../_lib/authTokens.js';
+import { ensureBootstrapAdmin, findAccountByEmail, verifyPassword } from '../_lib/authUsersStore.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -21,9 +17,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ ok: false, error: 'E-mail e senha válidos são obrigatórios.' });
     }
 
-    const users = loadRemoteUsers();
-    const matched = users.find((u) => u.email.toLowerCase() === email);
-    if (!matched || !verifyRemotePassword(matched, password)) {
+    await ensureBootstrapAdmin();
+    const matched = await findAccountByEmail(email);
+    if (!matched || matched.status !== 'aprovado' || !verifyPassword(password, matched.passwordHash)) {
       return res.status(401).json({ ok: false, error: 'Credenciais inválidas' });
     }
 
@@ -34,6 +30,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       role: matched.role,
       workshop: matched.workshop,
       isAdmin: matched.isAdmin,
+      permissions: matched.permissions,
     });
 
     return res.status(200).json({
@@ -47,6 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         role: matched.role,
         workshop: matched.workshop,
         isAdmin: matched.isAdmin,
+        permissions: matched.permissions,
       },
       mode: 'online',
     });
