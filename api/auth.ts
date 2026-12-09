@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import crypto from 'crypto';
 import { authFromRequest, hasAuthSecret, signToken } from './_lib/authTokens.js';
 import {
   createAccountRequest,
@@ -9,6 +10,8 @@ import {
   listAccounts,
   reviewAccount,
   verifyPassword,
+  consumeLoginAttempt,
+  clearLoginAttempts,
   type AccountRole,
   type AccountStatus,
 } from './_lib/authUsersStore.js';
@@ -31,10 +34,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.status(400).json({ ok: false, error: 'E-mail e senha válidos são obrigatórios.' });
       }
       await ensureBootstrapAdmin();
+      const forwarded = String(req.headers['x-forwarded-for'] || req.socket?.remoteAddress || 'unknown');
+      const ip = forwarded.split(',')[0].trim().slice(0, 100);
+      const attemptKey = crypto.createHash('sha256').update(`${ip}|${email}`).digest('hex');
+      if (!(await consumeLoginAttempt(attemptKey))) {
+        return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde 15 minutos antes de tentar novamente.' });
+      }
       const account = await findAccountByEmail(email);
       if (!account || account.status !== 'aprovado' || !verifyPassword(password, account.passwordHash)) {
         return res.status(401).json({ ok: false, error: 'Credenciais inválidas.' });
       }
+      await clearLoginAttempts(attemptKey);
       const { token, exp } = signToken({
         id: account.id, email: account.email, name: account.name, role: account.role,
         workshop: account.workshop, isAdmin: account.isAdmin, permissions: account.permissions,
