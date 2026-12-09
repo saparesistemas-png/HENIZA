@@ -24,7 +24,7 @@ import {
 
 import OficIAWorkspace from './components/OficIAWorkspace';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark } from './components/HenizaBrand';
-import HenizaHome from './components/HenizaHome';
+import SectorDashboard, { WorkspaceTab } from './components/SectorDashboard';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
 import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
@@ -62,6 +62,8 @@ export default function App() {
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
   const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(() => getPendingCount());
   const [pendingView, setPendingView] = useState<'diagnostico' | 'instrucoes' | null>(null);
+  const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('oficia');
+  const [pendingWorkspaceTab, setPendingWorkspaceTab] = useState<WorkspaceTab>('oficia');
 
   // Monitor pending registration requests for administrator
   useEffect(() => {
@@ -84,6 +86,17 @@ export default function App() {
     setActiveView(view);
   };
 
+  const handleOpenWorkspace = (tab: WorkspaceTab) => {
+    setWorkspaceTab(tab);
+    if (!authUser) {
+      setPendingWorkspaceTab(tab);
+      setPendingView('diagnostico');
+      setIsAuthModalOpen(true);
+      return;
+    }
+    setActiveView('diagnostico');
+  };
+
   const handleLoginSuccess = (user: AuthUser) => {
     setAuthUser(user);
     try {
@@ -95,6 +108,7 @@ export default function App() {
     setPendingRequestsCount(getPendingCount());
     const target = pendingView || 'diagnostico';
     setActiveView(target);
+    setWorkspaceTab(pendingWorkspaceTab);
     setPendingView(null);
     setSuccessToast(`Bem-vindo, ${user.name}! Acesso liberado.`);
   };
@@ -407,9 +421,10 @@ export default function App() {
           ========================================================================= */}
       <main className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 print:p-0">
         {activeView === 'home' && (
-          <HenizaHome 
-            onNavigate={handleNavigate} 
-            isLoggedIn={!!authUser} 
+          <SectorDashboard
+            onNavigate={handleNavigate}
+            onOpenWorkspace={handleOpenWorkspace}
+            isLoggedIn={!!authUser}
             onOpenInstallModal={() => setIsInstallModalOpen(true)}
           />
         )}
@@ -465,6 +480,7 @@ export default function App() {
               </div>
 
               <OficIAWorkspace 
+                initialTab={workspaceTab}
                 lang={lang}
                 isOffline={isOffline}
                 setSuccessToast={setSuccessToast}
