@@ -9,6 +9,10 @@ import chat from './api/chat';
 import misc from './api/misc';
 import knowledge from './api/knowledge';
 import feed from './api/feed';
+import authLogin from './api/auth/login';
+import authSession from './api/auth/session';
+import authRegister from './api/auth/register';
+import authUsers from './api/auth/users';
 
 dotenv.config();
 
@@ -19,6 +23,11 @@ const PORT = Number(process.env.PORT) || 3000;
 async function start() {
   const app = express();
   app.use(express.json({ limit: '25mb' }));
+
+  app.all('/api/auth/login', asExpress(authLogin));
+  app.all('/api/auth/session', asExpress(authSession));
+  app.all('/api/auth/register', asExpress(authRegister));
+  app.all('/api/auth/users', asExpress(authUsers));
 
   const useMisc = (route: string) => (req: any, res: any) => {
     req.query = { ...req.query, r: route };
