@@ -93,7 +93,36 @@ export default function DiagnosisResultFlow({
         <button type="button" onClick={() => setStep('result')} className="text-xs text-slate-400 flex items-center gap-1">
           <ArrowLeft className="w-3.5 h-3.5" /> Voltar ao laudo
         </button>
-        <h3 className="text-sm font-black text-white">Orçamento sugerido</h3>
+        <style>{`
+          @media print {
+            body * { visibility: hidden !important; }
+            #oficia-budget-print, #oficia-budget-print * { visibility: visible !important; }
+            #oficia-budget-print { display: block !important; position: absolute; left: 0; top: 0; width: 100%; padding: 32px; background: #fff !important; color: #111 !important; }
+          }
+        `}</style>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h3 className="text-sm font-black text-white">Orçamento sugerido</h3>
+          <button type="button" onClick={() => window.print()} className="rounded-lg border border-tech-destaque/40 px-3 py-2 text-xs font-bold text-tech-destaque">
+            Imprimir / Salvar PDF
+          </button>
+        </div>
+        <section id="oficia-budget-print" className="hidden print:block">
+          <header style={{ borderBottom: '2px solid #111', paddingBottom: 16, marginBottom: 20 }}>
+            <h1 style={{ fontSize: 22, fontWeight: 800 }}>HENIZA TECH · OficIA</h1>
+            <p style={{ fontSize: 12 }}>Orçamento de serviços e peças</p>
+          </header>
+          <p><strong>Veículo:</strong> {vehicleLabel}</p>
+          <p><strong>Placa:</strong> {plate || 'Não informada'}</p>
+          <p><strong>Emissão:</strong> {new Date().toLocaleDateString('pt-BR')}</p>
+          <table style={{ width: '100%', borderCollapse: 'collapse', marginTop: 20 }}>
+            <thead><tr><th style={{ textAlign: 'left', borderBottom: '1px solid #999', padding: 8 }}>Item</th><th style={{ textAlign: 'left', borderBottom: '1px solid #999', padding: 8 }}>Categoria</th><th style={{ textAlign: 'right', borderBottom: '1px solid #999', padding: 8 }}>Valor</th></tr></thead>
+            <tbody>{budgetItems.map((item, index) => (
+              <tr key={index}><td style={{ padding: 8, borderBottom: '1px solid #ddd' }}>{item.item}</td><td style={{ padding: 8, borderBottom: '1px solid #ddd' }}>{item.category}</td><td style={{ padding: 8, textAlign: 'right', borderBottom: '1px solid #ddd' }}>R$ {Number(item.estimatedCost).toFixed(2)}</td></tr>
+            ))}</tbody>
+          </table>
+          <h2 style={{ textAlign: 'right', marginTop: 20, fontSize: 18 }}>Total: R$ {total.toFixed(2)}</h2>
+          <p style={{ marginTop: 28, fontSize: 10 }}>Documento comercial de orçamento. Não é nota fiscal nem comprova autorização fiscal.</p>
+        </section>
         <ul className="space-y-2">
           {budgetItems.map((b, i) => (
             <li key={i} className="flex justify-between text-sm border border-tech-borda rounded-lg px-3 py-2">
