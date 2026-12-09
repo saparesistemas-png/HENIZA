@@ -60,18 +60,18 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
-  const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(() => getPendingCount());
+  const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(0);
   const [pendingView, setPendingView] = useState<'diagnostico' | 'instrucoes' | null>(null);
   const [workspaceTab, setWorkspaceTab] = useState<WorkspaceTab>('oficia');
   const [pendingWorkspaceTab, setPendingWorkspaceTab] = useState<WorkspaceTab>('oficia');
 
   // Monitor pending registration requests for administrator
   useEffect(() => {
-    const updateCount = () => {
-      setPendingRequestsCount(getPendingCount());
+    const updateCount = async () => {
+      setPendingRequestsCount(await getPendingCount());
     };
-    updateCount();
-    const interval = setInterval(updateCount, 3000);
+    void updateCount();
+    const interval = setInterval(() => void updateCount(), 30000);
     return () => clearInterval(interval);
   }, []);
 
@@ -558,7 +558,7 @@ export default function App() {
       <AdminAccessModal
         isOpen={isAdminModalOpen}
         onClose={() => setIsAdminModalOpen(false)}
-        onStatusChange={() => setPendingRequestsCount(getPendingCount())}
+        onStatusChange={() => { void getPendingCount().then(setPendingRequestsCount); }}
       />
 
       {/* MODAL DE INSTRUÇÕES DE INSTALAÇÃO NO SMARTPHONE (PWA / QR CODE) */}
