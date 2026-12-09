@@ -166,3 +166,18 @@ Esta branch registra a arquitetura e os critérios para implementação incremen
 8. Confirmar build/CI e preview após esta sequência de alterações.
 
 **Status:** hardening inicial aplicado somente na branch desta PR. Não há merge, deploy de produção, alteração de domínio, banco ou variáveis de ambiente. A plataforma ainda não deve ser anunciada como multiusuário pronta.
+
+
+### Complemento de isolamento e APIs — 09/12/2026
+
+- A sincronização de OS agora exige token online em GET e POST. Usuários comuns só consultam e gravam na oficina vinculada ao token; administradores podem filtrar uma oficina ou consultar a visão global.
+- O armazenamento de OS ganhou `workshop_id`, migração aditiva e índices por oficina. Registros antigos sem oficina atribuída ficam invisíveis para usuários comuns até classificação administrativa.
+- A gravação impede que uma OS existente de outra oficina seja sobrescrita. Conflitos de propriedade retornam resposta genérica sem devolver o snapshot de outra oficina.
+- A contagem e a listagem de OS respeitam o filtro de oficina. A deduplicação de sincronização inclui a oficina e só é marcada após gravação bem-sucedida.
+- A API de OCR exige sessão online, restringe o tipo de imagem a PNG/JPEG/WebP e limita o tamanho do payload.
+- Pedidos de aprovação exigem sessão online para criação, listagem e consulta por ID; listagem e consulta são filtradas por oficina. O acesso público de cliente permanece somente pelo token de aprovação, que agora é gerado criptograficamente com 256 bits.
+- A página pública de aprovação passou a escapar corretamente caracteres HTML para impedir injeção de conteúdo. A decisão pelo link continua sendo uma capacidade pública intencional, protegida pelo token secreto e prazo de expiração.
+- O cliente de diagnóstico agora envia o token online para a API protegida; o fluxo offline continua usando sua prévia local e fila de sincronização.
+- Rotas públicas restantes (`/api/nhtsa`, `/api/obd`, consulta veicular e status) são consultas de referência sem acesso a OS privadas. Continuam pendentes rate limiting e auditoria operacional das integrações externas.
+
+**Limites remanescentes:** o feed e a fila de idempotência ainda usam fallback em memória quando apropriado; o banco Postgres precisa estar configurado para persistência multi-instância. Hash de senha SHA-256 legado, cadastro local, administração local e rate limiting persistente ainda precisam ser substituídos antes da operação real.
