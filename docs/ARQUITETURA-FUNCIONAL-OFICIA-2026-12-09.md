@@ -1,0 +1,143 @@
+# Arquitetura funcional do OficIA — decisão de produto
+
+**Data:** 09/12/2026  
+**Status:** proposta de implementação aprovada para desenvolvimento em branch  
+**Base:** `saparesistemas-png/HENIZA`, branch-base `main`, commit `58e96f0481a7e1bb627def4c224fb2fee33fb240`.
+
+## 1. Princípio central
+
+O OficIA é uma única plataforma operacional inteligente para oficinas de diferentes portes. Os setores existem como áreas funcionais do mesmo sistema; a quantidade de funcionários não determina quais recursos podem ser utilizados.
+
+**Princípio do produto:** a oficina define o tamanho da equipe. A inteligência do OficIA assume a complexidade da operação.
+
+A IA prepara, organiza, confere e distribui informações entre setores. Pessoas continuam responsáveis por validar diagnósticos, aprovar decisões técnicas, autorizar compromissos financeiros, compras, pagamentos e emissões fiscais.
+
+## 2. Áreas funcionais
+
+1. Recepção — clientes, veículos, agenda, entrada, fotos e abertura da Ordem de Serviço.
+2. Mecânico — diagnóstico, testes, evidências, serviços, peças e conclusão técnica.
+3. Estoque e peças — catálogo, aplicação, disponibilidade, reserva, compras, fornecedores e garantias.
+4. Financeiro — orçamento, aprovação, contas a pagar/receber, pagamentos e documentos fiscais.
+5. Gestão — fila operacional, prazos, produtividade, custos, margem e indicadores calculados de dados reais.
+6. Administração — usuários, permissões, oficina/filiais, configurações, integrações, auditoria e backup.
+7. Comunidade Técnica — discussões, casos técnicos, dicas, capacitação e mercado automotivo.
+
+## 3. Perfis adaptáveis por porte
+
+- Pequena: recepção e mecânico; IA prepara informações e tarefas dos demais setores.
+- Média: equipe dividida entre recepção, mecânicos, estoque e financeiro; IA integra e reduz retrabalho.
+- Grande: departamentos especializados, gestores e administração; IA coordena fluxos e pendências.
+
+Uma pessoa pode acumular mais de uma função. As permissões são atribuídas por usuário e oficina, sem exigir contas separadas para cada setor.
+
+## 4. Ordem de Serviço como núcleo
+
+Cada atendimento possui uma OS única e rastreável, que conecta:
+
+Cliente → veículo → entrada → diagnóstico → peças → orçamento → aprovação → execução → conferência → pagamento/documentos → entrega.
+
+A informação deve ser registrada uma vez e reutilizada pelos setores autorizados. Cada alteração importante registra autor, data, origem e validação.
+
+## 5. Central de Inteligência Operacional
+
+A IA deve:
+- Receber eventos da OS e dos módulos.
+- Extrair e estruturar informações de texto, voz, fotos e documentos quando suportado.
+- Preparar listas de peças, orçamentos, tarefas, alertas e indicadores.
+- Identificar campos ausentes, conflitos e dados sem fonte.
+- Encaminhar pendências para a pessoa responsável.
+- Distinguir sugestão, dado observado, informação confirmada e ação executada.
+- Registrar a origem e o nível de confiança das informações.
+
+A IA não deve inventar dados do veículo, compatibilidade de peças, resultados de testes, diagnósticos, preços, pagamentos ou status fiscais. O mecânico valida conclusões técnicas. Compras, pagamentos, envio ao cliente e emissão fiscal obedecem às permissões e confirmações configuradas.
+
+## 6. Integração TrindIA
+
+- OficIA: operação e coordenação dos fluxos.
+- OricIA: conhecimento técnico aprovado e documentação.
+- PredicIA: análise estatística de histórico e tendências observadas, sem probabilidades não calibradas.
+- Gestão: fornecedores, planos de ação, custos e indicadores.
+
+## 7. Comunidade Técnica OficIA
+
+A comunidade é uma área integrada, mas separada dos registros privados das oficinas.
+
+MVP previsto:
+- Publicar dúvidas, experiências e casos técnicos.
+- Categorias por sistema, marca/modelo e assunto.
+- Respostas, comentários, busca e marcação de solução útil.
+- Perfil profissional e sinalização de profissional verificado, sem alegar certificação não comprovada.
+- Moderação, denúncia e regras de convivência.
+- Proteção contra publicação de placas, dados de clientes, documentos, contatos e outras informações pessoais.
+- Consentimento explícito antes de reutilizar conteúdo público na base da OricIA.
+
+Conteúdo comunitário é experiência compartilhada, não documentação oficial. A OricIA só poderá incorporar material após curadoria, verificação de fonte e registro de proveniência. Informações perigosas, procedimentos de alto risco e instruções de intervenção em sistemas de alta tensão exigem tratamento restritivo e encaminhamento a profissionais habilitados e documentação oficial.
+
+## 8. Segurança e arquitetura de dados
+
+- Login único e sessão compartilhada entre áreas.
+- Controle de acesso por oficina, usuário, função e ação.
+- Isolamento obrigatório entre oficinas na API e no banco.
+- Dados financeiros e administrativos protegidos por permissões.
+- Auditoria de alterações e ações sensíveis.
+- Persistência multiusuário no servidor; armazenamento local é cache/offline, não fonte de verdade compartilhada.
+- Sincronização idempotente, tratamento de conflitos e backup.
+- Não usar fallback em memória como persistência de produção.
+- Nenhuma credencial, segredo ou dado de cliente em código, logs públicos ou documentos.
+
+## 9. Situação técnica observada na base em 09/12/2026
+
+Já existem no repositório:
+- Aplicação React/Vite com autenticação local e tentativa de sessão online.
+- OficIA, OricIA, PredicIA e Gestão no workspace.
+- Fluxo de OS e importação do pacote de recepção.
+- Serviço e endpoint de feed em tempo real (`api/feed.ts`, `src/services/realtimeFeed.ts`, `src/components/RealtimeFeedPanel.tsx`).
+- Camada Postgres opcional.
+
+Pendências antes de considerar a operação multiusuário pronta:
+- O feed atual usa fallback em memória quando Postgres não está configurado.
+- A leitura do feed precisa aplicar isolamento de oficina no servidor; não se deve expor eventos de outras oficinas.
+- A autenticação local e os perfis atuais não constituem, por si só, um sistema completo de autorização multi-tenant.
+- O servidor local de desenvolvimento ainda precisa mapear as rotas que forem adicionadas.
+- Gestão tem partes locais e ainda não deve ser anunciada como sincronizada entre dispositivos.
+- A consulta por placa tem cobertura limitada; não prometer preenchimento universal.
+- PDF de orçamento não é nota fiscal autorizada.
+
+## 10. Sequência de implementação
+
+### Fase A — fundação operacional
+1. Auditar autenticação, sessão online, banco e sincronização.
+2. Definir modelo de oficina, usuário, função e permissões.
+3. Criar navegação central de setores sem duplicar autenticação.
+4. Ligar os setores à mesma OS e criar painel de pendências da IA.
+5. Proteger APIs e dados com isolamento por oficina.
+
+### Fase B — comunidade segura
+1. Corrigir isolamento, persistência e autenticação do feed.
+2. Separar eventos operacionais privados de publicações comunitárias.
+3. Criar API persistente para publicações, respostas, reações e denúncias.
+4. Criar interface mobile-first de comunidade e busca.
+5. Implementar moderação, privacidade e fluxo de curadoria da OricIA.
+
+### Fase C — automação e crescimento
+1. Automatizar preparação de estoque, orçamento e tarefas a partir da OS.
+2. Adicionar entrada por voz e evidências multimodais com validação.
+3. Aprovação de orçamento por link e acompanhamento do cliente.
+4. Pós-venda, lembretes e recuperação de orçamentos.
+5. Indicadores financeiros e operacionais baseados em dados persistidos.
+6. Integração fiscal oficial conforme credenciamento e requisitos de cada oficina.
+
+## 11. Critérios de aceite
+
+- Uma pequena oficina consegue usar recepção e mecânico sem configurar seis equipes.
+- Os demais setores recebem dados preparados pela IA sem redigitação.
+- Uma sessão permite navegar entre setores; permissões são aplicadas no servidor, não apenas escondendo botões.
+- Uma OS mantém histórico, autorias e estados coerentes em todos os setores.
+- Uma oficina nunca consegue consultar dados privados de outra.
+- Comunidade permite compartilhar experiências sem expor dados de clientes ou OS privadas.
+- Nenhuma sugestão de IA aparece como fato confirmado sem fonte e validação.
+- Recursos indisponíveis ou ainda não implementados são identificados como pendentes, sem simular sucesso.
+
+## 12. Escopo desta branch
+
+Esta branch registra a arquitetura e os critérios para implementação incremental. Não altera produção, DNS, domínios, banco, variáveis de ambiente ou credenciais. Nenhuma funcionalidade é considerada concluída apenas por estar descrita neste documento.
