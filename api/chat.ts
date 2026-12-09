@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authFromRequest } from './_lib/authTokens';
 import { getGenAIClient, withTimeout, extractJson } from './_lib/gemini';
 import { getApprovedKnowledge, formatKnowledgeForPrompt } from './_lib/knowledge';
 
@@ -16,6 +17,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
+  if (!authFromRequest(req)) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
 
   const { message, domain = 'geral', mode = 'chat', make = '', model = '' } = req.body ?? {};
   if (typeof message !== 'string' || message.trim().length < 2 || message.length > 8000) {
