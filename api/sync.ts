@@ -3,7 +3,7 @@
  * GET /api/sync?pull=1&since=ISO — pull de OS da oficina autenticada
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 import { publishFeedEvent } from './_lib/realtimeStore';
 import { upsertCase, listCasesSince, caseCount } from './_lib/caseStore';
 import { isPostgresEnabled } from './_lib/pg';
@@ -35,6 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'GET') {
+    if (!hasPermission(user, 'os:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar ordens de serviço.' });
     if (String(req.query.pull || '') === '1') {
       const since = String(req.query.since || '');
       const cases = await listCasesSince(since || undefined, 80, readWorkshop || undefined);
@@ -52,6 +53,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       storage: isPostgresEnabled() ? 'postgres' : 'memory',
     });
   }
+
+  if (!hasPermission(user, 'os:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode sincronizar alterações de OS.' });
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
