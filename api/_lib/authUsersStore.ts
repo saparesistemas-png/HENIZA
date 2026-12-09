@@ -18,8 +18,8 @@ export type Account = {
 
 const ROLE_PERMISSIONS: Record<AccountRole, string[]> = {
   Administrador: ['*'],
-  'Técnico Especialista': ['os:read', 'os:write', 'diagnosis:read', 'diagnosis:write', 'knowledge:read', 'stock:read', 'budget:read'],
-  'Operador de Oficina': ['os:read', 'os:create', 'customer:read', 'vehicle:read', 'budget:read'],
+  'Técnico Especialista': ['os:read', 'os:write', 'diagnosis:read', 'diagnosis:write', 'knowledge:read', 'knowledge:contribute', 'stock:read', 'budget:read', 'budget:write'],
+  'Operador de Oficina': ['os:read', 'os:create', 'os:write', 'customer:read', 'vehicle:read', 'budget:read'],
 };
 
 function requireDatabase() {
