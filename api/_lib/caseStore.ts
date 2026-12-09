@@ -84,6 +84,7 @@ function fromDb(r: Record<string, unknown>): StoredCase {
 export type UpsertResult = {
   ok: boolean;
   conflict?: boolean;
+  forbidden?: boolean;
   case: StoredCase;
   serverRev: number;
 };
@@ -112,7 +113,7 @@ export async function upsertCase(input: {
       : null;
 
     if (prev && prev.workshopId !== input.workshopId) {
-      return { ok: false, conflict: true, case: prev, serverRev: prev.rev };
+      return { ok: false, conflict: true, forbidden: true, case: prev, serverRev: prev.rev };
     }
     if (prev && clientRev < prev.rev) {
       return { ok: false, conflict: true, case: prev, serverRev: prev.rev };
@@ -159,6 +160,9 @@ export async function upsertCase(input: {
       const current = await query(`SELECT * FROM heniza_cases WHERE id = $1 LIMIT 1`, [input.id]);
       if (current?.rows?.[0]) {
         const row = fromDb(current.rows[0] as Record<string, unknown>);
+        if (row.workshopId !== input.workshopId) {
+          return { ok: false, conflict: true, forbidden: true, case: row, serverRev: row.rev };
+        }
         return { ok: false, conflict: true, case: row, serverRev: row.rev };
       }
       throw new Error('Não foi possível persistir a OS.');
@@ -169,7 +173,7 @@ export async function upsertCase(input: {
 
   const prev = mem().get(input.id);
   if (prev && prev.workshopId !== input.workshopId) {
-    return { ok: false, conflict: true, case: prev, serverRev: prev.rev };
+    return { ok: false, conflict: true, forbidden: true, case: prev, serverRev: prev.rev };
   }
   if (prev && clientRev < prev.rev) {
     return { ok: false, conflict: true, case: prev, serverRev: prev.rev };
