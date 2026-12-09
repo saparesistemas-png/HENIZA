@@ -80,7 +80,7 @@ export default function OficIA({
     [selectedMakerId]
   );
   const makeName = currentMaker?.name || vehicleLookup.data?.make || '';
-  const modelName = selectedModelName || vehicleLookup.data?.model || '';
+  const modelName = selectedModelName || (!currentMaker ? vehicleLookup.data?.model : '') || '';
 
   useEffect(() => {
     const normalized = plate.replace(/[^A-Z0-9]/gi, '').toUpperCase();
@@ -131,7 +131,6 @@ export default function OficIA({
 
   const handleMakerChange = (makerId: string) => {
     setSelectedMakerId(makerId);
-    const maker = BRAZIL_AUTOMAKERS.find((m) => m.id === makerId);
     setSelectedModelName('');
     setIsEvAlternativeMode(false);
   };
@@ -183,7 +182,7 @@ export default function OficIA({
         const kmPart = odometerKm ? ` Odômetro ${odometerKm} km.` : '';
         const descriptionBase =
           (fullQuery ||
-            `Diagnóstico de rotina para ${makeName} ${selectedModelName}`) + kmPart;
+            `Diagnóstico de rotina para ${makeName} ${modelName}`) + kmPart;
         const memoryHint = await buildMemoryHint(plate, chassis);
         if (liveObd.length) {
           void updatePidBaselines(
