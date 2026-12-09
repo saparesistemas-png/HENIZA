@@ -66,6 +66,7 @@ export async function ensureAuthSchema(): Promise<void> {
   `);
   await query('CREATE UNIQUE INDEX IF NOT EXISTS heniza_users_email_lower_uq ON heniza_users (LOWER(email))');
   await query('CREATE INDEX IF NOT EXISTS heniza_users_workshop_status_idx ON heniza_users (workshop, status)');
+  await query(`CREATE TABLE IF NOT EXISTS heniza_auth_attempts (attempt_key TEXT PRIMARY KEY, window_started TIMESTAMPTZ NOT NULL DEFAULT NOW(), attempts INTEGER NOT NULL DEFAULT 0, blocked_until TIMESTAMPTZ)`);
 }
 
 function accountFromRow(row: Record<string, unknown>): Account {
@@ -150,4 +151,37 @@ export async function deleteAccount(id: string): Promise<boolean> {
 
 export function permissionsForRole(role: AccountRole): string[] {
   return ROLE_PERMISSIONS[role] || [];
+}
+
+export async function consumeLoginAttempt(attemptKey: string): Promise<boolean> {
+  await ensureAuthSchema();
+  const result = await query(
+    `INSERT INTO heniza_auth_attempts (attempt_key, window_started, attempts, blocked_until)
+     VALUES ($1, NOW(), 1, NULL)
+     ON CONFLICT (attempt_key) DO UPDATE SET
+       attempts = CASE
+         WHEN heniza_auth_attempts.window_started < NOW() - INTERVAL '15 minutes' THEN 1
+         ELSE heniza_auth_attempts.attempts + 1
+       END,
+       window_started = CASE
+         WHEN heniza_auth_attempts.window_started < NOW() - INTERVAL '15 minutes' THEN NOW()
+         ELSE heniza_auth_attempts.window_started
+       END,
+       blocked_until = CASE
+         WHEN heniza_auth_attempts.window_started < NOW() - INTERVAL '15 minutes' THEN NULL
+         WHEN heniza_auth_attempts.attempts + 1 >= 8 THEN NOW() + INTERVAL '15 minutes'
+         ELSE heniza_auth_attempts.blocked_until
+       END
+     RETURNING attempts, blocked_until`,
+    [attemptKey]
+  );
+  const row = result?.rows?.[0] as { attempts?: number; blocked_until?: Date | string | null } | undefined;
+  if (!row) throw new Error('Não foi possível verificar limite de tentativas.');
+  const blockedUntil = row.blocked_until ? new Date(row.blocked_until).getTime() : 0;
+  return Number(row.attempts || 0) < 8 && blockedUntil <= Date.now();
+}
+
+export async function clearLoginAttempts(attemptKey: string): Promise<void> {
+  await ensureAuthSchema();
+  await query('DELETE FROM heniza_auth_attempts WHERE attempt_key = $1', [attemptKey]);
 }
