@@ -11,6 +11,7 @@ export type TokenPayload = {
   role: string;
   workshop?: string;
   isAdmin?: boolean;
+  permissions?: string[];
   iat: number;
   exp: number;
 };
@@ -42,6 +43,7 @@ export function signToken(
     role: string;
     workshop?: string;
     isAdmin?: boolean;
+    permissions?: string[];
   },
   ttlSec = 60 * 60 * 12
 ): { token: string; exp: number } {
@@ -55,6 +57,7 @@ export function signToken(
     role: user.role,
     workshop: user.workshop,
     isAdmin: user.isAdmin === true,
+    permissions: Array.isArray(user.permissions) ? user.permissions.slice(0, 100) : [],
     iat: now,
     exp: now + Math.min(Math.max(ttlSec, 60), 60 * 60 * 12),
   };
@@ -83,6 +86,7 @@ export function verifyToken(token: string | null | undefined): TokenPayload | nu
       typeof payload.email !== 'string' ||
       typeof payload.name !== 'string' ||
       typeof payload.role !== 'string' ||
+      (payload.permissions !== undefined && (!Array.isArray(payload.permissions) || !payload.permissions.every((p) => typeof p === 'string'))) ||
       typeof payload.iat !== 'number' ||
       typeof payload.exp !== 'number' ||
       payload.iat > now + 60 ||
