@@ -1,4 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
+import { authFromRequest } from './_lib/authTokens';
 import {
   searchTechnicalNetwork,
   mergeNetworkIntoDiagnosis,
@@ -395,8 +396,11 @@ async function callGemini(
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
+    res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
+  if (!authFromRequest(req)) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+
 
   const startedAt = Date.now();
   const hasOlp = Boolean(process.env.OPEN_LABOR_API_KEY);
