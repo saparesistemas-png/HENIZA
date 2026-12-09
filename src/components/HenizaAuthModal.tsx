@@ -10,7 +10,6 @@ import {
   EyeOff, 
   ShieldCheck, 
   CheckCircle2, 
-  Sparkles, 
   ArrowRight,
   Clock,
   ShieldAlert
@@ -27,6 +26,7 @@ export interface AuthUser {
   role: string;
   loginTime: string;
   isAdmin?: boolean;
+  online?: boolean;
 }
 
 interface HenizaAuthModalProps {
@@ -81,7 +81,8 @@ export default function HenizaAuthModal({
         workshop: result.user.workshop,
         role: result.user.role,
         loginTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isAdmin: result.user.isAdmin
+        isAdmin: result.user.isAdmin,
+        online: result.online === true
       };
 
       onSuccess(authUser);
