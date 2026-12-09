@@ -45,7 +45,7 @@ export function signToken(
     isAdmin?: boolean;
     permissions?: string[];
   },
-  ttlSec = 60 * 60 * 12
+  ttlSec = 60 * 60
 ): { token: string; exp: number } {
   const key = secret();
   if (!key) throw new Error('AUTH_SECRET ausente ou inválido: configure um segredo com pelo menos 32 caracteres.');
@@ -169,4 +169,10 @@ export function verifyRemotePassword(user: RemoteUser, password: string): boolea
     return a.length === b.length && crypto.timingSafeEqual(a, b);
   }
   return false;
+}
+
+export function hasPermission(user: TokenPayload | null, permission: string): boolean {
+  if (!user) return false;
+  if (user.isAdmin === true) return true;
+  return Array.isArray(user.permissions) && (user.permissions.includes('*') || user.permissions.includes(permission));
 }
