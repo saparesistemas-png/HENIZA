@@ -96,7 +96,7 @@ export default function OficIA({
       lastPlateLookupRef.current = normalized;
       setVehicleLookup({ status: 'loading', message: 'Consultando a base pública gratuita...' });
       try {
-        const response = await fetch(`/api/vehicle-lookup?plate=${encodeURIComponent(normalized)}`);
+        const response = await fetch(`/api/misc?r=vehicle-lookup&plate=${encodeURIComponent(normalized)}`);
         const payload = await response.json();
         if (!response.ok || !payload?.ok) throw new Error(payload?.error || 'Consulta indisponível.');
         const data = payload.data || {};
