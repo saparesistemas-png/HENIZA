@@ -94,6 +94,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         deviceId: body.deviceId ? String(body.deviceId).slice(0, 120) : undefined,
       });
 
+      if (result.forbidden) {
+        return res.status(404).json({ ok: false, error: 'Registro não encontrado nesta oficina.' });
+      }
       if (result.conflict) {
         return res.status(409).json({
           ok: false,
