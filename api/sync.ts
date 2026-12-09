@@ -1,6 +1,6 @@
 /**
  * POST /api/sync — outbox Dexie → Postgres (cases) + feed
- * GET  /api/sync?pull=1&since=ISO — pull de OS alteradas
+ * GET /api/sync?pull=1&since=ISO — pull de OS da oficina autenticada
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authFromRequest } from './_lib/authTokens';
@@ -19,16 +19,25 @@ function seenKeys(): Set<string> {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Idempotency-Key, Authorization');
-
   if (req.method === 'OPTIONS') return res.status(204).end();
+  if (req.method !== 'GET' && req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST, OPTIONS');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  const user = authFromRequest(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+
+  const requestedWorkshop = String(req.query.workshopId || '');
+  const readWorkshop = user.isAdmin ? (requestedWorkshop || undefined) : (user.workshop || '');
+  if (!user.isAdmin && !readWorkshop) {
+    return res.status(403).json({ ok: false, error: 'Usuário sem oficina vinculada.' });
+  }
 
   if (req.method === 'GET') {
     if (String(req.query.pull || '') === '1') {
       const since = String(req.query.since || '');
-      const cases = await listCasesSince(since || undefined, 80);
+      const cases = await listCasesSince(since || undefined, 80, readWorkshop || undefined);
       return res.status(200).json({
         ok: true,
         cases,
@@ -39,50 +48,50 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       ok: true,
       service: 'heniza-sync',
-      cases: await caseCount(),
+      cases: await caseCount(readWorkshop || undefined),
       storage: isPostgresEnabled() ? 'postgres' : 'memory',
     });
   }
 
-  if (req.method !== 'POST') {
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
-  }
-
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
-    const type = body.type as string;
-    const idempotencyKey =
-      (req.headers['idempotency-key'] as string) || body.idempotencyKey || '';
-    const payload = body.payload;
-    const user = authFromRequest(req);
-
-    const keys = seenKeys();
-    if (idempotencyKey && keys.has(idempotencyKey)) {
-      return res.status(200).json({ ok: true, deduped: true });
+    const type = String(body.type || '');
+    const targetWorkshop = user.isAdmin
+      ? String(body.workshopId || user.workshop || '')
+      : String(user.workshop || '');
+    if (!targetWorkshop) {
+      return res.status(403).json({ ok: false, error: 'Não foi possível determinar a oficina do registro.' });
     }
-    if (idempotencyKey) {
-      keys.add(idempotencyKey);
+
+    const idempotencyKey = String((req.headers['idempotency-key'] as string) || body.idempotencyKey || '').slice(0, 160);
+    const scopedKey = idempotencyKey ? `${targetWorkshop}:${idempotencyKey}` : '';
+    const keys = seenKeys();
+    if (scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true });
+    if (scopedKey) {
+      keys.add(scopedKey);
       if (keys.size > 5000) {
         const first = keys.values().next().value;
         if (first) keys.delete(first);
       }
     }
 
+    const payload = body.payload;
     if (type === 'CASE_UPSERT') {
       const c = payload?.case || payload;
-      const id = String(c?.id || body.clientId || '');
+      const id = String(c?.id || body.clientId || '').slice(0, 120);
       if (!id) return res.status(400).json({ ok: false, error: 'case id missing' });
 
       const result = await upsertCase({
         id,
-        plate: c?.plate,
-        chassis: c?.chassis,
-        make: c?.make,
-        model: c?.model,
-        currentStage: c?.currentStage,
-        rev: payload?.rev ?? c?.rev,
+        workshopId: targetWorkshop,
+        plate: c?.plate ? String(c.plate).toUpperCase().slice(0, 8) : undefined,
+        chassis: c?.chassis ? String(c.chassis).toUpperCase().slice(0, 17) : undefined,
+        make: c?.make ? String(c.make).slice(0, 100) : undefined,
+        model: c?.model ? String(c.model).slice(0, 100) : undefined,
+        currentStage: c?.currentStage ? String(c.currentStage).slice(0, 80) : undefined,
+        rev: Number.isFinite(Number(payload?.rev ?? c?.rev)) ? Number(payload?.rev ?? c?.rev) : 1,
         snapshot: c,
-        deviceId: body.deviceId,
+        deviceId: body.deviceId ? String(body.deviceId).slice(0, 120) : undefined,
       });
 
       if (result.conflict) {
@@ -97,16 +106,17 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'case',
+          workshopId: targetWorkshop,
           plate: c?.plate,
           chassis: c?.chassis,
           caseId: id,
           title: `OS ${id} · ${c?.currentStage || 'atualizada'}`,
           body: `${c?.make || ''} ${c?.model || ''}`.trim(),
-          authorId: user?.sub,
-          authorName: user?.name,
+          authorId: user.sub,
+          authorName: user.name,
         });
       } catch {
-        /* */
+        /* feed is best-effort; case persistence remains authoritative */
       }
 
       return res.status(200).json({
@@ -118,42 +128,38 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (type === 'PHOTO_UPLOAD') {
-      // Metadados only — blob fica no cliente (OPFS). Opcional: object storage depois.
       try {
         await publishFeedEvent({
           type: 'photo',
-          caseId: String(payload?.caseId || ''),
-          title: `Foto ${payload?.slotId || ''} · OS ${payload?.caseId || ''}`,
-          authorId: user?.sub,
-          authorName: user?.name,
+          workshopId: targetWorkshop,
+          caseId: String(payload?.caseId || '').slice(0, 120),
+          title: `Foto ${String(payload?.slotId || '').slice(0, 60)} · OS ${String(payload?.caseId || '').slice(0, 120)}`,
+          authorId: user.sub,
+          authorName: user.name,
         });
       } catch {
-        /* */
+        /* best effort metadata event */
       }
       return res.status(200).json({
         ok: true,
         photoId: payload?.photoId,
         received: true,
-        note: 'metadata ack — blob em OPFS no dispositivo',
+        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.',
       });
     }
 
-    if (type === 'DIAGNOSIS_ENRICH' || type === 'diagnosis') {
-      return res.status(200).json({ ok: true, note: 'diagnosis accepted' });
+    if (type === 'DIAGNOSIS_ENRICH' || type === 'diagnosis' ||
+        type === 'BUDGET_CONFIRM' || type === 'budget' ||
+        type === 'ERP_MANIFEST' || type === 'stock' || type === 'history') {
+      return res.status(501).json({
+        ok: false,
+        implemented: false,
+        error: 'Esta operação ainda não possui persistência no servidor; nenhum dado foi gravado.',
+      });
     }
 
-    if (
-      type === 'BUDGET_CONFIRM' ||
-      type === 'budget' ||
-      type === 'ERP_MANIFEST' ||
-      type === 'stock' ||
-      type === 'history'
-    ) {
-      return res.status(200).json({ ok: true });
-    }
-
-    return res.status(200).json({ ok: true, note: 'unknown type accepted' });
-  } catch (e: any) {
-    return res.status(500).json({ ok: false, error: e?.message || 'sync error' });
+    return res.status(400).json({ ok: false, error: 'Tipo de sincronização não reconhecido.' });
+  } catch {
+    return res.status(500).json({ ok: false, error: 'Não foi possível sincronizar os dados.' });
   }
 }
