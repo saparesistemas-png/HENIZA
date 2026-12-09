@@ -215,3 +215,5 @@ Arquivo: `migrations/20261209_auth_accounts.sql`.
 - Não aplicar a migração, mesclar a PR ou publicar até concluir CI e revisar o plano de migração e bootstrap administrativo.
 
 **Estado de segurança:** nenhuma senha foi lida ou exibida; nenhum segredo foi alterado; nenhum SQL foi executado no banco.
+
+- Cadastro também exige AUTH_SECRET válido; ambientes Preview/Development sem segredo não conseguem gravar solicitações, mesmo que tenham variáveis de banco configuradas. Isso evita que um preview sem autenticação escreva na base compartilhada.
