@@ -15,6 +15,10 @@
     { "source": "/api/budgets", "destination": "/api/misc?r=budgets" },
     { "source": "/api/history", "destination": "/api/misc?r=history" },
     { "source": "/api/stock", "destination": "/api/misc?r=stock" },
+    { "source": "/api/auth/login", "destination": "/api/auth?action=login" },
+    { "source": "/api/auth/session", "destination": "/api/auth?action=session" },
+    { "source": "/api/auth/register", "destination": "/api/auth?action=register" },
+    { "source": "/api/auth/users", "destination": "/api/auth?action=users" },
     { "source": "/api/(.*)", "destination": "/api/$1" },
     { "source": "/(.*)", "destination": "/index.html" }
   ]
