@@ -217,3 +217,6 @@ Arquivo: `migrations/20261209_auth_accounts.sql`.
 **Estado de segurança:** nenhuma senha foi lida ou exibida; nenhum segredo foi alterado; nenhum SQL foi executado no banco.
 
 - Cadastro também exige AUTH_SECRET válido; ambientes Preview/Development sem segredo não conseguem gravar solicitações, mesmo que tenham variáveis de banco configuradas. Isso evita que um preview sem autenticação escreva na base compartilhada.
+
+- Validação GitHub Actions run 48284098717: type check e production build concluídos com sucesso para o último commit de código; commits posteriores foram somente documentação.
+- Preview Vercel permanece indisponível por build-rate-limit. A PR continua em rascunho e sem merge.
