@@ -18,8 +18,6 @@ import {
 import { 
   authenticateUser, 
   requestRegistration, 
-  SystemUser, 
-  ADMIN_CREDENTIALS 
 } from '../authService';
 
 export interface AuthUser {
@@ -126,7 +124,7 @@ export default function HenizaAuthModal({
 
       // Success: notify registrant that admin needs to authorize
       setSuccessNotice(
-        `Solicitação enviada com sucesso! O administrador (${ADMIN_CREDENTIALS.email}) recebeu o seu pedido de acesso. Assim que for autorizado, você poderá fazer login.`
+        'Solicitação enviada. O administrador responsável pela oficina deverá autorizar o acesso.'
       );
       // Clear sensitive fields
       setPassword('');
@@ -138,38 +136,6 @@ export default function HenizaAuthModal({
     }
   };
 
-  const fillAdminCredentials = () => {
-    setEmail(ADMIN_CREDENTIALS.email);
-    setPassword(ADMIN_CREDENTIALS.password);
-    setTab('login');
-    setErrorMessage('');
-    setSuccessNotice('Credenciais do Administrador preenchidas. Clique em "Entrar no Sistema".');
-  };
-
-  const handleQuickDemoAccess = () => {
-    setIsLoading(true);
-    setTimeout(async () => {
-      try {
-        // Authenticates with pre-approved technician
-        const result = await authenticateUser('carlos.mecanico@oficia.com.br', '123');
-        if (result.success && result.user) {
-        const authUser: AuthUser = {
-          name: result.user.name,
-          email: result.user.email,
-          workshop: result.user.workshop,
-          role: result.user.role,
-          loginTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-          isAdmin: false
-        };
-          onSuccess(authUser);
-        }
-      } catch (error) {
-        console.error('[v0] Falha no acesso demo:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }, 300);
-  };
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
@@ -316,14 +282,6 @@ export default function HenizaAuthModal({
                   />
                   <span>Lembrar meu acesso</span>
                 </label>
-                <button
-                  type="button"
-                  onClick={fillAdminCredentials}
-                  className="text-tech-destaque hover:underline cursor-pointer font-bold"
-                  title="Preencher com credenciais do Administrador"
-                >
-                  Entrar como Admin
-                </button>
               </div>
 
               <button
@@ -448,17 +406,6 @@ export default function HenizaAuthModal({
               Acesso Rápido Homologado
             </span>
           </div>
-
-          {/* Botão de Demonstração / 1-Clique com técnico pré-aprovado */}
-          <button
-            type="button"
-            onClick={handleQuickDemoAccess}
-            disabled={isLoading}
-            className="w-full py-2 bg-tech-fundo hover:bg-slate-800 text-slate-200 hover:text-white border border-slate-700 hover:border-tech-destaque/60 font-mono text-xs font-semibold rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <Sparkles className="w-3.5 h-3.5 text-tech-destaque" />
-            <span>Entrar como Técnico Especialista Homologado</span>
-          </button>
 
         </div>
 
