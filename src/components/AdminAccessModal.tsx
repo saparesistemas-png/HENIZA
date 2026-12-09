@@ -17,8 +17,7 @@ import {
   SystemUser, 
   getStoredUsers, 
   setRequestStatus, 
-  deleteUserRequest, 
-  ADMIN_CREDENTIALS 
+  deleteUserRequest 
 } from '../authService';
 
 interface AdminAccessModalProps {
@@ -82,7 +81,7 @@ export default function AdminAccessModal({
 
   // Filter users (excluding the main admin itself from the request list to keep focus on applicants)
   const filteredUsers = users
-    .filter(u => !u.isAdmin && u.email.toLowerCase() !== ADMIN_CREDENTIALS.email.toLowerCase())
+    .filter(u => !u.isAdmin)
     .filter(u => {
       if (filter === 'pendente') return u.status === 'pendente';
       if (filter === 'aprovado') return u.status === 'aprovado';
@@ -120,14 +119,14 @@ export default function AdminAccessModal({
             <div>
               <div className="flex items-center gap-2">
                 <h3 className="text-lg font-black text-white font-display">
-                  Painel do Administrador • Pedidos de Acesso
+                  Cadastros locais • Demonstração
                 </h3>
                 <span className="text-[10px] font-mono font-black uppercase px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/40">
-                  Gestão OficIA
+                  SOMENTE NESTE DISPOSITIVO
                 </span>
               </div>
               <p className="text-xs text-slate-300 font-mono mt-0.5">
-                Administrador: <strong className="text-tech-destaque">{ADMIN_CREDENTIALS.email}</strong>
+                <strong className="text-amber-300">Aprovações não sincronizadas com o servidor.</strong>
               </p>
             </div>
           </div>
@@ -334,7 +333,7 @@ export default function AdminAccessModal({
         <div className="p-3 bg-tech-fundo/90 border-t border-tech-borda flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-400 font-mono">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-tech-destaque animate-pulse" />
-            <span>Os técnicos autorizados recebem liberação imediata para login com sua senha.</span>
+            <span>Este painel altera somente dados locais deste navegador; não libera contas para acesso online.</span>
           </div>
 
           <button
