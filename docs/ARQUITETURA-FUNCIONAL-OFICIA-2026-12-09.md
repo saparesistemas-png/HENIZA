@@ -163,7 +163,7 @@ Esta branch registra a arquitetura e os critérios para implementação incremen
 5. Migrar solicitações de cadastro e painel administrativo atualmente locais para API/banco; não considerar o painel local uma administração multiusuário.
 6. Validar isolamento multi-tenant em cada consulta e mutação de dados; feed em memória segue apenas fallback temporário, não persistência de produção.
 7. Executar testes de integração com duas oficinas e usuários de papéis diferentes, incluindo tentativas de acesso cruzado.
-8. Confirmar build/CI e preview após esta sequência de alterações.
+8. CI concluído com sucesso no GitHub Actions run 48256111212 (type check e production build). O preview Vercel continua bloqueado por build-rate-limit; não foi feito upgrade.
 
 **Status:** hardening inicial aplicado somente na branch desta PR. Não há merge, deploy de produção, alteração de domínio, banco ou variáveis de ambiente. A plataforma ainda não deve ser anunciada como multiusuário pronta.
 
