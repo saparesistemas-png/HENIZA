@@ -25,6 +25,24 @@ const PHOTO_SLOTS: PhotoSlot[] = [
 const DB_NAME = 'heniza_vehicle_photo_checklist';
 const STORE_NAME = 'photos';
 
+function createInspectionId(): string {
+  return typeof crypto.randomUUID === 'function'
+    ? crypto.randomUUID()
+    : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+function getOrCreateInspectionId(storageKey: string): string {
+  try {
+    const existing = sessionStorage.getItem(storageKey);
+    if (existing) return existing;
+    const created = createInspectionId();
+    sessionStorage.setItem(storageKey, created);
+    return created;
+  } catch {
+    return createInspectionId();
+  }
+}
+
 function openPhotoDb(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     const request = indexedDB.open(DB_NAME, 1);
@@ -89,7 +107,27 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
   }, [plate, chassis]);
   const today = new Date();
   const visitDate = [today.getFullYear(), String(today.getMonth() + 1).padStart(2, '0'), String(today.getDate()).padStart(2, '0')].join('-');
-  const prefix = `${vehicleKey}|${visitDate}|`;
+  const activeInspectionKey = `heniza:active-inspection:${vehicleKey}:${visitDate}`;
+  const [inspectionId, setInspectionId] = useState(() => getOrCreateInspectionId(activeInspectionKey));
+  const prefix = `${vehicleKey}|${visitDate}|${inspectionId}|`;
+
+  useEffect(() => {
+    setInspectionId(getOrCreateInspectionId(activeInspectionKey));
+  }, [activeInspectionKey]);
+
+  const startNewInspection = () => {
+    const nextId = createInspectionId();
+    try {
+      sessionStorage.setItem(activeInspectionKey, nextId);
+    } catch {
+      // A sessão continua funcional sem persistência do identificador.
+    }
+    setInspectionId(nextId);
+    setStage('entrada');
+    setPhotos({});
+    setSaved({});
+    setError('');
+  };
 
   useEffect(() => {
     let active = true;
@@ -103,7 +141,7 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
       items.forEach((item) => {
         const url = URL.createObjectURL(item.blob);
         urls.push(url);
-        const [, , itemStage, slotId] = item.key.split('|');
+        const [, , , itemStage, slotId] = item.key.split('|');
         if (itemStage === stage) {
           next[slotId] = url;
           flags[slotId] = true;
@@ -153,7 +191,10 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
           <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">Checklist fotográfico</h3>
           <p className="mt-1 text-xs text-slate-400">14 fotos padronizadas · entrada e saída</p>
         </div>
-        <span className="rounded-full border border-tech-borda px-3 py-1 text-xs font-bold text-slate-200">{completed}/14 fotos</span>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-tech-borda px-3 py-1 text-xs font-bold text-slate-200">{completed}/14 fotos</span>
+          <button type="button" onClick={startNewInspection} className="rounded-lg border border-tech-borda px-2 py-1 text-[10px] font-bold text-slate-300">Nova vistoria</button>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-2">
@@ -198,7 +239,7 @@ export default function VehiclePhotoChecklist({ plate, chassis }: { plate: strin
 
       {error && <p role="alert" className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-2 text-xs text-rose-200">{error}</p>}
       <p className="text-[11px] leading-relaxed text-amber-200/90">
-        As fotos ficam salvas neste dispositivo e vinculadas à placa/chassi e à data. A sincronização com a conta da oficina e o armazenamento compartilhado ainda precisam ser integrados antes do uso em produção.
+        As fotos ficam salvas neste dispositivo e vinculadas a uma vistoria individual do veículo. Use “Nova vistoria” ao abrir outra OS para não misturar registros. A sincronização com a conta da oficina e o armazenamento compartilhado ainda precisam ser integrados antes do uso em produção.
       </p>
       <div className="flex items-center gap-2 text-[10px] text-slate-500"><RefreshCw className="h-3 w-3" /> Na saída, repita os mesmos 14 enquadramentos para comparação.</div>
     </section>
