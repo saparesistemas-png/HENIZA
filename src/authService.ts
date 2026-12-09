@@ -100,13 +100,14 @@ export async function getPendingCount(): Promise<number> {
 
 export async function setRequestStatus(
   userId: string,
-  newStatus: 'aprovado' | 'recusado'
+  newStatus: 'aprovado' | 'recusado',
+  role?: UserRole
 ): Promise<{ success: boolean; message?: string }> {
   try {
     const response = await fetch('/api/auth/users', {
       method: 'PATCH',
       headers: authHeaders(),
-      body: JSON.stringify({ id: userId, status: newStatus }),
+      body: JSON.stringify({ id: userId, status: newStatus, role }),
     });
     const json = await response.json();
     return { success: response.ok && json?.ok === true, message: json?.error };
