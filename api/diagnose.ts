@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 import {
   searchTechnicalNetwork,
   mergeNetworkIntoDiagnosis,
@@ -399,7 +399,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
-  if (!authFromRequest(req)) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+  const user = authFromRequest(req);
+  if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+  if (!hasPermission(user, 'diagnosis:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não tem acesso ao diagnóstico.' });
 
 
   const startedAt = Date.now();
