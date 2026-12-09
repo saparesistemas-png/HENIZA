@@ -19,6 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       role: payload.role,
       workshop: payload.workshop,
       isAdmin: payload.isAdmin,
+      permissions: payload.permissions || [],
     },
     exp: payload.exp,
   });
