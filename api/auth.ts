@@ -73,6 +73,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (action === 'register') {
+      if (!hasAuthSecret()) return res.status(503).json({ ok: false, error: 'Cadastro online indisponível neste ambiente.' });
       if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
       const name = String(body.name || '').trim();
