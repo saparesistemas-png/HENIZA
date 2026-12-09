@@ -123,9 +123,9 @@ function attachSystemUpdates(p: Payload, data: Record<string, unknown>): Record<
         title: c.title,
         systems: c.systems,
         severity: c.severity,
-        procedure: c.procedure,
-        notes: c.notes,
-        tools: c.tools,
+        procedure: c.id === 'ev_bms' ? ['Interromper a intervenção e encaminhar a técnico certificado, conforme procedimento oficial do fabricante.'] : c.procedure,
+        notes: c.id === 'ev_bms' ? 'Sistema de alta tensão: não executar procedimentos sem certificação e orientação oficial do fabricante.' : c.notes,
+        tools: c.id === 'ev_bms' ? [] : c.tools,
       })),
       summaryLines: advice.summaryLines,
     },
@@ -403,7 +403,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const validation = parseBody(req.body);
-    if (!validation.ok) {
+    if (validation.ok === false) {
       return res.status(400).json({ ok: false, error: validation.message });
     }
 
@@ -411,15 +411,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const apiKey = process.env.GEMINI_API_KEY;
     const faultEvents = faultsFromLive(payload.liveObd);
 
-    let network = {
+    let network: Awaited<ReturnType<typeof searchTechnicalNetwork>> = {
       summary: '',
-      sources: [] as string[],
-      hits: [] as any[],
-      queries: [] as string[],
+      sources: [],
+      hits: [],
+      queries: [],
       grounded: false,
-      torqueSpecs: undefined as any,
-      laborTimes: undefined as any,
-      temperature: undefined as any,
     };
 
     try {
