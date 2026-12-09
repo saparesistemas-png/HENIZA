@@ -94,9 +94,6 @@ function htmlPage(row: ApprovalRequest, base: string): string {
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
   const base = publicBase(req);
@@ -104,7 +101,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     if (String(req.query.health || '') === '1') {
       const h = await healthPostgres();
-      return res.status(h.ok ? 200 : 503).json({ ok: h.ok, ...h, postgresConfigured: isPostgresEnabled() });
+      return res.status(h.ok ? 200 : 503).json({ ok: h.ok, mode: h.mode, postgresConfigured: isPostgresEnabled() });
     }
 
     const token = String(req.query.token || '');
@@ -123,12 +120,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (list) {
       const user = authFromRequest(req);
-      if (!user) return res.status(401).json({ ok: false, error: 'Login online necessário' });
-      return res.status(200).json({ ok: true, items: await listRecent(50), mode: isPostgresEnabled() ? 'postgres' : 'memory' });
+      if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+      const requestedWorkshop = String(req.query.workshopId || '');
+      const workshopId = user.isAdmin ? (requestedWorkshop || undefined) : (user.workshop || '');
+      if (!user.isAdmin && !workshopId) return res.status(403).json({ ok: false, error: 'Usuário sem oficina vinculada.' });
+      return res.status(200).json({
+        ok: true,
+        items: await listRecent(50, workshopId || undefined),
+        mode: isPostgresEnabled() ? 'postgres' : 'memory',
+      });
     }
 
     if (id) {
-      const row = await getById(id);
+      const user = authFromRequest(req);
+      if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+      const requestedWorkshop = String(req.query.workshopId || '');
+      const workshopId = user.isAdmin ? (requestedWorkshop || undefined) : (user.workshop || '');
+      if (!user.isAdmin && !workshopId) return res.status(403).json({ ok: false, error: 'Usuário sem oficina vinculada.' });
+      const row = await getById(id, workshopId || undefined);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
       return res.status(200).json({ ok: true, item: row });
     }
@@ -157,6 +166,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'approval',
+          workshopId: row.workshop,
           plate: row.plate,
           chassis: row.chassis,
           caseId: row.caseId,
@@ -173,18 +183,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (body.action === 'create' || body.create) {
       const user = authFromRequest(req);
+      if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+      const workshop = user.isAdmin
+        ? String(body.workshop || user.workshop || '')
+        : String(user.workshop || '');
+      if (!workshop) return res.status(403).json({ ok: false, error: 'Usuário sem oficina vinculada.' });
+      const plate = String(body.plate || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
+      if (plate && !(/^[A-Z]{3}[0-9]{4}$/.test(plate) || /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate))) {
+        return res.status(400).json({ ok: false, error: 'Placa inválida.' });
+      }
       const row = await createApproval({
-        caseId: body.caseId,
-        plate: String(body.plate || 'SEM-PLACA').toUpperCase(),
-        chassis: body.chassis ? String(body.chassis).toUpperCase() : undefined,
-        vehicleLabel: String(body.vehicleLabel || 'Veículo'),
-        workshop: body.workshop || user?.workshop,
-        problemName: body.problemName,
-        diagnosticNotes: body.diagnosticNotes,
-        budgetTotal: body.budgetTotal != null ? Number(body.budgetTotal) : undefined,
-        budgetItems: Array.isArray(body.budgetItems) ? body.budgetItems : undefined,
-        requesterName: body.requesterName || user?.name,
-        ttlHours: body.ttlHours != null ? Number(body.ttlHours) : 72,
+        caseId: body.caseId ? String(body.caseId).slice(0, 120) : undefined,
+        plate: plate || 'SEM-PLACA',
+        chassis: body.chassis ? String(body.chassis).replace(/[^a-z0-9]/gi, '').toUpperCase().slice(0, 17) : undefined,
+        vehicleLabel: String(body.vehicleLabel || 'Veículo').slice(0, 120),
+        workshop,
+        problemName: body.problemName ? String(body.problemName).slice(0, 200) : undefined,
+        diagnosticNotes: body.diagnosticNotes ? String(body.diagnosticNotes).slice(0, 4000) : undefined,
+        budgetTotal: body.budgetTotal != null && Number.isFinite(Number(body.budgetTotal)) ? Number(body.budgetTotal) : undefined,
+        budgetItems: Array.isArray(body.budgetItems)
+          ? body.budgetItems.slice(0, 50).map((item: any) => ({
+              item: String(item?.item || 'Item').slice(0, 160),
+              category: item?.category ? String(item.category).slice(0, 80) : undefined,
+              estimatedCost: Number.isFinite(Number(item?.estimatedCost)) ? Number(item.estimatedCost) : 0,
+            }))
+          : undefined,
+        requesterName: user.name,
+        ttlHours: body.ttlHours != null && Number.isFinite(Number(body.ttlHours)) ? Number(body.ttlHours) : 72,
       });
       const url = `${base}/api/approval?token=${row.token}`;
       try {
