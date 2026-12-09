@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import {
   Wrench, Search, Car
 } from 'lucide-react';
@@ -33,6 +33,7 @@ interface OficIAProps {
   agendaEvents: any[];
   setAgendaEvents: React.Dispatch<React.SetStateAction<any[]>>;
   saveToStorage: (inv: any, hist: any, budgets?: any, events?: any, stocks?: any) => void;
+  onVehicleContextChange?: (context: { plate: string; chassis: string; make: string; model: string }) => void;
 }
 
 export default function OficIA({
@@ -43,11 +44,12 @@ export default function OficIA({
   mobileBudgets,
   setMobileBudgets,
   saveToStorage,
+  onVehicleContextChange,
 }: OficIAProps) {
-  const [plate, setPlate] = useState('ABC1D23');
+  const [plate, setPlate] = useState('');
   const [chassis, setChassis] = useState('');
   const [odometerKm, setOdometerKm] = useState('');
-  const [selectedMakerId, setSelectedMakerId] = useState('volkswagen');
+  const [selectedMakerId, setSelectedMakerId] = useState('');
   const [selectedModelName, setSelectedModelName] = useState('');
   const [isEvAlternativeMode, setIsEvAlternativeMode] = useState(false);
   const [symptomQuery, setSymptomQuery] = useState('');
@@ -57,35 +59,86 @@ export default function OficIA({
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState<any>(null);
   const [whatsappShareUrl, setWhatsappShareUrl] = useState('');
+  const [vehicleLookup, setVehicleLookup] = useState<{
+    status: 'idle' | 'loading' | 'found' | 'partial' | 'error';
+    message: string;
+    data?: {
+      make?: string | null;
+      model?: string | null;
+      version?: string | null;
+      manufacturingYear?: number | string | null;
+      modelYear?: number | string | null;
+      color?: string | null;
+      fuel?: string | null;
+    };
+  }>({ status: 'idle', message: '' });
+  const lastPlateLookupRef = useRef('');
+  const [lookupRetry, setLookupRetry] = useState(0);
 
   const currentMaker = useMemo(
-    () => BRAZIL_AUTOMAKERS.find((m) => m.id === selectedMakerId) || BRAZIL_AUTOMAKERS[0],
+    () => BRAZIL_AUTOMAKERS.find((m) => m.id === selectedMakerId) || null,
     [selectedMakerId]
   );
+  const makeName = currentMaker?.name || vehicleLookup.data?.make || '';
+  const modelName = selectedModelName || vehicleLookup.data?.model || '';
 
   useEffect(() => {
-    if (!selectedModelName && currentMaker.models?.[0]) {
-      setSelectedModelName(currentMaker.models[0].name);
-      setIsEvAlternativeMode(
-        currentMaker.models[0].category === 'EV' || currentMaker.models[0].category === 'HYBRID'
-      );
+    const normalized = plate.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    const valid = /^[A-Z]{3}[0-9]{4}$/.test(normalized) || /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(normalized);
+    if (!valid) {
+      lastPlateLookupRef.current = '';
+      if (vehicleLookup.status !== 'idle') setVehicleLookup({ status: 'idle', message: '' });
+      return;
     }
-  }, [currentMaker, selectedModelName]);
+    if (lastPlateLookupRef.current === normalized) return;
+
+    const timer = window.setTimeout(async () => {
+      lastPlateLookupRef.current = normalized;
+      setVehicleLookup({ status: 'loading', message: 'Consultando a base pública gratuita...' });
+      try {
+        const response = await fetch(`/api/vehicle-lookup?plate=${encodeURIComponent(normalized)}`);
+        const payload = await response.json();
+        if (!response.ok || !payload?.ok) throw new Error(payload?.error || 'Consulta indisponível.');
+        const data = payload.data || {};
+        if (payload.found) {
+          setVehicleLookup({ status: 'found', message: payload.note || 'Dados encontrados. Confira antes de confirmar.', data });
+          const apiMake = String(data.make || '').toLowerCase();
+          const maker = BRAZIL_AUTOMAKERS.find((item) => {
+            const name = item.name.toLowerCase();
+            return name.includes(apiMake) || apiMake.includes(name.split(' ')[0]) ||
+              (apiMake === 'vw' && name.includes('volkswagen')) ||
+              (apiMake === 'gm' && name.includes('chevrolet'));
+          });
+          if (maker) setSelectedMakerId(maker.id);
+          if (data.model) setSelectedModelName(String(data.model));
+        } else {
+          setVehicleLookup({ status: 'partial', message: payload.note || 'A placa não retornou identificação completa. Preencha os dados manualmente.', data });
+        }
+      } catch (error) {
+        setVehicleLookup({
+          status: 'error',
+          message: error instanceof Error ? error.message : 'Falha na consulta gratuita.',
+        });
+      }
+    }, 650);
+
+    return () => window.clearTimeout(timer);
+  }, [plate, lookupRetry]);
+
+  useEffect(() => {
+    onVehicleContextChange?.({ plate, chassis, make: makeName, model: modelName });
+  }, [plate, chassis, makeName, modelName, onVehicleContextChange]);
 
   const handleMakerChange = (makerId: string) => {
     setSelectedMakerId(makerId);
     const maker = BRAZIL_AUTOMAKERS.find((m) => m.id === makerId);
-    if (maker?.models?.[0]) {
-      setSelectedModelName(maker.models[0].name);
-      setIsEvAlternativeMode(
-        maker.models[0].category === 'EV' || maker.models[0].category === 'HYBRID'
-      );
-    }
+    setSelectedModelName('');
+    setIsEvAlternativeMode(false);
   };
 
   const handleModelChange = (modelName: string) => {
     setSelectedModelName(modelName);
-    const model = currentMaker.models.find((m) => m.name === modelName);
+    const model = currentMaker?.models.find((m) => m.name === modelName);
     if (model) {
       setIsEvAlternativeMode(model.category === 'EV' || model.category === 'HYBRID');
     }
@@ -130,7 +183,7 @@ export default function OficIA({
         const kmPart = odometerKm ? ` Odômetro ${odometerKm} km.` : '';
         const descriptionBase =
           (fullQuery ||
-            `Diagnóstico de rotina para ${currentMaker.name} ${selectedModelName}`) + kmPart;
+            `Diagnóstico de rotina para ${makeName} ${selectedModelName}`) + kmPart;
         const memoryHint = await buildMemoryHint(plate, chassis);
         if (liveObd.length) {
           void updatePidBaselines(
@@ -147,7 +200,7 @@ export default function OficIA({
         void touchVehicleProfile({
           plate,
           chassis,
-          make: currentMaker.name,
+          make: makeName,
           model: selectedModelName,
           odometerKm: odometerKm ? Number(odometerKm) : undefined,
         });
@@ -170,7 +223,7 @@ export default function OficIA({
           audio: attachedAudio,
           plate,
           chassis,
-          make: currentMaker.name,
+          make: makeName,
           model: selectedModelName,
           isEvAlternative: isEvAlternativeMode,
           liveObd: liveObd.length ? liveObd : undefined,
@@ -212,7 +265,7 @@ export default function OficIA({
       void recordDiagnosisEvent({
         plate,
         chassis,
-        make: currentMaker.name,
+        make: makeName,
         model: selectedModelName,
         odometerKm: odometerKm ? Number(odometerKm) : undefined,
         problemName: rawData.problemName,
@@ -223,7 +276,7 @@ export default function OficIA({
       });
 
       const shareText = [
-        `OficIA — ${currentMaker.name} ${selectedModelName}`,
+        `OficIA — ${makeName} ${selectedModelName}`,
         `Placa: ${plate}`,
         odometerKm ? `Km: ${odometerKm}` : '',
         `Diagnóstico: ${rawData.problemName || ''}`,
@@ -273,7 +326,10 @@ export default function OficIA({
             <span>Placa</span>
             <input
               value={plate}
-              onChange={(e) => setPlate(e.target.value.toUpperCase())}
+              onChange={(e) => setPlate(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 7))}
+              placeholder="ABC1D23"
+              maxLength={7}
+              autoCapitalize="characters"
               className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
             />
           </label>
@@ -302,6 +358,7 @@ export default function OficIA({
               onChange={(e) => handleMakerChange(e.target.value)}
               className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
             >
+              <option value="">Selecione a montadora</option>
               {BRAZIL_AUTOMAKERS.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.name}
@@ -314,9 +371,14 @@ export default function OficIA({
             <select
               value={selectedModelName}
               onChange={(e) => handleModelChange(e.target.value)}
-              className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
+              disabled={!currentMaker && !vehicleLookup.data?.model}
+              className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white disabled:opacity-50"
             >
-              {(currentMaker.models || []).map((m) => (
+              <option value="">Selecione o modelo</option>
+              {selectedModelName && !(currentMaker?.models || []).some((m) => m.name === selectedModelName) && (
+                <option value={selectedModelName}>{selectedModelName} · consulta</option>
+              )}
+              {(currentMaker?.models || []).map((m) => (
                 <option key={m.name} value={m.name}>
                   {m.name}
                 </option>
@@ -325,12 +387,29 @@ export default function OficIA({
           </label>
         </div>
 
+        {vehicleLookup.status !== 'idle' && (
+          <div className={`rounded-lg border p-3 text-xs ${vehicleLookup.status === 'found' ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200' : vehicleLookup.status === 'error' ? 'border-rose-500/30 bg-rose-500/5 text-rose-200' : 'border-amber-500/30 bg-amber-500/5 text-amber-100'}`}>
+            <div className="flex items-center justify-between gap-2">
+              <span>{vehicleLookup.status === 'loading' ? 'Consultando placa...' : vehicleLookup.message}</span>
+              {vehicleLookup.status !== 'loading' && plate && (
+                <button type="button" onClick={() => { lastPlateLookupRef.current = ''; setLookupRetry((value) => value + 1); }} className="shrink-0 underline">Tentar novamente</button>
+              )}
+            </div>
+            {vehicleLookup.status === 'found' && vehicleLookup.data && (
+              <p className="mt-2 text-[11px] text-slate-300">
+                {[vehicleLookup.data.version, vehicleLookup.data.manufacturingYear, vehicleLookup.data.modelYear, vehicleLookup.data.color, vehicleLookup.data.fuel].filter(Boolean).join(' · ')}
+                {' '}· Fonte: Genesis Veículos
+              </p>
+            )}
+          </div>
+        )}
+
         <VehicleMemoryPanel plate={plate} chassis={chassis} />
 
         <ServiceFlowPanel
           plate={plate}
           chassis={chassis}
-          make={currentMaker.name}
+          make={makeName}
           model={selectedModelName}
           odometerKm={odometerKm ? Number(odometerKm) : undefined}
           diagnosisData={aiResponse}
@@ -403,7 +482,7 @@ export default function OficIA({
         <>
           <DiagnosisResultFlow
             data={aiResponse}
-            vehicleLabel={`${currentMaker.name} ${selectedModelName}`}
+            vehicleLabel={`${makeName} ${selectedModelName}`}
             plate={plate}
             chassis={chassis}
             whatsappShareUrl={whatsappShareUrl}
@@ -413,7 +492,7 @@ export default function OficIA({
               const newBudgetObj = {
                 id: `OS-${Date.now()}`,
                 cliente: `Proprietário (${plate})`,
-                veiculo: `${currentMaker.name} ${selectedModelName} - Placa: ${plate}`,
+                veiculo: `${makeName} ${selectedModelName} - Placa: ${plate}`,
                 valor: `R$ ${total.toFixed(2)}`,
                 status: 'Aprovado',
                 data: new Date().toLocaleDateString('pt-BR'),
@@ -435,7 +514,7 @@ export default function OficIA({
           <RentalApprovalPanel
             plate={plate}
             chassis={chassis}
-            vehicleLabel={`${currentMaker.name} ${selectedModelName}`}
+            vehicleLabel={`${makeName} ${selectedModelName}`}
             problemName={aiResponse.problemName}
             diagnosticNotes={aiResponse.diagnosticNotes}
             budgetItems={aiResponse.budgetItems}
