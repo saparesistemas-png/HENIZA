@@ -141,3 +141,28 @@ Pendências antes de considerar a operação multiusuário pronta:
 ## 12. Escopo desta branch
 
 Esta branch registra a arquitetura e os critérios para implementação incremental. Não altera produção, DNS, domínios, banco, variáveis de ambiente ou credenciais. Nenhuma funcionalidade é considerada concluída apenas por estar descrita neste documento.
+
+
+## 13. Hardening aplicado nesta etapa — 09/12/2026
+
+- A assinatura JWT/HMAC não aceita mais segredo padrão, segredo derivado da chave Gemini ou fallback de demonstração. O login online exige `AUTH_SECRET` ou `HENIZA_AUTH_SECRET` com pelo menos 32 caracteres; sem isso, falha de forma fechada.
+- O carregamento de usuários remotos não cria mais administrador padrão com senha conhecida. O administrador remoto só é carregado quando `HENIZA_ADMIN_EMAIL` e `HENIZA_ADMIN_PASSWORD` estão configurados; usuários adicionais vêm de `HENIZA_USERS_JSON`.
+- A validação de assinatura usa comparação de tempo constante e valida estrutura, emissão e expiração do token.
+- O endpoint de login não expõe mais mensagem interna de erro e retorna indisponibilidade quando a autenticação não está configurada.
+- A API de conhecimento exige sessão válida. Usuários comuns consultam somente conteúdo aprovado e podem submeter conteúdo pendente; revisão e inclusão de fontes ficam restritas a administradores autenticados. A autoria vem do token, não do corpo enviado pelo navegador.
+- Os endpoints de IA de chat e diagnóstico exigem sessão online válida.
+- O logout limpa também a sessão/token online. O atalho com credenciais administrativas e o acesso rápido de demonstração foram removidos da interface.
+- Os endpoints de orçamento, histórico e estoque que ainda eram respostas simuladas passaram a retornar HTTP 501 com indicação explícita de que nada foi gravado.
+
+### Pendências de segurança antes de operação real
+
+1. Confirmar configuração segura das variáveis de ambiente no projeto Vercel sem expor seus valores; especialmente `AUTH_SECRET`, `HENIZA_ADMIN_EMAIL`, `HENIZA_ADMIN_PASSWORD` e usuários remotos.
+2. Substituir usuários em variáveis de ambiente por cadastro/aprovação persistidos em banco, com senha usando KDF apropriada (Argon2id/scrypt/PBKDF2), recuperação e revogação de sessão.
+3. Implementar rate limiting persistente e proteção contra tentativas repetidas no login.
+4. Completar RBAC no servidor para todas as APIs e retirar dependência de papéis armazenados no navegador.
+5. Migrar solicitações de cadastro e painel administrativo atualmente locais para API/banco; não considerar o painel local uma administração multiusuário.
+6. Validar isolamento multi-tenant em cada consulta e mutação de dados; feed em memória segue apenas fallback temporário, não persistência de produção.
+7. Executar testes de integração com duas oficinas e usuários de papéis diferentes, incluindo tentativas de acesso cruzado.
+8. Confirmar build/CI e preview após esta sequência de alterações.
+
+**Status:** hardening inicial aplicado somente na branch desta PR. Não há merge, deploy de produção, alteração de domínio, banco ou variáveis de ambiente. A plataforma ainda não deve ser anunciada como multiusuário pronta.
