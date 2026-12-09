@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 import { listFeedSince, publishFeedEvent } from './_lib/realtimeStore';
 import { isPostgresEnabled } from './_lib/pg';
 
@@ -23,6 +23,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'GET') {
+    if (!hasPermission(user, 'os:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar o painel operacional.' });
     const since = String(req.query.since || '');
     const plate = String(req.query.plate || '');
     const chassis = String(req.query.chassis || '');
@@ -43,6 +44,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (req.method === 'POST') {
+    if (!hasPermission(user, 'os:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode registrar eventos operacionais.' });
     try {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
       const targetWorkshop = user.isAdmin
