@@ -11,7 +11,7 @@ import {
   healthPostgres,
   type ApprovalRequest,
 } from './_lib/approvalStore';
-import { authFromRequest } from './_lib/authTokens';
+import { authFromRequest, hasPermission } from './_lib/authTokens';
 import { publishFeedEvent } from './_lib/realtimeStore';
 import { isPostgresEnabled } from './_lib/pg';
 
@@ -122,6 +122,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (list) {
       const user = authFromRequest(req);
       if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+      if (!hasPermission(user, 'budget:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar aprovações.' });
       const requestedWorkshop = String(req.query.workshopId || '');
       const workshopId = user.isAdmin ? (requestedWorkshop || undefined) : (user.workshop || '');
       if (!user.isAdmin && !workshopId) return res.status(403).json({ ok: false, error: 'Usuário sem oficina vinculada.' });
@@ -135,6 +136,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (id) {
       const user = authFromRequest(req);
       if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+      if (!hasPermission(user, 'budget:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar aprovações.' });
       const requestedWorkshop = String(req.query.workshopId || '');
       const workshopId = user.isAdmin ? (requestedWorkshop || undefined) : (user.workshop || '');
       if (!user.isAdmin && !workshopId) return res.status(403).json({ ok: false, error: 'Usuário sem oficina vinculada.' });
@@ -185,6 +187,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (body.action === 'create' || body.create) {
       const user = authFromRequest(req);
       if (!user) return res.status(401).json({ ok: false, error: 'Autenticação necessária.' });
+      if (!hasPermission(user, 'budget:write')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode solicitar aprovação de orçamento.' });
       const workshop = user.isAdmin
         ? String(body.workshop || user.workshop || '')
         : String(user.workshop || '');
