@@ -1,7 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "installCommand": "pnpm install --no-frozen-lockfile",
-  "buildCommand": "vite build",
+  "buildCommand": "pnpm run lint && vite build",
   "outputDirectory": "dist",
   "framework": "vite",
   "functions": {

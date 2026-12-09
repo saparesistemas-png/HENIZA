@@ -6,10 +6,7 @@ import dotenv from 'dotenv';
 import { asExpress } from './api/_lib/nodeHandler';
 import diagnose from './api/diagnose';
 import chat from './api/chat';
-import health from './api/health';
-import budgets from './api/budgets';
-import stock from './api/stock';
-import history from './api/history';
+import misc from './api/misc';
 import knowledge from './api/knowledge';
 
 dotenv.config();
@@ -22,13 +19,19 @@ async function start() {
   const app = express();
   app.use(express.json({ limit: '25mb' }));
 
-  app.get('/api/health', asExpress(health));
+  const useMisc = (route: string) => (req: any, res: any) => {
+    req.query = { ...req.query, r: route };
+    return asExpress(misc)(req, res);
+  };
+
+  app.get('/api/health', useMisc('health'));
+  app.get('/api/vehicle-lookup', useMisc('vehicle-lookup'));
   app.post('/api/diagnose', asExpress(diagnose));
   app.post('/api/gemini/diagnosis', asExpress(diagnose));
   app.post('/api/chat', asExpress(chat));
-  app.post('/api/budgets', asExpress(budgets));
-  app.post('/api/stock', asExpress(stock));
-  app.post('/api/history', asExpress(history));
+  app.post('/api/budgets', useMisc('budgets'));
+  app.post('/api/stock', useMisc('stock'));
+  app.post('/api/history', useMisc('history'));
   app.get('/api/knowledge', asExpress(knowledge));
   app.post('/api/knowledge', asExpress(knowledge));
   app.patch('/api/knowledge', asExpress(knowledge));

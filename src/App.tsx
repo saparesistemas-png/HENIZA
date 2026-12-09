@@ -22,10 +22,7 @@ import {
   Smartphone
 } from 'lucide-react';
 
-import OficIA from './components/OficIA';
-import OricIA from './components/OricIA';
-import PredicIA from './components/PredicIA';
-import GlassIA from './components/GlassIA';
+import OficIAWorkspace from './components/OficIAWorkspace';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
@@ -467,7 +464,7 @@ export default function App() {
                 </div>
               </div>
 
-              <OficIA 
+              <OficIAWorkspace 
                 lang={lang}
                 isOffline={isOffline}
                 setSuccessToast={setSuccessToast}

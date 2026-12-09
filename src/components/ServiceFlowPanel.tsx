@@ -29,6 +29,7 @@ import {
   limitsForSlot,
 } from '../services/imageValidation';
 import { runEvidenceOcr, ocrMatchesSlot, type EvidenceOcrResult } from '../services/evidenceOcr';
+import { importReceptionPayload } from '../services/receptionImport';
 
 type Props = {
   plate?: string;
@@ -82,6 +83,7 @@ export default function ServiceFlowPanel({
   const [open, setOpen] = useState(true);
   const [flow, setFlow] = useState<ServiceFlowCase | null>(null);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
+  const receptionImportRef = useRef<HTMLInputElement | null>(null);
 
   const stage = flow?.currentStage || 'entrada';
   const slots = useMemo(() => (stage === 'finalizado' ? [] : getAllSlots(stage)), [stage]);
@@ -93,7 +95,10 @@ export default function ServiceFlowPanel({
 
   const update = (next: ServiceFlowCase) => {
     setFlow(next);
-    saveCase(next);
+    void saveCase(next).catch((err) => {
+      console.warn('[HENIZA] Falha ao persistir OS', err);
+      setSuccessToast('A OS foi atualizada na tela, mas houve falha na persistência local.');
+    });
     onCaseChange?.(next);
   };
 
@@ -101,6 +106,25 @@ export default function ServiceFlowPanel({
     const c = createCase({ plate, chassis, make, model, odometerKm });
     update(c);
     setSuccessToast(`OS ${c.id} aberta — fotos no padrão com validação e OCR.`);
+  };
+
+  const onImportReception = async (file: File | null) => {
+    if (!file) return;
+    try {
+      const payload: unknown = JSON.parse(await file.text());
+      const result = await importReceptionPayload(payload);
+      if (result.ok === false) {
+        setSuccessToast(result.message);
+        return;
+      }
+      setFlow(result.case);
+      onCaseChange?.(result.case);
+      setSuccessToast(`OS ${result.case.id} importada da recepção OficIA.`);
+    } catch {
+      setSuccessToast('Arquivo inválido. Selecione um pacote JSON exportado pela recepção OficIA.');
+    } finally {
+      if (receptionImportRef.current) receptionImportRef.current.value = '';
+    }
   };
 
   const onPickPhoto = async (slotId: string, file: File | null) => {
@@ -114,7 +138,7 @@ export default function ServiceFlowPanel({
       const dataUrl = await compressImage(file);
       const limits = limitsForSlot(slotId);
       const result = await validateImageDataUrl(dataUrl, limits);
-      if (!result.ok) {
+      if (result.ok === false) {
         setSuccessToast(
           'Validação reprovada: ' + (result.errors[0] || 'refaça a foto no padrão.')
         );
@@ -176,7 +200,7 @@ export default function ServiceFlowPanel({
     const result = tryAdvance(flow, {
       diagnosisSnapshot: diagnosisData || flow.diagnosisSnapshot || undefined,
     });
-    if (!result.ok) {
+    if (result.ok === false) {
       setSuccessToast(result.message);
       return;
     }
@@ -219,13 +243,29 @@ export default function ServiceFlowPanel({
       {open && (
         <div className="px-4 pb-4 space-y-3 border-t border-tech-borda/60 pt-3">
           {!flow ? (
-            <button
-              type="button"
-              onClick={startCase}
-              className="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-black text-emerald-200"
-            >
-              Abrir OS e iniciar etapa Entrada
-            </button>
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={startCase}
+                className="w-full py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-black text-emerald-200"
+              >
+                Abrir OS e iniciar etapa Entrada
+              </button>
+              <input
+                ref={receptionImportRef}
+                type="file"
+                accept="application/json,.json"
+                className="hidden"
+                onChange={(e) => onImportReception(e.target.files?.[0] || null)}
+              />
+              <button
+                type="button"
+                onClick={() => receptionImportRef.current?.click()}
+                className="w-full py-2.5 rounded-xl border border-cyan-500/40 bg-cyan-500/10 text-xs font-bold text-cyan-200"
+              >
+                Importar OS da recepção OficIA (.json)
+              </button>
+            </div>
           ) : (
             <>
               <div className="flex flex-wrap gap-1.5">

@@ -5,6 +5,31 @@ import {
   FaultEvent,
 } from './faultEngine';
 
+
+
+declare global {
+  interface BluetoothDevice extends EventTarget {
+    id: string;
+    name?: string;
+    gatt: BluetoothRemoteGATTServer | null;
+  }
+  interface BluetoothRemoteGATTServer {
+    connected: boolean;
+    connect(): Promise<BluetoothRemoteGATTServer>;
+    disconnect(): void;
+    getPrimaryService(service: string): Promise<BluetoothRemoteGATTService>;
+  }
+  interface BluetoothRemoteGATTService {
+    getCharacteristic(characteristic: string): Promise<BluetoothRemoteGATTCharacteristic>;
+  }
+  interface BluetoothRemoteGATTCharacteristic extends EventTarget {
+    value: DataView | null;
+    properties: { write: boolean; writeWithoutResponse: boolean };
+    startNotifications(): Promise<BluetoothRemoteGATTCharacteristic>;
+    writeValue(value: BufferSource): Promise<void>;
+    writeValueWithoutResponse(value: BufferSource): Promise<void>;
+  }
+}
 /**
  * Leitura OBD-II em tempo real via adaptador ELM327.
  * - Web Bluetooth (BLE) no Chrome/Android

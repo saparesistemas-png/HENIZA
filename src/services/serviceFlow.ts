@@ -450,26 +450,24 @@ export function loadCases(): ServiceFlowCase[] {
  * Salva no localStorage (compat) + IndexedDB Dexie + outbox CASE_UPSERT.
  * Fotos validadas também entram na fila PHOTO_UPLOAD.
  */
-export function saveCase(c: ServiceFlowCase) {
+export async function saveCase(c: ServiceFlowCase): Promise<void> {
   const all = loadCases().filter((x) => x.id !== c.id);
   all.unshift(c);
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(all.slice(0, 30)));
   } catch {
-    /* quota — Dexie ainda tenta */
+    /* quota — Dexie continua sendo a persistência principal */
   }
 
-  void saveCaseLocal(c as unknown as Record<string, unknown> & { id: string }).catch((err) => {
-    console.warn('[HENIZA] saveCaseLocal', err);
-  });
+  await saveCaseLocal(c as unknown as Record<string, unknown> & { id: string });
 
-  // Enfileira fotos da etapa atual ainda não enviadas
+  // Aguarda a gravação das evidências da etapa atual antes de confirmar a operação.
   const stage = c.currentStage;
   const photos = c.stages[stage]?.photos || [];
   for (const p of photos) {
     if (!p.dataUrl || !p.validation?.ok) continue;
     const photoId = `${c.id}_${stage}_${p.slotId}`;
-    void savePhotoLocal({
+    await savePhotoLocal({
       id: photoId,
       caseId: c.id,
       stage,
@@ -479,7 +477,7 @@ export function saveCase(c: ServiceFlowCase) {
       width: p.validation?.width,
       height: p.validation?.height,
       createdAt: p.capturedAt || new Date().toISOString(),
-    }).catch((err) => console.warn('[HENIZA] savePhotoLocal', err));
+    });
   }
 }
 

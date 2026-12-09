@@ -123,9 +123,9 @@ function attachSystemUpdates(p: Payload, data: Record<string, unknown>): Record<
         title: c.title,
         systems: c.systems,
         severity: c.severity,
-        procedure: c.procedure,
-        notes: c.notes,
-        tools: c.tools,
+        procedure: c.id === 'ev_bms' ? ['Interromper a intervenção e encaminhar a técnico certificado, conforme procedimento oficial do fabricante.'] : c.procedure,
+        notes: c.id === 'ev_bms' ? 'Sistema de alta tensão: não executar procedimentos sem certificação e orientação oficial do fabricante.' : c.notes,
+        tools: c.id === 'ev_bms' ? [] : c.tools,
       })),
       summaryLines: advice.summaryLines,
     },
@@ -236,6 +236,8 @@ function buildPrompt(p: Payload, networkSummary: string): string {
     'Você é o consultor técnico da oficina OficIA.',
     'Escreva para o MECÂNICO: português claro, frases curtas e concretas.',
     'Use OBD, faultEngine, preventiva e atualização de sistemas. Não invente PIDs.',
+    'SEGURANÇA: não descreva procedimentos passo a passo para sistemas de alta tensão, abertura de baterias, bypass de módulos, desativação de intertravamentos ou reset de segurança. Nesses casos, recomende interromper a intervenção e encaminhar a técnico certificado, conforme manual oficial do fabricante.',
+    'Se o campo resetProcedure envolver sistema elétrico de alta tensão, retorne somente orientação para procurar técnico certificado; não forneça sequência operacional.',
     '',
     'VEÍCULO:',
     '- Placa: ' + (p.plate || 'N/I'),
@@ -401,7 +403,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   try {
     const validation = parseBody(req.body);
-    if (!validation.ok) {
+    if (validation.ok === false) {
       return res.status(400).json({ ok: false, error: validation.message });
     }
 
@@ -409,15 +411,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const apiKey = process.env.GEMINI_API_KEY;
     const faultEvents = faultsFromLive(payload.liveObd);
 
-    let network = {
+    let network: Awaited<ReturnType<typeof searchTechnicalNetwork>> = {
       summary: '',
-      sources: [] as string[],
-      hits: [] as any[],
-      queries: [] as string[],
+      sources: [],
+      hits: [],
+      queries: [],
       grounded: false,
-      torqueSpecs: undefined as any,
-      laborTimes: undefined as any,
-      temperature: undefined as any,
     };
 
     try {
