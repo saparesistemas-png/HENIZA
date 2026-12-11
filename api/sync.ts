@@ -8,30 +8,13 @@ import { publishFeedEvent } from './_lib/realtimeStore';
 import { upsertCase, getCase, listCasesSince, caseCount } from './_lib/caseStore';
 import { isPostgresEnabled } from './_lib/pg';
 import { createPrivatePhotoReadUrl, isPrivatePhotoStorageConfigured, storePrivatePhoto } from './_lib/privatePhotoStorage';
+import { caseContainsPhotoId } from './_lib/photoManifest.js';
 
 declare global {
   // eslint-disable-next-line no-var
   var __henizaSyncIdem: Set<string> | undefined;
 }
 
-function caseContainsPhotoId(snapshot: unknown, photoId: string, expectedStage?: string, expectedSlotId?: string): boolean {
-  if (!snapshot || typeof snapshot !== 'object') return false;
-  const stages = (snapshot as Record<string, unknown>).stages;
-  if (!stages || typeof stages !== 'object') return false;
-  return Object.entries(stages as Record<string, unknown>).some(([stageName, stage]) => {
-    if (expectedStage && stageName !== expectedStage) return false;
-    if (!stage || typeof stage !== 'object') return false;
-    const slots = (stage as Record<string, unknown>).photoSlots;
-    return Array.isArray(slots) && slots.some((slot) =>
-      Boolean(
-        slot &&
-        typeof slot === 'object' &&
-        (slot as Record<string, unknown>).photoId === photoId &&
-        (!expectedSlotId || (slot as Record<string, unknown>).slotId === expectedSlotId)
-      )
-    );
-  });
-}
 function seenKeys(): Set<string> {
   if (!global.__henizaSyncIdem) global.__henizaSyncIdem = new Set();
   return global.__henizaSyncIdem;
