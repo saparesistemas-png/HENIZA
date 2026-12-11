@@ -14,6 +14,18 @@ declare global {
   var __henizaSyncIdem: Set<string> | undefined;
 }
 
+function caseContainsPhotoId(snapshot: unknown, photoId: string): boolean {
+  if (!snapshot || typeof snapshot !== 'object') return false;
+  const stages = (snapshot as Record<string, unknown>).stages;
+  if (!stages || typeof stages !== 'object') return false;
+  return Object.values(stages as Record<string, unknown>).some((stage) => {
+    if (!stage || typeof stage !== 'object') return false;
+    const slots = (stage as Record<string, unknown>).photoSlots;
+    return Array.isArray(slots) && slots.some((slot) =>
+      Boolean(slot && typeof slot === 'object' && (slot as Record<string, unknown>).photoId === photoId)
+    );
+  });
+}
 function seenKeys(): Set<string> {
   if (!global.__henizaSyncIdem) global.__henizaSyncIdem = new Set();
   return global.__henizaSyncIdem;
@@ -163,6 +175,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!ownedCase) {
         return res.status(404).json({ ok: false, fileStored: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
       }
+      if (!caseContainsPhotoId(ownedCase.snapshot, photoId)) {
+        return res.status(409).json({ ok: false, fileStored: false, error: 'A evidência não consta no manifesto da OS.' });
+      }
 
       const bytes = Buffer.from(match[1], 'base64');
       try {
@@ -208,6 +223,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       }
       const ownedCase = await getCase(caseId, targetWorkshop);
       if (!ownedCase) return res.status(404).json({ ok: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
+      if (!caseContainsPhotoId(ownedCase.snapshot, photoId)) {
+        return res.status(404).json({ ok: false, error: 'Evidência não vinculada a esta OS.' });
+      }
       try {
         const signed = await createPrivatePhotoReadUrl({ workshopId: targetWorkshop, caseId, photoId, expiresInSeconds: 120 });
         return res.status(200).json({ ok: true, ...signed });
