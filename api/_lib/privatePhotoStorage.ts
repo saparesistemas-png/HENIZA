@@ -3,7 +3,7 @@
  * No public bucket or public object URL is used. Credentials are environment-only.
  */
 import crypto from 'node:crypto';
-import { S3Client, PutObjectCommand, GetObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, GetObjectCommand, HeadObjectCommand } from '@aws-sdk/client-s3';
 import { getSignedUrl } from '@aws-sdk/s3-request-presigner';
 
 const MAX_PHOTO_BYTES = 3 * 1024 * 1024;
@@ -99,12 +99,23 @@ export async function createPrivatePhotoReadUrl(input: {
   if (!input.workshopId || !input.caseId || !input.photoId) throw new Error('PHOTO_IDENTITY_INVALID');
 
   const expires = Math.max(30, Math.min(900, Math.floor(input.expiresInSeconds || 120)));
+  const key = objectKey(input.workshopId, input.caseId, input.photoId);
+  const client = clientFor(cfg);
+  try {
+    await client.send(new HeadObjectCommand({ Bucket: cfg.bucket, Key: key }));
+  } catch (error) {
+    const detail = error as { name?: string; $metadata?: { httpStatusCode?: number } };
+    if (detail?.name === 'NotFound' || detail?.name === 'NoSuchKey' || detail?.$metadata?.httpStatusCode === 404) {
+      throw new Error('PRIVATE_PHOTO_NOT_FOUND');
+    }
+    throw error;
+  }
   const command = new GetObjectCommand({
     Bucket: cfg.bucket,
-    Key: objectKey(input.workshopId, input.caseId, input.photoId),
+    Key: key,
     ResponseContentType: 'image/jpeg',
     ResponseCacheControl: 'private, no-store, max-age=0',
   });
-  const url = await getSignedUrl(clientFor(cfg), command, { expiresIn: expires });
+  const url = await getSignedUrl(client, command, { expiresIn: expires });
   return { url, expiresAt: new Date(Date.now() + expires * 1000).toISOString() };
 }
