@@ -290,6 +290,8 @@ export default function ServiceFlowPanel({
                 })}
               </div>
 
+              <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2 text-[10px] leading-relaxed text-amber-100">As fotos ficam no dispositivo. A sincronização atual envia apenas os metadados da evidência; os arquivos ainda não são armazenados em nuvem privada nem compartilhados entre usuários.</p>
+
               <p className="text-[11px] text-slate-400">
                 OS <span className="text-white font-bold">{flow.id}</span>
                 {flow.plate ? ` · ${flow.plate}` : ''}
