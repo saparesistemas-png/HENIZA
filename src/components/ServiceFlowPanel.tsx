@@ -7,6 +7,7 @@ import {
   ClipboardList,
   AlertTriangle,
   Trash2,
+  CloudDownload,
 } from 'lucide-react';
 import {
   ServiceFlowCase,
@@ -30,6 +31,7 @@ import {
 } from '../services/imageValidation';
 import { runEvidenceOcr, ocrMatchesSlot, type EvidenceOcrResult } from '../services/evidenceOcr';
 import { importReceptionPayload } from '../services/receptionImport';
+import { authHeaders } from '../services/onlineSession';
 
 type Props = {
   plate?: string;
@@ -82,6 +84,7 @@ export default function ServiceFlowPanel({
 }: Props) {
   const [open, setOpen] = useState(true);
   const [flow, setFlow] = useState<ServiceFlowCase | null>(null);
+  const [remotePhotoUrls, setRemotePhotoUrls] = useState<Record<string, string>>({});
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const receptionImportRef = useRef<HTMLInputElement | null>(null);
 
@@ -183,6 +186,27 @@ export default function ServiceFlowPanel({
     }
   };
 
+  const loadRemotePhoto = async (photoId: string) => {
+    if (!flow) return;
+    try {
+      const response = await fetch('/api/sync', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({
+          type: 'PHOTO_DOWNLOAD_URL',
+          payload: { caseId: flow.id, photoId },
+        }),
+      });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result?.ok || !result?.url) {
+        setSuccessToast(result?.error || 'Não foi possível abrir a evidência armazenada.');
+        return;
+      }
+      setRemotePhotoUrls((current) => ({ ...current, [photoId]: result.url }));
+    } catch {
+      setSuccessToast('Falha de conexão ao buscar a evidência privada.');
+    }
+  };
   const removePhoto = (slotId: string) => {
     if (!flow) return;
     const rec = flow.stages[stage as FlowStage];
@@ -339,10 +363,10 @@ export default function ServiceFlowPanel({
                               </button>
                             )}
                           </div>
-                          {photo?.dataUrl && (
+                          {(photo?.dataUrl || (photo?.photoId && remotePhotoUrls[photo.photoId])) && (
                             <>
                               <img
-                                src={photo.dataUrl}
+                                src={photo.dataUrl || (photo.photoId ? remotePhotoUrls[photo.photoId] : undefined)}
                                 alt={slot.label}
                                 className="w-full max-h-36 object-cover rounded-lg border border-tech-borda"
                               />
@@ -355,6 +379,16 @@ export default function ServiceFlowPanel({
                                 <p className="text-[10px] text-cyan-300">OCR: {photo.note}</p>
                               )}
                             </>
+                          )}
+                          {photo?.photoId && !photo.dataUrl && !remotePhotoUrls[photo.photoId] && (
+                            <button
+                              type="button"
+                              onClick={() => void loadRemotePhoto(photo.photoId!)}
+                              className="w-full py-2 rounded-lg border border-cyan-500/40 bg-cyan-500/10 text-[11px] font-bold text-cyan-200 flex items-center justify-center gap-1.5"
+                            >
+                              <CloudDownload className="w-3.5 h-3.5" />
+                              Carregar evidência privada
+                            </button>
                           )}
                           <input
                             ref={(el) => {
