@@ -454,6 +454,14 @@ export default function ServiceFlowPanel({
                                 src={photo.dataUrl || (photo.photoId ? remotePhotoUrls[photo.photoId] : undefined)}
                                 alt={slot.label}
                                 className="w-full max-h-36 object-cover rounded-lg border border-tech-borda"
+                                onError={() => {
+                                  if (!photo.photoId) return;
+                                  setRemotePhotoUrls((current) => {
+                                    const next = { ...current };
+                                    delete next[photo.photoId!];
+                                    return next;
+                                  });
+                                }}
                               />
                               {photo.validation?.ok && (
                                 <p className="text-[10px] text-emerald-400">
