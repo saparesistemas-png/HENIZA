@@ -12,7 +12,6 @@ import ServiceFlowPanel from './ServiceFlowPanel';
 import OutboxStatusBadge from './OutboxStatusBadge';
 import VehicleMemoryPanel from './VehicleMemoryPanel';
 import RentalApprovalPanel from './RentalApprovalPanel';
-import VehiclePhotoChecklist from './VehiclePhotoChecklist';
 import {
   recordDiagnosisEvent,
   buildMemoryHint,
@@ -405,8 +404,6 @@ export default function OficIA({
         )}
 
         <VehicleMemoryPanel plate={plate} chassis={chassis} />
-
-        <VehiclePhotoChecklist plate={plate} chassis={chassis} />
 
         <ServiceFlowPanel
           plate={plate}
