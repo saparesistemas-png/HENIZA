@@ -10,6 +10,7 @@ import misc from './api/misc';
 import knowledge from './api/knowledge';
 import feed from './api/feed';
 import auth from './api/auth';
+import photoDeletion from './api/photo-deletion';
 
 dotenv.config();
 
@@ -44,6 +45,7 @@ async function start() {
   app.post('/api/stock', useMisc('stock'));
   app.post('/api/history', useMisc('history'));
   app.all('/api/feed', asExpress(feed));
+  app.all('/api/photo-deletion', asExpress(photoDeletion));
   app.get('/api/knowledge', asExpress(knowledge));
   app.post('/api/knowledge', asExpress(knowledge));
   app.patch('/api/knowledge', asExpress(knowledge));
