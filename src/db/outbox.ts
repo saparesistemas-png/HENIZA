@@ -195,6 +195,7 @@ export async function saveCaseLocal(snapshot: {
         completedAt: v?.completedAt,
         photoSlots: (v?.photos || []).map((p: any) => ({
           slotId: p.slotId,
+          photoId: `${snapshot.id}_${k}_${p.slotId}`,
           validated: Boolean(p.validation?.ok),
           capturedAt: p.capturedAt,
         })),
