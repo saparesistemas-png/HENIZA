@@ -70,11 +70,15 @@ export async function managePhotoDeletion(input: {
         const created = Boolean(row);
         if (!row) {
           const existing = await client.query(
-            `SELECT id, status, legal_hold FROM heniza_photo_deletion_requests
+            `SELECT id, status, legal_hold, case_id, photo_id FROM heniza_photo_deletion_requests
              WHERE workshop_id=$1 AND idempotency_key=$2 FOR UPDATE`,
             [input.workshopId, idem]
           );
           row = existing.rows[0] as typeof row;
+          const prior = existing.rows[0] as { case_id?: string; photo_id?: string } | undefined;
+          if (prior && (prior.case_id !== input.caseId || prior.photo_id !== input.photoId)) {
+            throw new Error('PHOTO_DELETION_IDEMPOTENCY_CONFLICT');
+          }
         }
         if (!row || row.status === 'cancelled') throw new Error('PHOTO_DELETION_REQUEST_CONFLICT');
         if (created) {
