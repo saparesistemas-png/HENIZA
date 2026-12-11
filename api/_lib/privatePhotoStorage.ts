@@ -26,6 +26,17 @@ function config(): R2Config | null {
 
 let cachedClient: { fingerprint: string; client: S3Client } | null = null;
 
+// Vercel's function type pass does not expose the inherited Smithy send() member
+// on S3Client, although the runtime SDK client implements it. Keep the cast
+// localized and constrain the supported command types.
+type S3ClientCommandSender = {
+  send(command: PutObjectCommand | HeadObjectCommand): Promise<unknown>;
+};
+
+function sendS3Command(client: S3Client, command: PutObjectCommand | HeadObjectCommand): Promise<unknown> {
+  return (client as unknown as S3ClientCommandSender).send(command);
+}
+
 function clientFor(cfg: R2Config): S3Client {
   const fingerprint = crypto.createHash('sha256')
     .update([cfg.accountId, cfg.bucket, cfg.accessKeyId, cfg.secretAccessKey].join(':'))
@@ -72,7 +83,7 @@ export async function storePrivatePhoto(input: {
 
   const key = objectKey(input.workshopId, input.caseId, input.photoId);
   const digest = crypto.createHash('sha256').update(input.bytes).digest('hex');
-  await clientFor(cfg).send(new PutObjectCommand({
+  await sendS3Command(clientFor(cfg), new PutObjectCommand({
     Bucket: cfg.bucket,
     Key: key,
     Body: input.bytes,
@@ -102,7 +113,7 @@ export async function createPrivatePhotoReadUrl(input: {
   const key = objectKey(input.workshopId, input.caseId, input.photoId);
   const client = clientFor(cfg);
   try {
-    await client.send(new HeadObjectCommand({ Bucket: cfg.bucket, Key: key }));
+    await sendS3Command(client, new HeadObjectCommand({ Bucket: cfg.bucket, Key: key }));
   } catch (error) {
     const detail = error as { name?: string; $metadata?: { httpStatusCode?: number } };
     if (detail?.name === 'NotFound' || detail?.name === 'NoSuchKey' || detail?.$metadata?.httpStatusCode === 404) {
