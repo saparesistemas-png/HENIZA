@@ -1,7 +1,7 @@
 # OficIA Vision — plano técnico e pesquisa inicial
 
 **Data:** 2026-12-09  
-**Status:** MVP de checklist fotográfico implementado em branch; OCR e armazenamento compartilhado ainda não integrados.
+**Status:** Checklist de 14 fotos integrado ao fluxo da OS em branch de revisão; OCR já está conectado ao fluxo de evidências, enquanto armazenamento compartilhado e vínculo multi-oficina ainda não foram habilitados.
 
 ## Objetivo
 
@@ -9,7 +9,7 @@ Construir uma camada de visão computacional para a operação da oficina, reapr
 
 ## MVP implementado nesta branch
 
-- Checklist de 14 fotos padronizadas:
+- Checklist de 14 fotos padronizadas, integrado diretamente às etapas Entrada e Saída da OS (sem uma vistoria paralela):
   1. Diagonal dianteira esquerda
   2. Diagonal dianteira direita
   3. Diagonal traseira esquerda
@@ -24,10 +24,10 @@ Construir uma camada de visão computacional para a operação da oficina, reapr
   12. Pneu dianteiro direito
   13. Pneu traseiro esquerdo
   14. Pneu traseiro direito
-- Etapas separadas de entrada e saída.
+- As mesmas 14 posições são obrigatórias na entrada e repetidas na saída; cada foto fica registrada na etapa correspondente da OS.
 - Captura pela câmera traseira do celular e opção de escolher imagem.
 - Redimensionamento e compressão JPEG no navegador.
-- Persistência local via IndexedDB, indexada por placa/chassi, data, etapa e posição da foto.
+- Persistência offline-first pelo armazenamento da OS (Dexie/outbox), com sincronização prevista pela API existente; o identificador da OS é a chave do conjunto de evidências.
 - Contador de conclusão e pré-visualização.
 
 ### Limite conhecido do MVP
