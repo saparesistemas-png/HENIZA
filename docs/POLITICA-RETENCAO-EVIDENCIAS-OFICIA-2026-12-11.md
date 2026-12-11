@@ -105,3 +105,20 @@ Commit da migração e hardening do estado legal hold: `ceb28c834a466caca27ae590
 3. Implementar worker separado somente após testes de isolamento, idempotência, retry e auditoria.
 4. Configurar credencial R2 de menor privilégio; habilitar permissão de exclusão apenas quando o fluxo estiver aprovado.
 5. Definir retenção por oficina antes de qualquer TTL ou exclusão automática.
+
+
+## 11. API de solicitação e aprovação — 11/12/2026
+
+Foi implementado, ainda sem ativação em banco/produção:
+
+- `api/photo-deletion.ts`: endpoint POST autenticado para solicitar, aprovar, cancelar e definir/liberar bloqueio legal.
+- `api/_lib/photoDeletionStore.ts`: operações transacionais Postgres com registro de auditoria.
+- A solicitação exige permissão `os:write`, OS da própria oficina e foto presente no manifesto persistido.
+- Aprovação e gestão de legal hold exigem administrador.
+- Cancelamento só pode ser feito pelo solicitante original enquanto o pedido ainda estiver em `deletion_requested`.
+- Chave de idempotência é obrigatória, limitada por oficina e vinculada à mesma OS/foto; reutilização para outra evidência gera conflito.
+- A API informa explicitamente `physicalDeletion: false`: não chama DeleteObject, não remove arquivos e não altera o manifesto da OS.
+
+**Limites atuais:** o endpoint depende das duas tabelas da migração 2026-12-11, ainda não aplicada. Não há worker de remoção, agendamento, TTL nem credencial R2 com permissão de exclusão. O fluxo deve ser validado em Preview após aplicação autorizada da migração. A exclusão física permanece desativada.
+
+Arquivos: `api/photo-deletion.ts`, `api/_lib/photoDeletionStore.ts`, `migrations/20261211_oficia_photo_deletion_workflow.sql`.
