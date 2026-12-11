@@ -285,8 +285,8 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
       dataUrl = (await opfsReadPhoto(photo.caseId, photo.id)) || undefined;
     }
     if (!dataUrl) {
-      breaker.recordSuccess();
-      return { ok: true };
+      breaker.recordFailure('photo_bytes_missing');
+      return { ok: false, error: 'photo_bytes_missing' };
     }
     try {
       const res = await fetch('/api/sync', {
@@ -318,11 +318,11 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
       }
       // /api/sync currently acknowledges metadata only; it does not store the image bytes.
       // Keep uploaded=false until a private object-storage upload is actually implemented.
-      if (json?.fileStored === true) {
-        await henizaDb.photos.update(photo!.id, { uploaded: true });
-      } else {
-        await henizaDb.photos.update(photo!.id, { uploaded: false });
+      if (json?.fileStored !== true) {
+        breaker.recordFailure(String(json?.error || 'photo_not_stored'));
+        return { ok: false, error: String(json?.error || 'photo_not_stored'), retryAfter };
       }
+      await henizaDb.photos.update(photo!.id, { uploaded: true });
       breaker.recordSuccess();
       return { ok: true };
     } catch (e: any) {
