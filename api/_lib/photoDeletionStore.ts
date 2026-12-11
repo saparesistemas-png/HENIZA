@@ -128,6 +128,7 @@ export async function managePhotoDeletion(input: {
         );
         auditAction = 'cancelled';
       } else if (input.action === 'legal_hold') {
+        if (status === 'cancelled' || status === 'deleted') throw new Error('PHOTO_DELETION_INVALID_STATE');
         if (!auditReason || auditReason.length < 3) throw new Error('PHOTO_DELETION_LEGAL_HOLD_REASON_REQUIRED');
         legalHold = true;
         status = 'legal_hold';
