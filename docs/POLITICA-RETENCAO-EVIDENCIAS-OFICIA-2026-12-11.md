@@ -122,3 +122,15 @@ Foi implementado, ainda sem ativação em banco/produção:
 **Limites atuais:** o endpoint depende das duas tabelas da migração 2026-12-11, ainda não aplicada. Não há worker de remoção, agendamento, TTL nem credencial R2 com permissão de exclusão. O fluxo deve ser validado em Preview após aplicação autorizada da migração. A exclusão física permanece desativada.
 
 Arquivos: `api/photo-deletion.ts`, `api/_lib/photoDeletionStore.ts`, `migrations/20261211_oficia_photo_deletion_workflow.sql`.
+
+
+## 12. Hardening e paridade de execução — 11/12/2026
+
+- Adicionado `tests/photoDeletionApi.test.ts` para verificar método HTTP, preflight OPTIONS e rejeição de requisição sem autenticação.
+- O servidor local `server.ts` agora expõe a mesma rota `/api/photo-deletion` usada na Vercel.
+- A aprovação exige administrador diferente do solicitante original (separação de funções).
+- A exclusão física continua desativada.
+
+CI do commit anterior `891d639` concluiu com sucesso: instalação, testes, TypeScript e build. As alterações posteriores (testes da API, rota local e separação de funções) aguardam execução própria de CI e Preview; não considerar validadas até novo resultado.
+
+Nenhuma migração foi aplicada e nenhum dado/foto foi removido.
