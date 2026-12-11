@@ -42,7 +42,8 @@ CREATE TABLE IF NOT EXISTS heniza_photo_deletion_requests (
   CHECK (
     (legal_hold = FALSE) OR
     (legal_hold_reason IS NOT NULL AND legal_hold_set_by IS NOT NULL AND legal_hold_set_at IS NOT NULL)
-  )
+  ),
+  CHECK ((status <> 'legal_hold') OR legal_hold = TRUE)
 );
 
 CREATE INDEX IF NOT EXISTS heniza_photo_deletion_workshop_status_idx
