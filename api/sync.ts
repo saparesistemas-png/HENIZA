@@ -14,15 +14,21 @@ declare global {
   var __henizaSyncIdem: Set<string> | undefined;
 }
 
-function caseContainsPhotoId(snapshot: unknown, photoId: string): boolean {
+function caseContainsPhotoId(snapshot: unknown, photoId: string, expectedStage?: string, expectedSlotId?: string): boolean {
   if (!snapshot || typeof snapshot !== 'object') return false;
   const stages = (snapshot as Record<string, unknown>).stages;
   if (!stages || typeof stages !== 'object') return false;
-  return Object.values(stages as Record<string, unknown>).some((stage) => {
+  return Object.entries(stages as Record<string, unknown>).some(([stageName, stage]) => {
+    if (expectedStage && stageName !== expectedStage) return false;
     if (!stage || typeof stage !== 'object') return false;
     const slots = (stage as Record<string, unknown>).photoSlots;
     return Array.isArray(slots) && slots.some((slot) =>
-      Boolean(slot && typeof slot === 'object' && (slot as Record<string, unknown>).photoId === photoId)
+      Boolean(
+        slot &&
+        typeof slot === 'object' &&
+        (slot as Record<string, unknown>).photoId === photoId &&
+        (!expectedSlotId || (slot as Record<string, unknown>).slotId === expectedSlotId)
+      )
     );
   });
 }
@@ -82,10 +88,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const idempotencyKey = String((req.headers['idempotency-key'] as string) || body.idempotencyKey || '').slice(0, 160);
     const scopedKey = idempotencyKey ? `${targetWorkshop}:${idempotencyKey}` : '';
     const keys = seenKeys();
-    if (scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true, ...(type === 'PHOTO_UPLOAD' ? { fileStored: true } : {}) });
+    if (type !== 'PHOTO_UPLOAD' && scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true });
 
     const rememberSuccess = () => {
-      if (!scopedKey) return;
+      // PUT to the deterministic object key is idempotent, but repeated uploads may contain a replacement photo.
+      if (!scopedKey || type === 'PHOTO_UPLOAD') return;
       keys.add(scopedKey);
       if (keys.size > 5000) {
         const first = keys.values().next().value;
@@ -175,7 +182,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!ownedCase) {
         return res.status(404).json({ ok: false, fileStored: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
       }
-      if (!caseContainsPhotoId(ownedCase.snapshot, photoId)) {
+      if (!caseContainsPhotoId(ownedCase.snapshot, photoId, stage, slotId)) {
         return res.status(409).json({ ok: false, fileStored: false, error: 'A evidência não consta no manifesto da OS.' });
       }
 
@@ -229,7 +236,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         const signed = await createPrivatePhotoReadUrl({ workshopId: targetWorkshop, caseId, photoId, expiresInSeconds: 120 });
         return res.status(200).json({ ok: true, ...signed });
-      } catch {
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : '';
+        if (reason === 'PRIVATE_PHOTO_NOT_FOUND') {
+          return res.status(404).json({ ok: false, error: 'Arquivo da evidência não encontrado no armazenamento privado.' });
+        }
         return res.status(502).json({ ok: false, error: 'Não foi possível gerar acesso temporário à evidência.' });
       }
     }
