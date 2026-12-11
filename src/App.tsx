@@ -43,6 +43,25 @@ import {
 } from './data';
 
 export default function App() {
+  const isOficiaDomain = typeof window !== 'undefined'
+    && window.location.hostname.toLowerCase() === 'oficia.heniza.com';
+
+  useEffect(() => {
+    if (!isOficiaDomain) return;
+    const previousTitle = document.title;
+    const description = document.querySelector<HTMLMetaElement>('meta[name="description"]');
+    const previousDescription = description?.content;
+    document.title = 'OficIA | HENIZA TECH';
+    if (description) {
+      description.content = 'OficIA: plataforma inteligente para organizar a operação de oficinas, da recepção ao diagnóstico.';
+    }
+    return () => {
+      document.title = previousTitle;
+      if (description && previousDescription !== undefined) {
+        description.content = previousDescription;
+      }
+    };
+  }, [isOficiaDomain]);
   const [lang, setLang] = useState<SelectedLang>('pt');
   
   // Navigation: 'home' (opening with clear instructions & 3 buttons) | 'diagnostico' | 'instrucoes' | 'parceiro'
@@ -242,7 +261,7 @@ export default function App() {
                   <HenizaWordmark size="sm" />
                 </div>
                 <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-tech-destaque uppercase bg-tech-destaque/15 px-1.5 py-0.5 rounded border border-tech-destaque/30 shadow-[0_0_8px_rgba(0,255,102,0.2)]">
-                  TECH
+                  {isOficiaDomain ? 'OFICIA' : 'TECH'}
                 </span>
                 <span className="text-[9px] text-tech-secundario font-semibold font-mono hidden lg:inline">
                   HOLDING HENIZA
