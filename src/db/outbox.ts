@@ -316,7 +316,13 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
         breaker.recordFailure(String(json?.error || 'sync failed'));
         return { ok: false, error: json?.error || 'sync failed', retryAfter };
       }
-      await henizaDb.photos.update(photo!.id, { uploaded: true });
+      // /api/sync currently acknowledges metadata only; it does not store the image bytes.
+      // Keep uploaded=false until a private object-storage upload is actually implemented.
+      if (json?.fileStored === true) {
+        await henizaDb.photos.update(photo!.id, { uploaded: true });
+      } else {
+        await henizaDb.photos.update(photo!.id, { uploaded: false });
+      }
       breaker.recordSuccess();
       return { ok: true };
     } catch (e: any) {
