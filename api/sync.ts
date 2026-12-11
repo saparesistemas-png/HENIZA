@@ -5,7 +5,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authFromRequest, hasPermission } from './_lib/authTokens';
 import { publishFeedEvent } from './_lib/realtimeStore';
-import { upsertCase, listCasesSince, caseCount } from './_lib/caseStore';
+import { upsertCase, getCase, listCasesSince, caseCount } from './_lib/caseStore';
 import { isPostgresEnabled } from './_lib/pg';
 
 declare global {
@@ -137,12 +137,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (type === 'PHOTO_UPLOAD') {
+      const caseId = String(payload?.caseId || '').slice(0, 120);
+      const stage = String(payload?.stage || '');
+      const slotId = String(payload?.slotId || '').slice(0, 80);
+      const photoId = String(payload?.photoId || '').slice(0, 160);
+      if (!caseId || !slotId || !photoId || !['entrada', 'diagnostico', 'servico', 'conclusao', 'saida'].includes(stage)) {
+        return res.status(400).json({ ok: false, error: 'Metadados de evidência inválidos.' });
+      }
+
+      // Never accept photo metadata for an OS outside the authenticated workshop.
+      const ownedCase = await getCase(caseId, targetWorkshop);
+      if (!ownedCase) {
+        return res.status(404).json({ ok: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
+      }
+
       try {
         await publishFeedEvent({
           type: 'photo',
           workshopId: targetWorkshop,
-          caseId: String(payload?.caseId || '').slice(0, 120),
-          title: `Foto ${String(payload?.slotId || '').slice(0, 60)} · OS ${String(payload?.caseId || '').slice(0, 120)}`,
+          caseId,
+          title: 'Foto ' + slotId + ' · OS ' + caseId,
           authorId: user.sub,
           authorName: user.name,
         });
@@ -152,10 +166,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       rememberSuccess();
       return res.status(200).json({
         ok: true,
-        photoId: payload?.photoId,
+        photoId,
         received: true,
         fileStored: false,
-        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.'
+        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.',
       });
     }
 
