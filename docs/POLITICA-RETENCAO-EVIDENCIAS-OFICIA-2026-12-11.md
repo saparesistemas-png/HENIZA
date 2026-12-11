@@ -83,3 +83,25 @@ A configuração futura deve ser explícita por oficina e versionada. Alterar a 
 ## 8. Estado desta entrega
 
 Esta documentação é apenas uma especificação. Nenhum endpoint de exclusão, rotina TTL, worker, alteração de banco, política de bucket ou remoção de objeto foi implementado/ativado nesta etapa. Nenhum prazo de retenção foi escolhido em nome da oficina.
+
+
+## 9. Preparação de persistência — 2026-12-11
+
+Foi adicionada a migração `migrations/20261211_oficia_photo_deletion_workflow.sql` para preparar duas tabelas duráveis:
+
+- `heniza_photo_deletion_requests`: pedido, oficina, OS, foto, solicitante, motivo, estado, idempotência, aprovação, tentativas e bloqueio legal.
+- `heniza_photo_deletion_audit`: eventos de solicitação, aprovação, cancelamento, legal hold e resultado do processamento.
+
+A migração inclui índices por oficina/estado e por evidência, restrições de integridade e não define prazo de retenção.
+
+**Estado:** arquivo SQL versionado na branch/PR, ainda não aplicado a nenhum banco. Não há endpoint de exclusão, worker, TTL, credencial R2 com permissão de exclusão nem operação de remoção ativa. A migração, por si só, não apaga nem altera fotografias existentes.
+
+Commit da migração e hardening do estado legal hold: `ceb28c834a466caca27ae59017f5d4d078740eec`.
+
+## 10. Próximos gates
+
+1. Revisar a migração SQL e aplicar somente em ambiente Preview após autorização específica.
+2. Implementar e testar funções de domínio para solicitar, aprovar, cancelar e bloquear por legal hold; manter a exclusão do objeto desativada inicialmente.
+3. Implementar worker separado somente após testes de isolamento, idempotência, retry e auditoria.
+4. Configurar credencial R2 de menor privilégio; habilitar permissão de exclusão apenas quando o fluxo estiver aprovado.
+5. Definir retenção por oficina antes de qualquer TTL ou exclusão automática.
