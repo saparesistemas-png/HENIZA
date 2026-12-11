@@ -4,6 +4,7 @@
  */
 import crypto from 'node:crypto';
 import { withClient } from './pg.js';
+import { caseContainsPhotoId } from './photoManifest.js';
 
 export type DeletionAction = 'request' | 'approve' | 'cancel' | 'legal_hold' | 'release_legal_hold';
 
@@ -49,14 +50,9 @@ export async function managePhotoDeletion(input: {
       if (typeof snapshot === 'string') {
         try { snapshot = JSON.parse(snapshot); } catch { throw new Error('PHOTO_DELETION_MANIFEST_INVALID'); }
       }
-      const slots = (snapshot as { photoSlots?: unknown } | null)?.photoSlots;
-      const manifestHasPhoto = Array.isArray(slots) && slots.some((slot) => {
-        if (!slot || typeof slot !== 'object') return false;
-        const row = slot as Record<string, unknown>;
-        return String(row.photoId || '') === input.photoId &&
-          (!row.stage || String(row.stage) === String((snapshot as any)?.photoSlots?.find?.((x: any) => x?.photoId === input.photoId)?.stage || row.stage));
-      });
-      if (!manifestHasPhoto) throw new Error('PHOTO_DELETION_NOT_IN_MANIFEST');
+      if (!caseContainsPhotoId(snapshot, input.photoId)) {
+        throw new Error('PHOTO_DELETION_NOT_IN_MANIFEST');
+      }
 
       if (input.action === 'request') {
         const idem = (input.idempotencyKey || '').trim().slice(0, 160);
