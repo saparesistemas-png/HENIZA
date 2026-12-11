@@ -154,7 +154,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ok: true,
         photoId: payload?.photoId,
         received: true,
-        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.',
+        fileStored: false,
+        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.'
       });
     }
 
