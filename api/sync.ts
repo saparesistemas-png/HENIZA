@@ -5,8 +5,10 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { authFromRequest, hasPermission } from './_lib/authTokens';
 import { publishFeedEvent } from './_lib/realtimeStore';
-import { upsertCase, listCasesSince, caseCount } from './_lib/caseStore';
+import { upsertCase, getCase, listCasesSince, caseCount } from './_lib/caseStore';
 import { isPostgresEnabled } from './_lib/pg';
+import { createPrivatePhotoReadUrl, isPrivatePhotoStorageConfigured, storePrivatePhoto } from './_lib/privatePhotoStorage';
+import { caseContainsPhotoId } from './_lib/photoManifest.js';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -69,10 +71,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const idempotencyKey = String((req.headers['idempotency-key'] as string) || body.idempotencyKey || '').slice(0, 160);
     const scopedKey = idempotencyKey ? `${targetWorkshop}:${idempotencyKey}` : '';
     const keys = seenKeys();
-    if (scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true });
+    if (type !== 'PHOTO_UPLOAD' && scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true });
 
     const rememberSuccess = () => {
-      if (!scopedKey) return;
+      // PUT to the deterministic object key is idempotent, but repeated uploads may contain a replacement photo.
+      if (!scopedKey || type === 'PHOTO_UPLOAD') return;
       keys.add(scopedKey);
       if (keys.size > 5000) {
         const first = keys.values().next().value;
@@ -137,25 +140,92 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (type === 'PHOTO_UPLOAD') {
-      try {
-        await publishFeedEvent({
-          type: 'photo',
-          workshopId: targetWorkshop,
-          caseId: String(payload?.caseId || '').slice(0, 120),
-          title: `Foto ${String(payload?.slotId || '').slice(0, 60)} · OS ${String(payload?.caseId || '').slice(0, 120)}`,
-          authorId: user.sub,
-          authorName: user.name,
-        });
-      } catch {
-        /* best effort metadata event */
+      const caseId = String(payload?.caseId || '').slice(0, 120);
+      const stage = String(payload?.stage || '');
+      const slotId = String(payload?.slotId || '').slice(0, 80);
+      const photoId = String(payload?.photoId || '').slice(0, 160);
+      const dataUrl = String(payload?.dataUrl || '');
+      if (!caseId || !slotId || !photoId || !['entrada', 'diagnostico', 'servico', 'conclusao', 'saida'].includes(stage) || payload?.validationOk !== true) {
+        return res.status(400).json({ ok: false, error: 'Metadados de evidência inválidos.' });
       }
-      rememberSuccess();
-      return res.status(200).json({
-        ok: true,
-        photoId: payload?.photoId,
-        received: true,
-        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.',
-      });
+      if (!isPostgresEnabled() || !isPrivatePhotoStorageConfigured()) {
+        return res.status(503).json({ ok: false, fileStored: false, error: 'Armazenamento privado ainda não está configurado.' });
+      }
+      const match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+      if (!match || match[1].length % 4 !== 0) {
+        return res.status(400).json({ ok: false, fileStored: false, error: 'A evidência precisa ser uma imagem JPEG válida.' });
+      }
+      const estimatedBytes = Math.floor((match[1].length * 3) / 4) - (match[1].endsWith('==') ? 2 : match[1].endsWith('=') ? 1 : 0);
+      if (estimatedBytes < 1024 || estimatedBytes > 3 * 1024 * 1024) {
+        return res.status(413).json({ ok: false, fileStored: false, error: 'A foto excede o limite seguro de 3 MB.' });
+      }
+
+      // Require a durable OS record before accepting evidence for cross-device storage.
+      const ownedCase = await getCase(caseId, targetWorkshop);
+      if (!ownedCase) {
+        return res.status(404).json({ ok: false, fileStored: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
+      }
+      if (!caseContainsPhotoId(ownedCase.snapshot, photoId, stage, slotId)) {
+        return res.status(409).json({ ok: false, fileStored: false, error: 'A evidência não consta no manifesto da OS.' });
+      }
+
+      const bytes = Buffer.from(match[1], 'base64');
+      try {
+        const stored = await storePrivatePhoto({ workshopId: targetWorkshop, caseId, photoId, bytes });
+        try {
+          await publishFeedEvent({
+            type: 'photo',
+            workshopId: targetWorkshop,
+            caseId,
+            title: 'Evidência armazenada · ' + slotId,
+            authorId: user.sub,
+            authorName: user.name,
+          });
+        } catch {
+          /* feed is best-effort; private object storage is authoritative */
+        }
+        rememberSuccess();
+        return res.status(200).json({
+          ok: true,
+          photoId,
+          received: true,
+          fileStored: true,
+          bytes: stored.bytes,
+          sha256: stored.sha256,
+          storage: 'private-r2',
+        });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'PRIVATE_PHOTO_STORAGE_FAILED';
+        if (reason === 'PRIVATE_PHOTO_STORAGE_NOT_CONFIGURED') {
+          return res.status(503).json({ ok: false, fileStored: false, error: 'Armazenamento privado ainda não está configurado.' });
+        }
+        return res.status(502).json({ ok: false, fileStored: false, error: 'Falha ao gravar a foto no armazenamento privado.' });
+      }
+    }
+
+    if (type === 'PHOTO_DOWNLOAD_URL') {
+      const caseId = String(payload?.caseId || '').slice(0, 120);
+      const photoId = String(payload?.photoId || '').slice(0, 160);
+      if (!caseId || !photoId) return res.status(400).json({ ok: false, error: 'Identificação da evidência inválida.' });
+      if (!hasPermission(user, 'os:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar evidências.' });
+      if (!isPostgresEnabled() || !isPrivatePhotoStorageConfigured()) {
+        return res.status(503).json({ ok: false, error: 'Armazenamento privado ainda não está configurado.' });
+      }
+      const ownedCase = await getCase(caseId, targetWorkshop);
+      if (!ownedCase) return res.status(404).json({ ok: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
+      if (!caseContainsPhotoId(ownedCase.snapshot, photoId)) {
+        return res.status(404).json({ ok: false, error: 'Evidência não vinculada a esta OS.' });
+      }
+      try {
+        const signed = await createPrivatePhotoReadUrl({ workshopId: targetWorkshop, caseId, photoId, expiresInSeconds: 120 });
+        return res.status(200).json({ ok: true, ...signed });
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : '';
+        if (reason === 'PRIVATE_PHOTO_NOT_FOUND') {
+          return res.status(404).json({ ok: false, error: 'Arquivo da evidência não encontrado no armazenamento privado.' });
+        }
+        return res.status(502).json({ ok: false, error: 'Não foi possível gerar acesso temporário à evidência.' });
+      }
     }
 
     if (type === 'DIAGNOSIS_ENRICH' || type === 'diagnosis' ||

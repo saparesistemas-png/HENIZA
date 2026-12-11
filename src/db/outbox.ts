@@ -195,6 +195,7 @@ export async function saveCaseLocal(snapshot: {
         completedAt: v?.completedAt,
         photoSlots: (v?.photos || []).map((p: any) => ({
           slotId: p.slotId,
+          photoId: `${snapshot.id}_${k}_${p.slotId}`,
           validated: Boolean(p.validation?.ok),
           capturedAt: p.capturedAt,
         })),
@@ -285,8 +286,8 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
       dataUrl = (await opfsReadPhoto(photo.caseId, photo.id)) || undefined;
     }
     if (!dataUrl) {
-      breaker.recordSuccess();
-      return { ok: true };
+      breaker.recordFailure('photo_bytes_missing');
+      return { ok: false, error: 'photo_bytes_missing' };
     }
     try {
       const res = await fetch('/api/sync', {
@@ -315,6 +316,12 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
       if (json?.ok === false) {
         breaker.recordFailure(String(json?.error || 'sync failed'));
         return { ok: false, error: json?.error || 'sync failed', retryAfter };
+      }
+      // The server acknowledges only after the private object-storage write succeeds.
+      // Never mark the local evidence as uploaded without the explicit fileStored confirmation.
+      if (json?.fileStored !== true) {
+        breaker.recordFailure(String(json?.error || 'photo_not_stored'));
+        return { ok: false, error: String(json?.error || 'photo_not_stored'), retryAfter };
       }
       await henizaDb.photos.update(photo!.id, { uploaded: true });
       breaker.recordSuccess();

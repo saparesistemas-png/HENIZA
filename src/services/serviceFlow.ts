@@ -27,7 +27,8 @@ export type PhotoSlotDef = {
 
 export type PhotoEvidence = {
   slotId: PhotoSlotId;
-  dataUrl: string;
+  photoId?: string;
+  dataUrl?: string;
   capturedAt: string;
   note?: string;
   validation?: {
@@ -86,53 +87,102 @@ export const STAGE_LABELS: Record<FlowStage, string> = {
 export const PHOTO_SLOTS: Record<Exclude<FlowStage, 'finalizado'>, PhotoSlotDef[]> = {
   entrada: [
     {
-      id: 'ent_placa_frontal',
-      label: 'Placa frontal',
-      pattern: 'Placa legível, veículo centralizado, luz natural ou flash sem estouro',
+      id: 'ent_diagonal-frente-esquerda',
+      label: 'Diagonal dianteira esquerda',
+      pattern: 'Veículo inteiro em diagonal, mostrando frente e lateral esquerda.',
       required: true,
-      framing: 'Horizontal, placa ocupando ≥30% da largura da imagem',
+      framing: 'Ângulo 3/4 dianteiro esquerdo.',
     },
     {
-      id: 'ent_odometro',
-      label: 'Odômetro / painel',
-      pattern: 'Km nítido no painel, sem reflexo que esconda o número',
+      id: 'ent_diagonal-frente-direita',
+      label: 'Diagonal dianteira direita',
+      pattern: 'Veículo inteiro em diagonal, mostrando frente e lateral direita.',
       required: true,
-      framing: 'Close do cluster; km legível',
+      framing: 'Ângulo 3/4 dianteiro direito.',
     },
     {
-      id: 'ent_dianteira',
-      label: 'Vista dianteira',
-      pattern: 'Veículo inteiro de frente, pneus no chão',
+      id: 'ent_diagonal-traseira-esquerda',
+      label: 'Diagonal traseira esquerda',
+      pattern: 'Veículo inteiro em diagonal, mostrando traseira e lateral esquerda.',
       required: true,
-      framing: 'Distância ~3–5 m',
+      framing: 'Ângulo 3/4 traseiro esquerdo.',
     },
     {
-      id: 'ent_traseira',
-      label: 'Vista traseira',
-      pattern: 'Veículo inteiro de trás, placa traseira visível se houver',
+      id: 'ent_diagonal-traseira-direita',
+      label: 'Diagonal traseira direita',
+      pattern: 'Veículo inteiro em diagonal, mostrando traseira e lateral direita.',
       required: true,
-      framing: 'Distância ~3–5 m',
+      framing: 'Ângulo 3/4 traseiro direito.',
     },
     {
-      id: 'ent_lateral_dir',
-      label: 'Lateral direita',
-      pattern: 'Perfil completo lado direito',
+      id: 'ent_bancos-dianteiros',
+      label: 'Bancos dianteiros',
+      pattern: 'Mostre os dois bancos dianteiros e seu estado geral.',
       required: true,
-      framing: 'Ângulo 90°',
+      framing: 'Foto ampla dos dois bancos.',
     },
     {
-      id: 'ent_lateral_esq',
-      label: 'Lateral esquerda',
-      pattern: 'Perfil completo lado esquerdo',
+      id: 'ent_bancos-traseiros',
+      label: 'Bancos traseiros',
+      pattern: 'Mostre o conjunto dos bancos traseiros.',
       required: true,
-      framing: 'Ângulo 90°',
+      framing: 'Foto ampla do banco traseiro.',
     },
     {
-      id: 'ent_avaria',
-      label: 'Avaria / detalhe (se houver)',
-      pattern: 'Close da avaria com referência de escala',
-      required: false,
-      framing: 'Foco na área danificada',
+      id: 'ent_teto',
+      label: 'Teto interno',
+      pattern: 'Mostre o revestimento do teto interno.',
+      required: true,
+      framing: 'Enquadramento amplo do teto.',
+    },
+    {
+      id: 'ent_hodometro',
+      label: 'Hodômetro',
+      pattern: 'Quilometragem legível no painel, sem reflexos que escondam os números.',
+      required: true,
+      framing: 'Close do painel com o km legível.',
+    },
+    {
+      id: 'ent_porta-malas',
+      label: 'Porta-malas',
+      pattern: 'Mostre o compartimento aberto e seu estado geral.',
+      required: true,
+      framing: 'Foto ampla do porta-malas aberto.',
+    },
+    {
+      id: 'ent_estepe',
+      label: 'Estepe',
+      pattern: 'Mostre o estepe e seu estado geral.',
+      required: true,
+      framing: 'Estepe inteiro e compartimento.',
+    },
+    {
+      id: 'ent_pneu-dianteiro-esquerdo',
+      label: 'Pneu dianteiro esquerdo',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição dianteira esquerda.',
+    },
+    {
+      id: 'ent_pneu-dianteiro-direito',
+      label: 'Pneu dianteiro direito',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição dianteira direita.',
+    },
+    {
+      id: 'ent_pneu-traseiro-esquerdo',
+      label: 'Pneu traseiro esquerdo',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição traseira esquerda.',
+    },
+    {
+      id: 'ent_pneu-traseiro-direito',
+      label: 'Pneu traseiro direito',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição traseira direita.',
     },
   ],
   diagnostico: [
@@ -199,25 +249,102 @@ export const PHOTO_SLOTS: Record<Exclude<FlowStage, 'finalizado'>, PhotoSlotDef[
   ],
   saida: [
     {
-      id: 'sai_placa',
-      label: 'Placa na saída',
-      pattern: 'Placa legível na liberação',
+      id: 'sai_diagonal-frente-esquerda',
+      label: 'Diagonal dianteira esquerda',
+      pattern: 'Veículo inteiro em diagonal, mostrando frente e lateral esquerda.',
       required: true,
-      framing: 'Igual padrão de entrada',
+      framing: 'Ângulo 3/4 dianteiro esquerdo.',
     },
     {
-      id: 'sai_vista_geral',
-      label: 'Vista geral saída',
-      pattern: 'Veículo completo pronto para retirada',
+      id: 'sai_diagonal-frente-direita',
+      label: 'Diagonal dianteira direita',
+      pattern: 'Veículo inteiro em diagonal, mostrando frente e lateral direita.',
       required: true,
-      framing: '3/4 dianteira ou lateral',
+      framing: 'Ângulo 3/4 dianteiro direito.',
     },
     {
-      id: 'sai_painel_km',
-      label: 'Odômetro na saída',
-      pattern: 'Km no momento da liberação',
+      id: 'sai_diagonal-traseira-esquerda',
+      label: 'Diagonal traseira esquerda',
+      pattern: 'Veículo inteiro em diagonal, mostrando traseira e lateral esquerda.',
       required: true,
-      framing: 'Km legível',
+      framing: 'Ângulo 3/4 traseiro esquerdo.',
+    },
+    {
+      id: 'sai_diagonal-traseira-direita',
+      label: 'Diagonal traseira direita',
+      pattern: 'Veículo inteiro em diagonal, mostrando traseira e lateral direita.',
+      required: true,
+      framing: 'Ângulo 3/4 traseiro direito.',
+    },
+    {
+      id: 'sai_bancos-dianteiros',
+      label: 'Bancos dianteiros',
+      pattern: 'Mostre os dois bancos dianteiros e seu estado geral.',
+      required: true,
+      framing: 'Foto ampla dos dois bancos.',
+    },
+    {
+      id: 'sai_bancos-traseiros',
+      label: 'Bancos traseiros',
+      pattern: 'Mostre o conjunto dos bancos traseiros.',
+      required: true,
+      framing: 'Foto ampla do banco traseiro.',
+    },
+    {
+      id: 'sai_teto',
+      label: 'Teto interno',
+      pattern: 'Mostre o revestimento do teto interno.',
+      required: true,
+      framing: 'Enquadramento amplo do teto.',
+    },
+    {
+      id: 'sai_hodometro',
+      label: 'Hodômetro',
+      pattern: 'Quilometragem legível no painel, sem reflexos que escondam os números.',
+      required: true,
+      framing: 'Close do painel com o km legível.',
+    },
+    {
+      id: 'sai_porta-malas',
+      label: 'Porta-malas',
+      pattern: 'Mostre o compartimento aberto e seu estado geral.',
+      required: true,
+      framing: 'Foto ampla do porta-malas aberto.',
+    },
+    {
+      id: 'sai_estepe',
+      label: 'Estepe',
+      pattern: 'Mostre o estepe e seu estado geral.',
+      required: true,
+      framing: 'Estepe inteiro e compartimento.',
+    },
+    {
+      id: 'sai_pneu-dianteiro-esquerdo',
+      label: 'Pneu dianteiro esquerdo',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição dianteira esquerda.',
+    },
+    {
+      id: 'sai_pneu-dianteiro-direito',
+      label: 'Pneu dianteiro direito',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição dianteira direita.',
+    },
+    {
+      id: 'sai_pneu-traseiro-esquerdo',
+      label: 'Pneu traseiro esquerdo',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição traseira esquerda.',
+    },
+    {
+      id: 'sai_pneu-traseiro-direito',
+      label: 'Pneu traseiro direito',
+      pattern: 'Mostre banda de rodagem e lateral do pneu.',
+      required: true,
+      framing: 'Close identificando a posição traseira direita.',
     },
   ],
 };
@@ -254,7 +381,7 @@ export function validateStagePhotos(
   const required = getRequiredSlots(stage);
   const missing = required.filter((s) => {
     const p = photos.find((x) => x.slotId === s.id);
-    return !p?.dataUrl;
+    return !p || (!p.dataUrl && !p.photoId);
   });
   if (missing.length) {
     return {
@@ -330,6 +457,7 @@ export function upsertPhoto(
   const photos = rec.photos.filter((p) => p.slotId !== slotId);
   photos.push({
     slotId,
+    photoId: `${c.id}_${stage}_${slotId}`,
     dataUrl,
     capturedAt: new Date().toISOString(),
     note,
@@ -466,7 +594,7 @@ export async function saveCase(c: ServiceFlowCase): Promise<void> {
   const photos = c.stages[stage]?.photos || [];
   for (const p of photos) {
     if (!p.dataUrl || !p.validation?.ok) continue;
-    const photoId = `${c.id}_${stage}_${p.slotId}`;
+    const photoId = p.photoId || `${c.id}_${stage}_${p.slotId}`;
     await savePhotoLocal({
       id: photoId,
       caseId: c.id,
@@ -502,6 +630,7 @@ export function exportCasePayload(c: ServiceFlowCase) {
           photoCount: v?.photos?.length || 0,
           photoSlots: (v?.photos || []).map((p) => ({
             slotId: p.slotId,
+            photoId: p.photoId || `${c.id}_${k}_${p.slotId}`,
             validated: Boolean(p.validation?.ok),
             width: p.validation?.width,
             height: p.validation?.height,

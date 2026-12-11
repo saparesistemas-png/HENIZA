@@ -60,7 +60,7 @@ export default function OutboxStatusBadge() {
           ? 'Sincronizando…'
           : pending > 0
             ? `${pending} na fila`
-            : 'Sincronizado';
+            : 'Fila sincronizada';
 
   return (
     <button
@@ -88,7 +88,7 @@ export default function OutboxStatusBadge() {
                 ? 'border-amber-500/50 text-amber-200 bg-amber-500/10'
                 : 'border-emerald-500/40 text-emerald-300 bg-emerald-500/10'
       }`}
-      title="Toque: sincronizar · Duplo toque: reset circuit breaker"
+      title="Estado da fila de sincronização. As fotos ainda permanecem neste dispositivo até a integração de armazenamento privado."
     >
       {status === 'syncing' ? (
         <RefreshCw className="w-3 h-3 animate-spin" />
