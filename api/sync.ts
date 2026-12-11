@@ -209,7 +209,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const ownedCase = await getCase(caseId, targetWorkshop);
       if (!ownedCase) return res.status(404).json({ ok: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
       try {
-        const signed = createPrivatePhotoReadUrl({ workshopId: targetWorkshop, caseId, photoId, expiresInSeconds: 120 });
+        const signed = await createPrivatePhotoReadUrl({ workshopId: targetWorkshop, caseId, photoId, expiresInSeconds: 120 });
         return res.status(200).json({ ok: true, ...signed });
       } catch {
         return res.status(502).json({ ok: false, error: 'Não foi possível gerar acesso temporário à evidência.' });
