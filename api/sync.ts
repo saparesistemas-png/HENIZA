@@ -7,6 +7,7 @@ import { authFromRequest, hasPermission } from './_lib/authTokens';
 import { publishFeedEvent } from './_lib/realtimeStore';
 import { upsertCase, getCase, listCasesSince, caseCount } from './_lib/caseStore';
 import { isPostgresEnabled } from './_lib/pg';
+import { createPrivatePhotoReadUrl, isPrivatePhotoStorageConfigured, storePrivatePhoto } from './_lib/privatePhotoStorage';
 
 declare global {
   // eslint-disable-next-line no-var
@@ -69,7 +70,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const idempotencyKey = String((req.headers['idempotency-key'] as string) || body.idempotencyKey || '').slice(0, 160);
     const scopedKey = idempotencyKey ? `${targetWorkshop}:${idempotencyKey}` : '';
     const keys = seenKeys();
-    if (scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true });
+    if (scopedKey && keys.has(scopedKey)) return res.status(200).json({ ok: true, deduped: true, ...(type === 'PHOTO_UPLOAD' ? { fileStored: true } : {}) });
 
     const rememberSuccess = () => {
       if (!scopedKey) return;
@@ -141,36 +142,78 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const stage = String(payload?.stage || '');
       const slotId = String(payload?.slotId || '').slice(0, 80);
       const photoId = String(payload?.photoId || '').slice(0, 160);
-      if (!caseId || !slotId || !photoId || !['entrada', 'diagnostico', 'servico', 'conclusao', 'saida'].includes(stage)) {
+      const dataUrl = String(payload?.dataUrl || '');
+      if (!caseId || !slotId || !photoId || !['entrada', 'diagnostico', 'servico', 'conclusao', 'saida'].includes(stage) || payload?.validationOk !== true) {
         return res.status(400).json({ ok: false, error: 'Metadados de evidência inválidos.' });
       }
+      if (!isPostgresEnabled() || !isPrivatePhotoStorageConfigured()) {
+        return res.status(503).json({ ok: false, fileStored: false, error: 'Armazenamento privado ainda não está configurado.' });
+      }
+      const match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/]+={0,2})$/);
+      if (!match || match[1].length % 4 !== 0) {
+        return res.status(400).json({ ok: false, fileStored: false, error: 'A evidência precisa ser uma imagem JPEG válida.' });
+      }
+      const estimatedBytes = Math.floor((match[1].length * 3) / 4) - (match[1].endsWith('==') ? 2 : match[1].endsWith('=') ? 1 : 0);
+      if (estimatedBytes < 1024 || estimatedBytes > 3 * 1024 * 1024) {
+        return res.status(413).json({ ok: false, fileStored: false, error: 'A foto excede o limite seguro de 3 MB.' });
+      }
 
-      // Never accept photo metadata for an OS outside the authenticated workshop.
+      // Require a durable OS record before accepting evidence for cross-device storage.
       const ownedCase = await getCase(caseId, targetWorkshop);
       if (!ownedCase) {
-        return res.status(404).json({ ok: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
+        return res.status(404).json({ ok: false, fileStored: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
       }
 
+      const bytes = Buffer.from(match[1], 'base64');
       try {
-        await publishFeedEvent({
-          type: 'photo',
-          workshopId: targetWorkshop,
-          caseId,
-          title: 'Foto ' + slotId + ' · OS ' + caseId,
-          authorId: user.sub,
-          authorName: user.name,
+        const stored = await storePrivatePhoto({ workshopId: targetWorkshop, caseId, photoId, bytes });
+        try {
+          await publishFeedEvent({
+            type: 'photo',
+            workshopId: targetWorkshop,
+            caseId,
+            title: 'Evidência armazenada · ' + slotId,
+            authorId: user.sub,
+            authorName: user.name,
+          });
+        } catch {
+          /* feed is best-effort; private object storage is authoritative */
+        }
+        rememberSuccess();
+        return res.status(200).json({
+          ok: true,
+          photoId,
+          received: true,
+          fileStored: true,
+          bytes: stored.bytes,
+          sha256: stored.sha256,
+          storage: 'private-r2',
         });
-      } catch {
-        /* best effort metadata event */
+      } catch (error) {
+        const reason = error instanceof Error ? error.message : 'PRIVATE_PHOTO_STORAGE_FAILED';
+        if (reason === 'PRIVATE_PHOTO_STORAGE_NOT_CONFIGURED') {
+          return res.status(503).json({ ok: false, fileStored: false, error: 'Armazenamento privado ainda não está configurado.' });
+        }
+        return res.status(502).json({ ok: false, fileStored: false, error: 'Falha ao gravar a foto no armazenamento privado.' });
       }
-      rememberSuccess();
-      return res.status(200).json({
-        ok: true,
-        photoId,
-        received: true,
-        fileStored: false,
-        note: 'Somente metadados recebidos; arquivo permanece no dispositivo.',
-      });
+    }
+
+    if (type === 'PHOTO_DOWNLOAD_URL') {
+      const caseId = String(payload?.caseId || '').slice(0, 120);
+      const photoId = String(payload?.photoId || '').slice(0, 160);
+      if (!caseId || !photoId) return res.status(400).json({ ok: false, error: 'Identificação da evidência inválida.' });
+      if (!hasPermission(user, 'os:read')) return res.status(403).json({ ok: false, error: 'Seu perfil não pode consultar evidências.' });
+      if (!isPostgresEnabled() || !isPrivatePhotoStorageConfigured()) {
+        return res.status(503).json({ ok: false, error: 'Armazenamento privado ainda não está configurado.' });
+      }
+      const ownedCase = await getCase(caseId, targetWorkshop);
+      if (!ownedCase) return res.status(404).json({ ok: false, error: 'Ordem de serviço não encontrada nesta oficina.' });
+      try {
+        const signed = createPrivatePhotoReadUrl({ workshopId: targetWorkshop, caseId, photoId, expiresInSeconds: 120 });
+        return res.status(200).json({ ok: true, ...signed });
+      } catch {
+        return res.status(502).json({ ok: false, error: 'Não foi possível gerar acesso temporário à evidência.' });
+      }
     }
 
     if (type === 'DIAGNOSIS_ENRICH' || type === 'diagnosis' ||
