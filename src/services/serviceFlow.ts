@@ -27,7 +27,8 @@ export type PhotoSlotDef = {
 
 export type PhotoEvidence = {
   slotId: PhotoSlotId;
-  dataUrl: string;
+  photoId?: string;
+  dataUrl?: string;
   capturedAt: string;
   note?: string;
   validation?: {
@@ -380,7 +381,7 @@ export function validateStagePhotos(
   const required = getRequiredSlots(stage);
   const missing = required.filter((s) => {
     const p = photos.find((x) => x.slotId === s.id);
-    return !p?.dataUrl;
+    return !p || (!p.dataUrl && !p.photoId);
   });
   if (missing.length) {
     return {
@@ -456,6 +457,7 @@ export function upsertPhoto(
   const photos = rec.photos.filter((p) => p.slotId !== slotId);
   photos.push({
     slotId,
+    photoId: `${c.id}_${stage}_${slotId}`,
     dataUrl,
     capturedAt: new Date().toISOString(),
     note,
@@ -592,7 +594,7 @@ export async function saveCase(c: ServiceFlowCase): Promise<void> {
   const photos = c.stages[stage]?.photos || [];
   for (const p of photos) {
     if (!p.dataUrl || !p.validation?.ok) continue;
-    const photoId = `${c.id}_${stage}_${p.slotId}`;
+    const photoId = p.photoId || `${c.id}_${stage}_${p.slotId}`;
     await savePhotoLocal({
       id: photoId,
       caseId: c.id,
@@ -628,6 +630,7 @@ export function exportCasePayload(c: ServiceFlowCase) {
           photoCount: v?.photos?.length || 0,
           photoSlots: (v?.photos || []).map((p) => ({
             slotId: p.slotId,
+            photoId: p.photoId || `${c.id}_${k}_${p.slotId}`,
             validated: Boolean(p.validation?.ok),
             width: p.validation?.width,
             height: p.validation?.height,
