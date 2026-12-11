@@ -107,6 +107,7 @@ export async function managePhotoDeletion(input: {
       let auditReason = input.reason?.trim().slice(0, 1000) || null;
 
       if (input.action === 'approve') {
+        if (request.requested_by === input.actorId) throw new Error('PHOTO_DELETION_SELF_APPROVAL_FORBIDDEN');
         if (legalHold) throw new Error('PHOTO_DELETION_LEGAL_HOLD');
         if (status !== 'deletion_requested') throw new Error('PHOTO_DELETION_INVALID_STATE');
         status = 'deletion_approved';
