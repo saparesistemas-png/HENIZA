@@ -85,6 +85,9 @@ export default function ServiceFlowPanel({
   const [open, setOpen] = useState(true);
   const [flow, setFlow] = useState<ServiceFlowCase | null>(null);
   const [remotePhotoUrls, setRemotePhotoUrls] = useState<Record<string, string>>({});
+  const [remoteCases, setRemoteCases] = useState<Array<Record<string, any>>>([]);
+  const [loadingRemoteCases, setLoadingRemoteCases] = useState(false);
+  const [showRemoteCases, setShowRemoteCases] = useState(false);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
   const receptionImportRef = useRef<HTMLInputElement | null>(null);
 
@@ -186,6 +189,60 @@ export default function ServiceFlowPanel({
     }
   };
 
+  const loadServerCases = async () => {
+    setLoadingRemoteCases(true);
+    try {
+      const response = await fetch('/api/sync?pull=1', { headers: authHeaders() });
+      const result = await response.json().catch(() => ({}));
+      if (!response.ok || !result?.ok) {
+        setSuccessToast(result?.error || 'Não foi possível consultar as OS sincronizadas.');
+        return;
+      }
+      setRemoteCases(Array.isArray(result.cases) ? result.cases : []);
+      setShowRemoteCases(true);
+    } catch {
+      setSuccessToast('Falha de conexão ao consultar as OS da oficina.');
+    } finally {
+      setLoadingRemoteCases(false);
+    }
+  };
+
+  const openServerCase = (row: Record<string, any>) => {
+    const snapshot = row.snapshot && typeof row.snapshot === 'object' ? row.snapshot : {};
+    const rawStages = snapshot.stages && typeof snapshot.stages === 'object' ? snapshot.stages : {};
+    const stages = Object.fromEntries(Object.entries(rawStages).map(([key, value]) => {
+      const rec = value && typeof value === 'object' ? value as Record<string, any> : {};
+      const photos = Array.isArray(rec.photos) ? rec.photos : (Array.isArray(rec.photoSlots) ? rec.photoSlots : []).map((photo: Record<string, any>) => ({
+        slotId: String(photo.slotId || ''),
+        photoId: photo.photoId ? String(photo.photoId) : undefined,
+        capturedAt: String(photo.capturedAt || row.updatedAt || new Date().toISOString()),
+        validation: { ok: photo.validated === true, width: photo.width, height: photo.height },
+      }));
+      return [key, {
+        ...rec,
+        stage: rec.stage || key,
+        photos,
+        notes: String(rec.notes || ''),
+      }];
+    }));
+    const restored = {
+      ...snapshot,
+      id: String(row.id || snapshot.id || ''),
+      plate: String(row.plate || snapshot.plate || ''),
+      chassis: String(row.chassis || snapshot.chassis || ''),
+      make: String(row.make || snapshot.make || ''),
+      model: String(row.model || snapshot.model || ''),
+      currentStage: String(row.currentStage || snapshot.currentStage || 'entrada'),
+      stages,
+      createdAt: String(snapshot.createdAt || row.createdAt || row.updatedAt || new Date().toISOString()),
+      updatedAt: String(row.updatedAt || snapshot.updatedAt || new Date().toISOString()),
+    } as ServiceFlowCase;
+    setFlow(restored);
+    setRemotePhotoUrls({});
+    onCaseChange?.(restored);
+    setShowRemoteCases(false);
+    setSuccessToast('OS sincronizada carregada. Evidências privadas podem ser abertas individualmente.');
+  };
   const loadRemotePhoto = async (photoId: string) => {
     if (!flow) return;
     try {
@@ -282,6 +339,34 @@ export default function ServiceFlowPanel({
                 className="hidden"
                 onChange={(e) => onImportReception(e.target.files?.[0] || null)}
               />
+              <button
+                type="button"
+                onClick={() => void loadServerCases()}
+                disabled={loadingRemoteCases}
+                className="w-full py-2.5 rounded-xl border border-emerald-500/40 bg-emerald-500/10 text-xs font-bold text-emerald-200 disabled:opacity-50"
+              >
+                {loadingRemoteCases ? 'Buscando OS...' : 'Buscar OS sincronizadas da oficina'}
+              </button>
+              {showRemoteCases && (
+                <div className="space-y-1.5 rounded-xl border border-tech-borda p-2">
+                  <p className="text-[10px] font-bold uppercase tracking-wide text-slate-400">Ordens sincronizadas</p>
+                  {remoteCases.length === 0 ? (
+                    <p className="text-[11px] text-slate-500">Nenhuma OS sincronizada encontrada.</p>
+                  ) : remoteCases.map((row) => (
+                    <button
+                      key={String(row.id)}
+                      type="button"
+                      onClick={() => openServerCase(row)}
+                      className="w-full rounded-lg border border-tech-borda/70 px-2 py-2 text-left hover:border-emerald-500/50"
+                    >
+                      <span className="block text-[11px] font-bold text-white">{String(row.id)}</span>
+                      <span className="block text-[10px] text-slate-400">
+                        {String(row.plate || 'Sem placa')} · {String(row.make || '')} {String(row.model || '')} · {String(row.currentStage || '')}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              )}
               <button
                 type="button"
                 onClick={() => receptionImportRef.current?.click()}
