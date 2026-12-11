@@ -1,6 +1,7 @@
 {
   "name": "heniza-oficia",
   "private": true,
+  "packageManager": "pnpm@9.15.9",
   "version": "1.0.0",
   "type": "module",
   "scripts": {
