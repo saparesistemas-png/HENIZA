@@ -317,8 +317,8 @@ async function postItem(item: OutboxItem): Promise<PostResult> {
         breaker.recordFailure(String(json?.error || 'sync failed'));
         return { ok: false, error: json?.error || 'sync failed', retryAfter };
       }
-      // /api/sync currently acknowledges metadata only; it does not store the image bytes.
-      // Keep uploaded=false until a private object-storage upload is actually implemented.
+      // The server acknowledges only after the private object-storage write succeeds.
+      // Never mark the local evidence as uploaded without the explicit fileStored confirmation.
       if (json?.fileStored !== true) {
         breaker.recordFailure(String(json?.error || 'photo_not_stored'));
         return { ok: false, error: String(json?.error || 'photo_not_stored'), retryAfter };
