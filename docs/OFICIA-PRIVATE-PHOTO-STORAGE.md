@@ -31,7 +31,7 @@ Nunca colocar valores dessas variáveis no repositório, em commits, issues, Not
 - Somente JPEG, mínimo 1 KB e máximo 3 MB por imagem.
 - Apenas etapas reconhecidas da OS e evidências marcadas como validadas pelo fluxo.
 - Upload exige OS persistida no PostgreSQL e pertencente à oficina autenticada.
-- URL de leitura expira em 120 segundos (o servidor limita o prazo a 15 minutos).
+- URL de leitura expira em 120 segundos (o servidor limita o prazo a 15 minutos); a interface permite solicitar outra URL quando a anterior expira.
 - Falha de configuração ou de gravação mantém a foto na fila local para nova tentativa.
 - O manifesto sincronizado da OS contém o identificador estável da foto, sem transportar o conteúdo binário.
 
@@ -44,7 +44,7 @@ Nunca colocar valores dessas variáveis no repositório, em commits, issues, Not
 
 1. Criar o bucket R2 privado e gerar chave S3 restrita ao bucket.
 2. Configurar variáveis apenas no Preview Vercel e testar upload/read com conta autenticada.
-3. Integrar a tela de consulta da OS para buscar e renderizar URL assinada quando a cópia local não existir.
+3. Testar a tela de consulta da OS, que agora lista e reabre OS sincronizadas e carrega a imagem remota sob demanda por URL assinada. A implementação existe, mas ainda não foi validada com credenciais e objetos reais.
 4. Testar isolamento entre duas oficinas, expiração da URL, falhas de rede e reenvio idempotente.
 5. Definir política de retenção e exclusão, incluindo exclusão da OS e atendimento à solicitação do titular.
 6. Somente depois de testes e autorização específica, repetir configuração no ambiente Production.
@@ -57,3 +57,10 @@ Nunca colocar valores dessas variáveis no repositório, em commits, issues, Not
 - Nenhuma variável de ambiente foi criada ou alterada.
 - Nenhum bucket foi criado, nenhum banco migrado e nenhum deploy de produção foi executado.
 - PR #12 continua em rascunho e empilhada sobre as PRs anteriores.
+
+
+## Referências oficiais
+
+- [Cloudflare R2 — S3 compatibility](https://developers.cloudflare.com/r2/get-started/s3/)
+- [Cloudflare R2 — presigned URLs](https://developers.cloudflare.com/r2/api/s3/presigned-urls/)
+- [Cloudflare R2 — upload objects](https://developers.cloudflare.com/r2/objects/upload-objects/)
