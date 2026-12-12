@@ -175,34 +175,22 @@ export const HenizaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' | 'xl'; classN
   className = '',
 }) => {
   const sizeClasses = {
-    sm: 'text-sm tracking-[0.18em]',
-    md: 'text-lg tracking-[0.22em]',
-    lg: 'text-2xl tracking-[0.24em]',
-    xl: 'text-4xl tracking-[0.28em]',
+    sm: 'text-base tracking-[0.08em]',
+    md: 'text-xl tracking-[0.08em]',
+    lg: 'text-3xl tracking-[0.08em]',
+    xl: 'text-5xl tracking-[0.08em]',
   }[size];
 
+  // Letras reais, fonte limpa e espaçamento curto: lê-se HENIZA sem esforço,
+  // inclusive no topo em tela pequena.
   return (
     <span
-      className={`font-black font-mono select-none inline-flex items-baseline ${sizeClasses} ${className}`}
+      className={`font-black font-display select-none whitespace-nowrap ${sizeClasses} ${className}`}
       aria-label="HENIZA"
       title="HENIZA"
     >
-      {/* Mobile: 100% legível */}
-      <span className="sm:hidden">
-        <span className="text-white">H</span>
-        <span className="text-tech-destaque">E</span>
-        <span className="text-white">NIZA</span>
-      </span>
-
-      {/* Desktop+ */}
-      <span className="hidden sm:inline-flex items-baseline">
-        <span className="text-slate-100">H</span>
-        <span className="text-tech-destaque drop-shadow-[0_0_8px_rgba(0,255,102,0.55)]">E</span>
-        <span className="text-slate-100">N</span>
-        <span className="text-slate-100">I</span>
-        <span className="text-slate-100">Z</span>
-        <span className="text-slate-100">A</span>
-      </span>
+      <span className="text-white">HENIZ</span>
+      <span className="text-tech-destaque drop-shadow-[0_0_8px_rgba(0,255,102,0.55)]">A</span>
     </span>
   );
 };
@@ -448,11 +436,11 @@ export const TrindIAEmblem: React.FC<{ size?: number; className?: string }> = ({
 );
 
 /**
- * HENIZA Holding e suas filhas: Tech, Cult e Art.
+ * HENIZA Holding e suas filhas: Tech, Cult, Art e Santé.
  * A Holding é a página principal (heniza.com); cada filha vive no
  * seu subdomínio (tech./cult./art.heniza.com), com logo e cor próprios.
  */
-export type HenizaDaughterId = 'tech' | 'cult' | 'art';
+export type HenizaDaughterId = 'tech' | 'cult' | 'art' | 'sante';
 
 export interface HenizaDaughter {
   id: HenizaDaughterId;
@@ -493,6 +481,16 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     color: '#FB923C',
     url: 'https://art.heniza.com',
   },
+  {
+    id: 'sante',
+    name: 'HENIZA Santé',
+    label: 'Santé',
+    headline: 'Tecnologia a serviço da vida',
+    description:
+      'Soluções tecnológicas para a área da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
+    color: '#2DD4BF',
+    url: 'https://sante.heniza.com',
+  },
 ];
 
 export const DaughterEmblem: React.FC<{ id: HenizaDaughterId; size?: number; className?: string }> = ({
@@ -530,6 +528,17 @@ export const DaughterEmblem: React.FC<{ id: HenizaDaughterId; size?: number; cla
       <svg {...common}>
         <path d="M14 44V24M24 50V18M34 44V24M44 52V16M54 42V26" stroke={c} strokeWidth="5" strokeLinecap="round" />
         <path d="M10 56c8-3 16-3 22 1 6-4 14-4 22-1" stroke={c} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+      </svg>
+    );
+  }
+
+  if (id === 'sante') {
+    // Pulso vital dentro de um círculo: saúde e dados
+    return (
+      <svg {...common}>
+        <circle cx="32" cy="32" r="24" stroke={c} strokeWidth="3" fill="#0C130F" />
+        <path d="M16 32h9l4-10 6 20 4-10h9" stroke={c} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
+        <circle cx="32" cy="32" r="2.4" fill={c} />
       </svg>
     );
   }

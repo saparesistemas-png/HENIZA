@@ -4,7 +4,7 @@ import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from '
 
 /**
  * HENIZA Holding — página principal (heniza.com).
- * Apresenta as filhas Tech, Cult e Art, cada uma no seu subdomínio,
+ * Apresenta as filhas Tech, Cult, Art e Santé, cada uma no seu subdomínio,
  * e o portal operacional (portal.heniza.com, bloqueado por login).
  */
 export function HoldingHome() {
@@ -20,12 +20,13 @@ export function HoldingHome() {
           Conectar para <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.65)]">Transformar</span>
         </h1>
         <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
-          A HENIZA é a holding. Dentro dela vivem as filhas Tech, Cult e Art —
-          cada uma com a sua porta, o seu logo e a sua cor.
+          A HENIZA Holding é a empresa parceira da tecnologia, da cultura e da arte.
+          Dentro dela vivem as filhas Tech, Cult, Art e Santé — cada uma com a sua
+          porta, o seu logo e a sua cor.
         </p>
       </section>
 
-      <section aria-label="Filhas da HENIZA Holding" className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
+      <section aria-label="Filhas da HENIZA Holding" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
         {HENIZA_DAUGHTERS.map((d) => (
           <a
             key={d.id}
@@ -71,7 +72,7 @@ export function HoldingHome() {
   );
 }
 
-const DAUGHTER_PAGES: Record<'cult' | 'art', { lead: string; sections: { title: string; body: React.ReactNode }[]; cta: string }> = {
+const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections: { title: string; body: React.ReactNode }[]; cta: string }> = {
   cult: {
     lead: 'Produtora · Gravadora · Distribuidora. Música e livros que ficam.',
     sections: [
@@ -101,10 +102,24 @@ const DAUGHTER_PAGES: Record<'cult' | 'art', { lead: string; sections: { title: 
     ],
     cta: 'Falar com a Art',
   },
+  sante: {
+    lead: 'Soluções tecnológicas para a área da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
+    sections: [
+      {
+        title: 'A visão',
+        body: 'Aplicamos a mesma inteligência que transformou a manutenção automotiva ao ecossistema de saúde: clareza de informação, redução de assimetria e suporte à decisão clínica e operacional.',
+      },
+      {
+        title: 'Em estruturação',
+        body: 'A vertical Santé da HENIZA está em fase de estruturação. Produtos e pilotos serão anunciados em breve.',
+      },
+    ],
+    cta: 'Falar com a Santé',
+  },
 };
 
-/** Página de uma filha (Cult ou Art) no seu subdomínio. */
-export function DaughterPage({ id }: { id: 'cult' | 'art' }) {
+/** Página de uma filha (Cult, Art ou Santé) no seu subdomínio. */
+export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
   const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id)!;
   const page = DAUGHTER_PAGES[id];
   return (

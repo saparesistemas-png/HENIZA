@@ -47,27 +47,29 @@ export default function App() {
   const [lang, setLang] = useState<SelectedLang>('pt');
 
   // Estrutura HENIZA: Holding é a página principal (heniza.com);
-  // Tech, Cult e Art são filhas, cada uma no seu subdomínio.
+  // Tech, Cult, Art e Santé são filhas, cada uma no seu subdomínio.
   // portal.heniza.com é a base operacional (projeto separado, com login).
-  // ?view=holding|tech|cult|art permite pré-visualizar em qualquer domínio.
-  const hostView: 'holding' | 'tech' | 'cult' | 'art' | 'oficia' = (() => {
+  // ?view=holding|tech|cult|art|sante permite pré-visualizar em qualquer domínio.
+  const hostView: 'holding' | 'tech' | 'cult' | 'art' | 'sante' | 'oficia' = (() => {
     if (typeof window === 'undefined') return 'holding';
     const preview = new URLSearchParams(window.location.search).get('view');
-    if (preview === 'holding' || preview === 'tech' || preview === 'cult' || preview === 'art') return preview;
+    if (preview === 'holding' || preview === 'tech' || preview === 'cult' || preview === 'art' || preview === 'sante') return preview;
     const host = window.location.hostname;
     if (host.startsWith('tech.')) return 'tech';
     if (host.startsWith('cult.')) return 'cult';
     if (host.startsWith('art.')) return 'art';
+    if (host.startsWith('sante.')) return 'sante';
     if (host.startsWith('oficia.')) return 'oficia';
     return 'holding';
   })();
 
   useEffect(() => {
     const titles = {
-      holding: 'HENIZA Holding — Tech, Cult e Art',
+      holding: 'HENIZA Holding — Tech, Cult, Art e Santé',
       tech: 'HENIZA Tech — Ecossistema TrindIA™',
       cult: 'HENIZA Cult — Conteúdo que conecta',
       art: 'HENIZA Art — Expressão que transforma',
+      sante: 'HENIZA Santé — Tecnologia a serviço da vida',
       oficia: 'HENIZA Tech — Gestão e Diagnóstico Automotivo Inteligente',
     } as const;
     document.title = titles[hostView];
@@ -251,7 +253,7 @@ export default function App() {
 
             <div className="flex flex-col">
               <div className="flex items-center gap-1.5 sm:gap-2">
-                <div className="scale-90 sm:scale-100 origin-left">
+                <div>
                   <HenizaWordmark size="sm" />
                 </div>
                 <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-tech-destaque uppercase bg-tech-destaque/15 px-1.5 py-0.5 rounded border border-tech-destaque/30 shadow-[0_0_8px_rgba(0,255,102,0.2)]">
@@ -437,7 +439,7 @@ export default function App() {
           ========================================================================= */}
       <main className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 print:p-0">
         {activeView === 'home' && hostView === 'holding' && <HoldingHome />}
-        {activeView === 'home' && (hostView === 'cult' || hostView === 'art') && (
+        {activeView === 'home' && (hostView === 'cult' || hostView === 'art' || hostView === 'sante') && (
           <DaughterPage id={hostView} />
         )}
         {activeView === 'home' && (hostView === 'tech' || hostView === 'oficia') && (
