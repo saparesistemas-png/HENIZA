@@ -46,10 +46,10 @@ export function HoldingHome() {
             <h2 className="mt-4 text-lg font-black text-white font-display">{d.headline}</h2>
             <p className="mt-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">{d.description}</p>
             <span
-              className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider group-hover:translate-x-1 transition"
+              className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold tracking-wider group-hover:translate-x-1 transition"
               style={{ color: d.color }}
             >
-              {d.id}.heniza.com <ArrowRight className="w-3.5 h-3.5" />
+              {d.id === 'art' ? 'Art' : d.id}.heniza.com <ArrowRight className="w-3.5 h-3.5" />
             </span>
           </a>
         ))}
@@ -137,7 +137,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{daughter.headline}</h1>
         <p className="mt-3 text-base sm:text-lg text-slate-300 max-w-xl">{page.lead}</p>
         <p className="mt-2 text-[10px] font-mono uppercase tracking-widest" style={{ color: daughter.color }}>
-          {daughter.name} • filha da HENIZA Holding • {id}.heniza.com
+          {daughter.name} • filha da HENIZA Holding • <span className="normal-case">{id === 'art' ? 'Art' : id}.heniza.com</span>
         </p>
       </section>
 
