@@ -80,14 +80,6 @@ const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections:
         title: 'O que fazemos',
         body: 'Criamos, registramos e distribuímos arte sonora e literária. Do estúdio ao ouvinte. Da página ao leitor.',
       },
-      {
-        title: 'Em desenvolvimento',
-        body: (
-          <>
-            <strong className="text-white">Sonora</strong> — criador de música. Catálogo e canais de distribuição em construção.
-          </>
-        ),
-      },
     ],
     cta: 'Falar com a Cult',
   },
@@ -148,6 +140,8 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         </section>
       ))}
 
+      {id === 'cult' && <CultCatalog color={daughter.color} />}
+
       <a
         href="mailto:contato@heniza.com"
         className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-black transition hover:opacity-90"
@@ -156,5 +150,116 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         <Mail className="w-4 h-4" /> {page.cta}
       </a>
     </div>
+  );
+}
+
+/**
+ * Catálogo da HENIZA Cult: Sonora (produto), músicas e livros de Natanael Souza.
+ * Links de álbuns conferidos no Spotify; livros na Amazon.
+ */
+const CULT_ALBUMS = [
+  { title: 'A vida como ela é', year: '2026', url: 'https://open.spotify.com/album/0HX68ukxU5Fa173Y65ioWH' },
+  { title: 'Expectativas', year: '2026', url: 'https://open.spotify.com/album/0vEdjEDLaH6E8Q3EPagZnn' },
+  { title: 'Fases', year: '2026', url: 'https://open.spotify.com/album/5OUhHqrZ1LJlpGHBrMcHG7' },
+  { title: 'Estórias', year: '2026', url: 'https://open.spotify.com/album/63HHhXiZUQMzVFZks0bcRj' },
+  { title: 'Lider & Liderado', year: '2026', url: 'https://open.spotify.com/album/45srlQ6o6aU1H6URXnwxdX' },
+];
+
+const CULT_BOOKS = [
+  {
+    title: 'Vai: Não fique parado ...vai!',
+    note: 'Livro de Natanael Souza na Amazon',
+    url: 'https://a.co/d/0gU5NvPn',
+  },
+  {
+    title: 'Líderes & Liderados',
+    note: 'Livro de Natanael Souza na Amazon',
+    url: 'https://www.amazon.com.br/s?k=L%C3%ADderes+e+Liderados+Natanael+Souza&i=stripbooks',
+  },
+];
+
+function CultCatalog({ color }: { color: string }) {
+  return (
+    <>
+      <section className="border-t border-tech-borda pt-6">
+        <h2 className="text-xl font-black text-white font-display">Sonora</h2>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Sonora <span style={{ color }}>AI Studio</span>
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            O estúdio de música da HENIZA Cult: composição com IA, arranjo em 6 pistas,
+            clonagem vocal e distribuição musical. É aqui dentro da Cult que a Sonora vive.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            Produto HENIZA Cult • em desenvolvimento
+          </p>
+        </div>
+      </section>
+
+      <section className="border-t border-tech-borda pt-6">
+        <h2 className="text-xl font-black text-white font-display">Músicas de Natanael Souza</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          Álbuns no Spotify.{' '}
+          <a
+            href="https://open.spotify.com/artist/4Zvqhe107N6aRjzn7apvYt"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="font-bold hover:underline"
+            style={{ color }}
+          >
+            Perfil do artista
+          </a>
+        </p>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {CULT_ALBUMS.map((album) => (
+            <a
+              key={album.url}
+              href={album.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-2xl border bg-tech-cartao/80 p-4 transition hover:-translate-y-0.5"
+              style={{ borderColor: `${color}55` }}
+            >
+              <span className="block text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+                Álbum • {album.year} • Spotify
+              </span>
+              <span className="mt-1 block text-base font-black text-white font-display">{album.title}</span>
+              <span className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold group-hover:translate-x-1 transition" style={{ color }}>
+                Ouvir <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+
+      <section className="border-t border-tech-borda pt-6">
+        <h2 className="text-xl font-black text-white font-display">Livros de Natanael Souza</h2>
+        <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {CULT_BOOKS.map((book) => (
+            <a
+              key={book.title}
+              href={book.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="group rounded-2xl border bg-tech-cartao/80 p-4 transition hover:-translate-y-0.5"
+              style={{ borderColor: `${color}55` }}
+            >
+              <span className="block text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+                Livro • Amazon
+              </span>
+              <span className="mt-1 block text-base font-black text-white font-display">{book.title}</span>
+              <span className="mt-1 block text-xs text-slate-400">{book.note}</span>
+              <span className="mt-2 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold group-hover:translate-x-1 transition" style={{ color }}>
+                Ver na Amazon <ArrowRight className="w-3.5 h-3.5" />
+              </span>
+            </a>
+          ))}
+        </div>
+      </section>
+    </>
   );
 }
