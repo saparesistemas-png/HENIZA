@@ -79,3 +79,12 @@
 .glow-emerald {
   box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.15);
 }
+
+/* Mobile: nunca rolar horizontalmente nem mostrar faixa branca lateral */
+html, body {
+  overflow-x: clip;
+  max-width: 100%;
+}
+body {
+  background-color: #060907;
+}

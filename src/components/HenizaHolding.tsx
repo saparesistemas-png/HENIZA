@@ -9,7 +9,7 @@ import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from '
  */
 export function HoldingHome() {
   return (
-    <div className="max-w-5xl mx-auto py-3 sm:py-6 md:py-8 px-2 sm:px-4 animate-fadeIn space-y-6 sm:space-y-8">
+    <div className="max-w-5xl mx-auto overflow-x-clip py-3 sm:py-6 md:py-8 px-2 sm:px-4 animate-fadeIn space-y-6 sm:space-y-8">
       <section className="text-center relative flex flex-col items-center justify-center pt-3 sm:pt-6 pb-2">
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 sm:w-96 h-72 sm:h-96 bg-tech-destaque/12 rounded-full blur-3xl pointer-events-none -z-10" />
         <HenizaEmblem size={72} />
@@ -115,7 +115,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
   const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id)!;
   const page = DAUGHTER_PAGES[id];
   return (
-    <div className="max-w-3xl mx-auto py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn space-y-8">
+    <div className="max-w-3xl mx-auto overflow-x-clip py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn space-y-8">
       <a href="https://www.heniza.com" className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
         <ArrowLeft className="w-3.5 h-3.5" /> HENIZA Holding
       </a>
