@@ -176,7 +176,7 @@ const CULT_BOOKS = [
     title: 'Líder & Liderado',
     note: 'Livro de Natanael Souza na Amazon',
     url: 'https://a.co/d/0hrMr9NT',
-    cover: '',
+    cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e024bfdb445b80ed8da97544042',
   },
 ];
 
