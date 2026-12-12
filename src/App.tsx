@@ -32,6 +32,7 @@ import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
 import { getPendingCount, ADMIN_CREDENTIALS } from './authService';
+import { ModuleTab, MODULE_LABELS, MODULE_TITLES, modulePath, moduleTabFromPath } from './moduleRoutes';
 
 import {
   t,
@@ -63,20 +64,15 @@ export default function App() {
     return 'holding';
   })();
 
-  useEffect(() => {
-    const titles = {
-      holding: 'HENIZA Holding — Tech, Cult, Art e Santé',
-      tech: 'HENIZA Tech — Ecossistema TrindIA™',
-      cult: 'HENIZA Cult — Conteúdo que conecta',
-      art: 'HENIZA Art — Expressão que transforma',
-      sante: 'HENIZA Santé — Tecnologia a serviço da vida',
-      oficia: 'HENIZA Tech — Gestão e Diagnóstico Automotivo Inteligente',
-    } as const;
-    document.title = titles[hostView];
-  }, [hostView]);
-  
-  // Navigation: 'home' (opening with clear instructions & 3 buttons) | 'diagnostico' | 'instrucoes' | 'parceiro'
-  const [activeView, setActiveView] = useState<'home' | 'diagnostico' | 'instrucoes' | 'parceiro'>('home');
+  // Rotas por módulo da Porta Tech: /oficia, /oricia, /predicia e /gestao
+  // só funcionam nos hosts tech./oficia. (hostView 'tech'/'oficia'; o
+  // ?view=tech de pré-visualização também habilita, para QA em preview).
+  // Em outros hosts, uma rota de módulo é normalizada para a home do host.
+  const routesEnabled = hostView === 'tech' || hostView === 'oficia';
+  const [initialModuleTab] = useState<ModuleTab | null>(() =>
+    typeof window === 'undefined' ? null : moduleTabFromPath(window.location.pathname)
+  );
+  const startsInModule = routesEnabled && initialModuleTab !== null;
 
   // Authentication State
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
@@ -87,11 +83,35 @@ export default function App() {
       return null;
     }
   });
-  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(false);
+
+  // Navigation: 'home' (opening with clear instructions & 3 buttons) | 'diagnostico' | 'instrucoes' | 'parceiro'
+  // Acesso direto a uma rota de módulo já nasce no workspace (atrás do login, se deslogado).
+  const [activeView, setActiveView] = useState<'home' | 'diagnostico' | 'instrucoes' | 'parceiro'>(
+    startsInModule ? 'diagnostico' : 'home'
+  );
+  const [activeModule, setActiveModule] = useState<ModuleTab>(initialModuleTab ?? 'oficia');
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(startsInModule && !authUser);
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
   const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(() => getPendingCount());
-  const [pendingView, setPendingView] = useState<'diagnostico' | 'instrucoes' | null>(null);
+  // Intenção pós-login completa: tela + módulo (ex.: abrir /predicia deslogado
+  // cai direto na aba PredicIA depois de entrar).
+  const [pendingIntent, setPendingIntent] = useState<
+    { view: 'diagnostico' | 'instrucoes'; module?: ModuleTab } | null
+  >(startsInModule && !authUser ? { view: 'diagnostico', module: initialModuleTab ?? undefined } : null);
+
+  useEffect(() => {
+    const titles = {
+      holding: 'HENIZA Holding — Tech, Cult, Art e Santé',
+      tech: 'HENIZA Tech — Ecossistema TrindIA™',
+      cult: 'HENIZA Cult — Conteúdo que conecta',
+      art: 'HENIZA Art — Expressão que transforma',
+      sante: 'HENIZA Santé — Tecnologia a serviço da vida',
+      oficia: 'HENIZA Tech — Gestão e Diagnóstico Automotivo Inteligente',
+    } as const;
+    document.title =
+      routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView];
+  }, [hostView, routesEnabled, activeView, activeModule]);
 
   // Monitor pending registration requests for administrator
   useEffect(() => {
@@ -103,15 +123,92 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // --- Sincronização URL <-> tela/aba (History API pura, sem router) ---
+  // pushPath só age nos hosts com rotas e nunca duplica a entrada atual;
+  // replacePath canonicaliza/normaliza sem criar entrada no histórico.
+  // Ambos preservam ?view= e hash. popstate nunca chama pushState (sem loops).
+  const pushPath = (path: string) => {
+    if (!routesEnabled || typeof window === 'undefined') return;
+    if (window.location.pathname === path) return;
+    window.history.pushState(null, '', `${path}${window.location.search}${window.location.hash}`);
+  };
+
+  const replacePath = (path: string) => {
+    if (typeof window === 'undefined') return;
+    if (window.location.pathname === path) return;
+    window.history.replaceState(null, '', `${path}${window.location.search}${window.location.hash}`);
+  };
+
+  // Canonicalização na entrada: /ORICIA/ vira /oricia; rota de módulo em host
+  // sem rotas e rota desconhecida em tech./oficia. normalizam para '/'.
+  // Raiz e /api/* ficam intactas.
+  useEffect(() => {
+    const { pathname } = window.location;
+    if (pathname.startsWith('/api/')) return;
+    const tab = moduleTabFromPath(pathname);
+    if (tab) {
+      if (!routesEnabled) replacePath('/');
+      else if (pathname !== modulePath(tab)) replacePath(modulePath(tab));
+    } else if (routesEnabled && pathname !== '/') {
+      replacePath('/');
+    }
+    // Só na montagem: routesEnabled é fixo por host/?view=.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // Voltar/avançar do navegador: a URL manda na tela/aba.
+  useEffect(() => {
+    const onPopState = () => {
+      const { pathname } = window.location;
+      if (pathname.startsWith('/api/')) return;
+      const tab = moduleTabFromPath(pathname);
+      if (tab && routesEnabled) {
+        setActiveModule(tab);
+        setActiveView('diagnostico');
+        if (!authUser) {
+          setPendingIntent({ view: 'diagnostico', module: tab });
+          setIsAuthModalOpen(true);
+        }
+        return;
+      }
+      // Raiz, rota desconhecida ou módulo em host sem rotas: home do host.
+      if (pathname !== '/') replacePath('/');
+      setActiveView('home');
+      setPendingIntent(null);
+      setIsAuthModalOpen(false);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+    // replacePath é estável o bastante (só usa window); routesEnabled/authUser
+    // são as dependências reais do handler.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routesEnabled, authUser]);
+
+  const goHome = () => {
+    setActiveView('home');
+    pushPath('/');
+  };
+
+  const handleModuleChange = (tab: ModuleTab) => {
+    setActiveModule(tab);
+    pushPath(modulePath(tab));
+  };
+
   const handleNavigate = (view: 'home' | 'diagnostico' | 'instrucoes' | 'parceiro') => {
     if (view === 'diagnostico' || view === 'instrucoes') {
       if (!authUser) {
-        setPendingView(view);
+        setPendingIntent({
+          view,
+          module: view === 'diagnostico' ? activeModule : undefined,
+        });
         setIsAuthModalOpen(true);
         return;
       }
     }
     setActiveView(view);
+    // Dentro do workspace a URL é a rota do módulo; fora dele, a raiz —
+    // nunca sobra rota de módulo ativa fora do workspace.
+    pushPath(view === 'diagnostico' ? modulePath(activeModule) : '/');
   };
 
   const handleLoginSuccess = (user: AuthUser) => {
@@ -123,9 +220,14 @@ export default function App() {
     }
     setIsAuthModalOpen(false);
     setPendingRequestsCount(getPendingCount());
-    const target = pendingView || 'diagnostico';
+    const target = pendingIntent?.view || 'diagnostico';
+    if (target === 'diagnostico') {
+      const targetModule = pendingIntent?.module ?? activeModule;
+      setActiveModule(targetModule);
+      pushPath(modulePath(targetModule));
+    }
     setActiveView(target);
-    setPendingView(null);
+    setPendingIntent(null);
     setSuccessToast(`Bem-vindo, ${user.name}! Acesso liberado.`);
   };
 
@@ -136,8 +238,13 @@ export default function App() {
     } catch (err) {
       console.error(err);
     }
-    if (activeView === 'diagnostico' || activeView === 'instrucoes') {
-      setActiveView('home');
+    setPendingIntent(null);
+    if (
+      activeView === 'diagnostico' ||
+      activeView === 'instrucoes' ||
+      moduleTabFromPath(window.location.pathname)
+    ) {
+      goHome();
     }
     setSuccessToast('Sessão encerrada com sucesso.');
   };
@@ -237,7 +344,7 @@ export default function App() {
           
           {/* Official HENIZA TECH Brand & Product Indicator */}
           <div 
-            onClick={() => setActiveView('home')}
+            onClick={() => goHome()}
             className="flex items-center gap-2 sm:gap-3 cursor-pointer hover:opacity-95 transition shrink-0"
             title="Clique para ir à Tela Inicial"
           >
@@ -275,7 +382,7 @@ export default function App() {
           <div className="flex items-center gap-1 sm:gap-2 justify-end shrink-0">
             {activeView !== 'home' && (
               <button
-                onClick={() => setActiveView('home')}
+                onClick={() => goHome()}
                 className="text-xs font-mono font-bold text-slate-300 hover:text-tech-destaque bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-sm shrink-0"
                 title="Voltar ao Início"
               >
@@ -323,7 +430,7 @@ export default function App() {
             ) : (
               <button
                 onClick={() => {
-                  setPendingView('diagnostico');
+                  setPendingIntent({ view: 'diagnostico', module: activeModule });
                   setIsAuthModalOpen(true);
                 }}
                 className="text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 hover:bg-tech-destaque hover:text-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.15)] shrink-0"
@@ -383,7 +490,7 @@ export default function App() {
             <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5 overflow-x-auto max-w-full no-scrollbar shrink-0">
                 <button
-                  onClick={() => setActiveView('home')}
+                  onClick={() => goHome()}
                   className="font-mono text-[11px] text-slate-400 hover:text-white flex items-center gap-1 cursor-pointer shrink-0"
                 >
                   <Home className="w-3 h-3 text-tech-destaque" /> Início
@@ -463,7 +570,7 @@ export default function App() {
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                 <button
                   onClick={() => {
-                    setPendingView('diagnostico');
+                    setPendingIntent({ view: 'diagnostico', module: activeModule });
                     setIsAuthModalOpen(true);
                   }}
                   className="px-5 py-2.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-xl transition shadow-[0_0_15px_rgba(0,255,102,0.3)] cursor-pointer"
@@ -471,7 +578,7 @@ export default function App() {
                   Fazer Login Agora
                 </button>
                 <button
-                  onClick={() => setActiveView('home')}
+                  onClick={() => goHome()}
                   className="px-4 py-2.5 bg-tech-fundo text-slate-300 hover:text-white font-mono text-xs rounded-xl border border-tech-borda cursor-pointer"
                 >
                   Voltar à Tela Inicial
@@ -482,7 +589,7 @@ export default function App() {
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-3 border-b border-tech-borda">
                 <button
-                  onClick={() => setActiveView('home')}
+                  onClick={() => goHome()}
                   className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-slate-300 hover:text-tech-destaque transition cursor-pointer bg-tech-cartao px-3 py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40"
                 >
                   <ArrowLeft className="w-4 h-4" />
@@ -500,7 +607,9 @@ export default function App() {
                 </div>
               </div>
 
-              <OficIAWorkspace 
+              <OficIAWorkspace
+                activeTab={activeModule}
+                onTabChange={handleModuleChange}
                 lang={lang}
                 isOffline={isOffline}
                 setSuccessToast={setSuccessToast}
@@ -531,7 +640,7 @@ export default function App() {
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                 <button
                   onClick={() => {
-                    setPendingView('instrucoes');
+                    setPendingIntent({ view: 'instrucoes' });
                     setIsAuthModalOpen(true);
                   }}
                   className="px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-xl transition shadow-[0_0_15px_rgba(6,182,212,0.3)] cursor-pointer"
@@ -539,7 +648,7 @@ export default function App() {
                   Fazer Login Agora
                 </button>
                 <button
-                  onClick={() => setActiveView('home')}
+                  onClick={() => goHome()}
                   className="px-4 py-2.5 bg-tech-fundo text-slate-300 hover:text-white font-mono text-xs rounded-xl border border-tech-borda cursor-pointer"
                 >
                   Voltar à Tela Inicial
@@ -548,7 +657,7 @@ export default function App() {
             </div>
           ) : (
             <HenizaInstrucoes 
-              onBack={() => setActiveView('home')} 
+              onBack={() => goHome()} 
               onGoToDiagnostico={() => handleNavigate('diagnostico')} 
             />
           )
@@ -556,7 +665,7 @@ export default function App() {
 
         {activeView === 'parceiro' && (
           <HenizaParceiro 
-            onBack={() => setActiveView('home')} 
+            onBack={() => goHome()} 
             setSuccessToast={setSuccessToast} 
           />
         )}
@@ -567,10 +676,16 @@ export default function App() {
         isOpen={isAuthModalOpen}
         onClose={() => {
           setIsAuthModalOpen(false);
-          setPendingView(null);
+          setPendingIntent(null);
         }}
         onSuccess={handleLoginSuccess}
-        targetViewName={pendingView === 'instrucoes' ? 'Instruções de Uso' : 'Diagnóstico Automotivo'}
+        targetViewName={
+          pendingIntent?.view === 'instrucoes'
+            ? 'Instruções de Uso'
+            : pendingIntent?.module
+              ? MODULE_LABELS[pendingIntent.module]
+              : 'Diagnóstico Automotivo'
+        }
       />
 
       {/* MODAL DE GESTÃO E AUTORIZAÇÕES DO ADMINISTRADOR */}
