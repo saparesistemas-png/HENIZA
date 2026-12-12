@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 import OficIAWorkspace from './components/OficIAWorkspace';
-import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PRODUCTS, TrindIAEmblem } from './components/HenizaBrand';
+import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PRODUCTS, HENIZA_DAUGHTERS, TrindIAEmblem } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
@@ -616,11 +616,13 @@ export default function App() {
               <div className="flex items-center gap-1.5">
                 <HenizaWordmark size="sm" />
                 <span className="text-[9px] font-bold text-tech-destaque bg-tech-destaque/10 px-1.5 py-0.5 rounded border border-tech-destaque/30">
-                  TECH
+                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'TECH' : hostView.toUpperCase()}
                 </span>
-                <span className="text-[9px] text-slate-400 font-mono">
-                  • Holding HENIZA
-                </span>
+                {hostView !== 'holding' && (
+                  <span className="text-[9px] text-slate-400 font-mono">
+                    • HENIZA Holding
+                  </span>
+                )}
               </div>
               <p className="text-[9px] text-slate-400 font-mono tracking-wider uppercase mt-0.5">
                 TECNOLOGIA QUE CONECTA. SOLUÇÕES QUE TRANSFORMAM.
@@ -629,15 +631,26 @@ export default function App() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center md:text-right">
-            <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
-              <TrindIAEmblem size={22} />
-              <span>Ecossistema TrindIA™</span>
-              {HENIZA_PRODUCTS.map((product) => (
-                <span key={product.id} className="font-bold" style={{ color: product.color }}>
-                  {product.name}
-                </span>
-              ))}
-            </span>
+            {(hostView === 'tech' || hostView === 'oficia') ? (
+              <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
+                <TrindIAEmblem size={22} />
+                <span>Ecossistema TrindIA™</span>
+                {HENIZA_PRODUCTS.map((product) => (
+                  <span key={product.id} className="font-bold" style={{ color: product.color }}>
+                    {product.name}
+                  </span>
+                ))}
+              </span>
+            ) : (
+              <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
+                <span>HENIZA Holding</span>
+                {HENIZA_DAUGHTERS.map((daughter) => (
+                  <a key={daughter.id} href={daughter.url} className="font-bold hover:underline" style={{ color: daughter.color }}>
+                    {daughter.label}
+                  </a>
+                ))}
+              </span>
+            )}
             <a 
               href="mailto:natanaelmessiasdesouza@gmail.com" 
               className="text-tech-destaque font-mono font-bold hover:underline transition flex items-center gap-1"
