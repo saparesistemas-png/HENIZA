@@ -185,7 +185,7 @@ export const HenizaWordmark: React.FC<{ size?: 'sm' | 'md' | 'lg' | 'xl'; classN
   // inclusive no topo em tela pequena.
   return (
     <span
-      className={`font-black font-display select-none whitespace-nowrap ${sizeClasses} ${className}`}
+      className={`notranslate font-black font-display select-none whitespace-nowrap ${sizeClasses} ${className}`}
       aria-label="HENIZA"
       title="HENIZA"
     >
@@ -563,7 +563,7 @@ export const DaughterLogo: React.FC<{ id: HenizaDaughterId; size?: number; class
 }) => {
   const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id) ?? HENIZA_DAUGHTERS[0];
   return (
-    <span className={`inline-flex items-center gap-2.5 ${className}`} aria-label={daughter.name} title={daughter.name}>
+    <span className={`notranslate inline-flex items-center gap-2.5 ${className}`} translate="no" aria-label={daughter.name} title={daughter.name}>
       <DaughterEmblem id={id} size={size} />
       <span className="font-black tracking-tight text-white text-xl leading-none">
         HENIZA{' '}
