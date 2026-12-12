@@ -322,7 +322,7 @@ export default function App() {
       
       {/* GLOBAL TOAST NOTIFICATION */}
       {successToast && (
-        <div id="success-toast" className="fixed bottom-6 right-6 z-50 max-w-md animate-slideUp bg-tech-cartao border border-tech-destaque/40 text-tech-texto rounded-xl shadow-2xl p-4 flex items-center justify-between pointer-events-auto">
+        <div id="success-toast" className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 max-w-md animate-slideUp bg-tech-cartao border border-tech-destaque/40 text-tech-texto rounded-xl shadow-2xl p-4 flex items-center justify-between pointer-events-auto">
           <div className="flex items-center gap-3">
             <CheckCircle2 className="w-5 h-5 text-tech-destaque shrink-0 animate-pulse" />
             <p className="text-xs font-semibold">{successToast}</p>
@@ -340,12 +340,12 @@ export default function App() {
         {/* Cyber Green & Titanium Accent Line */}
         <div className="h-1 bg-gradient-to-r from-tech-destaque via-slate-300 to-tech-destaque w-full shadow-[0_0_12px_#00FF66]" />
         
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-4">
           
           {/* Official HENIZA TECH Brand & Product Indicator */}
           <div 
             onClick={() => goHome()}
-            className="flex items-center gap-2 sm:gap-3 cursor-pointer hover:opacity-95 transition shrink-0"
+            className="flex items-center gap-2 sm:gap-3 cursor-pointer hover:opacity-95 transition min-w-0"
             title="Clique para ir à Tela Inicial"
           >
             <div className="relative shrink-0">
@@ -379,7 +379,7 @@ export default function App() {
           </div>
 
           {/* Quick Settings: Início return button, User Auth Chip, Online/Offline toggle & Language */}
-          <div className="flex items-center gap-1 sm:gap-2 justify-end shrink-0">
+          <div className="flex flex-wrap items-center gap-1 sm:gap-2 justify-end ml-auto min-w-0 max-w-full">
             {activeView !== 'home' && (
               <button
                 onClick={() => goHome()}
@@ -415,7 +415,7 @@ export default function App() {
 
                 <div className="flex items-center gap-1 bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda shadow-sm shrink-0">
                   <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin || authUser.email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
-                  <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[65px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})`}>
+                  <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[56px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})`}>
                     {authUser.isAdmin || authUser.email.toLowerCase() === ADMIN_CREDENTIALS.email.toLowerCase() ? 'Natanael' : authUser.name}
                   </span>
                   <button
@@ -443,7 +443,7 @@ export default function App() {
             {/* Botão de Instalação Mobile (PWA) */}
             <button
               onClick={() => setIsInstallModalOpen(true)}
-              className="text-[10px] font-mono font-bold text-slate-300 hover:text-tech-destaque bg-tech-fundo hover:bg-tech-cartao px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-sm shrink-0"
+              className="hidden min-[480px]:flex text-[10px] font-mono font-bold text-slate-300 hover:text-tech-destaque bg-tech-fundo hover:bg-tech-cartao px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40 transition items-center gap-1 cursor-pointer shadow-sm shrink-0"
               title="Instalar no Smartphone da Oficina (QR Code & Guia)"
             >
               <Smartphone className="w-3.5 h-3.5 text-tech-destaque shrink-0" />
@@ -454,7 +454,7 @@ export default function App() {
             {/* Status Online/Offline */}
             <button 
               onClick={toggleSimulatedNetwork} 
-              className={`text-[10px] font-black px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border transition flex items-center gap-1 cursor-pointer shrink-0 ${
+              className={`hidden min-[480px]:flex text-[10px] font-black px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border transition items-center gap-1 cursor-pointer shrink-0 ${
                 isOffline 
                   ? 'bg-tech-alerta/15 text-tech-alerta border-tech-alerta/35' 
                   : 'bg-tech-sucesso/15 text-tech-sucesso border-tech-sucesso/35 shadow-[0_0_10px_rgba(0,255,102,0.15)]'
