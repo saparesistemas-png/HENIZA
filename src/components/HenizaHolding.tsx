@@ -172,9 +172,9 @@ const CULT_BOOKS = [
     url: 'https://a.co/d/0gU5NvPn',
   },
   {
-    title: 'Líderes & Liderados',
+    title: 'Líder & Liderado',
     note: 'Livro de Natanael Souza na Amazon',
-    url: 'https://www.amazon.com.br/s?k=L%C3%ADderes+e+Liderados+Natanael+Souza&i=stripbooks',
+    url: 'https://a.co/d/0hrMr9NT',
   },
 ];
 
