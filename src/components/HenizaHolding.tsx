@@ -197,8 +197,17 @@ function CultCatalog({ color }: { color: string }) {
             clonagem vocal e distribuição musical. É aqui dentro da Cult que a Sonora vive.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            Produto HENIZA Cult • em desenvolvimento
+            Produto HENIZA Cult • no ar
           </p>
+          <a
+            href="https://sonora.heniza.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Abrir o Sonora — sonora.heniza.com
+          </a>
         </div>
       </section>
 
