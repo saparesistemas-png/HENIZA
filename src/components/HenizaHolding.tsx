@@ -158,11 +158,11 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
  * Links de álbuns conferidos no Spotify; livros na Amazon.
  */
 const CULT_ALBUMS = [
-  { title: 'A vida como ela é', year: '2026', url: 'https://open.spotify.com/album/0HX68ukxU5Fa173Y65ioWH' },
-  { title: 'Expectativas', year: '2026', url: 'https://open.spotify.com/album/0vEdjEDLaH6E8Q3EPagZnn' },
-  { title: 'Fases', year: '2026', url: 'https://open.spotify.com/album/5OUhHqrZ1LJlpGHBrMcHG7' },
-  { title: 'Estórias', year: '2026', url: 'https://open.spotify.com/album/63HHhXiZUQMzVFZks0bcRj' },
-  { title: 'Lider & Liderado', year: '2026', url: 'https://open.spotify.com/album/45srlQ6o6aU1H6URXnwxdX' },
+  { title: 'A vida como ela é', year: '2026', url: 'https://open.spotify.com/album/0HX68ukxU5Fa173Y65ioWH', cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e027cdcd8047915a594e842827a' },
+  { title: 'Expectativas', year: '2026', url: 'https://open.spotify.com/album/0vEdjEDLaH6E8Q3EPagZnn', cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02bee724edf66ff1d9c34f8f23' },
+  { title: 'Fases', year: '2026', url: 'https://open.spotify.com/album/5OUhHqrZ1LJlpGHBrMcHG7', cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e025a3999c1f9daccc5a1647160' },
+  { title: 'Estórias', year: '2026', url: 'https://open.spotify.com/album/63HHhXiZUQMzVFZks0bcRj', cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e02dd4e36b7eea9db4bb68d6e5d' },
+  { title: 'Lider & Liderado', year: '2026', url: 'https://open.spotify.com/album/45srlQ6o6aU1H6URXnwxdX', cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e024bfdb445b80ed8da97544042' },
 ];
 
 const CULT_BOOKS = [
@@ -170,11 +170,13 @@ const CULT_BOOKS = [
     title: 'Vai: Não fique parado ...vai!',
     note: 'Livro de Natanael Souza na Amazon',
     url: 'https://a.co/d/0gU5NvPn',
+    cover: '',
   },
   {
     title: 'Líder & Liderado',
     note: 'Livro de Natanael Souza na Amazon',
     url: 'https://a.co/d/0hrMr9NT',
+    cover: '',
   },
 ];
 
@@ -224,6 +226,12 @@ function CultCatalog({ color }: { color: string }) {
               className="group rounded-2xl border bg-tech-cartao/80 p-4 transition hover:-translate-y-0.5"
               style={{ borderColor: `${color}55` }}
             >
+              <img
+                src={album.cover}
+                alt={`Capa do álbum ${album.title}`}
+                loading="lazy"
+                className="mb-3 aspect-square w-full rounded-xl object-cover"
+              />
               <span className="block text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
                 Álbum • {album.year} • Spotify
               </span>
@@ -248,6 +256,14 @@ function CultCatalog({ color }: { color: string }) {
               className="group rounded-2xl border bg-tech-cartao/80 p-4 transition hover:-translate-y-0.5"
               style={{ borderColor: `${color}55` }}
             >
+              {book.cover && (
+                <img
+                  src={book.cover}
+                  alt={`Capa do livro ${book.title}`}
+                  loading="lazy"
+                  className="mb-3 aspect-[2/3] w-full rounded-xl object-cover"
+                />
+              )}
               <span className="block text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
                 Livro • Amazon
               </span>
