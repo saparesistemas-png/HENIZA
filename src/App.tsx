@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 import OficIAWorkspace from './components/OficIAWorkspace';
-import HenizaBrand, { HenizaEmblem, HenizaWordmark } from './components/HenizaBrand';
+import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PRODUCTS, TrindIAEmblem } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
 import HenizaParceiro from './components/HenizaParceiro';
@@ -595,8 +595,14 @@ export default function App() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center md:text-right">
-            <span className="font-mono text-xs">
-              Ecossistema TrindIA™ • <span className="text-tech-texto font-bold">OficIA</span>
+            <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
+              <TrindIAEmblem size={22} />
+              <span>Ecossistema TrindIA™</span>
+              {HENIZA_PRODUCTS.map((product) => (
+                <span key={product.id} className="font-bold" style={{ color: product.color }}>
+                  {product.name}
+                </span>
+              ))}
             </span>
             <a 
               href="mailto:natanaelmessiasdesouza@gmail.com" 

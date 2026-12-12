@@ -285,3 +285,164 @@ export default function HenizaBrand({
     </div>
   );
 }
+
+/**
+ * Ecossistema TrindIA™ — logos e cores dos produtos HENIZA.
+ * Cada produto tem emblema SVG próprio e cor oficial, sobre a base
+ * dark tech da holding (#060907 / #0C130F).
+ */
+export type HenizaProductId = 'oficia' | 'oricia' | 'predicia' | 'glassia';
+
+export interface HenizaProduct {
+  id: HenizaProductId;
+  name: string;
+  tagline: string;
+  description: string;
+  color: string;
+}
+
+export const HENIZA_PRODUCTS: HenizaProduct[] = [
+  {
+    id: 'oficia',
+    name: 'OficIA',
+    tagline: 'AutoOps • Diagnóstico',
+    description: 'Gestão inteligente e diagnósticos rápidos para oficinas, funilarias e frotas.',
+    color: '#00FF66',
+  },
+  {
+    id: 'oricia',
+    name: 'OricIA',
+    tagline: 'Oráculo • Conhecimento',
+    description: 'O conhecimento de toda a rede: manuais, fóruns e esquemas elétricos via RAG.',
+    color: '#00E5FF',
+  },
+  {
+    id: 'predicia',
+    name: 'PredicIA',
+    tagline: 'Score • Previsão',
+    description: 'IA preditiva que associa o score mecânico à agenda de vida do proprietário.',
+    color: '#A78BFA',
+  },
+  {
+    id: 'glassia',
+    name: 'GlassIA',
+    tagline: 'Hardware • Campo Visual',
+    description: 'Estende todos os sistemas para o campo visual do técnico, sem usar as mãos.',
+    color: '#F59E0B',
+  },
+];
+
+export const ProductEmblem: React.FC<{ id: HenizaProductId; size?: number; className?: string }> = ({
+  id,
+  size = 48,
+  className = '',
+}) => {
+  const product = HENIZA_PRODUCTS.find((p) => p.id === id) ?? HENIZA_PRODUCTS[0];
+  const c = product.color;
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 64 64',
+    fill: 'none',
+    xmlns: 'http://www.w3.org/2000/svg',
+    className: `shrink-0 ${className}`,
+    'aria-hidden': true as const,
+  };
+
+  if (id === 'oficia') {
+    // Engrenagem + núcleo: oficina conectada
+    return (
+      <svg {...common}>
+        <circle cx="32" cy="32" r="26" stroke={c} strokeWidth="2" opacity="0.35" strokeDasharray="4 5" />
+        <path d="M32 10v8M32 46v8M10 32h8M46 32h8M16.5 16.5l5.6 5.6M41.9 41.9l5.6 5.6M47.5 16.5l-5.6 5.6M22.1 41.9l-5.6 5.6" stroke={c} strokeWidth="4" strokeLinecap="round" />
+        <circle cx="32" cy="32" r="10" stroke={c} strokeWidth="3" fill="#0C130F" />
+        <circle cx="32" cy="32" r="4" fill={c} />
+      </svg>
+    );
+  }
+
+  if (id === 'oricia') {
+    // Olho-oráculo sobre livro aberto: conhecimento
+    return (
+      <svg {...common}>
+        <path d="M8 44c8-4 16-4 24 2 8-6 16-6 24-2v10c-8-4-16-4-24 2-8-6-16-6-24-2V44Z" stroke={c} strokeWidth="2.5" strokeLinejoin="round" fill="#0C130F" />
+        <path d="M10 26c6-8 13-12 22-12s16 4 22 12c-6 8-13 12-22 12S16 34 10 26Z" stroke={c} strokeWidth="3" strokeLinejoin="round" />
+        <circle cx="32" cy="26" r="7" stroke={c} strokeWidth="3" fill="#0C130F" />
+        <circle cx="32" cy="26" r="3" fill={c} />
+      </svg>
+    );
+  }
+
+  if (id === 'predicia') {
+    // Curva de previsão com ponto futuro
+    return (
+      <svg {...common}>
+        <path d="M10 54h44" stroke={c} strokeWidth="2" opacity="0.4" strokeLinecap="round" />
+        <path d="M12 46c8 0 10-14 18-14 6 0 8 6 12 4" stroke={c} strokeWidth="3.5" strokeLinecap="round" />
+        <path d="M42 36c4-1 7-5 9-11" stroke={c} strokeWidth="3.5" strokeLinecap="round" strokeDasharray="1 6" />
+        <circle cx="52" cy="22" r="5" stroke={c} strokeWidth="3" fill="#0C130F" />
+        <circle cx="52" cy="22" r="2" fill={c} />
+        <circle cx="30" cy="32" r="3.5" fill={c} />
+      </svg>
+    );
+  }
+
+  // GlassIA — óculos / campo visual
+  return (
+    <svg {...common}>
+      <path d="M6 26h52" stroke={c} strokeWidth="3" strokeLinecap="round" />
+      <rect x="8" y="26" width="20" height="16" rx="7" stroke={c} strokeWidth="3" fill="#0C130F" />
+      <rect x="36" y="26" width="20" height="16" rx="7" stroke={c} strokeWidth="3" fill="#0C130F" />
+      <path d="M28 32h8" stroke={c} strokeWidth="3" strokeLinecap="round" />
+      <circle cx="18" cy="34" r="3" fill={c} />
+      <circle cx="46" cy="34" r="3" fill={c} opacity="0.55" />
+      <path d="M14 52h36" stroke={c} strokeWidth="2" opacity="0.4" strokeLinecap="round" strokeDasharray="2 5" />
+    </svg>
+  );
+};
+
+export const ProductLogo: React.FC<{ id: HenizaProductId; size?: number; className?: string }> = ({
+  id,
+  size = 44,
+  className = '',
+}) => {
+  const product = HENIZA_PRODUCTS.find((p) => p.id === id) ?? HENIZA_PRODUCTS[0];
+  const base = product.name.replace(/IA$/, '');
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`} aria-label={product.name} title={product.name}>
+      <ProductEmblem id={id} size={size} />
+      <span className="font-black tracking-tight text-white text-xl leading-none">
+        {base}
+        <span style={{ color: product.color, textShadow: `0 0 18px ${product.color}88` }}>IA</span>
+        <span
+          className="align-super ml-1 text-[9px] font-mono px-1 py-0.5 rounded border"
+          style={{ color: product.color, borderColor: `${product.color}66`, background: `${product.color}1a` }}
+        >
+          TM
+        </span>
+      </span>
+    </span>
+  );
+};
+
+/** Símbolo do Ecossistema TrindIA™: três nós (OficIA, OricIA, PredicIA) ligados. */
+export const TrindIAEmblem: React.FC<{ size?: number; className?: string }> = ({ size = 48, className = '' }) => (
+  <svg
+    width={size}
+    height={size}
+    viewBox="0 0 64 64"
+    fill="none"
+    xmlns="http://www.w3.org/2000/svg"
+    className={`shrink-0 ${className}`}
+    aria-hidden="true"
+  >
+    <path d="M32 14 14 46h36L32 14Z" stroke="#F8FAFC" strokeWidth="1.6" opacity="0.45" strokeLinejoin="round" />
+    <circle cx="32" cy="14" r="7" stroke="#00FF66" strokeWidth="3" fill="#0C130F" />
+    <circle cx="14" cy="46" r="7" stroke="#00E5FF" strokeWidth="3" fill="#0C130F" />
+    <circle cx="50" cy="46" r="7" stroke="#A78BFA" strokeWidth="3" fill="#0C130F" />
+    <circle cx="32" cy="14" r="2.6" fill="#00FF66" />
+    <circle cx="14" cy="46" r="2.6" fill="#00E5FF" />
+    <circle cx="50" cy="46" r="2.6" fill="#A78BFA" />
+    <circle cx="32" cy="36" r="3" fill="#F59E0B" />
+  </svg>
+);

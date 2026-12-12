@@ -1,5 +1,6 @@
 import React from 'react';
 import { Wrench, BookOpen, Handshake, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode } from 'lucide-react';
+import { HENIZA_PRODUCTS, ProductLogo, TrindIAEmblem } from './HenizaBrand';
 
 interface HenizaHomeProps {
   onNavigate: (view: 'diagnostico' | 'instrucoes' | 'parceiro') => void;
@@ -158,6 +159,48 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
         </button>
 
       </div>
+
+
+      {/* =========================================================================
+          ECOSSISTEMA TRINDIA — LOGO E COR DE CADA PRODUTO HENIZA
+          ========================================================================= */}
+      <section aria-label="Ecossistema TrindIA — produtos HENIZA">
+        <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
+          <TrindIAEmblem size={40} />
+          <div className="text-left">
+            <h2 className="text-lg sm:text-2xl font-black text-white font-display tracking-tight leading-none">
+              Ecossistema <span className="text-tech-destaque">TrindIA</span>
+              <span className="align-super ml-1 text-[9px] font-mono text-tech-destaque border border-tech-destaque/40 px-1 py-0.5 rounded bg-tech-destaque/10">TM</span>
+            </h2>
+            <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-slate-400 mt-1">
+              Produtos HENIZA TECH • Holding HENIZA
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
+          {HENIZA_PRODUCTS.map((product) => (
+            <article
+              key={product.id}
+              className="relative rounded-2xl border-2 bg-tech-cartao/80 p-4 sm:p-5 overflow-hidden transition-all duration-300 hover:-translate-y-1"
+              style={{ borderColor: `${product.color}55`, boxShadow: `0 0 24px -8px ${product.color}66` }}
+            >
+              <div
+                className="absolute top-0 inset-x-0 h-1"
+                style={{ background: product.color, boxShadow: `0 0 10px ${product.color}` }}
+              />
+              <ProductLogo id={product.id} size={44} />
+              <p
+                className="text-[10px] font-mono font-black uppercase tracking-widest mt-3"
+                style={{ color: product.color }}
+              >
+                {product.tagline}
+              </p>
+              <p className="text-xs text-slate-400 mt-1.5 leading-relaxed">{product.description}</p>
+            </article>
+          ))}
+        </div>
+      </section>
 
       {/* =========================================================================
           ATALHO DE INSTALAÇÃO NO SMARTPHONE PARA MECÂNICOS E OFICINAS
