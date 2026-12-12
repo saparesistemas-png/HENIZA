@@ -25,6 +25,7 @@ import {
 import OficIAWorkspace from './components/OficIAWorkspace';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PRODUCTS, TrindIAEmblem } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
+import { HoldingHome, DaughterPage } from './components/HenizaHolding';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
 import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
@@ -45,12 +46,32 @@ import {
 export default function App() {
   const [lang, setLang] = useState<SelectedLang>('pt');
 
-  // tech.heniza.com é a casa do Ecossistema TrindIA
+  // Estrutura HENIZA: Holding é a página principal (heniza.com);
+  // Tech, Cult e Art são filhas, cada uma no seu subdomínio.
+  // portal.heniza.com é a base operacional (projeto separado, com login).
+  // ?view=holding|tech|cult|art permite pré-visualizar em qualquer domínio.
+  const hostView: 'holding' | 'tech' | 'cult' | 'art' | 'oficia' = (() => {
+    if (typeof window === 'undefined') return 'holding';
+    const preview = new URLSearchParams(window.location.search).get('view');
+    if (preview === 'holding' || preview === 'tech' || preview === 'cult' || preview === 'art') return preview;
+    const host = window.location.hostname;
+    if (host.startsWith('tech.')) return 'tech';
+    if (host.startsWith('cult.')) return 'cult';
+    if (host.startsWith('art.')) return 'art';
+    if (host.startsWith('oficia.')) return 'oficia';
+    return 'holding';
+  })();
+
   useEffect(() => {
-    if (window.location.hostname.startsWith('tech.')) {
-      document.title = 'HENIZA TECH — Ecossistema TrindIA™';
-    }
-  }, []);
+    const titles = {
+      holding: 'HENIZA Holding — Tech, Cult e Art',
+      tech: 'HENIZA Tech — Ecossistema TrindIA™',
+      cult: 'HENIZA Cult — Conteúdo que conecta',
+      art: 'HENIZA Art — Expressão que transforma',
+      oficia: 'HENIZA Tech — Gestão e Diagnóstico Automotivo Inteligente',
+    } as const;
+    document.title = titles[hostView];
+  }, [hostView]);
   
   // Navigation: 'home' (opening with clear instructions & 3 buttons) | 'diagnostico' | 'instrucoes' | 'parceiro'
   const [activeView, setActiveView] = useState<'home' | 'diagnostico' | 'instrucoes' | 'parceiro'>('home');
@@ -234,11 +255,13 @@ export default function App() {
                   <HenizaWordmark size="sm" />
                 </div>
                 <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-tech-destaque uppercase bg-tech-destaque/15 px-1.5 py-0.5 rounded border border-tech-destaque/30 shadow-[0_0_8px_rgba(0,255,102,0.2)]">
-                  TECH
+                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'TECH' : hostView.toUpperCase()}
                 </span>
-                <span className="text-[9px] text-tech-secundario font-semibold font-mono hidden lg:inline">
-                  HOLDING HENIZA
-                </span>
+                {hostView !== 'holding' && (
+                  <span className="text-[9px] text-tech-secundario font-semibold font-mono hidden lg:inline">
+                    HENIZA HOLDING
+                  </span>
+                )}
               </div>
               <p className="text-[8px] tracking-[0.12em] text-slate-400 uppercase font-mono font-medium hidden xl:inline mt-0.5">
                 TECNOLOGIA QUE CONECTA. SOLUÇÕES QUE TRANSFORMAM.
@@ -413,10 +436,14 @@ export default function App() {
           MAIN APPLICATION VIEW — RENDERIZA CONFORME activeView
           ========================================================================= */}
       <main className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 print:p-0">
-        {activeView === 'home' && (
-          <HenizaHome 
-            onNavigate={handleNavigate} 
-            isLoggedIn={!!authUser} 
+        {activeView === 'home' && hostView === 'holding' && <HoldingHome />}
+        {activeView === 'home' && (hostView === 'cult' || hostView === 'art') && (
+          <DaughterPage id={hostView} />
+        )}
+        {activeView === 'home' && (hostView === 'tech' || hostView === 'oficia') && (
+          <HenizaHome
+            onNavigate={handleNavigate}
+            isLoggedIn={!!authUser}
             onOpenInstallModal={() => setIsInstallModalOpen(true)}
           />
         )}

@@ -446,3 +446,120 @@ export const TrindIAEmblem: React.FC<{ size?: number; className?: string }> = ({
     <circle cx="32" cy="36" r="3" fill="#F59E0B" />
   </svg>
 );
+
+/**
+ * HENIZA Holding e suas filhas: Tech, Cult e Art.
+ * A Holding é a página principal (heniza.com); cada filha vive no
+ * seu subdomínio (tech./cult./art.heniza.com), com logo e cor próprios.
+ */
+export type HenizaDaughterId = 'tech' | 'cult' | 'art';
+
+export interface HenizaDaughter {
+  id: HenizaDaughterId;
+  name: string;
+  label: string;
+  headline: string;
+  description: string;
+  color: string;
+  url: string;
+}
+
+export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
+  {
+    id: 'tech',
+    name: 'HENIZA Tech',
+    label: 'Tech',
+    headline: 'Soluções que funcionam',
+    description:
+      'Ecossistema TrindIA: OficIA, OricIA, PredicIA e GlassIA. Inteligência artificial aplicada à manutenção e operações de elite.',
+    color: '#00FF66',
+    url: 'https://tech.heniza.com',
+  },
+  {
+    id: 'cult',
+    name: 'HENIZA Cult',
+    label: 'Cult',
+    headline: 'Conteúdo que conecta',
+    description: 'Produtora, gravadora e distribuidora. Música e livros que ficam.',
+    color: '#E879F9',
+    url: 'https://cult.heniza.com',
+  },
+  {
+    id: 'art',
+    name: 'HENIZA Art',
+    label: 'Art',
+    headline: 'Expressão que transforma',
+    description: 'Artesanatos e correlatos. Peças com história, técnica e presença.',
+    color: '#FB923C',
+    url: 'https://art.heniza.com',
+  },
+];
+
+export const DaughterEmblem: React.FC<{ id: HenizaDaughterId; size?: number; className?: string }> = ({
+  id,
+  size = 48,
+  className = '',
+}) => {
+  const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id) ?? HENIZA_DAUGHTERS[0];
+  const c = daughter.color;
+  const common = {
+    width: size,
+    height: size,
+    viewBox: '0 0 64 64',
+    fill: 'none',
+    xmlns: 'http://www.w3.org/2000/svg',
+    className: `shrink-0 ${className}`,
+    'aria-hidden': true as const,
+  };
+
+  if (id === 'tech') {
+    // Chip com núcleo: tecnologia
+    return (
+      <svg {...common}>
+        <rect x="16" y="16" width="32" height="32" rx="7" stroke={c} strokeWidth="3" fill="#0C130F" />
+        <path d="M24 16V8M32 16V8M40 16V8M24 56v-8M32 56v-8M40 56v-8M16 24H8M16 32H8M16 40H8M56 24h-8M56 32h-8M56 40h-8" stroke={c} strokeWidth="3" strokeLinecap="round" />
+        <circle cx="32" cy="32" r="6" stroke={c} strokeWidth="3" />
+        <circle cx="32" cy="32" r="2.4" fill={c} />
+      </svg>
+    );
+  }
+
+  if (id === 'cult') {
+    // Onda sonora virando página: música e livros
+    return (
+      <svg {...common}>
+        <path d="M14 44V24M24 50V18M34 44V24M44 52V16M54 42V26" stroke={c} strokeWidth="5" strokeLinecap="round" />
+        <path d="M10 56c8-3 16-3 22 1 6-4 14-4 22-1" stroke={c} strokeWidth="2.5" strokeLinecap="round" opacity="0.6" />
+      </svg>
+    );
+  }
+
+  // Art — pincel sobre paleta
+  return (
+    <svg {...common}>
+      <path d="M32 10a22 22 0 1 0 14 38c3-2 2-7 6-9 5-2 4-9 1-13C47 16 40 10 32 10Z" stroke={c} strokeWidth="3" strokeLinejoin="round" fill="#0C130F" />
+      <circle cx="24" cy="24" r="3.4" fill={c} />
+      <circle cx="38" cy="20" r="3.4" fill={c} opacity="0.65" />
+      <circle cx="20" cy="38" r="3.4" fill={c} opacity="0.45" />
+      <path d="M44 44l10-10" stroke={c} strokeWidth="4" strokeLinecap="round" />
+      <path d="M54 34l3-7-7 3 4 4Z" fill={c} />
+    </svg>
+  );
+};
+
+export const DaughterLogo: React.FC<{ id: HenizaDaughterId; size?: number; className?: string }> = ({
+  id,
+  size = 44,
+  className = '',
+}) => {
+  const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id) ?? HENIZA_DAUGHTERS[0];
+  return (
+    <span className={`inline-flex items-center gap-2.5 ${className}`} aria-label={daughter.name} title={daughter.name}>
+      <DaughterEmblem id={id} size={size} />
+      <span className="font-black tracking-tight text-white text-xl leading-none">
+        HENIZA{' '}
+        <span style={{ color: daughter.color, textShadow: `0 0 18px ${daughter.color}88` }}>{daughter.label}</span>
+      </span>
+    </span>
+  );
+};

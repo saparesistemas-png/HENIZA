@@ -1,0 +1,145 @@
+import React from 'react';
+import { ArrowRight, ArrowLeft, Lock, Mail } from 'lucide-react';
+import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from './HenizaBrand';
+
+/**
+ * HENIZA Holding — página principal (heniza.com).
+ * Apresenta as filhas Tech, Cult e Art, cada uma no seu subdomínio,
+ * e o portal operacional (portal.heniza.com, bloqueado por login).
+ */
+export function HoldingHome() {
+  return (
+    <div className="max-w-5xl mx-auto py-3 sm:py-6 md:py-8 px-2 sm:px-4 animate-fadeIn space-y-6 sm:space-y-8">
+      <section className="text-center relative flex flex-col items-center justify-center pt-3 sm:pt-6 pb-2">
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 sm:w-96 h-72 sm:h-96 bg-tech-destaque/12 rounded-full blur-3xl pointer-events-none -z-10" />
+        <HenizaEmblem size={72} />
+        <p className="mt-4 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.3em] text-tech-destaque">
+          HENIZA Holding
+        </p>
+        <h1 className="mt-2 text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white font-display">
+          Conectar para <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.65)]">Transformar</span>
+        </h1>
+        <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
+          A HENIZA é a holding. Dentro dela vivem as filhas Tech, Cult e Art —
+          cada uma com a sua porta, o seu logo e a sua cor.
+        </p>
+      </section>
+
+      <section aria-label="Filhas da HENIZA Holding" className="grid grid-cols-1 md:grid-cols-3 gap-3.5 sm:gap-5">
+        {HENIZA_DAUGHTERS.map((d) => (
+          <a
+            key={d.id}
+            href={d.url}
+            className="group relative rounded-2xl border-2 bg-tech-cartao/80 p-5 text-left transition-all duration-300 hover:-translate-y-1"
+            style={{ borderColor: `${d.color}66` }}
+            onMouseEnter={(e) => {
+              e.currentTarget.style.borderColor = d.color;
+              e.currentTarget.style.boxShadow = `0 0 30px ${d.color}55`;
+            }}
+            onMouseLeave={(e) => {
+              e.currentTarget.style.borderColor = `${d.color}66`;
+              e.currentTarget.style.boxShadow = 'none';
+            }}
+          >
+            <DaughterLogo id={d.id} size={46} />
+            <h2 className="mt-4 text-lg font-black text-white font-display">{d.headline}</h2>
+            <p className="mt-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">{d.description}</p>
+            <span
+              className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold uppercase tracking-wider group-hover:translate-x-1 transition"
+              style={{ color: d.color }}
+            >
+              {d.id}.heniza.com <ArrowRight className="w-3.5 h-3.5" />
+            </span>
+          </a>
+        ))}
+      </section>
+
+      <a
+        href="https://portal.heniza.com"
+        className="flex items-center justify-center gap-3 rounded-2xl border border-tech-borda bg-tech-cartao/60 px-4 py-3.5 hover:border-tech-destaque/60 transition group"
+      >
+        <Lock className="w-4 h-4 text-tech-destaque shrink-0" />
+        <span className="text-left">
+          <span className="block text-sm font-black text-white font-display">Portal HENIZA</span>
+          <span className="block text-[10px] font-mono uppercase tracking-widest text-slate-400">
+            Base operacional • acesso restrito por login • portal.heniza.com
+          </span>
+        </span>
+        <ArrowRight className="w-4 h-4 text-tech-destaque group-hover:translate-x-1 transition shrink-0" />
+      </a>
+    </div>
+  );
+}
+
+const DAUGHTER_PAGES: Record<'cult' | 'art', { lead: string; sections: { title: string; body: React.ReactNode }[]; cta: string }> = {
+  cult: {
+    lead: 'Produtora · Gravadora · Distribuidora. Música e livros que ficam.',
+    sections: [
+      {
+        title: 'O que fazemos',
+        body: 'Criamos, registramos e distribuímos arte sonora e literária. Do estúdio ao ouvinte. Da página ao leitor.',
+      },
+      {
+        title: 'Em desenvolvimento',
+        body: (
+          <>
+            <strong className="text-white">Sonora</strong> — criador de música. Catálogo e canais de distribuição em construção.
+          </>
+        ),
+      },
+    ],
+    cta: 'Falar com a Cult',
+  },
+  art: {
+    lead: 'Artesanatos e correlatos. Peças com história, técnica e presença.',
+    sections: [
+      {
+        title: 'O que oferecemos',
+        body: 'Selecionamos e desenvolvemos objetos artesanais e correlatos com rigor de qualidade. Cada peça carrega intenção, matéria e tempo.',
+      },
+      { title: 'Em breve', body: 'Catálogo e coleções em construção.' },
+    ],
+    cta: 'Falar com a Art',
+  },
+};
+
+/** Página de uma filha (Cult ou Art) no seu subdomínio. */
+export function DaughterPage({ id }: { id: 'cult' | 'art' }) {
+  const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id)!;
+  const page = DAUGHTER_PAGES[id];
+  return (
+    <div className="max-w-3xl mx-auto py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn space-y-8">
+      <a href="https://www.heniza.com" className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
+        <ArrowLeft className="w-3.5 h-3.5" /> HENIZA Holding
+      </a>
+
+      <section className="relative">
+        <div
+          className="absolute -top-10 left-0 w-72 h-72 rounded-full blur-3xl pointer-events-none -z-10"
+          style={{ backgroundColor: `${daughter.color}22` }}
+        />
+        <DaughterLogo id={id} size={56} />
+        <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{daughter.headline}</h1>
+        <p className="mt-3 text-base sm:text-lg text-slate-300 max-w-xl">{page.lead}</p>
+        <p className="mt-2 text-[10px] font-mono uppercase tracking-widest" style={{ color: daughter.color }}>
+          {daughter.name} • filha da HENIZA Holding • {id}.heniza.com
+        </p>
+      </section>
+
+      {page.sections.map((s) => (
+        <section key={s.title} className="border-t border-tech-borda pt-6">
+          <h2 className="text-xl font-black text-white font-display">{s.title}</h2>
+          <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">{s.body}</p>
+        </section>
+      ))}
+
+      <a
+        href="mailto:contato@heniza.com"
+        className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-black transition hover:opacity-90"
+        style={{ backgroundColor: daughter.color, boxShadow: `0 0 24px ${daughter.color}66` }}
+      >
+        <Mail className="w-4 h-4" /> {page.cta}
+      </a>
+    </div>
+  );
+}
