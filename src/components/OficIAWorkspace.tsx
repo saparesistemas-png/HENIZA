@@ -3,19 +3,24 @@ import OficIA from './OficIA';
 import OricIAConsole from './OricIAConsole';
 import PredicIAInsights from './PredicIAInsights';
 import GestaoOficina from './GestaoOficina';
+import type { ModuleTab } from '../moduleRoutes';
 
-type Props = React.ComponentProps<typeof OficIA>;
+// A aba ativa é controlada pelo App para sincronizar com a URL
+// (/oficia, /oricia, /predicia, /gestao na Porta Tech).
+type Props = React.ComponentProps<typeof OficIA> & {
+  activeTab: ModuleTab;
+  onTabChange: (tab: ModuleTab) => void;
+};
 type VehicleContext = { plate: string; chassis: string; make: string; model: string };
 
-const tabs = [
+const tabs: { id: ModuleTab; label: string; detail: string }[] = [
   { id: 'oficia', label: 'OficIA', detail: 'Operação' },
   { id: 'oricIA', label: 'OricIA', detail: 'Conhecimento' },
   { id: 'predicia', label: 'PredicIA', detail: 'Estatística' },
   { id: 'gestao', label: 'Gestão', detail: 'Fornecedores' },
-] as const;
+];
 
-export default function OficIAWorkspace(props: Props) {
-  const [activeTab, setActiveTab] = useState<(typeof tabs)[number]['id']>('oficia');
+export default function OficIAWorkspace({ activeTab, onTabChange, ...props }: Props) {
   const [vehicle, setVehicle] = useState<VehicleContext>({ plate: '', chassis: '', make: '', model: '' });
 
   return (
@@ -25,7 +30,7 @@ export default function OficIAWorkspace(props: Props) {
           <button
             key={tab.id}
             type="button"
-            onClick={() => setActiveTab(tab.id)}
+            onClick={() => onTabChange(tab.id)}
             aria-current={activeTab === tab.id ? 'page' : undefined}
             className={`min-w-[112px] rounded-lg px-3 py-2 text-left transition ${activeTab === tab.id ? 'bg-tech-destaque text-tech-fundo' : 'bg-tech-cartao text-slate-300 hover:text-white'}`}
           >
