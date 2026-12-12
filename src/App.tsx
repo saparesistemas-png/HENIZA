@@ -44,6 +44,13 @@ import {
 
 export default function App() {
   const [lang, setLang] = useState<SelectedLang>('pt');
+
+  // tech.heniza.com é a casa do Ecossistema TrindIA
+  useEffect(() => {
+    if (window.location.hostname.startsWith('tech.')) {
+      document.title = 'HENIZA TECH — Ecossistema TrindIA™';
+    }
+  }, []);
   
   // Navigation: 'home' (opening with clear instructions & 3 buttons) | 'diagnostico' | 'instrucoes' | 'parceiro'
   const [activeView, setActiveView] = useState<'home' | 'diagnostico' | 'instrucoes' | 'parceiro'>('home');

@@ -9,6 +9,13 @@ interface HenizaHomeProps {
 }
 
 export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInstallModal }: HenizaHomeProps) {
+  // O Ecossistema TrindIA vive em tech.heniza.com; nos demais domínios
+  // (heniza.com, oficia.heniza.com) a home só aponta para lá.
+  // ?view=tech permite pré-visualizar a versão tech em qualquer domínio.
+  const isTechHost =
+    typeof window !== 'undefined' &&
+    (window.location.hostname.startsWith('tech.') ||
+      new URLSearchParams(window.location.search).get('view') === 'tech');
   return (
     <div className="max-w-5xl mx-auto py-3 sm:py-6 md:py-8 px-2 sm:px-4 animate-fadeIn space-y-6 sm:space-y-8">
       
@@ -161,9 +168,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
       </div>
 
 
-      {/* =========================================================================
-          ECOSSISTEMA TRINDIA — LOGO E COR DE CADA PRODUTO HENIZA
-          ========================================================================= */}
+      {isTechHost ? (
       <section aria-label="Ecossistema TrindIA — produtos HENIZA">
         <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
           <TrindIAEmblem size={40} />
@@ -201,6 +206,26 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           ))}
         </div>
       </section>
+
+      ) : (
+      <a
+        href="https://tech.heniza.com"
+        className="flex items-center justify-center gap-3 rounded-2xl border-2 border-tech-destaque/40 bg-tech-cartao/80 px-4 py-4 hover:border-tech-destaque transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,255,102,0.3)] group"
+      >
+        <TrindIAEmblem size={36} />
+        <span className="text-left">
+          <span className="block text-base sm:text-lg font-black text-white font-display tracking-tight">
+            Ecossistema <span className="text-tech-destaque">TrindIA</span>
+            <span className="align-super ml-1 text-[9px] font-mono text-tech-destaque border border-tech-destaque/40 px-1 py-0.5 rounded bg-tech-destaque/10">TM</span>
+          </span>
+          <span className="block text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-slate-400 mt-0.5">
+            OficIA • OricIA • PredicIA • GlassIA — em tech.heniza.com
+          </span>
+        </span>
+        <ArrowRight className="w-5 h-5 text-tech-destaque group-hover:translate-x-1 transition shrink-0" />
+      </a>
+
+      )}
 
       {/* =========================================================================
           ATALHO DE INSTALAÇÃO NO SMARTPHONE PARA MECÂNICOS E OFICINAS
