@@ -170,7 +170,7 @@ const CULT_BOOKS = [
     title: 'Vai: Não fique parado ...vai!',
     note: 'Livro de Natanael Souza na Amazon',
     url: 'https://a.co/d/0gU5NvPn',
-    cover: '',
+    cover: '/covers/vai.svg',
   },
   {
     title: 'Líder & Liderado',
