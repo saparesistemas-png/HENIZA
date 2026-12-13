@@ -135,7 +135,7 @@ async function geminiGroundedSummary(
       `Consultas: ${queries.join(' | ')}`,
     ].join('\n');
 
-    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+    for (const model of ['gemini-3.5-flash-lite', 'gemini-3.8-flash']) {
       try {
         const response: any = await ai.models.generateContent({
           model,

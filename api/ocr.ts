@@ -80,7 +80,7 @@ Extraia APENAS JSON válido:
 Regras: placa em maiúsculas sem hífen; DTCs no padrão OBD; se não legível use null/[].`;
 
     const response = await ai.models.generateContent({
-      model: process.env.GEMINI_OCR_MODEL || 'gemini-2.0-flash',
+      model: process.env.GEMINI_OCR_MODEL || 'gemini-3.5-flash-lite',
       contents: [
         {
           role: 'user',

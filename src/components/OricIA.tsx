@@ -1,4 +1,5 @@
 import React, { useState, useMemo } from 'react';
+import { authHeaders } from '../services/onlineSession';
 import { 
   Database, Brain, MessageSquare, Search, Video, MapPin, 
   Users, Terminal, ArrowRight, Sparkles, Cpu, BookOpen, 
@@ -471,7 +472,7 @@ export default function OricIA({ lang, setSuccessToast }: OricIAProps) {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ message: problem, domain: activeDomain, mode: 'synthesis' })
       });
       const payload = await response.json();
@@ -590,7 +591,7 @@ export default function OricIA({ lang, setSuccessToast }: OricIAProps) {
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ message: question, domain: activeDomain, mode: 'chat' })
       });
       const payload = await response.json();

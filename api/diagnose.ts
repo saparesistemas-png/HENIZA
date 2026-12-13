@@ -13,6 +13,8 @@ import {
   buildPreventivePlan,
   formatPreventiveForPrompt,
 } from './_lib/preventiveMaintenance.js';
+import { requireAiSession } from './_lib/aiGuard.js';
+import { GEMINI_MODELS } from './_lib/gemini.js';
 import {
   findSystemUpdates,
   formatSystemUpdatesForPrompt,
@@ -270,7 +272,8 @@ function localFallback(p: Payload): Record<string, unknown> {
   const fHints = faultHints(faultEvents);
   const faultBlock = formatFaultsForPrompt(faultEvents);
 
-  if (/byd|dolphin|gwm|ora|eletr|bateria|isolamento|doip|hvil/.test(q) || p.isEvAlternative) {
+  const evContext = /byd|dolphin|ora\b|ve[ií]culo el[eé]trico|carro el[eé]trico|motor el[eé]trico|h[ií]brido|alta tens[aã]o|\bbms\b|hvil|isolamento hv|doip|bateria de tra[cç][aã]o|inversor de tra[cç][aã]o/.test(q);
+  if (evContext || p.isEvAlternative) {
     return {
       codeType: 'DIAGNOSTICO_EV_ALTA_TENSAO',
       codeTypeLabel: 'Diagnóstico EV',
@@ -279,7 +282,7 @@ function localFallback(p: Payload): Record<string, unknown> {
       problemName: ((p.make || 'EV') + ' ' + (p.model || '') + ' - verificar alta tensão / BMS').trim(),
       supplierCategory: 'BMS / Alta tensão',
       severity: 'Alta',
-      source: 'OficIA (local)',
+      source: 'OficIA (local — sem IA)',
       diagnosticNotes:
         (liveBlock ? liveBlock + '\n\n' : '') +
         (faultBlock ? faultBlock + '\n\n' : '') +
@@ -301,7 +304,7 @@ function localFallback(p: Payload): Record<string, unknown> {
       problemName: 'P0300 - falha de combustão (misfire) em vários cilindros',
       supplierCategory: 'Ignição / Injeção / Mecânica',
       severity: 'Alta',
-      source: 'OficIA (local)',
+      source: 'OficIA (local — sem IA)',
       diagnosticNotes:
         (liveBlock ? liveBlock + '\n\n' : '') +
         (faultBlock ? faultBlock + '\n\n' : '') +
@@ -335,7 +338,7 @@ function localFallback(p: Payload): Record<string, unknown> {
     problemName: problem,
     supplierCategory: 'Powertrain / Elétrica',
     severity: faultEvents.some((e) => e.severity === 'high') ? 'Alta' : 'Média',
-    source: 'OficIA (local)',
+    source: 'OficIA (local — sem IA)',
     diagnosticNotes:
       (liveBlock ? liveBlock + '\n\n' : '') +
       (faultBlock ? faultBlock + '\n\n' : '') +
@@ -364,7 +367,7 @@ async function callGemini(
       const m = payload.image.match(/^data:(image\/\w+);base64,(.+)$/);
       if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
     }
-    for (const model of ['gemini-2.5-flash', 'gemini-2.0-flash']) {
+    for (const model of GEMINI_MODELS) {
       try {
         const response: any = await withTimeout(
           ai.models.generateContent({
@@ -398,6 +401,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
+  if (!requireAiSession(req, res, 20)) return;
   const startedAt = Date.now();
   const hasOlp = Boolean(process.env.OPEN_LABOR_API_KEY);
 
@@ -467,6 +471,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           data,
           meta: {
             source: 'gemini+network',
+            ai: true,
             model: modelUsed,
             hasOpenLaborKey: hasOlp,
             liveObdCount: payload.liveObd?.length || 0,
@@ -495,6 +500,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       data,
       meta: {
         source: network.hits?.length ? 'fallback+public' : 'fallback',
+        ai: false,
         hasOpenLaborKey: hasOlp,
         liveObdCount: payload.liveObd?.length || 0,
         faultCount: faultEvents.length,
@@ -510,7 +516,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         diagnosticNotes: 'Erro interno: ' + String(err?.message || err).slice(0, 200),
         correctiveChecklist: ['Repetir diagnóstico'],
         budgetItems: [{ item: 'Diagnóstico eletrônico', category: 'Mão de Obra', estimatedCost: 180 }],
-        source: 'OficIA (safe)',
+        source: 'OficIA (local — sem IA)',
       },
       meta: { source: 'safe-mode', latencyMs: Date.now() - startedAt },
     });
