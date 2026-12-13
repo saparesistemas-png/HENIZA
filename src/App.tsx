@@ -111,6 +111,23 @@ export default function App() {
     } as const;
     document.title =
       routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView];
+    // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
+    const descriptions = {
+      holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e Santé.',
+      tech: 'HENIZA Tech — Ecossistema TrindIA: OficIA, OricIA, PredicIA e GlassIA.',
+      cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza.',
+      art: 'HENIZA Art — artesanatos e correlatos. Peças com história, técnica e presença.',
+      sante: 'HENIZA Santé — tecnologia a serviço da vida, em estruturação.',
+      oficia: 'HENIZA Tech — gestão e diagnóstico automotivo inteligente.',
+    } as const;
+    const setMeta = (selector: string, value: string) =>
+      document.querySelector(selector)?.setAttribute('content', value);
+    setMeta('meta[name="description"]', descriptions[hostView]);
+    setMeta('meta[property="og:title"]', titles[hostView]);
+    setMeta('meta[property="og:description"]', descriptions[hostView]);
+    setMeta('meta[property="og:url"]', window.location.origin + '/');
+    setMeta('meta[name="twitter:title"]', titles[hostView]);
+    setMeta('meta[name="twitter:description"]', descriptions[hostView]);
   }, [hostView, routesEnabled, activeView, activeModule]);
 
   // Monitor pending registration requests for administrator
