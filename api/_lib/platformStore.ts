@@ -39,7 +39,7 @@ export type Workshop = {
   color?: string;
   /**
    * Consentimento para contribuir casos ANONIMIZADOS à base da plataforma
-   * (propriedade HENIZA, fonte da Escola OficIA). Padrão TRUE com termo no
+   * (propriedade HENIZA, fonte da Universidade OficIA). Padrão TRUE com termo no
    * cadastro; gestor pode desligar via update-workshop. Desligar para de
    * contribuir daí em diante; agregados já anonimizados não são apagados
    * (não identificam oficina/cliente).

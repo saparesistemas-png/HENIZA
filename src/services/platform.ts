@@ -23,7 +23,7 @@ export interface Workshop {
   pixKey?: string | null;
   color?: string | null;
   status: WorkshopStatus;
-  /** Autoriza estatísticas anonimizadas p/ rede + Escola OficIA (padrão true). */
+  /** Autoriza estatísticas anonimizadas p/ rede + Universidade OficIA (padrão true). */
   contributeAnonymous?: boolean;
   createdAt?: string | null;
   usersCount?: number;
@@ -279,7 +279,7 @@ export const WORKSHOP_STATUS_LABELS: Record<WorkshopStatus, string> = {
 };
 
 /* ------------------------------------------------------------------ */
-/* Escola OficIA: lições de casos reais anonimizados da rede.          */
+/* Universidade OficIA: lições de casos reais anonimizados da rede.          */
 /* Consumo defensivo: aceita nomes de campo alternativos do backend.   */
 /* ------------------------------------------------------------------ */
 
@@ -293,6 +293,8 @@ export interface EscolaLesson {
   summary?: string;
   steps: string[];
   commonMistake?: string;
+  /** Causas confirmadas nos casos (opções do quiz do AVA). */
+  causes?: { cause: string; count: number }[];
 }
 
 export interface EscolaStats {
@@ -314,6 +316,35 @@ export interface EscolaData {
   lessons: EscolaLesson[];
   stats?: EscolaStats;
   tracks?: EscolaTrack[];
+  student?: EscolaStudent;
+  progress?: EscolaProgressItem[];
+  certificates?: EscolaCertificate[];
+  note?: string;
+}
+
+export interface EscolaStudent {
+  name?: string;
+  email?: string;
+  sector?: string;
+  workshopName?: string;
+  workshopStatus?: string;
+  platformAdmin?: boolean;
+}
+
+export interface EscolaProgressItem {
+  lessonId: string;
+  completedAt?: string;
+  quizCorrect?: boolean;
+  quizAt?: string;
+  updatedAt?: string;
+}
+
+export interface EscolaCertificate {
+  system: string;
+  label: string;
+  lessons: number;
+  completedAt: string;
+  code: string;
 }
 
 function pickString(obj: Record<string, unknown>, keys: string[]): string | undefined {
@@ -416,6 +447,16 @@ function normalizeLesson(raw: unknown, index: number): EscolaLesson | null {
   const commonMistakes = pickStringList(obj, [
     'commonMistakes', 'commonMistake', 'erroComum', 'mistake', 'armadilha',
   ]);
+  const causesRaw = Array.isArray(obj.causes) ? obj.causes : [];
+  const causes = causesRaw
+    .map((c) => {
+      if (!c || typeof c !== 'object') return null;
+      const rec = c as Record<string, unknown>;
+      const cause = pickString(rec, ['cause', 'causa', 'name']);
+      if (!cause) return null;
+      return { cause, count: pickNumber(rec, ['count', 'casos']) ?? 0 };
+    })
+    .filter((c): c is { cause: string; count: number } => c !== null);
 
   return {
     id: pickString(obj, ['id']) || `licao-${index}`,
@@ -429,6 +470,7 @@ function normalizeLesson(raw: unknown, index: number): EscolaLesson | null {
       (cause ? `Causa que mais se confirmou: ${cause}.` : undefined),
     steps,
     commonMistake: commonMistakes.length ? commonMistakes.join(' ') : undefined,
+    causes: causes.length ? causes : undefined,
   };
 }
 
@@ -451,11 +493,22 @@ function normalizeTracks(raw: unknown): EscolaTrack[] | undefined {
   return tracks.length ? tracks : undefined;
 }
 
-export async function fetchEscola(query = ''): Promise<ApiResult<EscolaData>> {
+/**
+ * Universidade OficIA (AVA em universidade.heniza.com): sessão própria
+ * do AVA — o token vem do login feito lá, não da sessão do OficIA.
+ */
+export async function fetchEscola(
+  query = '',
+  token?: string | null
+): Promise<ApiResult<EscolaData>> {
   let res: Response;
   try {
     const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
-    res = await fetch(`/api/escola${qs}`, { headers: authHeaders() });
+    res = await fetch(`/api/escola${qs}`, {
+      headers: token
+        ? { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` }
+        : authHeaders(),
+    });
   } catch {
     return { ok: false, error: 'Sem conexão com o servidor. Confira a internet e tente de novo.' };
   }
@@ -466,7 +519,7 @@ export async function fetchEscola(query = ''): Promise<ApiResult<EscolaData>> {
       error:
         (typeof json?.error === 'string' && json.error) ||
         (typeof json?.message === 'string' && json.message) ||
-        'Não deu para carregar a Escola OficIA.',
+        'Não deu para carregar a Universidade OficIA.',
     };
   }
   const rawLessons = json.lessons ?? json.licoes ?? json.items ?? [];
@@ -479,8 +532,40 @@ export async function fetchEscola(query = ''): Promise<ApiResult<EscolaData>> {
       lessons,
       stats: normalizeEscolaStats(json.stats ?? json.estatisticas),
       tracks: normalizeTracks(json.tracks ?? json.trilhas),
+      student: json.student && typeof json.student === 'object' ? json.student : undefined,
+      progress: Array.isArray(json.progress) ? json.progress : undefined,
+      certificates: Array.isArray(json.certificates) ? json.certificates : undefined,
+      note: typeof json.note === 'string' ? json.note : undefined,
     },
   };
+}
+
+async function escolaPost(
+  token: string,
+  body: Record<string, unknown>
+): Promise<ApiResult<Record<string, unknown>>> {
+  try {
+    const res = await fetch('/api/escola', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) {
+      return { ok: false, error: (json?.error as string) || 'Não deu para salvar agora.' };
+    }
+    return { ok: true, data: json as Record<string, unknown> };
+  } catch {
+    return { ok: false, error: 'Sem conexão com o servidor. Tente de novo.' };
+  }
+}
+
+export function completeEscolaLesson(token: string, lessonId: string) {
+  return escolaPost(token, { action: 'complete', lessonId });
+}
+
+export function answerEscolaQuiz(token: string, lessonId: string, answer: string) {
+  return escolaPost(token, { action: 'quiz', lessonId, answer });
 }
 
 /** Acerto da prova como porcentagem inteira, aceitando 0–1 ou 0–100. */

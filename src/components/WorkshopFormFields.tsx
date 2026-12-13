@@ -34,7 +34,7 @@ function Field({
 }
 
 export const CONSENT_TEXT =
-  'Os dados da minha oficina são meus. Autorizo a HENIZA a usar estatísticas anonimizadas dos casos fechados (sem placa, cliente ou nome da oficina) para melhorar o diagnóstico de toda a rede e criar lições na Escola OficIA.';
+  'Os dados da minha oficina são meus. Autorizo a HENIZA a usar estatísticas anonimizadas dos casos fechados (sem placa, cliente ou nome da oficina) para melhorar o diagnóstico de toda a rede e criar lições na Universidade OficIA.';
 
 export function WorkshopFields({
   value,

@@ -5,7 +5,6 @@ import OricIAConsole from './OricIAConsole';
 import PredicIAInsights from './PredicIAInsights';
 import GestaoOficina from './GestaoOficina';
 import PlatformPanel from './PlatformPanel';
-import EscolaOficIA from './EscolaOficIA';
 import type { Workshop } from '../services/platform';
 import type { ModuleTab } from '../moduleRoutes';
 
@@ -44,13 +43,12 @@ export default function OficIAWorkspace({
     (window.location.hostname.startsWith('oficia.') || new URLSearchParams(window.location.search).get('view') === 'oficia');
   const [vehicle, setVehicle] = useState<VehicleContext>({ plate: '', chassis: '', make: '', model: '' });
   // Link profundo (ex.: vindo do portal.heniza.com): ?painel=plataforma
-  // abre direto o painel Plataforma/Minha oficina; ?painel=escola, a Escola.
+  // abre direto o painel Plataforma/Minha oficina. A Universidade OficIA
+  // (AVA) mora fora, em universidade.heniza.com — aqui só o link.
   const initialPanel = typeof window !== 'undefined'
     ? new URLSearchParams(window.location.search).get('painel')
     : null;
   const [panelOpen, setPanelOpen] = useState(initialPanel === 'plataforma');
-  const [escolaOpen, setEscolaOpen] = useState(initialPanel === 'escola');
-  const [escolaMounted, setEscolaMounted] = useState(initialPanel === 'escola');
   // Depois de aberto uma vez, o painel continua montado (escondido) para
   // não perder o código de convite recém-gerado ao fechar e reabrir.
   const [panelMounted, setPanelMounted] = useState(initialPanel === 'plataforma');
@@ -63,11 +61,6 @@ export default function OficIAWorkspace({
   const togglePanel = () => {
     setPanelMounted(true);
     setPanelOpen(!panelOpen);
-  };
-
-  const toggleEscola = () => {
-    setEscolaMounted(true);
-    setEscolaOpen(!escolaOpen);
   };
 
   return (
@@ -86,20 +79,16 @@ export default function OficIAWorkspace({
           )}
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={toggleEscola}
-            aria-expanded={escolaOpen}
-            className={`inline-flex min-h-[44px] items-center gap-2 rounded-lg px-3.5 py-2 text-xs font-black transition ${
-              escolaOpen
-                ? 'bg-tech-destaque text-tech-fundo'
-                : 'border border-tech-destaque/40 bg-tech-cartao text-tech-destaque hover:bg-tech-destaque/10'
-            }`}
+          <a
+            href="https://universidade.heniza.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            title="Abre a Universidade OficIA (AVA) em nova aba — login próprio do usuário"
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-tech-destaque/40 bg-tech-cartao px-3.5 py-2 text-xs font-black text-tech-destaque transition hover:bg-tech-destaque/10"
           >
             <GraduationCap className="h-4 w-4" />
-            Escola OficIA
-            <ChevronDown className={`h-4 w-4 transition ${escolaOpen ? 'rotate-180' : ''}`} />
-          </button>
+            Universidade OficIA (AVA) ↗
+          </a>
         {showPanelAccess && (
           <button
             type="button"
@@ -118,12 +107,6 @@ export default function OficIAWorkspace({
         )}
         </div>
       </div>
-
-      {escolaMounted && (
-        <div className={escolaOpen ? '' : 'hidden'}>
-          <EscolaOficIA />
-        </div>
-      )}
 
       {showPanelAccess && panelMounted && (
         <div className={panelOpen ? '' : 'hidden'}>

@@ -31,6 +31,7 @@ import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
+import EscolaAVA from './components/EscolaAVA';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
 import { ModuleTab, MODULE_LABELS, MODULE_TITLES, modulePath, moduleTabFromPath } from './moduleRoutes';
@@ -45,7 +46,27 @@ import {
   SelectedLang
 } from './data';
 
+/**
+ * Universidade OficIA (AVA) mora fora do OficIA, em
+ * universidade.heniza.com, com login próprio do usuário.
+ * escola.heniza.com (endereço cogitado antes) redireciona para lá.
+ */
 export default function App() {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const preview = new URLSearchParams(window.location.search).get('view');
+    if (host.startsWith('escola.')) {
+      window.location.replace('https://universidade.heniza.com/');
+      return null;
+    }
+    if (host.startsWith('universidade.') || preview === 'universidade') {
+      return <EscolaAVA />;
+    }
+  }
+  return <AppMain />;
+}
+
+function AppMain() {
   const [lang, setLang] = useState<SelectedLang>('pt');
 
   // Estrutura HENIZA: Holding é a página principal (heniza.com);

@@ -1,0 +1,699 @@
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  AlertTriangle,
+  Award,
+  BookOpen,
+  CheckCircle2,
+  GraduationCap,
+  Lock,
+  LogOut,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Trophy,
+} from 'lucide-react';
+import {
+  answerEscolaQuiz,
+  completeEscolaLesson,
+  fetchEscola,
+  formatProofAccuracy,
+  type EscolaCertificate,
+  type EscolaLesson,
+  type EscolaProgressItem,
+  type EscolaStats,
+  type EscolaStudent,
+  type EscolaTrack,
+} from '../services/platform';
+import { fieldCls } from './WorkshopFormFields';
+
+/**
+ * Universidade OficIA — AVA fora do OficIA (universidade.heniza.com).
+ * Login próprio do AVA com o mesmo e-mail/senha do usuário da oficina;
+ * sessão guardada só neste endereço. Lições nascem de casos reais
+ * fechados e anonimizados da rede (mínimo de 3 casos parecidos).
+ */
+
+const AVA_TOKEN_KEY = 'universidade_ava_token';
+const AVA_TOKEN_EXP_KEY = 'universidade_ava_token_exp';
+const AVA_USER_KEY = 'universidade_ava_user';
+const STEP_LABELS = ['Sintoma', 'Teste', 'Prova', 'Causa'];
+
+type AvaUser = { name?: string; email?: string; workshopName?: string; sector?: string };
+
+function getAvaToken(): string | null {
+  try {
+    const t = localStorage.getItem(AVA_TOKEN_KEY);
+    const exp = Number(localStorage.getItem(AVA_TOKEN_EXP_KEY) || 0);
+    if (!t || !exp || Date.now() > exp) {
+      clearAvaSession();
+      return null;
+    }
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+function clearAvaSession() {
+  try {
+    localStorage.removeItem(AVA_TOKEN_KEY);
+    localStorage.removeItem(AVA_TOKEN_EXP_KEY);
+    localStorage.removeItem(AVA_USER_KEY);
+  } catch {
+    /* */
+  }
+}
+
+function normalizeText(value: string): string {
+  return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+}
+
+function shuffled<T>(list: T[], seed: string): T[] {
+  const arr = [...list];
+  let h = 0;
+  for (let i = 0; i < seed.length; i++) h = (h * 31 + seed.charCodeAt(i)) >>> 0;
+  for (let i = arr.length - 1; i > 0; i--) {
+    h = (h * 1103515245 + 12345) >>> 0;
+    const j = h % (i + 1);
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function LessonCard({
+  lesson,
+  progressItem,
+  onComplete,
+  onQuiz,
+  busy,
+}: {
+  lesson: EscolaLesson;
+  progressItem?: EscolaProgressItem;
+  onComplete: (lesson: EscolaLesson) => void;
+  onQuiz: (lesson: EscolaLesson, answer: string) => Promise<string>;
+  busy: boolean;
+}) {
+  const [quizOpen, setQuizOpen] = useState(false);
+  const [quizFeedback, setQuizFeedback] = useState('');
+  const [quizBusy, setQuizBusy] = useState(false);
+  const done = Boolean(progressItem?.completedAt);
+  const options = useMemo(
+    () => shuffled((lesson.causes || []).map((c) => c.cause), lesson.id),
+    [lesson.causes, lesson.id]
+  );
+
+  return (
+    <article
+      className={`rounded-2xl border p-4 ${done ? 'border-tech-destaque/50 bg-tech-destaque/5' : 'border-tech-borda bg-tech-fundo/60'}`}
+    >
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <h4 className="min-w-0 flex-1 text-base font-black leading-snug text-white">{lesson.title}</h4>
+        {typeof lesson.cases === 'number' && lesson.cases > 0 && (
+          <span className="inline-flex shrink-0 items-center gap-1 rounded-full border border-tech-destaque/40 bg-tech-destaque/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-tech-destaque">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {lesson.cases} {lesson.cases === 1 ? 'caso real' : 'casos reais'} anonimizados
+          </span>
+        )}
+      </div>
+
+      <div className="mt-2 flex flex-wrap gap-1.5 text-[11px] font-bold">
+        {lesson.system && (
+          <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 uppercase tracking-wide text-tech-destaque">
+            {lesson.system}
+          </span>
+        )}
+        {lesson.dtc && (
+          <span className="rounded-full border border-tech-borda bg-tech-cartao px-2.5 py-1 font-mono text-slate-200">
+            {lesson.dtc}
+          </span>
+        )}
+        {lesson.model && (
+          <span className="rounded-full border border-tech-borda bg-tech-cartao px-2.5 py-1 text-slate-300">
+            {lesson.model}
+          </span>
+        )}
+        {done && (
+          <span className="inline-flex items-center gap-1 rounded-full bg-tech-destaque px-2.5 py-1 font-black text-tech-fundo">
+            <CheckCircle2 className="h-3.5 w-3.5" /> Concluída
+          </span>
+        )}
+        {progressItem?.quizCorrect !== undefined && (
+          <span className="rounded-full border border-tech-borda bg-tech-cartao px-2.5 py-1 text-slate-300">
+            Quiz: {progressItem.quizCorrect ? 'acertou ✓' : 'errou — tenta de novo'}
+          </span>
+        )}
+      </div>
+
+      {lesson.summary && <p className="mt-3 text-sm leading-relaxed text-slate-300">{lesson.summary}</p>}
+
+      {lesson.steps.length > 0 && (
+        <ol className="mt-3 space-y-2">
+          {lesson.steps.map((step, i) => (
+            <li key={i} className="flex items-start gap-3 text-sm text-slate-200">
+              <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-tech-destaque text-[11px] font-black text-tech-fundo">
+                {i + 1}
+              </span>
+              <span className="leading-relaxed">
+                {STEP_LABELS[i] && lesson.steps.length <= STEP_LABELS.length && (
+                  <strong className="text-tech-destaque">{STEP_LABELS[i]}: </strong>
+                )}
+                {step}
+              </span>
+            </li>
+          ))}
+        </ol>
+      )}
+
+      {lesson.commonMistake && (
+        <p className="mt-3 flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm leading-relaxed text-amber-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>
+            <strong>Erro comum:</strong> {lesson.commonMistake}
+          </span>
+        </p>
+      )}
+
+      <div className="mt-4 flex flex-wrap gap-2">
+        {!done && (
+          <button
+            type="button"
+            disabled={busy}
+            onClick={() => onComplete(lesson)}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo transition hover:bg-tech-destaque/90 disabled:opacity-50"
+          >
+            <CheckCircle2 className="h-4 w-4" /> Marcar como concluída
+          </button>
+        )}
+        {options.length >= 2 && (
+          <button
+            type="button"
+            onClick={() => setQuizOpen(!quizOpen)}
+            aria-expanded={quizOpen}
+            className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/40 px-4 py-2.5 text-xs font-black text-tech-destaque transition hover:bg-tech-destaque/10"
+          >
+            <Trophy className="h-4 w-4" /> Quiz rápido
+          </button>
+        )}
+      </div>
+
+      {quizOpen && options.length >= 2 && (
+        <div className="mt-3 rounded-xl border border-tech-borda bg-tech-cartao p-3.5">
+          <p className="text-sm font-bold text-white">
+            Nos casos reais desta lição, qual causa mais se confirmou?
+          </p>
+          <div className="mt-2.5 grid gap-2">
+            {options.map((option) => (
+              <button
+                key={option}
+                type="button"
+                disabled={quizBusy}
+                onClick={async () => {
+                  setQuizBusy(true);
+                  setQuizFeedback(await onQuiz(lesson, option));
+                  setQuizBusy(false);
+                }}
+                className="min-h-[44px] rounded-lg border border-tech-borda bg-tech-fundo px-3.5 py-2.5 text-left text-sm font-semibold text-slate-200 transition hover:border-tech-destaque/50 hover:text-white disabled:opacity-50"
+              >
+                {option}
+              </button>
+            ))}
+          </div>
+          {quizFeedback && (
+            <p role="status" className="mt-3 text-sm leading-relaxed text-tech-destaque">
+              {quizFeedback}
+            </p>
+          )}
+        </div>
+      )}
+    </article>
+  );
+}
+
+export default function EscolaAVA() {
+  const [token, setToken] = useState<string | null>(() => getAvaToken());
+  const [avaUser, setAvaUser] = useState<AvaUser | null>(() => {
+    try {
+      const raw = localStorage.getItem(AVA_USER_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch {
+      return null;
+    }
+  });
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [loginError, setLoginError] = useState('');
+
+  const [lessons, setLessons] = useState<EscolaLesson[]>([]);
+  const [backendTracks, setBackendTracks] = useState<EscolaTrack[] | undefined>(undefined);
+  const [stats, setStats] = useState<EscolaStats | undefined>(undefined);
+  const [student, setStudent] = useState<EscolaStudent | undefined>(undefined);
+  const [progress, setProgress] = useState<EscolaProgressItem[]>([]);
+  const [certificates, setCertificates] = useState<EscolaCertificate[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [query, setQuery] = useState('');
+  const [searchedQuery, setSearchedQuery] = useState('');
+  const [trail, setTrail] = useState<string>('todas');
+  const [busyLesson, setBusyLesson] = useState('');
+
+  const logout = useCallback((message = '') => {
+    clearAvaSession();
+    setToken(null);
+    setAvaUser(null);
+    setLessons([]);
+    setProgress([]);
+    setCertificates([]);
+    setStudent(undefined);
+    if (message) setLoginError(message);
+  }, []);
+
+  const load = useCallback(
+    async (q: string, tok: string) => {
+      setLoading(true);
+      const result = await fetchEscola(q, tok);
+      setLoading(false);
+      if (!result.ok) {
+        if (/login|sessão|desativado|suspensa/i.test(result.error)) {
+          logout(result.error);
+          return;
+        }
+        setError(result.error);
+        return;
+      }
+      setError('');
+      setLessons(result.data.lessons);
+      setBackendTracks(result.data.tracks);
+      if (result.data.stats) setStats(result.data.stats);
+      if (result.data.student) setStudent(result.data.student);
+      if (result.data.progress) setProgress(result.data.progress);
+      if (result.data.certificates) setCertificates(result.data.certificates);
+      setSearchedQuery(q.trim());
+    },
+    [logout]
+  );
+
+  useEffect(() => {
+    document.title = 'Universidade OficIA — AVA';
+    if (token) void load('', token);
+    // Só na entrada do AVA.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleLogin = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginBusy(true);
+    setLoginError('');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !json?.token) {
+        setLoginError(json?.error || 'E-mail ou senha inválidos.');
+        return;
+      }
+      const user: AvaUser = {
+        name: json.user?.name,
+        email: json.user?.email,
+        workshopName: json.user?.workshopName || json.user?.workshop,
+        sector: json.user?.sector,
+      };
+      try {
+        localStorage.setItem(AVA_TOKEN_KEY, json.token);
+        localStorage.setItem(AVA_TOKEN_EXP_KEY, String(json.expiresAt || Date.now() + 12 * 3600 * 1000));
+        localStorage.setItem(AVA_USER_KEY, JSON.stringify(user));
+      } catch {
+        /* */
+      }
+      setPassword('');
+      setAvaUser(user);
+      setToken(json.token);
+      await load('', json.token);
+    } catch {
+      setLoginError('Servidor indisponível. Confira a internet e tente de novo.');
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const handleComplete = async (lesson: EscolaLesson) => {
+    if (!token) return;
+    setBusyLesson(lesson.id);
+    const result = await completeEscolaLesson(token, lesson.id);
+    setBusyLesson('');
+    if (!result.ok) {
+      setError(result.error);
+      return;
+    }
+    if (Array.isArray(result.data.progress)) setProgress(result.data.progress as EscolaProgressItem[]);
+    if (Array.isArray(result.data.certificates)) {
+      setCertificates(result.data.certificates as EscolaCertificate[]);
+    }
+  };
+
+  const handleQuiz = async (lesson: EscolaLesson, answer: string): Promise<string> => {
+    if (!token) return 'Faça login de novo.';
+    const result = await answerEscolaQuiz(token, lesson.id, answer);
+    if (!result.ok) return result.error;
+    if (Array.isArray(result.data.progress)) setProgress(result.data.progress as EscolaProgressItem[]);
+    return String(result.data.explanation || (result.data.correct ? 'Acertou!' : 'Não foi essa.'));
+  };
+
+  const trails = useMemo(() => {
+    if (backendTracks?.length) {
+      return backendTracks.map((track) => ({ system: track.label, count: track.lessons }));
+    }
+    const bySystem = new Map<string, number>();
+    for (const lesson of lessons) {
+      if (!lesson.system) continue;
+      bySystem.set(lesson.system, (bySystem.get(lesson.system) || 0) + 1);
+    }
+    return [...bySystem.entries()]
+      .map(([system, count]) => ({ system, count }))
+      .sort((a, b) => b.count - a.count || a.system.localeCompare(b.system));
+  }, [lessons, backendTracks]);
+
+  const visibleLessons = useMemo(
+    () =>
+      trail === 'todas'
+        ? lessons
+        : lessons.filter(
+            (lesson) => lesson.system && normalizeText(lesson.system) === normalizeText(trail)
+          ),
+    [lessons, trail]
+  );
+
+  const progressByLesson = useMemo(
+    () => new Map(progress.map((p) => [p.lessonId, p])),
+    [progress]
+  );
+  const completedCount = lessons.filter((l) => progressByLesson.get(l.id)?.completedAt).length;
+  const progressPct = lessons.length ? Math.round((completedCount / lessons.length) * 100) : 0;
+  const proofAccuracy = formatProofAccuracy(stats?.proofAccuracy);
+  const displayName = student?.name || avaUser?.name || 'Aluno';
+  const displayWorkshop = student?.workshopName || avaUser?.workshopName;
+
+  return (
+    <div className="min-h-screen bg-tech-fundo font-sans text-tech-texto">
+      <div className="h-1 bg-gradient-to-r from-tech-destaque via-slate-300 to-tech-destaque shadow-[0_0_12px_#00FF66]" />
+      <header className="sticky top-0 z-30 border-b border-tech-borda bg-tech-cartao shadow-xl">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-4">
+          <div className="flex items-center gap-3">
+            <div className="flex h-11 w-11 items-center justify-center rounded-xl border border-tech-destaque/40 bg-tech-fundo text-tech-destaque">
+              <GraduationCap className="h-6 w-6" />
+            </div>
+            <div>
+              <h1 className="text-lg font-black leading-tight text-white">Universidade OficIA</h1>
+              <p className="text-[11px] font-bold uppercase tracking-widest text-tech-destaque">
+                AVA · universidade.heniza.com
+              </p>
+            </div>
+          </div>
+          {token && (
+            <div className="flex items-center gap-2">
+              <span className="hidden max-w-[220px] truncate text-xs font-bold text-slate-300 sm:inline">
+                {displayName}
+                {displayWorkshop ? ` · ${displayWorkshop}` : ''}
+              </span>
+              <button
+                type="button"
+                onClick={() => logout()}
+                className="inline-flex min-h-[44px] items-center gap-2 rounded-lg border border-tech-borda bg-tech-fundo px-3.5 py-2 text-xs font-black text-slate-200 transition hover:border-red-400/50 hover:text-red-300"
+              >
+                <LogOut className="h-4 w-4" /> Sair
+              </button>
+            </div>
+          )}
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-4">
+        {!token ? (
+          <div className="mx-auto my-10 max-w-lg rounded-2xl border-2 border-tech-destaque/40 bg-tech-cartao p-6 shadow-2xl sm:p-8">
+            <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-tech-destaque/40 bg-tech-destaque/15 text-tech-destaque">
+              <Lock className="h-7 w-7" />
+            </div>
+            <h2 className="mt-4 text-center text-xl font-black text-white">Entrar na Universidade</h2>
+            <p className="mt-2 text-center text-sm leading-relaxed text-slate-300">
+              Use o mesmo e-mail e senha do seu usuário da oficina no OficIA. A sessão do AVA é
+              separada da operação.
+            </p>
+            <form onSubmit={handleLogin} className="mt-5 space-y-3">
+              <div>
+                <label htmlFor="ava-email" className="mb-1 block text-xs font-black uppercase tracking-wide text-slate-400">
+                  E-mail
+                </label>
+                <input
+                  id="ava-email"
+                  type="email"
+                  autoComplete="username"
+                  required
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  placeholder="voce@oficina.com.br"
+                  className={fieldCls}
+                />
+              </div>
+              <div>
+                <label htmlFor="ava-password" className="mb-1 block text-xs font-black uppercase tracking-wide text-slate-400">
+                  Senha
+                </label>
+                <input
+                  id="ava-password"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  placeholder="Sua senha do OficIA"
+                  className={fieldCls}
+                />
+              </div>
+              {loginError && (
+                <p role="alert" className="rounded-xl border border-red-500/50 bg-red-950/60 p-3 text-sm font-semibold text-red-200">
+                  {loginError}
+                </p>
+              )}
+              <button
+                type="submit"
+                disabled={loginBusy}
+                className="min-h-[52px] w-full rounded-xl bg-tech-destaque px-5 py-3.5 text-sm font-black uppercase tracking-wider text-tech-fundo transition hover:bg-tech-destaque/90 disabled:opacity-50"
+              >
+                {loginBusy ? 'Entrando…' : 'Entrar no AVA'}
+              </button>
+            </form>
+            <p className="mt-4 text-center text-xs leading-relaxed text-slate-400">
+              Sem acesso? Peça ao gestor da sua oficina para cadastrar seu usuário no OficIA.
+              Oficina suspensa ou usuário desativado não entra.
+            </p>
+            <p className="mt-3 text-center text-xs">
+              <a href="https://oficia.heniza.com" className="font-bold text-tech-destaque hover:underline">
+                ← Voltar ao OficIA
+              </a>
+            </p>
+          </div>
+        ) : (
+          <>
+            <section className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-4 shadow-lg sm:p-5">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-base font-black text-white">Olá, {displayName}</h2>
+                  <p className="text-xs text-slate-400">
+                    Lições de casos reais fechados na rede OficIA, anonimizados — sem placa, cliente
+                    ou nome da oficina. Fonte: base da rede HENIZA.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => void load(searchedQuery, token)}
+                  disabled={loading}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-borda bg-tech-fundo px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:border-tech-destaque/50 hover:text-white disabled:opacity-50"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Atualizar
+                </button>
+              </div>
+
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+                  <span>
+                    Seu progresso: {completedCount} de {lessons.length} lições
+                  </span>
+                  <span className="text-tech-destaque">{progressPct}%</span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-tech-fundo">
+                  <div
+                    className="h-full rounded-full bg-tech-destaque transition-all"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {stats && (stats.totalCases !== undefined || stats.codes !== undefined || proofAccuracy) && (
+                <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-slate-300">
+                  {stats.totalCases !== undefined && (
+                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
+                      <strong className="text-tech-destaque">{stats.totalCases}</strong> casos
+                      anonimizados na base
+                    </span>
+                  )}
+                  {stats.codes !== undefined && (
+                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
+                      <strong className="text-tech-destaque">{stats.codes}</strong> códigos de falha
+                    </span>
+                  )}
+                  {proofAccuracy && (
+                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
+                      Prova da peça que resolveu:{' '}
+                      <strong className="text-tech-destaque">{proofAccuracy}</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {certificates.length > 0 && (
+                <div className="mt-4 grid gap-2 sm:grid-cols-2">
+                  {certificates.map((cert) => (
+                    <div
+                      key={cert.system}
+                      className="flex items-start gap-3 rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5"
+                    >
+                      <Award className="mt-0.5 h-6 w-6 shrink-0 text-tech-destaque" />
+                      <div className="text-sm">
+                        <p className="font-black text-white">Trilha {cert.label} concluída</p>
+                        <p className="text-xs leading-relaxed text-slate-300">
+                          {cert.lessons} lições ·{' '}
+                          {new Date(cert.completedAt).toLocaleDateString('pt-BR')} · registro interno{' '}
+                          <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
+                        </p>
+                        <p className="text-[11px] text-slate-400">
+                          Certificado interno HENIZA de conclusão — sem validade oficial externa.
+                        </p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              <form
+                className="mt-4 flex gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  setTrail('todas');
+                  void load(query, token);
+                }}
+              >
+                <div className="relative flex-1">
+                  <Search className="absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                  <input
+                    value={query}
+                    onChange={(e) => setQuery(e.target.value)}
+                    placeholder="Buscar por código (ex.: P0300), modelo ou sintoma"
+                    aria-label="Buscar lição por código, modelo ou sintoma"
+                    className={`${fieldCls} pl-11`}
+                  />
+                </div>
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="inline-flex min-h-[48px] shrink-0 items-center gap-2 rounded-xl bg-tech-destaque px-5 py-3 text-sm font-black text-tech-fundo transition hover:bg-tech-destaque/90 disabled:opacity-50"
+                >
+                  <Search className="h-4 w-4" /> Buscar
+                </button>
+              </form>
+
+              {trails.length > 0 && (
+                <div className="mt-3 flex gap-1.5 overflow-x-auto pb-1" aria-label="Trilhas por sistema">
+                  <button
+                    type="button"
+                    onClick={() => setTrail('todas')}
+                    aria-pressed={trail === 'todas'}
+                    className={`min-h-[44px] shrink-0 rounded-lg px-3.5 py-2 text-xs font-black ${
+                      trail === 'todas'
+                        ? 'bg-tech-destaque text-tech-fundo'
+                        : 'border border-tech-borda bg-tech-fundo text-slate-300'
+                    }`}
+                  >
+                    Todas as trilhas ({lessons.length})
+                  </button>
+                  {trails.map(({ system, count }) => (
+                    <button
+                      key={system}
+                      type="button"
+                      onClick={() => setTrail(system)}
+                      aria-pressed={trail === system}
+                      className={`min-h-[44px] shrink-0 rounded-lg px-3.5 py-2 text-xs font-black ${
+                        trail === system
+                          ? 'bg-tech-destaque text-tech-fundo'
+                          : 'border border-tech-borda bg-tech-fundo text-slate-300'
+                      }`}
+                    >
+                      {system} ({count})
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {error && (
+                <div role="alert" className="mt-4 rounded-xl border border-red-500/50 bg-red-950/60 p-3.5 text-sm font-semibold text-red-200">
+                  {error}
+                </div>
+              )}
+
+              {loading && lessons.length === 0 ? (
+                <p className="py-8 text-center text-sm text-slate-400">Carregando as lições…</p>
+              ) : visibleLessons.length === 0 && !error ? (
+                <div className="mt-4 rounded-2xl border border-tech-borda bg-tech-fundo/60 p-5 text-center">
+                  <BookOpen className="mx-auto h-8 w-8 text-tech-destaque" />
+                  <p className="mt-3 text-sm font-semibold leading-relaxed text-slate-200">
+                    {searchedQuery
+                      ? `Nenhuma lição para “${searchedQuery}” ainda.`
+                      : 'A universidade aprende com casos fechados — feche o primeiro caso com causa real.'}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    Cada carro fechado com a causa de verdade vira lição para a rede inteira, sem
+                    expor placa, cliente ou oficina.
+                  </p>
+                  {searchedQuery && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery('');
+                        void load('', token);
+                      }}
+                      className="mt-4 inline-flex min-h-[44px] items-center rounded-xl border border-tech-destaque/40 px-4 py-2.5 text-xs font-black text-tech-destaque"
+                    >
+                      Ver todas as lições
+                    </button>
+                  )}
+                </div>
+              ) : (
+                <div className="mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+                  {visibleLessons.map((lesson) => (
+                    <div key={lesson.id} className="min-w-0">
+                      <LessonCard
+                        lesson={lesson}
+                        progressItem={progressByLesson.get(lesson.id)}
+                        onComplete={handleComplete}
+                        onQuiz={handleQuiz}
+                        busy={busyLesson === lesson.id}
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+            </section>
+            <p className="mt-4 text-center text-xs text-slate-400">
+              <a href="https://oficia.heniza.com" className="font-bold text-tech-destaque hover:underline">
+                ← Voltar ao OficIA
+              </a>{' '}
+              · Universidade OficIA, propriedade HENIZA
+            </p>
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

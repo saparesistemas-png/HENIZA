@@ -412,7 +412,7 @@ export default function PlatformPanel({ platformAdmin, onWorkshopUpdated, setSuc
               <div className="rounded-2xl border border-tech-destaque/30 bg-tech-destaque/5 p-4">
                 <h4 className="flex items-center gap-2 text-sm font-black text-white">
                   <GraduationCap className="h-4 w-4 text-tech-destaque" /> Base que aprende
-                  (Escola OficIA)
+                  (Universidade OficIA)
                 </h4>
                 <div className="mt-3 grid grid-cols-3 gap-2 text-center">
                   <div className="rounded-xl border border-tech-borda bg-tech-fundo px-2 py-3">

@@ -31,6 +31,7 @@ import {
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
+import { certificatesFor, completeLesson, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 
 /**
@@ -284,17 +285,69 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
   return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
 }
 
+/**
+ * Universidade OficIA — AVA fora do OficIA (universidade.heniza.com).
+ * Login é o mesmo usuário da oficina (e-mail/senha), sessão própria
+ * do AVA no navegador dele. requireWorkshopSession recusa oficina
+ * suspensa e usuário desativado; teste e ativa entram.
+ * GET: lições + trilhas + progresso/certificados do aluno.
+ * POST: concluir lição e responder quiz (correção no servidor).
+ */
 async function escolaHandler(req: VercelRequest, res: VercelResponse) {
-  if (req.method !== 'GET') {
-    res.setHeader('Allow', 'GET');
-    return res.status(405).json({ ok: false, error: 'Method not allowed' });
-  }
   const session = await requireWorkshopSession(req, res);
   if (!session) return;
+
+  if (req.method === 'POST') {
+    const body = parseBody(req);
+    const action = String(body.action || '');
+    const lessonId = String(body.lessonId || '').trim().slice(0, 120);
+    if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
+      return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
+    }
+    // Só lição real da base pode ser concluída/respondida.
+    const { lessons } = await listLessons({});
+    const lesson = lessons.find((l) => l.id === lessonId);
+    if (!lesson) {
+      return res.status(404).json({ ok: false, error: 'Lição não encontrada na base atual.' });
+    }
+    if (action === 'complete') {
+      const item = await completeLesson(session.email, session.workshopId, lessonId);
+      const progress = await listEscolaProgress(session.email);
+      return res.status(200).json({
+        ok: true,
+        item,
+        progress,
+        certificates: certificatesFor(session.email, lessons, progress),
+      });
+    }
+    // Quiz: "qual causa mais se confirmou?" — gabarito fica no servidor.
+    const answer = String(body.answer || '').trim().slice(0, 200);
+    if (!answer) return res.status(400).json({ ok: false, error: 'Escolha uma resposta.' });
+    const correct = answer === lesson.cause;
+    const item = await recordQuiz(session.email, session.workshopId, lessonId, correct);
+    return res.status(200).json({
+      ok: true,
+      correct,
+      correctAnswer: lesson.cause,
+      explanation: correct
+        ? `Isso mesmo: em ${lesson.cases} casos reais anonimizados, a causa que mais se confirmou foi "${lesson.cause}".`
+        : `Não foi essa. Em ${lesson.cases} casos reais anonimizados, a causa que mais se confirmou foi "${lesson.cause}". Por isso: prove antes de trocar.`,
+      item,
+      progress: await listEscolaProgress(session.email),
+    });
+  }
+
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
   const { lessons, tracks } = await listLessons({
     q: String(req.query?.q || ''),
     system: String(req.query?.system || ''),
   });
+  const progress = await listEscolaProgress(session.email);
+  // Certificado olha a base inteira, não o resultado da busca.
+  const allLessons = req.query?.q || req.query?.system ? (await listLessons({})).lessons : lessons;
   const knowledge = session.platformAdmin
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
@@ -302,6 +355,16 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     ok: true,
     lessons,
     tracks,
+    student: {
+      name: session.name,
+      email: session.email,
+      sector: session.sector || session.role,
+      workshopName: session.workshopName,
+      workshopStatus: session.workshop.status,
+      platformAdmin: session.platformAdmin,
+    },
+    progress,
+    certificates: certificatesFor(session.email, allLessons, progress),
     // Sem casos reais suficientes a lista vem vazia — nada é inventado.
     note: lessons.length
       ? 'Lições de casos reais anonimizados da rede OficIA (mínimo de 3 casos parecidos por lição).'
