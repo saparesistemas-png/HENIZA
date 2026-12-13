@@ -1,0 +1,245 @@
+/**
+ * PDF leve gerado no aparelho (sem biblioteca): apostila ilustrada
+ * do curso e certificado OFICIA HENIZA imprimível.
+ * Ilustrações vetoriais próprias (diagramas das cenas do AVA).
+ */
+import type { CourseCertificate, FreeCourse } from './platform';
+import { COURSE_SCENES, sceneForCourse } from '../components/courseScenes';
+
+const enc = (s: string): Uint8Array => {
+  const clean = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—|–/g, '-')
+    .replace(/•/g, '-').replace(/×/g, 'x').replace(/≥/g, '>=').replace(/✓/g, 'ok')
+    .replace(/[^\x00-\xFF]/g, '?');
+  const out = new Uint8Array(clean.length);
+  for (let i = 0; i < clean.length; i++) out[i] = clean.charCodeAt(i) & 0xff;
+  return out;
+};
+const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
+
+function buildPdf(pageW: number, pageH: number, pages: string[][]): Uint8Array {
+  const objects: Uint8Array[] = [];
+  const add = (body: string | Uint8Array) =>
+    objects.push(typeof body === 'string' ? enc(body) : body);
+  // 1 catálogo, 2 páginas, 3/4 fontes, depois página+conteúdo por folha
+  const pageIds = pages.map((_, i) => 5 + i * 2);
+  add('<< /Type /Catalog /Pages 2 0 R >>');
+  add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  pages.forEach((ops, i) => {
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+    const stream = enc(ops.join('\n'));
+    const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
+    const tail = enc('\nendstream');
+    const body = new Uint8Array(head.length + stream.length + tail.length);
+    body.set(head); body.set(stream, head.length); body.set(tail, head.length + stream.length);
+    add(body);
+  });
+  const chunks: Uint8Array[] = [enc('%PDF-1.4\n')];
+  let offset = chunks[0].length;
+  const offsets: number[] = [];
+  objects.forEach((body, i) => {
+    offsets.push(offset);
+    const head = enc(`${i + 1} 0 obj\n`);
+    const tail = enc('\nendobj\n');
+    chunks.push(head, body, tail);
+    offset += head.length + body.length + tail.length;
+  });
+  const xrefAt = offset;
+  let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+  for (const off of offsets) xref += `${String(off).padStart(10, '0')} 00000 n \n`;
+  xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`;
+  chunks.push(enc(xref));
+  const total = chunks.reduce((s, c) => s + c.length, 0);
+  const out = new Uint8Array(total);
+  let pos = 0;
+  for (const c of chunks) { out.set(c, pos); pos += c.length; }
+  return out;
+}
+
+const wrap = (text: string, maxChars: number): string[] => {
+  const lines: string[] = [];
+  for (const para of text.split('\n')) {
+    let line = '';
+    for (const word of para.split(/\s+/)) {
+      if ((line + ' ' + word).trim().length > maxChars && line) { lines.push(line); line = word; }
+      else line = (line + ' ' + word).trim();
+    }
+    if (line) lines.push(line);
+  }
+  return lines;
+};
+
+class Page {
+  ops: string[] = [];
+  y = 56;
+  constructor(public w = 595, public h = 842) {}
+  private Y(yTop: number) { return this.h - yTop; }
+  text(s: string, x: number, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
+    this.ops.push(`${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${this.Y(yTop)} Td (${esc(s)}) Tj ET`);
+  }
+  center(s: string, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
+    const width = s.length * size * (bold ? 0.58 : 0.52);
+    this.text(s, Math.max(24, (this.w - width) / 2), yTop, size, bold, rgb);
+  }
+  rect(x: number, yTop: number, w: number, h: number, fill: string, stroke?: string) {
+    this.ops.push(`${fill} rg ${x} ${this.Y(yTop + h)} ${w} ${h} re f`);
+    if (stroke) this.ops.push(`${stroke} RG 1.2 w ${x} ${this.Y(yTop + h)} ${w} ${h} re S`);
+  }
+  line(x1: number, y1: number, x2: number, y2: number, rgb = '0.7 0.75 0.7', width = 0.8) {
+    this.ops.push(`${rgb} RG ${width} w ${x1} ${this.Y(y1)} m ${x2} ${this.Y(y2)} l S`);
+  }
+  circle(cx: number, cyTop: number, r: number, fill: string) {
+    const cy = this.Y(cyTop); const k = r * 0.5523;
+    this.ops.push(`${fill} rg ${cx + r} ${cy} m ${cx + r} ${cy + k} ${cx + k} ${cy + r} ${cx} ${cy + r} c ` +
+      `${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy} c ${cx - r} ${cy - k} ${cx - k} ${cy - r} ${cx} ${cy - r} c ` +
+      `${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy} c f`);
+  }
+  para(s: string, x: number, maxChars: number, size = 11, leading = 15, bold = false, rgb = '0.15 0.17 0.15') {
+    for (const line of wrap(s, maxChars)) { this.text(line, x, this.y, size, bold, rgb); this.y += leading; }
+  }
+}
+
+const GREEN = '0 0.75 0.3';
+const DARK = '0.03 0.05 0.04';
+const WHITE = '1 1 1';
+
+export function buildApostilaPdf(course: FreeCourse): Uint8Array {
+  const pages: Page[] = [];
+  const scene = COURSE_SCENES[sceneForCourse(course.id)];
+  // Capa
+  const cover = new Page();
+  cover.rect(0, 0, 595, 842, DARK);
+  cover.rect(0, 0, 595, 10, GREEN);
+  cover.center('HENIZA', 150, 30, true, WHITE);
+  cover.center('Universidade OficIA', 190, 16, true, '0.2 1 0.5');
+  cover.y = 280;
+  for (const line of wrap(course.title, 34)) { cover.center(line, cover.y, 24, true, WHITE); cover.y += 32; }
+  cover.center(`Apostila ilustrada - curso livre de ${course.hours}h`, cover.y + 16, 13, false, '0.8 0.85 0.8');
+  cover.y += 90;
+  cover.para(course.objective, 90, 62, 12, 17, false, '0.85 0.9 0.85');
+  cover.center('Curso livre de qualificação profissional.', 700, 11, true, '0.2 1 0.5');
+  cover.center('Certificado de conclusão apos prova final aprovada (nota mínima 60).', 722, 10, false, '0.8 0.85 0.8');
+  cover.center('Não é diploma tecnico nem reconhecimento do MEC.', 742, 10, false, '0.8 0.85 0.8');
+  cover.center('universidade.heniza.com', 790, 11, true, WHITE);
+  pages.push(cover);
+  // Sumário
+  const toc = new Page(); toc.y = 70;
+  toc.text('Sumário', 48, toc.y, 20, true); toc.y += 36;
+  course.modules.forEach((mod, mi) => {
+    toc.para(`Seção ${mi + 1} - ${mod.title}`, 48, 70, 13, 18, true, '0 0.45 0.2');
+    mod.lessons.forEach((l) => toc.para(`- ${l.title} (${l.minutes} min)`, 64, 72, 11, 15));
+    toc.para(`Avaliação da seção ${mi + 1}: nota mínima 60 para avancar.`, 64, 72, 11, 18, true);
+    toc.y += 8;
+  });
+  toc.para('Avaliação final: 10 questoes, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
+  toc.y += 10;
+  toc.para(`Para quem: ${course.audience}. Pre-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
+  toc.para('Especificacao de modelo se confere sempre no manual do veiculo.', 48, 72, 11, 16);
+  pages.push(toc);
+  // Diagrama ilustrado
+  if (scene) {
+    const d = new Page(); d.y = 64;
+    d.text('Diagrama ilustrado - peças e locais', 48, d.y, 18, true); d.y += 26;
+    d.para(scene.title, 48, 72, 12, 16, true, '0 0.45 0.2');
+    const boxY = d.y + 6; const boxH = 300;
+    d.rect(48, boxY, 499, boxH, '0.05 0.08 0.06', GREEN);
+    // Silhueta esquemática do conjunto
+    d.rect(110, boxY + 90, 375, 130, '0.12 0.18 0.14');
+    d.circle(170, boxY + 235, 42, '0.2 0.28 0.22');
+    d.circle(430, boxY + 235, 42, '0.2 0.28 0.22');
+    scene.parts.forEach((part, i) => {
+      const x = 48 + (part.x / 100) * 499;
+      const y = boxY + (part.y / 62) * boxH;
+      d.circle(x, y, 11, GREEN);
+      d.text(String(i + 1), x - (i >= 9 ? 6 : 3), y + 4, 10, true, DARK);
+    });
+    d.y = boxY + boxH + 28;
+    scene.parts.forEach((part, i) => {
+      if (d.y > 770) { pages.push(d); }
+      d.para(`${i + 1}. ${part.name} - ${part.where}. ${part.fn}.`, 48, 74, 10.5, 14, true);
+      d.para(`Dificuldade: ${part.difficulty} Dica: ${part.tip}`, 64, 72, 10, 13);
+      d.y += 4;
+    });
+    if (!pages.includes(d)) pages.push(d);
+  }
+  // Lições
+  course.modules.forEach((mod, mi) => {
+    const head = new Page(); head.y = 90;
+    head.rect(0, 0, 595, 10, GREEN);
+    head.text(`Seção ${mi + 1}`, 48, head.y, 14, true, '0 0.45 0.2'); head.y += 34;
+    head.para(mod.title, 48, 44, 22, 28, true);
+    head.para('Ao fim desta seção: avaliacao com nota mínima 60 para avancar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
+    pages.push(head);
+    for (const lesson of mod.lessons) {
+      const p = new Page(); p.y = 64;
+      p.text(lesson.title, 48, p.y, 16, true); p.y += 22;
+      p.text(`${lesson.minutes} min - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
+      for (const para of lesson.body) { p.para(para, 48, 78, 11.5, 17); p.y += 8; }
+      if (lesson.difficulty) {
+        p.rect(48, p.y - 14, 499, 52, '1 0.96 0.85', '0.9 0.7 0.2');
+        const y0 = p.y; p.y += 2;
+        p.para(`Dificuldade comum: ${lesson.difficulty}`, 60, 74, 10.5, 14, true, '0.45 0.3 0.05');
+        p.y = y0 + 52;
+      }
+      if (lesson.tip) {
+        p.rect(48, p.y - 14, 499, 52, '0.9 1 0.93', GREEN);
+        const y0 = p.y; p.y += 2;
+        p.para(`Dica de bancada: ${lesson.tip}`, 60, 74, 10.5, 14, true, '0 0.4 0.18');
+        p.y = y0 + 52;
+      }
+      p.y += 6;
+      p.text('Checklist da lição', 48, p.y, 12, true, '0 0.45 0.2'); p.y += 20;
+      for (const item of lesson.checklist) p.para(`[ ] ${item}`, 56, 76, 11, 16);
+      p.y += 14;
+      p.text('Anotações', 48, p.y, 12, true, '0 0.45 0.2'); p.y += 18;
+      for (let i = 0; i < 5 && p.y < 790; i++) { p.line(48, p.y, 547, p.y); p.y += 26; }
+      pages.push(p);
+    }
+  });
+  const end = new Page(); end.y = 90;
+  end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
+  end.para('Concluidas as aulas e aprovadas todas as secoes (nota mínima 60 em cada), a prova final de 10 questoes libera, com nota mínima 60, o certificado OFICIA HENIZA imprimível com codigo verificável em universidade.heniza.com.', 48, 74, 12, 18);
+  end.y += 12;
+  end.para('Curso livre de qualificação profissional: certificado de conclusão, nao e diploma tecnico nem reconhecimento do MEC.', 48, 74, 11, 16, true);
+  pages.push(end);
+  // Rodapé e numeração (menos capa)
+  pages.forEach((p, i) => {
+    if (i === 0) return;
+    p.line(48, 806, 547, 806);
+    p.text('Universidade OficIA - HENIZA', 48, 824, 9, false, '0.45 0.5 0.45');
+    p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
+  });
+  return buildPdf(595, 842, pages.map((p) => p.ops));
+}
+
+export function buildCertificatePdf(cert: CourseCertificate, studentName: string): Uint8Array {
+  const p = new Page(842, 595);
+  p.rect(0, 0, 842, 595, '0.98 0.99 0.98');
+  p.rect(24, 24, 794, 547, '1 1 1', GREEN);
+  p.ops.push(`${GREEN} RG 3 w 36 ${595 - 559} 770 523 re S`);
+  p.center('HENIZA', 92, 26, true, DARK);
+  p.center('Universidade OficIA', 122, 14, true, '0 0.5 0.22');
+  p.center('CERTIFICADO OFICIA HENIZA', 182, 30, true, DARK);
+  p.center('Certificamos que', 228, 13, false, '0.35 0.4 0.35');
+  p.center(studentName || cert.name, 268, 28, true, '0 0.4 0.18');
+  p.center('concluiu o curso livre de qualificação profissional', 304, 13, false, '0.35 0.4 0.35');
+  let y = 340;
+  for (const line of wrap(cert.courseTitle, 52)) { p.center(line, y, 19, true, DARK); y += 26; }
+  p.center(`Carga horária: ${cert.hours}h  -  Data: ${new Date(cert.issuedAt).toLocaleDateString('pt-BR')}`, y + 14, 13);
+  p.center(`Codigo de verificação: ${cert.code}`, y + 44, 13, true, '0 0.4 0.18');
+  p.center(`Confira em universidade.heniza.com/?certificado=${cert.code}`, y + 68, 11, false, '0.35 0.4 0.35');
+  p.center('Curso livre de qualificação profissional - certificado de conclusão.', 512, 10, false, '0.45 0.5 0.45');
+  p.center('Não é diploma tecnico nem reconhecimento do MEC.', 530, 10, false, '0.45 0.5 0.45');
+  return buildPdf(842, 595, [p.ops]);
+}
+
+export function downloadPdf(bytes: Uint8Array, filename: string) {
+  const blob = new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 4000);
+}

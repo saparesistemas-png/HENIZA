@@ -25,8 +25,10 @@ import {
   type EscolaStudent,
   type EscolaTrack,
   type CourseCertificate,
+  type ExamAttempt,
   type FreeCourse,
 } from '../services/platform';
+import { ApostilaButton, CertificateActions, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { fieldCls } from './WorkshopFormFields';
 
 /**
@@ -261,7 +263,9 @@ export default function EscolaAVA() {
   const [busyLesson, setBusyLesson] = useState('');
   const [courses, setCourses] = useState<FreeCourse[]>([]);
   const [courseCerts, setCourseCerts] = useState<CourseCertificate[]>([]);
-  const [aggregate, setAggregate] = useState<{ students: number; lessonsCompleted: number } | undefined>(undefined);
+  const [examAttempts, setExamAttempts] = useState<ExamAttempt[]>([]);
+  const [aggregate, setAggregate] = useState<{ students: number; lessonsCompleted: number;
+    exams?: { attempts: number; passed: number; avgScore: number; finalsPassed: number } } | undefined>(undefined);
   const [openCourse, setOpenCourse] = useState('');
   const [openLesson, setOpenLesson] = useState('');
   const verifyCode = new URLSearchParams(window.location.search).get('certificado') || '';
@@ -309,6 +313,7 @@ export default function EscolaAVA() {
       if (result.data.certificates) setCertificates(result.data.certificates);
       if (result.data.courses) setCourses(result.data.courses);
       if (result.data.courseCertificates) setCourseCerts(result.data.courseCertificates);
+      if (result.data.examAttempts) setExamAttempts(result.data.examAttempts);
       if (result.data.aggregate) setAggregate(result.data.aggregate);
       setSearchedQuery(q.trim());
     },
@@ -623,9 +628,12 @@ export default function EscolaAVA() {
                 <div className="mt-5">
                   <h3 className="text-base font-black text-white">Cursos livres</h3>
                   <p className="text-xs leading-relaxed text-slate-400">
-                    Curso livre de qualificação profissional — certificado de conclusão ao
-                    terminar todas as aulas. Não é diploma técnico nem reconhecimento do MEC.
-                    {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>.</>}
+                    Curso livre de qualificação profissional — apostila ilustrada em PDF, diagrama
+                    interativo das peças, avaliação em cada seção com nota mínima 60 para avançar
+                    e prova final que libera o certificado OFICIA HENIZA imprimível. Não é diploma
+                    técnico nem reconhecimento do MEC.
+                    {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>
+                    {aggregate.exams && <> · avaliações: <strong className="text-tech-destaque">{aggregate.exams.attempts}</strong> (aprovadas {aggregate.exams.passed}, nota média {aggregate.exams.avgScore}, finais aprovadas {aggregate.exams.finalsPassed})</>}.</>}
                   </p>
                   {courseCerts.length > 0 && (
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
@@ -640,6 +648,7 @@ export default function EscolaAVA() {
                              href={`https://universidade.heniza.com/?certificado=${cert.code}`}>
                             Link público de conferência
                           </a>
+                          <CertificateActions cert={cert} studentName={displayName} />
                         </div>
                       ))}
                     </div>
@@ -649,6 +658,21 @@ export default function EscolaAVA() {
                       const ids = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
                       const doneIds = ids.filter((id) => progressByLesson.get(id)?.completedAt).length;
                       const open = openCourse === course.id;
+                      const myAttempts = examAttempts.filter((a) => a.courseId === course.id);
+                      const bestScore = (kind: 'section' | 'final', sectionIndex = 0) => {
+                        const list = myAttempts.filter((a) => a.kind === kind && a.sectionIndex === sectionIndex);
+                        return list.length ? Math.max(...list.map((a) => a.score)) : undefined;
+                      };
+                      const attemptCount = (kind: 'section' | 'final', sectionIndex = 0) =>
+                        myAttempts.filter((a) => a.kind === kind && a.sectionIndex === sectionIndex).length;
+                      const sectionOk = (i: number) => (bestScore('section', i) ?? -1) >= 60;
+                      const allSectionsOk = course.modules.every((_, i) => sectionOk(i));
+                      const reviewLesson = (lessonId: string) => {
+                        setOpenCourse(course.id);
+                        setOpenLesson(lessonId);
+                        setTimeout(() => document.getElementById(`lesson-${lessonId}`)
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
+                      };
                       return (
                         <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2">
@@ -663,12 +687,19 @@ export default function EscolaAVA() {
                           <div className="mt-2 h-2 overflow-hidden rounded-full bg-tech-cartao">
                             <div className="h-full bg-tech-destaque" style={{ width: `${ids.length ? (doneIds / ids.length) * 100 : 0}%` }} />
                           </div>
-                          <p className="mt-1 text-xs font-bold text-slate-300">{doneIds} de {ids.length} aulas concluídas</p>
+                          <p className="mt-1 text-xs font-bold text-slate-300">
+                            {doneIds} de {ids.length} aulas concluídas
+                            {myAttempts.length > 0 && <> · notas: {course.modules.map((_, i) => {
+                              const b = bestScore('section', i);
+                              return `seção ${i + 1} ${b === undefined ? '—' : b}`;
+                            }).join(' · ')} · final {bestScore('final') ?? '—'}</>}
+                          </p>
                           <div className="mt-3 flex flex-wrap gap-2">
                             <button type="button" onClick={() => setOpenCourse(open ? '' : course.id)}
                               className="inline-flex min-h-[44px] items-center rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo">
                               {open ? 'Fechar curso' : doneIds ? 'Continuar curso' : 'Começar curso'}
                             </button>
+                            <ApostilaButton course={course} />
                             {student?.platformAdmin && (
                               <button type="button" onClick={async () => {
                                   if (!token) return;
@@ -693,36 +724,59 @@ export default function EscolaAVA() {
                               </button>
                             )}
                           </div>
-                          {open && (
+                          {open && token && (
                             <div className="mt-4 space-y-4">
-                              {course.modules.map((mod) => (
-                                <div key={mod.title}>
-                                  <p className="text-xs font-black uppercase tracking-wide text-tech-destaque">{mod.title}</p>
+                              <InteractiveDiagram courseId={course.id} />
+                              {course.modules.map((mod, mi) => {
+                                const locked = mi > 0 && !sectionOk(mi - 1);
+                                const modDone = mod.lessons.every((l) => progressByLesson.get(l.id)?.completedAt);
+                                return (
+                                <div key={mod.title} className={locked ? 'opacity-70' : ''}>
+                                  <p className="text-xs font-black uppercase tracking-wide text-tech-destaque">
+                                    Seção {mi + 1} — {mod.title}
+                                    {locked && ' · 🔒 aprove na seção anterior (nota ≥ 60) para avançar'}
+                                    {sectionOk(mi) && ' · ✓ aprovada'}
+                                  </p>
                                   <div className="mt-2 space-y-2">
                                     {mod.lessons.map((lesson) => {
                                       const done = Boolean(progressByLesson.get(lesson.id)?.completedAt);
                                       const lOpen = openLesson === lesson.id;
                                       return (
-                                        <div key={lesson.id} className="rounded-xl border border-tech-borda bg-tech-cartao p-3.5">
+                                        <div key={lesson.id} id={`lesson-${lesson.id}`} className="rounded-xl border border-tech-borda bg-tech-cartao p-3.5">
                                           <button type="button" onClick={() => setOpenLesson(lOpen ? '' : lesson.id)}
                                             className="flex w-full items-center justify-between gap-2 text-left">
-                                            <span className="text-sm font-bold text-white">{done ? '✓ ' : ''}{lesson.title}</span>
+                                            <span className="text-sm font-bold text-white">{done ? '✓ ' : locked ? '🔒 ' : ''}{lesson.title}</span>
                                             <span className="shrink-0 text-xs text-slate-400">{lesson.minutes} min</span>
                                           </button>
                                           {lOpen && (
                                             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                                               {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
+                                              {lesson.difficulty && (
+                                                <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-amber-200">
+                                                  <strong>Dificuldade comum:</strong> {lesson.difficulty}
+                                                </p>
+                                              )}
+                                              {lesson.tip && (
+                                                <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5 text-tech-destaque">
+                                                  <strong>Dica de bancada:</strong> {lesson.tip}
+                                                </p>
+                                              )}
                                               <ul className="space-y-1">
                                                 {lesson.checklist.map((item) => (
                                                   <li key={item} className="flex gap-2"><span className="text-tech-destaque">▸</span>{item}</li>
                                                 ))}
                                               </ul>
-                                              {!done && (
+                                              {!done && !locked && (
                                                 <button type="button" disabled={busyLesson === lesson.id}
                                                   onClick={() => void handleComplete({ id: lesson.id } as EscolaLesson)}
                                                   className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo disabled:opacity-50">
                                                   <CheckCircle2 className="h-4 w-4" /> Concluir aula
                                                 </button>
+                                              )}
+                                              {!done && locked && (
+                                                <p className="text-xs font-bold text-amber-200">
+                                                  Seção bloqueada: tire pelo menos 60 na avaliação da seção anterior para avançar.
+                                                </p>
                                               )}
                                             </div>
                                           )}
@@ -730,8 +784,47 @@ export default function EscolaAVA() {
                                       );
                                     })}
                                   </div>
+                                  <div className="mt-3">
+                                    <ExamPanel token={token} course={course} kind="section" sectionIndex={mi}
+                                      enabled={!locked && modDone}
+                                      disabledReason={locked
+                                        ? 'Seção bloqueada: aprove na avaliação anterior (nota mínima 60) para avançar.'
+                                        : 'Conclua todas as aulas desta seção para liberar a avaliação.'}
+                                      bestScore={bestScore('section', mi)}
+                                      attemptsCount={attemptCount('section', mi)}
+                                      onReviewLesson={reviewLesson}
+                                      onDone={(attempts, certs) => {
+                                        setExamAttempts(attempts);
+                                        if (certs) setCourseCerts(certs);
+                                      }} />
+                                  </div>
                                 </div>
-                              ))}
+                                );
+                              })}
+                              <ExamPanel token={token} course={course} kind="final"
+                                enabled={allSectionsOk && doneIds === ids.length}
+                                disabledReason="Prova final liberada após concluir as aulas e aprovar em todas as seções (nota mínima 60 em cada)."
+                                bestScore={bestScore('final')}
+                                attemptsCount={attemptCount('final')}
+                                onReviewLesson={reviewLesson}
+                                onDone={(attempts, certs) => {
+                                  setExamAttempts(attempts);
+                                  if (certs) setCourseCerts(certs);
+                                }} />
+                              {myAttempts.length > 0 && (
+                                <div className="rounded-xl border border-tech-borda bg-tech-cartao p-3.5 text-xs leading-relaxed text-slate-300">
+                                  <p className="font-black text-white">Suas notas neste curso</p>
+                                  <ul className="mt-1 space-y-0.5">
+                                    {myAttempts.slice(0, 8).map((a, i) => (
+                                      <li key={i}>
+                                        {a.kind === 'final' ? 'Prova final' : `Seção ${a.sectionIndex + 1}`} — nota {a.score}
+                                        {' '}({a.passed ? 'aprovado ✓' : 'abaixo de 60 — revisar'}) ·{' '}
+                                        {new Date(a.createdAt).toLocaleDateString('pt-BR')}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </div>
+                              )}
                             </div>
                           )}
                         </article>

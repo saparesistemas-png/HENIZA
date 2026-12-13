@@ -33,6 +33,7 @@ import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { certificatesFor, completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
+import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 
 /**
@@ -308,14 +309,75 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true, course, courses: await listCourses(true) });
     }
     const lessonId = String(body.lessonId || '').trim().slice(0, 120);
+    // --- Avaliações: seção (nota ≥60 avança) e final (libera certificado) ---
+    if (action === 'exam-start' || action === 'exam-submit') {
+      const courseId = String(body.courseId || '').slice(0, 80);
+      const kind: ExamKind = body.kind === 'final' ? 'final' : 'section';
+      const sectionIndex = Math.max(0, Math.min(20, Number(body.sectionIndex) || 0));
+      const courses = await listCourses(session.platformAdmin);
+      const course = courses.find((c) => c.id === courseId);
+      if (!course) return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
+      const progress = await listEscolaProgress(session.email);
+      const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
+      const attempts = await listAttempts(session.email);
+      if (kind === 'section') {
+        const mod = course.modules[sectionIndex];
+        if (!mod) return res.status(404).json({ ok: false, error: 'Seção não encontrada.' });
+        if (sectionIndex > 0 && !sectionPassed(attempts, courseId, sectionIndex - 1)) {
+          return res.status(403).json({ ok: false, error: `Seção bloqueada: aprove na avaliação anterior (nota mínima ${PASS_SCORE}) para avançar.` });
+        }
+        if (!mod.lessons.every((l) => done.has(l.id))) {
+          return res.status(403).json({ ok: false, error: 'Conclua todas as aulas desta seção antes da avaliação.' });
+        }
+      } else {
+        const allDone = course.modules.every((m) => m.lessons.every((l) => done.has(l.id)));
+        const sectionsOk = course.modules.every((_, i) => sectionPassed(attempts, courseId, i));
+        if (!allDone || !sectionsOk) {
+          return res.status(403).json({ ok: false, error: 'Prova final liberada após concluir as aulas e aprovar em todas as seções (nota mínima 60).' });
+        }
+      }
+      if (action === 'exam-start') {
+        return res.status(200).json({ ok: true, courseId, kind, sectionIndex,
+          passScore: PASS_SCORE, questions: publicQuestions(courseId, kind, sectionIndex) });
+      }
+      const grade = gradeExam(courseId, kind, sectionIndex, body.answers);
+      if (!grade) return res.status(400).json({ ok: false, error: 'Respostas inválidas.' });
+      const attempt = await recordAttempt(session.email, session.workshopId,
+        { courseId, kind, sectionIndex, score: grade.score, passed: grade.passed });
+      const lessonTitle = new Map(course.modules.flatMap((m) => m.lessons.map((l) => [l.id, l.title])));
+      const review = [...new Map(grade.review.map((r) => [r.lessonId, r])).values()]
+        .map((r) => ({ lessonId: r.lessonId, title: lessonTitle.get(r.lessonId) || 'Lição do curso',
+          explanation: r.explanation }));
+      const allAttempts = await listAttempts(session.email);
+      const finalSet = new Set(courses.filter((c) => finalPassed(allAttempts, c.id)).map((c) => c.id));
+      return res.status(200).json({ ok: true, ...grade, review, attempt,
+        examAttempts: allAttempts,
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
+        message: grade.passed
+          ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado OFICIA HENIZA liberado para imprimir.`
+             : `Aprovado com nota ${grade.score}. Próxima seção liberada.`)
+          : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
+    }
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
     }
     if (action === 'complete' && allCourseLessonIds().has(lessonId)) {
+      // Trava de avanço: aula de seção seguinte só após nota ≥60 na anterior.
+      const courses = await listCourses(session.platformAdmin);
+      const attempts = await listAttempts(session.email);
+      for (const course of courses) {
+        const idx = course.modules.findIndex((m) => m.lessons.some((l) => l.id === lessonId));
+        if (idx > 0 && !sectionPassed(attempts, course.id, idx - 1)) {
+          return res.status(403).json({ ok: false,
+            error: `Seção bloqueada: faça a avaliação da seção anterior e tire pelo menos ${PASS_SCORE} para avançar.` });
+        }
+        if (idx >= 0) break;
+      }
       await completeLesson(session.email, session.workshopId, lessonId);
       const progress = await listEscolaProgress(session.email);
+      const finalSet = new Set(courses.filter((c) => finalPassed(attempts, c.id)).map((c) => c.id));
       return res.status(200).json({ ok: true, progress,
-        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress) });
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet) });
     }
     // Só lição real da base pode ser concluída/respondida.
     const { lessons } = await listLessons({});
@@ -365,14 +427,19 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
   const courses = await listCourses(session.platformAdmin);
+  const examAttempts = await listAttempts(session.email);
+  const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));
   const isGestor = normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
   return res.status(200).json({
     ok: true,
     courses,
-    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress),
-    courseNote: 'Cursos livres de qualificação profissional: certificado de conclusão, não é diploma técnico nem reconhecimento do MEC.',
+    examAttempts,
+    passScore: PASS_SCORE,
+    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
+    courseNote: 'Cursos livres de qualificação profissional: certificado de conclusão após prova final aprovada (nota mínima 60), não é diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
-      ? { aggregate: await escolaAggregate(session.platformAdmin ? null : session.workshopId) } : {}),
+      ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),
+          exams: await examAggregate(session.platformAdmin ? null : session.workshopId) } } : {}),
     lessons,
     tracks,
     student: {

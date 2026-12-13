@@ -312,7 +312,11 @@ export interface EscolaTrack {
   cases: number;
 }
 
-export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[] }
+export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[];
+  difficulty?: string; tip?: string; scene?: string }
+export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
+  score: number; passed: boolean; createdAt: string }
+export interface ExamQuestionPublic { id: string; stem: string; options: string[] }
 export interface FreeCourse {
   id: string; title: string; system: string; objective: string; audience: string;
   hours: number; prerequisite: string; published: boolean;
@@ -324,8 +328,11 @@ export interface CourseCertificate {
 export interface EscolaData {
   courses?: FreeCourse[];
   courseCertificates?: CourseCertificate[];
+  examAttempts?: ExamAttempt[];
+  passScore?: number;
   courseNote?: string;
-  aggregate?: { students: number; lessonsCompleted: number };
+  aggregate?: { students: number; lessonsCompleted: number;
+    exams?: { attempts: number; passed: number; avgScore: number; finalsPassed: number } };
   lessons: EscolaLesson[];
   stats?: EscolaStats;
   tracks?: EscolaTrack[];
@@ -551,6 +558,8 @@ export async function fetchEscola(
       note: typeof json.note === 'string' ? json.note : undefined,
       courses: Array.isArray(json.courses) ? json.courses : undefined,
       courseCertificates: Array.isArray(json.courseCertificates) ? json.courseCertificates : undefined,
+      examAttempts: Array.isArray(json.examAttempts) ? json.examAttempts : undefined,
+      passScore: typeof json.passScore === 'number' ? json.passScore : undefined,
       courseNote: typeof json.courseNote === 'string' ? json.courseNote : undefined,
       aggregate: json.aggregate && typeof json.aggregate === 'object' ? json.aggregate : undefined,
     },
@@ -594,4 +603,14 @@ export function formatProofAccuracy(value?: number | null): string | null {
 
 export function adminUpdateCourse(token: string, courseId: string, patch: Record<string, unknown>) {
   return escolaPost(token, { action: 'admin-update-course', courseId, patch });
+}
+
+export function startCourseExam(token: string, courseId: string, kind: 'section' | 'final', sectionIndex = 0) {
+  return escolaPost(token, { action: 'exam-start', courseId, kind, sectionIndex });
+}
+
+export function submitCourseExam(
+  token: string, courseId: string, kind: 'section' | 'final', sectionIndex: number, answers: number[]
+) {
+  return escolaPost(token, { action: 'exam-submit', courseId, kind, sectionIndex, answers });
 }

@@ -9,7 +9,8 @@ import { isPostgresEnabled, query } from './pg.js';
 import { ensurePlatformSchema } from './platformStore.js';
 import type { EscolaProgressItem } from './escolaProgressStore.js';
 
-export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[] };
+export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[];
+  difficulty?: string; tip?: string; scene?: string };
 export type CourseModule = { title: string; lessons: CourseLesson[] };
 export type FreeCourse = {
   id: string; title: string; system: string; objective: string; audience: string;
@@ -196,6 +197,44 @@ export const FREE_COURSES: FreeCourse[] = [
 export const courseLessonIds = (c: FreeCourse) => c.modules.flatMap((m) => m.lessons.map((l) => l.id));
 export const allCourseLessonIds = () => new Set(FREE_COURSES.flatMap(courseLessonIds));
 
+/** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
+export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; scene: string }> = {
+  'curso:eletrica-1': { scene: 'motor', difficulty: 'Medir só na bateria e achar que está tudo bem; a queda mora no caminho.', tip: 'Ponta no borne, não no terminal solto: borne sujo também é resistência.' },
+  'curso:eletrica-2': { scene: 'motor', difficulty: 'Conector que parece encaixado mas está com pino recuado.', tip: 'Puxe fio a fio com leveza: fio que sai denuncia o pino.' },
+  'curso:eletrica-3': { scene: 'motor', difficulty: 'Apagar o código antes de salvar freeze frame e condição.', tip: 'Foto da tela do scanner antes de qualquer apagamento.' },
+  'curso:eletrica-4': { scene: 'motor', difficulty: 'Condenar sensor sem conferir alimentação e massa dele.', tip: 'Sem 5V/12V e massa bons, nenhum sensor trabalha direito.' },
+  'curso:eletrica-5': { scene: 'motor', difficulty: 'Pular o barato por pressa e orçar a peça cara.', tip: 'Checklist de causas baratas leva minutos e salva o orçamento.' },
+  'curso:eletrica-6': { scene: 'motor', difficulty: 'Fechar caso sem registrar a causa real.', tip: 'Trinta segundos de registro viram lição para a rede inteira.' },
+  'curso:freios-1': { scene: 'freio', difficulty: 'Trocar pastilha sem medir disco e sem foto.', tip: 'Paquímetro na foto, ao lado da pastilha: prova visual imediata.' },
+  'curso:freios-2': { scene: 'freio', difficulty: 'Completar fluido sem descobrir por que baixou.', tip: 'Nível baixo é sintoma, não diagnóstico.' },
+  'curso:freios-3': { scene: 'freio', difficulty: 'Cubo sujo e pino seco: freio volta fazendo ruído.', tip: 'Limpeza e lubrificação certa valem tanto quanto a peça nova.' },
+  'curso:freios-4': { scene: 'freio', difficulty: 'Sangria fora da ordem do manual deixa ar escondido.', tip: 'Pedal firme se prova no teste, não na esperança.' },
+  'curso:freios-5': { scene: 'freio', difficulty: 'Jogar a peça velha fora sem etiqueta nem destino.', tip: 'Etiqueta na hora da retirada, não no fim do dia.' },
+  'curso:susp-1': { scene: 'suspensao', difficulty: 'Procurar ruído sem reproduzir a condição dele.', tip: 'Cliente no banco do passageiro ajuda a confirmar o barulho.' },
+  'curso:susp-2': { scene: 'suspensao', difficulty: 'Condenar por folga que ninguém demonstrou.', tip: 'Vídeo curto da folga vale mais que dez minutos de explicação.' },
+  'curso:susp-3': { scene: 'suspensao', difficulty: 'Trocar amortecedor e manter coxim/batente mortos.', tip: 'Conjunto se avalia inteiro, não peça isolada.' },
+  'curso:susp-4': { scene: 'suspensao', difficulty: 'Condenar caixa de direção elétrica sem olhar alimentação.', tip: 'Código + alimentação + massa antes da caixa.' },
+  'curso:susp-5': { scene: 'suspensao', difficulty: 'Entregar sem geometria e volante torto.', tip: 'Antes/depois impresso ou fotografado fecha a entrega.' },
+  'curso:prova-1': { scene: 'bancada', difficulty: 'Orçar peça suspeita como se fosse condenada.', tip: 'Suspeita se escreve suspeita: honestidade aprova.' },
+  'curso:prova-2': { scene: 'bancada', difficulty: 'Pular causa barata e perder a confiança no retorno.', tip: 'Descarte registrado aparece para o cliente.' },
+  'curso:prova-3': { scene: 'bancada', difficulty: 'Peça velha sem destino vira discussão na entrega.', tip: 'Destino e crédito registrados na retirada.' },
+  'curso:prova-4': { scene: 'bancada', difficulty: 'Link sem prova faz o cliente ligar desconfiado.', tip: 'Prova anexada aprova sem telefonema.' },
+  'curso:prova-5': { scene: 'bancada', difficulty: 'Esconder retorno e perder o aprendizado.', tip: 'Placar honesto é argumento de venda.' },
+  'curso:recep-1': { scene: 'recepcao', difficulty: 'Entrada sem foto vira discussão de avaria.', tip: 'Fotos guiadas sempre na mesma ordem: frente, trás, lados, painel.' },
+  'curso:recep-2': { scene: 'recepcao', difficulty: 'Relato vago que a triagem não consegue usar.', tip: 'Pergunte: quando acontece, desde quando, o que já trocou?' },
+  'curso:recep-3': { scene: 'recepcao', difficulty: 'Gravar placa/rosto sem consentimento.', tip: 'Consentimento registrado antes da câmera.' },
+  'curso:recep-4': { scene: 'recepcao', difficulty: 'Vídeo longo sem mostrar a prova.', tip: 'Multímetro, folga ou pastilha no fim: prova na tela.' },
+  'curso:recep-5': { scene: 'recepcao', difficulty: 'Legenda com placa ou dado do cliente.', tip: 'Modelo, defeito e cidade vendem sem expor ninguém.' },
+};
+
+export const enrichCourse = (c: FreeCourse): FreeCourse => ({
+  ...c,
+  modules: c.modules.map((m) => ({
+    ...m,
+    lessons: m.lessons.map((l) => ({ ...l, ...(LESSON_EXTRA[l.id] || {}) })),
+  })),
+});
+
 // --- Admin overrides (publicar/ocultar, título/carga/descrição) + certificados ---
 declare global {
   // eslint-disable-next-line no-var
@@ -235,7 +274,7 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
     if (r) overrides = Object.fromEntries(r.rows.map((row: any) => [row.course_id, row.patch]));
   }
   return FREE_COURSES
-    .map((c) => ({ ...c, ...(overrides[c.id] || {}), id: c.id, modules: c.modules }))
+    .map((c) => enrichCourse({ ...c, ...(overrides[c.id] || {}), id: c.id, modules: c.modules }))
     .filter((c) => includeHidden || c.published);
 }
 
@@ -259,14 +298,29 @@ export async function updateCourse(courseId: string, patch: Partial<FreeCourse>)
   return (await listCourses(true)).find((c) => c.id === courseId) || null;
 }
 
-/** Emite (ou devolve) certificado de curso concluído; código verificável publicamente. */
+/** Emite (ou devolve) certificado: lições concluídas + prova final aprovada (nota ≥ 60). */
 export async function issueCertificates(
-  email: string, name: string, workshopId: string, progress: EscolaProgressItem[]
+  email: string, name: string, workshopId: string, progress: EscolaProgressItem[],
+  finalPassedCourseIds?: Set<string>
 ): Promise<CourseCertificate[]> {
   const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
   const courses = await listCourses(true);
   const certs: CourseCertificate[] = [];
+  // Certificado já emitido continua valendo e aparecendo.
+  if (await ensureSchema()) {
+    const r = await query(
+      `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE email=$1`,
+      [email.toLowerCase()]);
+    if (r) for (const p of r.rows as any[]) certs.push({ code: p.code, email: email.toLowerCase(),
+      name: p.name, courseId: p.course_id, courseTitle: p.course_title, hours: p.hours,
+      issuedAt: new Date(p.issued_at).toISOString(), workshopId });
+  } else {
+    for (const c of global.__henizaCourseCerts ?? [])
+      if (c.email === email.toLowerCase()) certs.push(c);
+  }
   for (const course of courses) {
+    if (certs.some((c) => c.courseId === course.id)) continue;
+    if (finalPassedCourseIds && !finalPassedCourseIds.has(course.id)) continue;
     const ids = courseLessonIds(course);
     if (!ids.length || !ids.every((id) => done.has(id))) continue;
     const issuedAt = progress.filter((p) => ids.includes(p.lessonId) && p.completedAt)
