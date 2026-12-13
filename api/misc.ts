@@ -6,6 +6,7 @@ import { closeLearningCase, learningStats, markReturned } from './_lib/learningS
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
 import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierStore.js';
 import { saveVideoMeta, videoStats } from './_lib/videoStore.js';
+import { createOs, listOsFlow, listShopUsers, moveOs, normalizeRole, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
 import { GEMINI_MODELS, getGenAIClient, withTimeout } from './_lib/gemini.js';
 
 /**
@@ -241,6 +242,44 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
       return res.status(200).json({ ok: false, lines: baseLines, mode: 'local' });
     }
     return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
+  }
+
+  if (r === 'sectors' || r === 'users') {
+    // Pátio por setores + equipe: só com login; movimentar é do setor dono ou gestor.
+    const session = requireAiSession(req, res, 600);
+    if (!session) return;
+    const actor = { name: session.name || session.email, sector: normalizeRole(session.sector || session.role, session.isAdmin) };
+    if (r === 'users') {
+      if (actor.sector !== 'gestor') return res.status(403).json({ ok: false, error: 'Só o gestor cadastra a equipe.' });
+      if (req.method === 'GET') return res.status(200).json({ ok: true, items: await listShopUsers() });
+      if (req.method === 'POST') {
+        const body = (req.body || {}) as Record<string, unknown>;
+        const item = await upsertShopUser(body);
+        if (!item) return res.status(400).json({ ok: false, error: 'Informe nome, e-mail válido e senha com 6+ caracteres (usuário novo).' });
+        return res.status(200).json({ ok: true, item, items: await listShopUsers() });
+      }
+      res.setHeader('Allow', 'GET, POST');
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    }
+    if (req.method === 'GET') {
+      return res.status(200).json({ ok: true, sectors: SECTORS, labels: SECTOR_LABELS, actor, items: await listOsFlow() });
+    }
+    if (req.method === 'POST') {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (body.action === 'create') {
+        if (actor.sector !== 'gestor' && actor.sector !== 'recepcao') {
+          return res.status(403).json({ ok: false, error: 'Carro novo entra pela Recepção (ou gestor).' });
+        }
+        const item = await createOs(body, actor);
+        if (!item) return res.status(400).json({ ok: false, error: 'Informe a placa do carro.' });
+        return res.status(200).json({ ok: true, item, items: await listOsFlow() });
+      }
+      const result = await moveOs(body, actor);
+      if (!result.os) return res.status(result.status).json({ ok: false, error: result.error });
+      return res.status(200).json({ ok: true, item: result.os, items: await listOsFlow() });
+    }
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
   if (r === 'budgets' || r === 'history' || r === 'stock') {

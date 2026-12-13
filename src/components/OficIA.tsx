@@ -19,6 +19,7 @@ import PartProofPanel from './PartProofPanel';
 import ReverseLogisticsPanel from './ReverseLogisticsPanel';
 import SuppliersPanel from './SuppliersPanel';
 import VideoModePanel from './VideoModePanel';
+import SectorBoard, { normalizeSector, SECTOR_LABELS } from './SectorBoard';
 import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
@@ -43,6 +44,8 @@ interface OficIAProps {
   setAgendaEvents: React.Dispatch<React.SetStateAction<any[]>>;
   saveToStorage: (inv: any, hist: any, budgets?: any, events?: any, stocks?: any) => void;
   onVehicleContextChange?: (context: { plate: string; chassis: string; make: string; model: string }) => void;
+  authSector?: string;
+  authIsAdmin?: boolean;
 }
 
 export default function OficIA({
@@ -54,7 +57,12 @@ export default function OficIA({
   setMobileBudgets,
   saveToStorage,
   onVehicleContextChange,
+  authSector,
+  authIsAdmin,
 }: OficIAProps) {
+  const mySector = normalizeSector(authSector, authIsAdmin);
+  const [viewSector, setViewSector] = useState<string>(mySector);
+  const show = (...sectors: string[]) => viewSector === 'gestor' || sectors.includes(viewSector);
   const [plate, setPlate] = useState('');
   const [chassis, setChassis] = useState('');
   const [odometerKm, setOdometerKm] = useState('');
@@ -321,7 +329,7 @@ export default function OficIA({
                 Ofic<span className="text-tech-destaque">IA</span>
               </h2>
               <p className="text-xs text-slate-400">
-                Entrada do carro · diagnóstico · orçamento · aprovação
+                Recepção → Triagem → Diagnóstico → Orçamento → Execução → Entrega
               </p>
             </div>
           </div>
@@ -329,6 +337,26 @@ export default function OficIA({
         </div>
       </div>
 
+      <SectorBoard
+        mySector={mySector}
+        setSuccessToast={setSuccessToast}
+        onSelectCar={(os) => {
+          setPlate(os.plate);
+          if (os.symptom) setSymptomQuery((prev) => prev || os.symptom);
+          setViewSector(os.sector);
+        }}
+      />
+
+      <div className="flex gap-1.5 overflow-x-auto pb-1" aria-label="Tela do setor">
+        {(mySector === 'gestor' ? ['gestor'] : []).concat(['recepcao','triagem','diagnostico','orcamento','execucao','entrega']).map((s) => (
+          <button key={s} type="button" onClick={() => setViewSector(s)}
+            className={`shrink-0 rounded-lg px-3 py-2 text-xs font-black ${viewSector === s ? 'bg-tech-destaque text-tech-fundo' : 'bg-tech-cartao text-slate-300 border border-tech-borda'}`}>
+            {s === 'gestor' ? 'Tudo (gestor)' : SECTOR_LABELS[s]}{s === mySector ? ' · você' : ''}
+          </button>
+        ))}
+      </div>
+
+      {show('recepcao') && (
       <ReceptionPanel
         plate={plate}
         vehicleLabel={`${makeName} ${selectedModelName}`}
@@ -340,7 +368,9 @@ export default function OficIA({
         }}
         setSuccessToast={setSuccessToast}
       />
+      )}
 
+      {show('triagem', 'diagnostico') && (
       <section id="tela-descricao" className="bg-tech-cartao border border-tech-borda rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2 text-tech-destaque">
           <Car className="w-4 h-4" />
@@ -503,9 +533,11 @@ export default function OficIA({
           )}
         </button>
       </section>
+      )}
 
       {aiResponse && (
         <>
+          {show('diagnostico','orcamento') && (
           <DiagnosisResultFlow
             data={aiResponse}
             vehicleLabel={`${makeName} ${selectedModelName}`}
@@ -547,7 +579,9 @@ export default function OficIA({
               }));
             }}
           />
+          )}
 
+          {show('diagnostico','execucao') && (
           <PartProofPanel
             vehicleLabel={`${makeName} ${selectedModelName}`}
             plate={plate}
@@ -557,7 +591,9 @@ export default function OficIA({
             setCheapChecks={setCheapChecks}
             setSuccessToast={setSuccessToast}
           />
+          )}
 
+          {show('entrega') && (
           <ShopLearningPanel
             diagnosis={aiResponse}
             partsProof={partsProof}
@@ -567,11 +603,17 @@ export default function OficIA({
             symptom={symptomQuery}
             setSuccessToast={setSuccessToast}
           />
+          )}
 
+          {show('execucao','entrega') && (
           <ReverseLogisticsPanel setSuccessToast={setSuccessToast} />
+          )}
 
+          {show('orcamento','execucao') && (
           <SuppliersPanel setSuccessToast={setSuccessToast} />
+          )}
 
+          {show('entrega') && (
           <VideoModePanel
             vehicleLabel={`${makeName} ${selectedModelName}`}
             plate={plate}
@@ -581,7 +623,9 @@ export default function OficIA({
             partsProof={partsProof}
             setSuccessToast={setSuccessToast}
           />
+          )}
 
+          {show('orcamento','entrega') && (
           <ClientTrustPanel
             plate={plate}
             chassis={chassis}
@@ -598,7 +642,9 @@ export default function OficIA({
             cheapChecks={cheapChecks}
             setSuccessToast={setSuccessToast}
           />
+          )}
 
+          {show('orcamento') && (
           <RentalApprovalPanel
             plate={plate}
             chassis={chassis}
@@ -612,6 +658,7 @@ export default function OficIA({
             )}
             setSuccessToast={setSuccessToast}
           />
+          )}
         </>
       )}
 

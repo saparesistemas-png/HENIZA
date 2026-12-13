@@ -21,11 +21,13 @@ const tabs: { id: ModuleTab; label: string; detail: string }[] = [
 ];
 
 export default function OficIAWorkspace({ activeTab, onTabChange, ...props }: Props) {
+  const isOficiaHost = typeof window !== 'undefined' &&
+    (window.location.hostname.startsWith('oficia.') || new URLSearchParams(window.location.search).get('view') === 'oficia');
   const [vehicle, setVehicle] = useState<VehicleContext>({ plate: '', chassis: '', make: '', model: '' });
 
   return (
     <div className="space-y-4">
-      <nav aria-label="Módulos do TrindIA" className="flex gap-2 overflow-x-auto rounded-xl border border-tech-borda bg-tech-fundo p-2">
+      {!isOficiaHost && (<nav aria-label="Módulos do TrindIA" className="flex gap-2 overflow-x-auto rounded-xl border border-tech-borda bg-tech-fundo p-2">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -38,7 +40,7 @@ export default function OficIAWorkspace({ activeTab, onTabChange, ...props }: Pr
             <span className={`block text-[9px] ${activeTab === tab.id ? 'text-tech-fundo/70' : 'text-slate-500'}`}>{tab.detail}</span>
           </button>
         ))}
-      </nav>
+      </nav>)}
 
       <div className={activeTab === 'oficia' ? '' : 'hidden'}>
         <OficIA {...props} onVehicleContextChange={setVehicle} />

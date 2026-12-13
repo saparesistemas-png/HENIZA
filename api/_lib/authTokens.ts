@@ -11,6 +11,7 @@ export type TokenPayload = {
   name: string;
   role: string;
   workshop?: string;
+  sector?: string;
   isAdmin?: boolean;
   iat: number;
   exp: number;
@@ -46,6 +47,7 @@ export function signToken(
     name: string;
     role: string;
     workshop?: string;
+    sector?: string;
     isAdmin?: boolean;
   },
   ttlSec = 60 * 60 * 12
@@ -57,6 +59,7 @@ export function signToken(
     name: user.name,
     role: user.role,
     workshop: user.workshop,
+    sector: user.sector,
     isAdmin: user.isAdmin,
     iat: now,
     exp: now + ttlSec,

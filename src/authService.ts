@@ -22,8 +22,9 @@ export interface AuthUser {
   id: string;
   name: string;
   email: string;
-  role: UserRole;
+  role: UserRole | string;
   workshop?: string;
+  sector?: string;
   isAdmin?: boolean;
 }
 
@@ -125,6 +126,7 @@ export async function authenticateUser(
         email: online.user.email,
         role: online.user.role as UserRole,
         workshop: online.user.workshop,
+        sector: online.user.sector,
         isAdmin: online.user.isAdmin,
       };
       saveSession(sessionUser);

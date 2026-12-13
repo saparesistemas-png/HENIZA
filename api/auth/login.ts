@@ -4,6 +4,7 @@ import {
   signToken,
   verifyRemotePassword,
 } from '../_lib/authTokens.js';
+import { bootstrapGestor, checkPassword, findShopUser, normalizeRole, SECTOR_LABELS } from '../_lib/sectorStore.js';
 
 // Limite de tentativas por IP+e-mail (janela deslizante em memória da
 // instância; best-effort em serverless, suficiente para frear força bruta
@@ -61,6 +62,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' });
     }
 
+    // 1) Usuário cadastrado pelo gestor (setor próprio). 2) Login atual (env) = gestor.
+    const shopUser = await findShopUser(email).catch(() => null);
+    if (shopUser && shopUser.active && checkPassword(shopUser, password)) {
+      failures.delete(key);
+      const { token, exp } = signToken({
+        id: shopUser.id, email: shopUser.email, name: shopUser.name,
+        role: SECTOR_LABELS[shopUser.sector], workshop: shopUser.workshop,
+        sector: shopUser.sector, isAdmin: shopUser.sector === 'gestor',
+      });
+      return res.status(200).json({
+        ok: true, token, expiresAt: exp * 1000, mode: 'online',
+        user: { id: shopUser.id, name: shopUser.name, email: shopUser.email, role: SECTOR_LABELS[shopUser.sector], workshop: shopUser.workshop, sector: shopUser.sector, isAdmin: shopUser.sector === 'gestor' },
+      });
+    }
     const users = loadRemoteUsers();
     const matched = users.find((u) => u.email.toLowerCase() === email);
     if (!matched || !verifyRemotePassword(matched, password)) {
@@ -70,13 +85,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(401).json({ ok: false, error: 'Credenciais inválidas' });
     }
     failures.delete(key);
-
+    // Migração sem travar: primeiro login atual cria o gestor cadastrado.
+    if (matched.isAdmin) await bootstrapGestor(matched.email, matched.name, password);
+    const sector = normalizeRole(matched.role, matched.isAdmin);
     const { token, exp } = signToken({
       id: matched.id,
       email: matched.email,
       name: matched.name,
       role: matched.role,
       workshop: matched.workshop,
+      sector,
       isAdmin: matched.isAdmin,
     });
 
@@ -90,6 +108,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         email: matched.email,
         role: matched.role,
         workshop: matched.workshop,
+        sector,
         isAdmin: matched.isAdmin,
       },
       mode: 'online',

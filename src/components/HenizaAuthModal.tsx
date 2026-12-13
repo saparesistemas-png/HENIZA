@@ -24,6 +24,7 @@ export interface AuthUser {
   email: string;
   workshop?: string;
   role: string;
+  sector?: string;
   loginTime: string;
   isAdmin?: boolean;
 }
@@ -79,6 +80,7 @@ export default function HenizaAuthModal({
         email: result.user.email,
         workshop: result.user.workshop,
         role: result.user.role,
+        sector: result.user.sector,
         loginTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
         isAdmin: result.user.isAdmin
       };

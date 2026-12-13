@@ -54,7 +54,7 @@ export default function App() {
   const hostView: 'holding' | 'tech' | 'cult' | 'art' | 'sante' | 'oficia' = (() => {
     if (typeof window === 'undefined') return 'holding';
     const preview = new URLSearchParams(window.location.search).get('view');
-    if (preview === 'holding' || preview === 'tech' || preview === 'cult' || preview === 'art' || preview === 'sante') return preview;
+    if (preview === 'holding' || preview === 'tech' || preview === 'cult' || preview === 'art' || preview === 'sante' || preview === 'oficia') return preview;
     const host = window.location.hostname;
     if (host.startsWith('tech.')) return 'tech';
     if (host.startsWith('cult.')) return 'cult';
@@ -72,7 +72,7 @@ export default function App() {
   const [initialModuleTab] = useState<ModuleTab | null>(() =>
     typeof window === 'undefined' ? null : moduleTabFromPath(window.location.pathname)
   );
-  const startsInModule = routesEnabled && initialModuleTab !== null;
+  const startsInModule = routesEnabled && (initialModuleTab !== null || hostView === 'oficia');
 
   // Authentication State
   const [authUser, setAuthUser] = useState<AuthUser | null>(() => {
@@ -107,7 +107,7 @@ export default function App() {
       cult: 'HENIZA Cult — Conteúdo que conecta',
       art: 'HENIZA Art — Expressão que transforma',
       sante: 'HENIZA Santé — Tecnologia a serviço da vida',
-      oficia: 'HENIZA Tech — Gestão e Diagnóstico Automotivo Inteligente',
+      oficia: 'OficIA — Oficina por setores',
     } as const;
     document.title =
       routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView];
@@ -118,7 +118,7 @@ export default function App() {
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza.',
       art: 'HENIZA Art — artesanatos e correlatos. Peças com história, técnica e presença.',
       sante: 'HENIZA Santé — tecnologia a serviço da vida, em estruturação.',
-      oficia: 'HENIZA Tech — gestão e diagnóstico automotivo inteligente.',
+      oficia: 'OficIA — recepção, triagem, diagnóstico, orçamento, execução e entrega, cada setor com seu login.',
     } as const;
     const setMeta = (selector: string, value: string) =>
       document.querySelector(selector)?.setAttribute('content', value);
@@ -381,7 +381,7 @@ export default function App() {
                   <HenizaWordmark size="sm" />
                 </div>
                 <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-tech-destaque uppercase bg-tech-destaque/15 px-1.5 py-0.5 rounded border border-tech-destaque/30 shadow-[0_0_8px_rgba(0,255,102,0.2)]">
-                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'TECH' : hostView.toUpperCase()}
+                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'OFICIA' : hostView.toUpperCase()}
                 </span>
                 {hostView !== 'holding' && (
                   <span className="text-[9px] text-tech-secundario font-semibold font-mono hidden lg:inline">
@@ -566,7 +566,7 @@ export default function App() {
         {activeView === 'home' && (hostView === 'cult' || hostView === 'art' || hostView === 'sante') && (
           <DaughterPage id={hostView} />
         )}
-        {activeView === 'home' && (hostView === 'tech' || hostView === 'oficia') && (
+        {activeView === 'home' && hostView === 'tech' && (
           <HenizaHome
             onNavigate={handleNavigate}
             isLoggedIn={!!authUser}
@@ -574,7 +574,7 @@ export default function App() {
           />
         )}
 
-        {activeView === 'diagnostico' && (
+        {(activeView === 'diagnostico' || (hostView === 'oficia' && activeView === 'home')) && (
           !authUser ? (
             <div className="bg-tech-cartao border-2 border-tech-destaque/40 rounded-2xl p-8 text-center max-w-lg mx-auto shadow-2xl space-y-4 animate-fadeIn my-12">
               <div className="w-14 h-14 rounded-2xl bg-tech-destaque/15 border border-tech-destaque/40 flex items-center justify-center text-tech-destaque mx-auto shadow-[0_0_20px_rgba(0,255,102,0.25)]">
@@ -639,6 +639,8 @@ export default function App() {
                 agendaEvents={agendaEvents}
                 setAgendaEvents={setAgendaEvents}
                 saveToStorage={saveToStorage}
+                authSector={authUser.sector}
+                authIsAdmin={authUser.isAdmin}
               />
             </div>
           )
@@ -750,7 +752,7 @@ export default function App() {
               <div className="flex items-center gap-1.5">
                 <HenizaWordmark size="sm" />
                 <span className="text-[9px] font-bold text-tech-destaque bg-tech-destaque/10 px-1.5 py-0.5 rounded border border-tech-destaque/30">
-                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'TECH' : hostView.toUpperCase()}
+                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'OFICIA' : hostView.toUpperCase()}
                 </span>
                 {hostView !== 'holding' && (
                   <span className="text-[9px] text-slate-400 font-mono">

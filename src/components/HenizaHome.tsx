@@ -190,12 +190,12 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
               </p>
             </div>
             <a
-              href="https://oficia-six.vercel.app"
+              href="https://oficia.heniza.com"
               target="_blank"
               rel="noopener noreferrer"
               className="w-full sm:w-auto shrink-0 px-4 py-2.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-mono font-black text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(0,255,102,0.3)]"
             >
-              Abrir o piloto
+              Abrir o OficIA — oficia.heniza.com
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>

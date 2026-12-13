@@ -12,6 +12,7 @@ export type OnlineUser = {
   email: string;
   role: string;
   workshop?: string;
+  sector?: string;
   isAdmin?: boolean;
 };
 
