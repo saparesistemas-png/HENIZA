@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 import OficIAWorkspace from './components/OficIAWorkspace';
-import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PRODUCTS, HENIZA_DAUGHTERS, TrindIAEmblem } from './components/HenizaBrand';
+import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PUBLIC_PRODUCTS, HENIZA_DAUGHTERS, TrindIAEmblem } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
@@ -141,7 +141,7 @@ function AppMain() {
     // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
     const descriptions = {
       holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e Santé.',
-      tech: 'HENIZA Tech — Ecossistema TrindIA: OficIA, OricIA, PredicIA e GlassIA.',
+      tech: 'HENIZA Tech — Ecossistema TrindIA: OficIA e GlassIA.',
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza.',
       art: 'HENIZA Art — artesanatos e correlatos. Peças com história, técnica e presença.',
       sante: 'HENIZA Santé — tecnologia a serviço da vida, em estruturação.',
@@ -894,7 +894,7 @@ function AppMain() {
               <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
                 <TrindIAEmblem size={22} />
                 <span>Ecossistema TrindIA™</span>
-                {HENIZA_PRODUCTS.map((product) => (
+                {HENIZA_PUBLIC_PRODUCTS.map((product) => (
                   <span key={product.id} className="font-bold" style={{ color: product.color }}>
                     {product.name}
                   </span>

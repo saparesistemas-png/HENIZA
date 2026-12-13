@@ -320,6 +320,15 @@ export const HENIZA_PRODUCTS: HenizaProduct[] = [
   },
 ];
 
+/**
+ * Vitrine pública: OricIA e PredicIA são engrenagens internas do sistema
+ * e ficam fora da apresentação pública. O catálogo completo acima continua
+ * existindo para uso interno/rotas diretas; só OficIA e GlassIA aparecem.
+ */
+export const HENIZA_PUBLIC_PRODUCTS: HenizaProduct[] = HENIZA_PRODUCTS.filter(
+  (product) => product.id === 'oficia' || product.id === 'glassia',
+);
+
 export const ProductEmblem: React.FC<{ id: HenizaProductId; size?: number; className?: string }> = ({
   id,
   size = 48,
@@ -459,7 +468,7 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     label: 'Tech',
     headline: 'Soluções que funcionam',
     description:
-      'Ecossistema TrindIA: OficIA, OricIA, PredicIA e GlassIA. Inteligência artificial aplicada à manutenção e operações de elite.',
+      'Ecossistema TrindIA: OficIA e GlassIA. Inteligência artificial aplicada à manutenção e operações de elite.',
     color: '#00FF66',
     url: 'https://tech.heniza.com',
   },

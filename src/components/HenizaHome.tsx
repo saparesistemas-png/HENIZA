@@ -1,6 +1,6 @@
 import React from 'react';
 import { Wrench, BookOpen, Handshake, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Camera, ClipboardCheck, ExternalLink, ScanLine } from 'lucide-react';
-import { HENIZA_PRODUCTS, ProductLogo, TrindIAEmblem } from './HenizaBrand';
+import { HENIZA_PUBLIC_PRODUCTS, ProductLogo, TrindIAEmblem } from './HenizaBrand';
 
 interface HenizaHomeProps {
   onNavigate: (view: 'diagnostico' | 'instrucoes' | 'parceiro') => void;
@@ -269,8 +269,8 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           </div>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4">
-          {HENIZA_PRODUCTS.map((product) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 max-w-3xl mx-auto">
+          {HENIZA_PUBLIC_PRODUCTS.map((product) => (
             <article
               key={product.id}
               className="relative rounded-2xl border-2 bg-tech-cartao/80 p-4 sm:p-5 overflow-hidden transition-all duration-300 hover:-translate-y-1"
@@ -305,7 +305,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             <span className="align-super ml-1 text-[9px] font-mono text-tech-destaque border border-tech-destaque/40 px-1 py-0.5 rounded bg-tech-destaque/10">TM</span>
           </span>
           <span className="block text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-slate-400 mt-0.5">
-            OficIA • OricIA • PredicIA • GlassIA — em tech.heniza.com
+            OficIA • GlassIA — em tech.heniza.com
           </span>
         </span>
         <ArrowRight className="w-5 h-5 text-tech-destaque group-hover:translate-x-1 transition shrink-0" />
