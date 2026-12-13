@@ -8,66 +8,53 @@ import { COURSE_SCENES, sceneForCourse } from './courseScenes';
 import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/coursePdf';
 
 /**
- * Experiência do curso livre: diagrama interativo esquemático (SVG
- * leve, gira/aproxima e toca nas peças), apostila em PDF, avaliações
+ * Experiência do curso livre: arte técnica com pontos tocáveis
+ * nas peças, apostila em PDF com a mesma arte, avaliações
  * de seção/final com nota mínima 60 e certificado imprimível.
  */
 
 export function InteractiveDiagram({ courseId }: { courseId: string }) {
   const scene = COURSE_SCENES[sceneForCourse(courseId)];
   const [selected, setSelected] = useState(0);
-  const [view, setView] = useState<'frente' | 'lado' | 'topo'>('lado');
-  const [rotate, setRotate] = useState(0);
   const [zoom, setZoom] = useState(1);
   if (!scene) return null;
   const part = scene.parts[selected];
-  const viewScale = view === 'frente' ? 0.72 : view === 'topo' ? 0.9 : 1;
-  const scaleX = Math.max(0.45, Math.cos((rotate * Math.PI) / 180)) * zoom * viewScale;
-  const skew = view === 'topo' ? -8 : rotate / 5;
   return (
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
       <p className="text-sm font-black text-white">🔩 {scene.title}</p>
-      <p className="text-xs text-slate-400">
-        Diagrama 3D interativo esquemático — {scene.subtitle}
-      </p>
-      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Vista do diagrama">
-        {(['frente', 'lado', 'topo'] as const).map((v) => (
-          <button key={v} type="button" onClick={() => setView(v)} aria-pressed={view === v}
-            className={`min-h-[40px] rounded-lg px-3 py-1.5 text-xs font-black capitalize ${view === v ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-300'}`}>
-            Vista {v}
-          </button>
-        ))}
-        <button type="button" onClick={() => setZoom((z) => Math.min(1.6, +(z + 0.2).toFixed(1)))}
+      <p className="text-xs text-slate-400">{scene.subtitle}</p>
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Zoom da ilustração">
+        <button type="button" onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.3).toFixed(1)))}
           className="min-h-[40px] rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Aproximar +</button>
-        <button type="button" onClick={() => { setZoom(1); setRotate(0); }}
+        <button type="button" onClick={() => setZoom((z) => Math.max(1, +(z - 0.3).toFixed(1)))}
+          className="min-h-[40px] rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Afastar −</button>
+        <button type="button" onClick={() => setZoom(1)}
           className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">
           <RotateCcw className="h-3.5 w-3.5" /> Recentrar
         </button>
       </div>
-      <label className="mt-2 flex items-center gap-2 text-xs font-bold text-slate-300">
-        Girar
-        <input type="range" min={-55} max={55} value={rotate} aria-label="Girar diagrama"
-          onChange={(e) => setRotate(Number(e.target.value))} className="flex-1 accent-emerald-400" />
-        {rotate}°
-      </label>
-      <svg viewBox="0 0 100 62" className="mt-2 w-full rounded-xl border border-tech-borda bg-[#0a120d]"
-        role="img" aria-label={scene.title}>
-        <g transform={`translate(50 31) scale(${scaleX} ${zoom}) skewY(${skew}) translate(-50 -31)`}>
-          <rect x="12" y="18" width="76" height="26" rx="5" fill="#16241a" stroke="#2c4a34" />
-          <rect x="24" y="10" width="42" height="14" rx="4" fill="#101c13" stroke="#2c4a34" />
-          <circle cx="28" cy="46" r="8" fill="#0d1710" stroke="#3a5c42" strokeWidth="1.6" />
-          <circle cx="72" cy="46" r="8" fill="#0d1710" stroke="#3a5c42" strokeWidth="1.6" />
-          <line x1="12" y1="38" x2="88" y2="38" stroke="#24402c" strokeWidth="1" />
+      <div className="relative mt-2 overflow-auto rounded-xl border border-tech-borda bg-[#060907]"
+        style={{ maxHeight: zoom > 1 ? 520 : undefined }}>
+        <div className="relative" style={{ width: `${zoom * 100}%` }}>
+          <img src={scene.image} alt={scene.title} className="block w-full" draggable={false} />
           {scene.parts.map((p, i) => (
-            <g key={p.name} onClick={() => setSelected(i)} className="cursor-pointer">
-              <circle cx={p.x} cy={p.y} r={i === selected ? 3.4 : 2.7}
-                fill={i === selected ? '#00FF66' : '#0e2a18'} stroke="#00FF66" strokeWidth="0.7" />
-              <text x={p.x} y={p.y + 1.1} textAnchor="middle" fontSize="3"
-                fontWeight="bold" fill={i === selected ? '#04150a' : '#00FF66'}>{i + 1}</text>
-            </g>
+            <button key={p.name} type="button" onClick={() => setSelected(i)}
+              aria-label={`${i + 1}. ${p.name}`} aria-pressed={i === selected}
+              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-black shadow-lg transition-transform"
+              style={{
+                left: `${p.x}%`, top: `${p.y}%`,
+                width: i === selected ? 38 : 32, height: i === selected ? 38 : 32,
+                fontSize: 14,
+                background: i === selected ? '#00FF66' : 'rgba(4,21,10,.88)',
+                color: i === selected ? '#04150a' : '#00FF66',
+                border: '2px solid #00FF66',
+                boxShadow: i === selected ? '0 0 0 6px rgba(0,255,102,.28), 0 6px 18px rgba(0,0,0,.6)' : '0 4px 14px rgba(0,0,0,.65)',
+              }}>
+              {i + 1}
+            </button>
           ))}
-        </g>
-      </svg>
+        </div>
+      </div>
       <div className="mt-2 flex flex-wrap gap-1.5">
         {scene.parts.map((p, i) => (
           <button key={p.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}
@@ -221,15 +208,44 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
   const [busy, setBusy] = useState(false);
   return (
     <button type="button" disabled={busy}
-      onClick={() => {
+      onClick={async () => {
         setBusy(true);
-        try { downloadPdf(buildApostilaPdf(course), `apostila-${course.id}.pdf`); }
-        finally { setBusy(false); }
+        try {
+          const scene = COURSE_SCENES[sceneForCourse(course.id)];
+          let art: Uint8Array | undefined;
+          if (scene) {
+            try {
+              if (scene.image.endsWith('.jpg')) {
+                const r = await fetch(scene.image);
+                if (r.ok) art = new Uint8Array(await r.arrayBuffer());
+              } else {
+                art = await rasterizeSvg(scene.image);
+              }
+            } catch { art = undefined; }
+          }
+          downloadPdf(buildApostilaPdf(course, art), `apostila-${course.id}.pdf`);
+        } finally { setBusy(false); }
       }}
       className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque disabled:opacity-50">
       <Download className="h-4 w-4" /> {busy ? 'Gerando…' : 'Apostila ilustrada em PDF'}
     </button>
   );
+}
+
+/** Rasteriza a arte vetorial (bancada) em JPEG para embutir no PDF. */
+async function rasterizeSvg(src: string): Promise<Uint8Array | undefined> {
+  const img = new Image();
+  await new Promise<void>((resolve, reject) => {
+    img.onload = () => resolve(); img.onerror = () => reject(new Error('svg'));
+    img.src = src;
+  });
+  const canvas = document.createElement('canvas');
+  canvas.width = 1280; canvas.height = 800;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return undefined;
+  ctx.drawImage(img, 0, 0, 1280, 800);
+  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
+  return blob ? new Uint8Array(await blob.arrayBuffer()) : undefined;
 }
 
 export function CertificateActions({ cert, studentName }: { cert: CourseCertificate; studentName: string }) {

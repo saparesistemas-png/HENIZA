@@ -16,19 +16,30 @@ const enc = (s: string): Uint8Array => {
 };
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 
-function buildPdf(pageW: number, pageH: number, pages: string[][]): Uint8Array {
+export type PdfArt = { bytes: Uint8Array; width: number; height: number };
+
+function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt): Uint8Array {
   const objects: Uint8Array[] = [];
   const add = (body: string | Uint8Array) =>
     objects.push(typeof body === 'string' ? enc(body) : body);
-  // 1 catálogo, 2 páginas, 3/4 fontes, depois página+conteúdo por folha
-  const pageIds = pages.map((_, i) => 5 + i * 2);
+  // 1 catálogo, 2 páginas, 3/4 fontes, 5 arte (se houver), depois página+conteúdo
+  const base = art ? 6 : 5;
+  const pageIds = pages.map((_, i) => base + i * 2);
   add('<< /Type /Catalog /Pages 2 0 R >>');
   add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  if (art) {
+    const head = enc(`<< /Type /XObject /Subtype /Image /Width ${art.width} /Height ${art.height} ` +
+      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${art.bytes.length} >>\nstream\n`);
+    const tail = enc('\nendstream');
+    const body = new Uint8Array(head.length + art.bytes.length + tail.length);
+    body.set(head); body.set(art.bytes, head.length); body.set(tail, head.length + art.bytes.length);
+    add(body);
+  }
   pages.forEach((ops, i) => {
     add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents ${6 + i * 2} 0 R >>`);
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${art ? ' /XObject << /Im1 5 0 R >>' : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
     const tail = enc('\nendstream');
@@ -96,6 +107,9 @@ class Page {
       `${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy} c ${cx - r} ${cy - k} ${cx - k} ${cy - r} ${cx} ${cy - r} c ` +
       `${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy} c f`);
   }
+  image(x: number, yTop: number, w: number, h: number) {
+    this.ops.push(`q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im1 Do Q`);
+  }
   para(s: string, x: number, maxChars: number, size = 11, leading = 15, bold = false, rgb = '0.15 0.17 0.15') {
     for (const line of wrap(s, maxChars)) { this.text(line, x, this.y, size, bold, rgb); this.y += leading; }
   }
@@ -105,7 +119,8 @@ const GREEN = '0 0.75 0.3';
 const DARK = '0.03 0.05 0.04';
 const WHITE = '1 1 1';
 
-export function buildApostilaPdf(course: FreeCourse): Uint8Array {
+export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uint8Array {
+  const art: PdfArt | undefined = artBytes ? { bytes: artBytes, width: 1280, height: 800 } : undefined;
   const pages: Page[] = [];
   const scene = COURSE_SCENES[sceneForCourse(course.id)];
   // Capa
@@ -114,11 +129,13 @@ export function buildApostilaPdf(course: FreeCourse): Uint8Array {
   cover.rect(0, 0, 595, 10, GREEN);
   cover.center('HENIZA', 150, 30, true, WHITE);
   cover.center('Universidade OficIA', 190, 16, true, '0.2 1 0.5');
-  cover.y = 280;
+  cover.y = 252;
   for (const line of wrap(course.title, 34)) { cover.center(line, cover.y, 24, true, WHITE); cover.y += 32; }
   cover.center(`Apostila ilustrada - curso livre de ${course.hours}h`, cover.y + 16, 13, false, '0.8 0.85 0.8');
-  cover.y += 90;
-  cover.para(course.objective, 90, 62, 12, 17, false, '0.85 0.9 0.85');
+  cover.y += 48;
+  if (art) { cover.image(48, cover.y, 499, 312); cover.rect(48, cover.y + 310, 499, 3, GREEN); cover.y += 340; }
+  else cover.y += 42;
+  if (!art) cover.para(course.objective, 90, 62, 12, 17, false, '0.85 0.9 0.85');
   cover.center('Curso livre de qualificação profissional.', 700, 11, true, '0.2 1 0.5');
   cover.center('Certificado de conclusão apos prova final aprovada (nota mínima 60).', 722, 10, false, '0.8 0.85 0.8');
   cover.center('Não é diploma tecnico nem reconhecimento do MEC.', 742, 10, false, '0.8 0.85 0.8');
@@ -143,26 +160,29 @@ export function buildApostilaPdf(course: FreeCourse): Uint8Array {
     const d = new Page(); d.y = 64;
     d.text('Diagrama ilustrado - peças e locais', 48, d.y, 18, true); d.y += 26;
     d.para(scene.title, 48, 72, 12, 16, true, '0 0.45 0.2');
-    const boxY = d.y + 6; const boxH = 300;
-    d.rect(48, boxY, 499, boxH, '0.05 0.08 0.06', GREEN);
-    // Silhueta esquemática do conjunto
-    d.rect(110, boxY + 90, 375, 130, '0.12 0.18 0.14');
-    d.circle(170, boxY + 235, 42, '0.2 0.28 0.22');
-    d.circle(430, boxY + 235, 42, '0.2 0.28 0.22');
+    const boxY = d.y + 6; const boxW = 460; const boxH = 288; const boxX = 48 + (499 - boxW) / 2;
+    if (art) d.image(boxX, boxY, boxW, boxH);
+    else d.rect(boxX, boxY, boxW, boxH, '0.05 0.08 0.06', GREEN);
     scene.parts.forEach((part, i) => {
-      const x = 48 + (part.x / 100) * 499;
-      const y = boxY + (part.y / 62) * boxH;
-      d.circle(x, y, 11, GREEN);
+      const x = boxX + (part.x / 100) * boxW;
+      const y = boxY + (part.y / 100) * boxH;
+      d.circle(x, y, 12, DARK);
+      d.circle(x, y, 10.5, GREEN);
       d.text(String(i + 1), x - (i >= 9 ? 6 : 3), y + 4, 10, true, DARK);
     });
     d.y = boxY + boxH + 28;
+    let legend = d;
     scene.parts.forEach((part, i) => {
-      if (d.y > 770) { pages.push(d); }
-      d.para(`${i + 1}. ${part.name} - ${part.where}. ${part.fn}.`, 48, 74, 10.5, 14, true);
-      d.para(`Dificuldade: ${part.difficulty} Dica: ${part.tip}`, 64, 72, 10, 13);
-      d.y += 4;
+      if (legend.y > 716) {
+        pages.push(legend);
+        legend = new Page(); legend.y = 64;
+        legend.text('Diagrama ilustrado - legenda (continuação)', 48, legend.y, 16, true); legend.y += 34;
+      }
+      legend.para(`${i + 1}. ${part.name} - ${part.where}. ${part.fn}.`, 48, 76, 10, 12.5, true);
+      legend.para(`Dificuldade: ${part.difficulty} Dica: ${part.tip}`, 64, 74, 9.5, 12);
+      legend.y += 3;
     });
-    if (!pages.includes(d)) pages.push(d);
+    pages.push(legend);
   }
   // Lições
   course.modules.forEach((mod, mi) => {
@@ -211,7 +231,7 @@ export function buildApostilaPdf(course: FreeCourse): Uint8Array {
     p.text('Universidade OficIA - HENIZA', 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
   });
-  return buildPdf(595, 842, pages.map((p) => p.ops));
+  return buildPdf(595, 842, pages.map((p) => p.ops), art);
 }
 
 export function buildCertificatePdf(cert: CourseCertificate, studentName: string): Uint8Array {
