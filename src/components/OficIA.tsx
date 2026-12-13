@@ -275,8 +275,8 @@ export default function OficIA({
         source: rawData.source || 'OficIA',
       });
 
-      const shareText = rawData.customerMessage
-        ? [rawData.customerMessage]
+      const shareText: string = rawData.customerMessage
+        ? String(rawData.customerMessage)
         : [
         `Oficina — ${makeName} ${selectedModelName}`,
         `Placa: ${plate}`,
