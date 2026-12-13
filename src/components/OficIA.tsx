@@ -14,6 +14,7 @@ import VehicleMemoryPanel from './VehicleMemoryPanel';
 import RentalApprovalPanel from './RentalApprovalPanel';
 import ClientTrustPanel from './ClientTrustPanel';
 import ReceptionPanel from './ReceptionPanel';
+import ShopLearningPanel from './ShopLearningPanel';
 import {
   recordDiagnosisEvent,
   buildMemoryHint,
@@ -527,6 +528,15 @@ export default function OficIA({
             }}
           />
 
+          <ShopLearningPanel
+            diagnosis={aiResponse}
+            make={makeName}
+            model={selectedModelName}
+            year={vehicleLookup.data?.modelYear ? String(vehicleLookup.data.modelYear) : undefined}
+            symptom={symptomQuery}
+            setSuccessToast={setSuccessToast}
+          />
+
           <ClientTrustPanel
             plate={plate}
             chassis={chassis}
@@ -556,6 +566,10 @@ export default function OficIA({
             setSuccessToast={setSuccessToast}
           />
         </>
+      )}
+
+      {!aiResponse && (
+        <ShopLearningPanel setSuccessToast={setSuccessToast} />
       )}
     </div>
   );

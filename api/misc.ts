@@ -1,6 +1,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.js';
 import { ocrHandler } from './_lib/ocrHandler.js';
+import { requireAiSession } from './_lib/aiGuard.js';
+import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -115,6 +117,26 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           'Atualização de centrais exige scanner/OEM, tensão estável e campanha oficial — o OficIA só orienta.',
       },
     });
+  }
+
+  if (r === 'learning') {
+    // Memória da oficina: só com login, sem dado de cliente.
+    if (!requireAiSession(req, res, 240)) return;
+    if (req.method === 'GET') {
+      return res.status(200).json({ ok: true, data: await learningStats() });
+    }
+    if (req.method === 'POST') {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (body.action === 'return') {
+        const ok = await markReturned(String(body.id || ''), Boolean(body.returned));
+        return res.status(ok ? 200 : 404).json({ ok, error: ok ? undefined : 'Caso não encontrado.' });
+      }
+      const saved = await closeLearningCase(body);
+      if (!saved) return res.status(400).json({ ok: false, error: 'Informe o que era de verdade (causa real).' });
+      return res.status(200).json({ ok: true, data: saved, stats: await learningStats() });
+    }
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
   if (r === 'budgets' || r === 'history' || r === 'stock') {

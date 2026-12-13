@@ -15,6 +15,7 @@ import {
 } from './_lib/preventiveMaintenance.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { GEMINI_MODELS } from './_lib/gemini.js';
+import { shopMemoryFor, formatMemoryForPrompt, type ShopMemory } from './_lib/learningStore.js';
 import {
   findSystemUpdates,
   formatSystemUpdatesForPrompt,
@@ -220,7 +221,7 @@ function parseBody(body: unknown): { ok: true; payload: Payload } | { ok: false;
   };
 }
 
-function buildPrompt(p: Payload, networkSummary: string): string {
+function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory): string {
   const faults = faultsFromLive(p.liveObd);
   const prev = buildPreventivePlan({
     make: p.make,
@@ -267,6 +268,7 @@ function buildPrompt(p: Payload, networkSummary: string): string {
     formatFaultsForPrompt(faults) || '- Alertas da leitura: sem eventos',
     formatPreventiveForPrompt(prev),
     formatSystemUpdatesForPrompt(sys),
+    memory ? formatMemoryForPrompt(memory) : '',
     '',
     'REFERÊNCIAS CONSULTADAS:',
     networkSummary || 'Sem referência nesta execução — não cite fonte nenhuma.',
@@ -377,12 +379,13 @@ function localFallback(p: Payload): Record<string, unknown> {
 async function callGemini(
   payload: Payload,
   apiKey: string,
-  networkSummary: string
+  networkSummary: string,
+  memory?: ShopMemory
 ): Promise<Record<string, unknown> | null> {
   try {
     const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({ apiKey });
-    const parts: any[] = [{ text: buildPrompt(payload, networkSummary) }];
+    const parts: any[] = [{ text: buildPrompt(payload, networkSummary, memory) }];
     for (const media of [payload.image, payload.audio, payload.video]) {
       if (!media || media.indexOf('data:') !== 0) continue;
       const m = media.match(/^data:((?:image|audio|video)\/[\w.+-]+);base64,(.+)$/);
@@ -437,6 +440,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const payload = validation.payload;
     const apiKey = process.env.GEMINI_API_KEY;
+    const shopMemory = await shopMemoryFor({
+      make: payload.make, model: payload.model, description: payload.description,
+    }).catch(() => undefined);
     const faultEvents = faultsFromLive(payload.liveObd);
 
     let network: Awaited<ReturnType<typeof searchTechnicalNetwork>> = {
@@ -472,7 +478,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (apiKey) {
-      const parsed = await callGemini(payload, apiKey, network.summary);
+      const parsed = await callGemini(payload, apiKey, network.summary, shopMemory);
       if (parsed) {
         const modelUsed = parsed._model;
         delete parsed._model;
@@ -483,6 +489,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               payload,
               Object.assign({}, parsed, {
                 source: 'OficIA — diagnóstico da oficina',
+                shopMemory,
                 liveObd: payload.liveObd,
                 faultEvents,
               })
@@ -512,6 +519,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         attachPreventive(
           payload,
           Object.assign({}, localFallback(payload), {
+            shopMemory,
             liveObd: payload.liveObd,
             faultEvents,
           })
