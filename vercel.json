@@ -27,6 +27,10 @@
       "destination": "/api/misc?r=reverse-logistics"
     },
     {
+      "source": "/api/suppliers",
+      "destination": "/api/misc?r=suppliers"
+    },
+    {
       "source": "/api/system-status",
       "destination": "/api/misc?r=system-status"
     },

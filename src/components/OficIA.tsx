@@ -17,6 +17,7 @@ import ReceptionPanel from './ReceptionPanel';
 import ShopLearningPanel from './ShopLearningPanel';
 import PartProofPanel from './PartProofPanel';
 import ReverseLogisticsPanel from './ReverseLogisticsPanel';
+import SuppliersPanel from './SuppliersPanel';
 import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
@@ -525,6 +526,17 @@ export default function OficIA({
               const updatedBudgets = [newBudgetObj, ...mobileBudgets];
               setMobileBudgets(updatedBudgets);
               saveToStorage(inventory, maintenanceHistory, updatedBudgets);
+              // Oficina aprovou: cada peça entra prevista na logística reversa.
+              void fetch('/api/reverse-logistics', {
+                method: 'POST', headers: authHeaders(),
+                body: JSON.stringify({
+                  action: 'planned',
+                  rootKey: `interno-${plate || 'sem-placa'}-${String(aiResponse?.problemName || 'servico').slice(0, 60)}`,
+                  parts: partsProof.length
+                    ? partsProof.map((p) => ({ name: p.name, category: p.oldPart?.category, label: p.oldPart?.label }))
+                    : items.filter((i: any) => !/m[aã]o de obra|servi[çc]o/i.test(`${i.category || ''} ${i.item}`)).map((i: any) => ({ name: i.item })),
+                }),
+              }).then(() => setSuccessToast('Orçamento aprovado — peças entraram previstas na logística reversa.')).catch(() => {});
             }}
             onOverrideSubmit={(mechanicNotes) => {
               setAiResponse((prev: any) => ({
@@ -536,6 +548,8 @@ export default function OficIA({
           />
 
           <PartProofPanel
+            vehicleLabel={`${makeName} ${selectedModelName}`}
+            plate={plate}
             parts={partsProof}
             setParts={setPartsProof}
             cheapChecks={cheapChecks}
@@ -554,6 +568,8 @@ export default function OficIA({
           />
 
           <ReverseLogisticsPanel setSuccessToast={setSuccessToast} />
+
+          <SuppliersPanel setSuccessToast={setSuccessToast} />
 
           <ClientTrustPanel
             plate={plate}
@@ -592,6 +608,7 @@ export default function OficIA({
         <>
           <ShopLearningPanel setSuccessToast={setSuccessToast} />
           <ReverseLogisticsPanel setSuccessToast={setSuccessToast} />
+          <SuppliersPanel setSuccessToast={setSuccessToast} />
         </>
       )}
     </div>

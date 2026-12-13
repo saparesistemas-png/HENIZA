@@ -3,7 +3,8 @@ import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.j
 import { ocrHandler } from './_lib/ocrHandler.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
-import { listReverseItems, registerReverseItem, reverseStats, settleReverseItem } from './_lib/reverseLogisticsStore.js';
+import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
+import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierStore.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -148,6 +149,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     if (req.method === 'POST') {
       const body = (req.body || {}) as Record<string, unknown>;
+      if (body.action === 'planned') {
+        // Oficina aprovou internamente: gera entrada prevista por peça aprovada.
+        const rootKey = String(body.rootKey || body.caseId || '').slice(0, 120);
+        const parts = Array.isArray(body.parts) ? body.parts : [];
+        if (!rootKey || !parts.length) return res.status(400).json({ ok: false, error: 'Informe a OS/caso e as peças aprovadas.' });
+        const items = await syncPlannedFromApproval(rootKey, String(body.approvalId || rootKey), parts as any);
+        return res.status(200).json({ ok: true, items, stats: await reverseStats() });
+      }
+      if (body.action === 'assign') {
+        const item = await assignReverseSupplier(body);
+        if (!item) return res.status(404).json({ ok: false, error: 'Peça não encontrada na fila.' });
+        return res.status(200).json({ ok: true, item, stats: await reverseStats() });
+      }
       if (body.action === 'settle') {
         const item = await settleReverseItem(body);
         if (!item) return res.status(404).json({ ok: false, error: 'Peça não encontrada na fila.' });
@@ -156,6 +170,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const item = await registerReverseItem(body);
       if (!item) return res.status(400).json({ ok: false, error: 'Informe etiqueta e nome da peça velha.' });
       return res.status(200).json({ ok: true, item, stats: await reverseStats() });
+    }
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  if (r === 'suppliers') {
+    // Cadastro de fornecedores (logística reversa e peças): só com login.
+    if (!requireAiSession(req, res, 240)) return;
+    if (req.method === 'GET') {
+      const kind = String(req.query?.kind || '');
+      return res.status(200).json({ ok: true, items: await listSuppliers(kind === 'reverse' || kind === 'parts' ? kind : undefined) });
+    }
+    if (req.method === 'POST') {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (body.action === 'delete') {
+        const ok = await deleteSupplier(String(body.id || ''));
+        return res.status(ok ? 200 : 404).json({ ok, error: ok ? undefined : 'Fornecedor não encontrado.' });
+      }
+      const item = await upsertSupplier(body);
+      if (!item) return res.status(400).json({ ok: false, error: 'Informe o nome do fornecedor.' });
+      return res.status(200).json({ ok: true, item, items: await listSuppliers(item.kind) });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });

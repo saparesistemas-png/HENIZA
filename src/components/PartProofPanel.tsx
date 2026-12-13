@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Camera, ShieldCheck, TriangleAlert } from 'lucide-react';
 import {
   compressPhoto,
@@ -12,6 +12,7 @@ import {
   type PartProofItem,
 } from '../services/partProof';
 import { authHeaders } from '../services/onlineSession';
+import { fetchSuppliers, maskPlateShort, supplierWhatsappLink, type Supplier } from '../services/suppliers';
 
 type Props = {
   parts: PartProofItem[];
@@ -19,13 +20,22 @@ type Props = {
   cheapChecks: CheapCheck[];
   setCheapChecks: React.Dispatch<React.SetStateAction<CheapCheck[]>>;
   setSuccessToast: (msg: string | null) => void;
+  vehicleLabel?: string;
+  plate?: string;
 };
 
 const inputCls = 'w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white';
 
-export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapChecks, setSuccessToast }: Props) {
+export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapChecks, setSuccessToast, vehicleLabel, plate }: Props) {
   const [draft, setDraft] = useState<Record<number, { measured: string; expected: string; note: string }>>({});
   const photoTarget = useRef<{ part: number; kind: 'proof' | 'old' } | null>(null);
+  const [partsSuppliers, setPartsSuppliers] = useState<Supplier[]>([]);
+  const [quoteFor, setQuoteFor] = useState<number | null>(null);
+  useEffect(() => { void fetchSuppliers('parts').then((list) => setPartsSuppliers(list.filter((s) => s.active))); }, []);
+
+  const quoteText = (part: PartProofItem) =>
+    `Olá! Preciso cotar: ${part.name}${vehicleLabel ? ` para ${vehicleLabel}` : ''}${plate ? ` (placa ${maskPlateShort(plate)})` : ''}. ` +
+    `Tem em estoque? Qual o preço, prazo de entrega e se aceita o casco da peça velha com crédito? Obrigado!`;
   const fileRef = useRef<HTMLInputElement>(null);
 
   if (!parts.length) return null;
@@ -192,6 +202,35 @@ export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapC
                     </li>
                   ))}
                 </ul>
+              )}
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button type="button" onClick={() => setQuoteFor(quoteFor === idx ? null : idx)}
+                  className="text-[11px] px-3 py-1.5 rounded-lg bg-sky-500/15 border border-sky-500/40 text-sky-200 font-bold">
+                  🔩 Cotar com fornecedor de peças
+                </button>
+                {quoteFor === idx && partsSuppliers.length === 0 && (
+                  <span className="text-[11px] text-slate-400">Nenhum fornecedor de peças cadastrado — cadastra no painel Fornecedores abaixo.</span>
+                )}
+              </div>
+              {quoteFor === idx && partsSuppliers.length > 0 && (
+                <div className="flex flex-wrap gap-2">
+                  {partsSuppliers.map((supplier) => {
+                    const link = supplierWhatsappLink(supplier, quoteText(part));
+                    return link ? (
+                      <a key={supplier.id} href={link} target="_blank" rel="noreferrer"
+                        className="text-[11px] px-3 py-1.5 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-bold">
+                        WhatsApp · {supplier.name}
+                      </a>
+                    ) : (
+                      <button key={supplier.id} type="button"
+                        onClick={() => { void navigator.clipboard.writeText(quoteText(part)); setSuccessToast(`Mensagem de cotação copiada para ${supplier.name} (sem WhatsApp cadastrado).`); }}
+                        className="text-[11px] px-3 py-1.5 rounded-lg border border-tech-borda text-slate-300">
+                        Copiar cotação · {supplier.name}
+                      </button>
+                    );
+                  })}
+                </div>
               )}
 
               <div className="grid grid-cols-2 gap-2">

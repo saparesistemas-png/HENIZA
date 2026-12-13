@@ -15,6 +15,28 @@ import {
 import { authFromRequest } from './_lib/authTokens.js';
 import { publishFeedEvent } from './_lib/realtimeStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
+import { cancelPlannedForRoot, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
+
+/** Aprovação gera entrada prevista na logística reversa; recusa cancela a prevista. */
+async function syncReverseOnDecision(row: ApprovalRequest): Promise<void> {
+  try {
+    const rootKey = row.caseId || row.parentId || row.id;
+    if (row.status === 'rejected') { await cancelPlannedForRoot(rootKey); return; }
+    if (row.status !== 'approved') return;
+    const fromProof = (row.partsProof || []).map((p) => ({
+      name: p.name,
+      category: p.oldPart?.category,
+      label: p.oldPart?.label || undefined,
+      supplier: p.oldPart?.supplier,
+      creditBrl: p.oldPart?.creditBrl,
+      creditOwner: p.oldPart?.creditOwner,
+    }));
+    const parts = fromProof.length ? fromProof : (row.budgetItems || [])
+      .filter((i) => !/m[aã]o de obra|servi[çc]o|diagn[oó]stico|revis[aã]o/i.test(`${i.category || ''} ${i.item}`))
+      .map((i) => ({ name: i.item }));
+    if (parts.length) await syncPlannedFromApproval(rootKey, row.id, parts);
+  } catch { /* aprovação não pode falhar por causa da fila */ }
+}
 
 function publicBase(req: VercelRequest): string {
   const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || 'heniza.vercel.app';
@@ -294,6 +316,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(invalidPage('Não encontramos este pedido.'));
       }
+      await syncReverseOnDecision(row);
       try {
         await publishFeedEvent({
           type: 'approval',
@@ -378,6 +401,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const decision = body.decision === 'approved' ? 'approved' : 'rejected';
       const row = await decide(String(body.token), decision, body.note, body.decidedBy);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
+      await syncReverseOnDecision(row);
       return res.status(200).json({ ok: true, item: row });
     }
 
