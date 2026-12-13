@@ -1,6 +1,7 @@
 /**
  * Tokens JWT-like (HMAC-SHA256) para APIs HENIZA.
- * AUTH_SECRET em env; fallback de bootstrap só para demo.
+ * AUTH_SECRET (ou HENIZA_AUTH_SECRET) é obrigatório: sem variável
+ * definida o login falha fechado — nenhum segredo de reserva no código.
  */
 import crypto from 'crypto';
 
@@ -16,12 +17,11 @@ export type TokenPayload = {
 };
 
 function secret(): string {
-  return (
-    process.env.AUTH_SECRET ||
-    process.env.HENIZA_AUTH_SECRET ||
-    process.env.GEMINI_API_KEY ||
-    'heniza-dev-secret-change-me'
-  );
+  const value = process.env.AUTH_SECRET || process.env.HENIZA_AUTH_SECRET;
+  if (!value) {
+    throw new Error('AUTH_SECRET não configurado');
+  }
+  return value;
 }
 
 function b64url(input: Buffer | string): string {
@@ -71,7 +71,12 @@ export function verifyToken(token: string | null | undefined): TokenPayload | nu
   const raw = token.startsWith('Bearer ') ? token.slice(7).trim() : token.trim();
   const [body, sig] = raw.split('.');
   if (!body || !sig) return null;
-  const expected = b64url(crypto.createHmac('sha256', secret()).update(body).digest());
+  let expected: string;
+  try {
+    expected = b64url(crypto.createHmac('sha256', secret()).update(body).digest());
+  } catch {
+    return null;
+  }
   const a = Buffer.from(sig);
   const b = Buffer.from(expected);
   if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
@@ -108,21 +113,32 @@ export type RemoteUser = {
 
 export function loadRemoteUsers(): RemoteUser[] {
   const list: RemoteUser[] = [];
-  const adminEmail = (process.env.HENIZA_ADMIN_EMAIL || 'admin@heniza.local').toLowerCase();
-  const adminPass = process.env.HENIZA_ADMIN_PASSWORD || 'Heniza@2025';
-  list.push({
-    id: 'admin-online',
-    email: adminEmail,
-    name: process.env.HENIZA_ADMIN_NAME || 'Administrador HENIZA',
-    role: 'Administrador',
-    workshop: 'Diretoria',
-    isAdmin: true,
-    passwordPlain: adminPass,
-  });
+  const adminEmail = (process.env.HENIZA_ADMIN_EMAIL || '').trim().toLowerCase();
+  const adminPass = process.env.HENIZA_ADMIN_PASSWORD || '';
+  // Sem variáveis definidas não existe admin: login nega (fail-closed).
+  if (adminEmail && adminPass) {
+    list.push({
+      id: 'admin-online',
+      email: adminEmail,
+      name: process.env.HENIZA_ADMIN_NAME || 'Administrador HENIZA',
+      role: 'Administrador',
+      workshop: 'Diretoria',
+      isAdmin: true,
+      passwordPlain: adminPass,
+    });
+  }
   try {
     if (process.env.HENIZA_USERS_JSON) {
       const extra = JSON.parse(process.env.HENIZA_USERS_JSON) as RemoteUser[];
-      if (Array.isArray(extra)) list.push(...extra);
+      if (Array.isArray(extra)) {
+        // Usuários extras só com senha hasheada (passwordHash + salt);
+        // senha em texto puro no JSON é ignorada.
+        list.push(
+          ...extra.filter(
+            (u) => u && typeof u.email === 'string' && u.passwordHash && u.salt
+          )
+        );
+      }
     }
   } catch {
     /* ignore */
@@ -130,13 +146,20 @@ export function loadRemoteUsers(): RemoteUser[] {
   return list;
 }
 
+function timingSafeEqualString(a: string, b: string): boolean {
+  const ba = Buffer.from(a);
+  const bb = Buffer.from(b);
+  if (ba.length !== bb.length) return false;
+  return crypto.timingSafeEqual(ba, bb);
+}
+
 export function verifyRemotePassword(user: RemoteUser, password: string): boolean {
   if (user.passwordPlain) {
-    return user.passwordPlain === password;
+    return timingSafeEqualString(user.passwordPlain, password);
   }
   if (user.passwordHash && user.salt) {
     const hash = crypto.createHash('sha256').update(password + user.salt).digest('hex');
-    return hash === user.passwordHash;
+    return timingSafeEqualString(hash, user.passwordHash);
   }
   return false;
 }
