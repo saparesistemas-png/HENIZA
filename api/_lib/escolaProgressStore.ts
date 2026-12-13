@@ -195,3 +195,21 @@ export function certificatesFor(
   }
   return certs.sort((a, b) => a.label.localeCompare(b.label));
 }
+
+/** Agregado para gestor (só a oficina dele) / HENIZA admin (rede). */
+export async function escolaAggregate(workshopId: string | null) {
+  if (await ensureSchema()) {
+    const r = await query(
+      workshopId
+        ? `SELECT COUNT(DISTINCT email)::int students, COUNT(*) FILTER (WHERE completed_at IS NOT NULL)::int completed
+           FROM heniza_escola_progress WHERE workshop_id=$1`
+        : `SELECT COUNT(DISTINCT email)::int students, COUNT(*) FILTER (WHERE completed_at IS NOT NULL)::int completed
+           FROM heniza_escola_progress`,
+      workshopId ? [workshopId] : []
+    );
+    if (r?.rows[0]) return { students: r.rows[0].students, lessonsCompleted: r.rows[0].completed };
+  }
+  const rows = mem().filter((p) => !workshopId || p.workshopId === workshopId);
+  return { students: new Set(rows.map((p) => p.email)).size,
+    lessonsCompleted: rows.filter((p) => p.completedAt).length };
+}

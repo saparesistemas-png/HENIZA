@@ -312,7 +312,20 @@ export interface EscolaTrack {
   cases: number;
 }
 
+export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[] }
+export interface FreeCourse {
+  id: string; title: string; system: string; objective: string; audience: string;
+  hours: number; prerequisite: string; published: boolean;
+  modules: { title: string; lessons: FreeCourseLesson[] }[];
+}
+export interface CourseCertificate {
+  code: string; name: string; courseId: string; courseTitle: string; hours: number; issuedAt: string;
+}
 export interface EscolaData {
+  courses?: FreeCourse[];
+  courseCertificates?: CourseCertificate[];
+  courseNote?: string;
+  aggregate?: { students: number; lessonsCompleted: number };
   lessons: EscolaLesson[];
   stats?: EscolaStats;
   tracks?: EscolaTrack[];
@@ -536,6 +549,10 @@ export async function fetchEscola(
       progress: Array.isArray(json.progress) ? json.progress : undefined,
       certificates: Array.isArray(json.certificates) ? json.certificates : undefined,
       note: typeof json.note === 'string' ? json.note : undefined,
+      courses: Array.isArray(json.courses) ? json.courses : undefined,
+      courseCertificates: Array.isArray(json.courseCertificates) ? json.courseCertificates : undefined,
+      courseNote: typeof json.courseNote === 'string' ? json.courseNote : undefined,
+      aggregate: json.aggregate && typeof json.aggregate === 'object' ? json.aggregate : undefined,
     },
   };
 }
@@ -573,4 +590,8 @@ export function formatProofAccuracy(value?: number | null): string | null {
   if (value === undefined || value === null || !Number.isFinite(value)) return null;
   const pct = value <= 1 ? value * 100 : value;
   return `${Math.round(pct)}%`;
+}
+
+export function adminUpdateCourse(token: string, courseId: string, patch: Record<string, unknown>) {
+  return escolaPost(token, { action: 'admin-update-course', courseId, patch });
 }

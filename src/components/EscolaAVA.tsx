@@ -15,6 +15,7 @@ import {
 import {
   answerEscolaQuiz,
   completeEscolaLesson,
+  adminUpdateCourse,
   fetchEscola,
   formatProofAccuracy,
   type EscolaCertificate,
@@ -23,6 +24,8 @@ import {
   type EscolaStats,
   type EscolaStudent,
   type EscolaTrack,
+  type CourseCertificate,
+  type FreeCourse,
 } from '../services/platform';
 import { fieldCls } from './WorkshopFormFields';
 
@@ -256,6 +259,22 @@ export default function EscolaAVA() {
   const [searchedQuery, setSearchedQuery] = useState('');
   const [trail, setTrail] = useState<string>('todas');
   const [busyLesson, setBusyLesson] = useState('');
+  const [courses, setCourses] = useState<FreeCourse[]>([]);
+  const [courseCerts, setCourseCerts] = useState<CourseCertificate[]>([]);
+  const [aggregate, setAggregate] = useState<{ students: number; lessonsCompleted: number } | undefined>(undefined);
+  const [openCourse, setOpenCourse] = useState('');
+  const [openLesson, setOpenLesson] = useState('');
+  const verifyCode = new URLSearchParams(window.location.search).get('certificado') || '';
+  const [verifyResult, setVerifyResult] = useState<string>('');
+  useEffect(() => {
+    if (!verifyCode) return;
+    fetch(`/api/certificado?code=${encodeURIComponent(verifyCode)}`)
+      .then((r) => r.json())
+      .then((j) => setVerifyResult(j?.ok
+        ? `Certificado válido: ${j.certificate.name} concluiu “${j.certificate.courseTitle}” (${j.certificate.hours}h) em ${new Date(j.certificate.issuedAt).toLocaleDateString('pt-BR')}. Código ${j.certificate.code}. Curso livre de qualificação profissional — certificado de conclusão, não é diploma técnico.`
+        : 'Certificado não encontrado. Confira o código.'))
+      .catch(() => setVerifyResult('Não deu para conferir agora. Tente de novo.'));
+  }, [verifyCode]);
 
   const logout = useCallback((message = '') => {
     clearAvaSession();
@@ -288,6 +307,9 @@ export default function EscolaAVA() {
       if (result.data.student) setStudent(result.data.student);
       if (result.data.progress) setProgress(result.data.progress);
       if (result.data.certificates) setCertificates(result.data.certificates);
+      if (result.data.courses) setCourses(result.data.courses);
+      if (result.data.courseCertificates) setCourseCerts(result.data.courseCertificates);
+      if (result.data.aggregate) setAggregate(result.data.aggregate);
       setSearchedQuery(q.trim());
     },
     [logout]
@@ -351,6 +373,9 @@ export default function EscolaAVA() {
     if (Array.isArray(result.data.progress)) setProgress(result.data.progress as EscolaProgressItem[]);
     if (Array.isArray(result.data.certificates)) {
       setCertificates(result.data.certificates as EscolaCertificate[]);
+    }
+    if (Array.isArray(result.data.courseCertificates)) {
+      setCourseCerts(result.data.courseCertificates as CourseCertificate[]);
     }
   };
 
@@ -431,6 +456,12 @@ export default function EscolaAVA() {
       </header>
 
       <main className="mx-auto max-w-6xl px-3 py-5 sm:px-4">
+        {verifyCode && (
+          <div role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4 text-sm leading-relaxed text-slate-200">
+            <strong className="text-tech-destaque">Conferência de certificado:</strong>{' '}
+            {verifyResult || 'Conferindo…'}
+          </div>
+        )}
         {!token ? (
           <div className="mx-auto my-10 max-w-lg rounded-2xl border-2 border-tech-destaque/40 bg-tech-cartao p-6 shadow-2xl sm:p-8">
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-tech-destaque/40 bg-tech-destaque/15 text-tech-destaque">
@@ -488,6 +519,16 @@ export default function EscolaAVA() {
             <p className="mt-4 text-center text-xs leading-relaxed text-slate-400">
               Sem acesso? Peça ao gestor da sua oficina para cadastrar seu usuário no OficIA.
               Oficina suspensa ou usuário desativado não entra.
+            </p>
+            <p className="mt-4 rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 text-center text-xs leading-relaxed text-slate-300">
+              Cursos livres de qualificação profissional, com certificado de conclusão —
+              não é diploma técnico nem reconhecimento do MEC. Usuário de oficina da rede
+              entra com o login acima. Mecânico de fora: peça acesso à HENIZA (em breve,
+              venda avulsa via Pix com código de acesso).{' '}
+              <a className="font-bold text-tech-destaque hover:underline"
+                 href="mailto:henizacult@gmail.com?subject=Universidade%20OficIA%20%E2%80%94%20quero%20acesso%20a%20curso%20livre">
+                Quero acesso
+              </a>
             </p>
             <p className="mt-3 text-center text-xs">
               <a href="https://oficia.heniza.com" className="font-bold text-tech-destaque hover:underline">
@@ -577,8 +618,132 @@ export default function EscolaAVA() {
                 </div>
               )}
 
+
+              {courses.length > 0 && (
+                <div className="mt-5">
+                  <h3 className="text-base font-black text-white">Cursos livres</h3>
+                  <p className="text-xs leading-relaxed text-slate-400">
+                    Curso livre de qualificação profissional — certificado de conclusão ao
+                    terminar todas as aulas. Não é diploma técnico nem reconhecimento do MEC.
+                    {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>.</>}
+                  </p>
+                  {courseCerts.length > 0 && (
+                    <div className="mt-3 grid gap-2 sm:grid-cols-2">
+                      {courseCerts.map((cert) => (
+                        <div key={cert.code} className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5 text-sm">
+                          <p className="font-black text-white">🏆 {cert.courseTitle}</p>
+                          <p className="text-xs leading-relaxed text-slate-300">
+                            {cert.hours}h · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
+                            <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
+                          </p>
+                          <a className="text-xs font-bold text-tech-destaque hover:underline"
+                             href={`https://universidade.heniza.com/?certificado=${cert.code}`}>
+                            Link público de conferência
+                          </a>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                    {courses.map((course) => {
+                      const ids = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
+                      const doneIds = ids.filter((id) => progressByLesson.get(id)?.completedAt).length;
+                      const open = openCourse === course.id;
+                      return (
+                        <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-4">
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
+                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{course.hours}h</span>
+                          </div>
+                          <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
+                          <p className="mt-1 text-xs text-slate-400">
+                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas
+                            {!course.published && ' · OCULTO (admin)'}
+                          </p>
+                          <div className="mt-2 h-2 overflow-hidden rounded-full bg-tech-cartao">
+                            <div className="h-full bg-tech-destaque" style={{ width: `${ids.length ? (doneIds / ids.length) * 100 : 0}%` }} />
+                          </div>
+                          <p className="mt-1 text-xs font-bold text-slate-300">{doneIds} de {ids.length} aulas concluídas</p>
+                          <div className="mt-3 flex flex-wrap gap-2">
+                            <button type="button" onClick={() => setOpenCourse(open ? '' : course.id)}
+                              className="inline-flex min-h-[44px] items-center rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo">
+                              {open ? 'Fechar curso' : doneIds ? 'Continuar curso' : 'Começar curso'}
+                            </button>
+                            {student?.platformAdmin && (
+                              <button type="button" onClick={async () => {
+                                  if (!token) return;
+                                  const r = await adminUpdateCourse(token, course.id, { published: !course.published });
+                                  if (r.ok && Array.isArray(r.data.courses)) setCourses(r.data.courses as FreeCourse[]);
+                                }}
+                                className="inline-flex min-h-[44px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200">
+                                {course.published ? 'Ocultar (admin)' : 'Publicar (admin)'}
+                              </button>
+                            )}
+                            {student?.platformAdmin && (
+                              <button type="button" onClick={async () => {
+                                  if (!token) return;
+                                  const title = window.prompt('Título do curso', course.title); if (!title) return;
+                                  const hours = Number(window.prompt('Carga horária (h)', String(course.hours)) || course.hours);
+                                  const objective = window.prompt('Descrição/objetivo', course.objective) || course.objective;
+                                  const r = await adminUpdateCourse(token, course.id, { title, hours, objective });
+                                  if (r.ok && Array.isArray(r.data.courses)) setCourses(r.data.courses as FreeCourse[]);
+                                }}
+                                className="inline-flex min-h-[44px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200">
+                                Editar (admin)
+                              </button>
+                            )}
+                          </div>
+                          {open && (
+                            <div className="mt-4 space-y-4">
+                              {course.modules.map((mod) => (
+                                <div key={mod.title}>
+                                  <p className="text-xs font-black uppercase tracking-wide text-tech-destaque">{mod.title}</p>
+                                  <div className="mt-2 space-y-2">
+                                    {mod.lessons.map((lesson) => {
+                                      const done = Boolean(progressByLesson.get(lesson.id)?.completedAt);
+                                      const lOpen = openLesson === lesson.id;
+                                      return (
+                                        <div key={lesson.id} className="rounded-xl border border-tech-borda bg-tech-cartao p-3.5">
+                                          <button type="button" onClick={() => setOpenLesson(lOpen ? '' : lesson.id)}
+                                            className="flex w-full items-center justify-between gap-2 text-left">
+                                            <span className="text-sm font-bold text-white">{done ? '✓ ' : ''}{lesson.title}</span>
+                                            <span className="shrink-0 text-xs text-slate-400">{lesson.minutes} min</span>
+                                          </button>
+                                          {lOpen && (
+                                            <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
+                                              {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
+                                              <ul className="space-y-1">
+                                                {lesson.checklist.map((item) => (
+                                                  <li key={item} className="flex gap-2"><span className="text-tech-destaque">▸</span>{item}</li>
+                                                ))}
+                                              </ul>
+                                              {!done && (
+                                                <button type="button" disabled={busyLesson === lesson.id}
+                                                  onClick={() => void handleComplete({ id: lesson.id } as EscolaLesson)}
+                                                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo disabled:opacity-50">
+                                                  <CheckCircle2 className="h-4 w-4" /> Concluir aula
+                                                </button>
+                                              )}
+                                            </div>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          )}
+                        </article>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              <h3 className="mt-6 text-base font-black text-white">Lições de casos reais da rede</h3>
               <form
-                className="mt-4 flex gap-2"
+                className="mt-3 flex gap-2"
                 onSubmit={(e) => {
                   e.preventDefault();
                   setTrail('todas');

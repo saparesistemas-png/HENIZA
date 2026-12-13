@@ -31,7 +31,8 @@ import {
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
-import { certificatesFor, completeLesson, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
+import { certificatesFor, completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
+import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 
 /**
@@ -300,9 +301,21 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'POST') {
     const body = parseBody(req);
     const action = String(body.action || '');
+    if (action === 'admin-update-course') {
+      if (!session.platformAdmin) return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora gerencia cursos.' });
+      const course = await updateCourse(String(body.courseId || ''), body.patch || {});
+      if (!course) return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
+      return res.status(200).json({ ok: true, course, courses: await listCourses(true) });
+    }
     const lessonId = String(body.lessonId || '').trim().slice(0, 120);
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
+    }
+    if (action === 'complete' && allCourseLessonIds().has(lessonId)) {
+      await completeLesson(session.email, session.workshopId, lessonId);
+      const progress = await listEscolaProgress(session.email);
+      return res.status(200).json({ ok: true, progress,
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress) });
     }
     // Só lição real da base pode ser concluída/respondida.
     const { lessons } = await listLessons({});
@@ -351,8 +364,15 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   const knowledge = session.platformAdmin
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
+  const courses = await listCourses(session.platformAdmin);
+  const isGestor = normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
   return res.status(200).json({
     ok: true,
+    courses,
+    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress),
+    courseNote: 'Cursos livres de qualificação profissional: certificado de conclusão, não é diploma técnico nem reconhecimento do MEC.',
+    ...((isGestor || session.platformAdmin)
+      ? { aggregate: await escolaAggregate(session.platformAdmin ? null : session.workshopId) } : {}),
     lessons,
     tracks,
     student: {
@@ -380,6 +400,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'platform') {
     return platformHandler(req, res);
+  }
+
+  if (r === 'certificado') {
+    const cert = await verifyCertificate(String(req.query?.code || ''));
+    if (!cert) return res.status(404).json({ ok: false, error: 'Certificado não encontrado. Confira o código.' });
+    return res.status(200).json({ ok: true, certificate: cert,
+      note: 'Curso livre de qualificação profissional — certificado de conclusão, não é diploma técnico.' });
   }
 
   if (r === 'escola') {
