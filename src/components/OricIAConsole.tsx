@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { authHeaders } from '../services/onlineSession';
 
 type VehicleContext = { plate: string; chassis: string; make: string; model: string };
 
@@ -26,7 +27,7 @@ export default function OricIAConsole({ lang, setSuccessToast, vehicle }: Props)
     try {
       const response = await fetch('/api/chat', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({
           message,
           domain: 'automotivo',

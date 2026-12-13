@@ -78,8 +78,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       status: 'ok',
       service: 'HENIZA OficIA',
-      aiConnected: Boolean(process.env.GEMINI_API_KEY),
-      model: 'gemini-2.5-flash',
+      aiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
+      aiStatus: process.env.GEMINI_API_KEY ? 'configured-unverified' : 'not-configured',
+      model: 'gemini-3.5-flash-lite',
     });
   }
 
@@ -93,7 +94,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       ok: true,
       app: APP_SYSTEM_META,
-      health: { gemini: hasGemini, openLabor: hasOlp, timestamp: new Date().toISOString() },
+      health: { geminiKeyConfigured: hasGemini, openLabor: hasOlp, timestamp: new Date().toISOString() },
       capabilities: {
         liveObd: true,
         faultEngine: true,

@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { getGenAIClient, withTimeout, extractJson } from './_lib/gemini';
-import { getApprovedKnowledge, formatKnowledgeForPrompt } from './_lib/knowledge';
+import { getGenAIClient, withTimeout, extractJson, GEMINI_MODELS } from './_lib/gemini.js';
+import { requireAiSession } from './_lib/aiGuard.js';
+import { getApprovedKnowledge, formatKnowledgeForPrompt } from './_lib/knowledge.js';
 
 export const config = { maxDuration: 60 };
 
@@ -17,6 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
+  if (!requireAiSession(req, res, 30)) return;
   const { message, domain = 'geral', mode = 'chat', make = '', model = '' } = req.body ?? {};
   if (typeof message !== 'string' || message.trim().length < 2 || message.length > 8000) {
     return res.status(400).json({ ok: false, error: 'Mensagem inválida.' });
@@ -33,12 +35,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? await getApprovedKnowledge(String(make || ''), String(model || ''))
       : [];
     const knowledgeContext = formatKnowledgeForPrompt(approvedKnowledge);
-    const response = await withTimeout(ai.models.generateContent({
-      model: 'gemini-2.5-flash',
-      contents: promptFor(mode, message.trim(), String(domain), knowledgeContext),
-      config: mode === 'synthesis' ? { responseMimeType: 'application/json' } : undefined,
-    }), 45_000);
-    const text = response.text?.trim();
+    let text = '';
+    let modelUsed = '';
+    let lastError: unknown = null;
+    for (const model of GEMINI_MODELS) {
+      try {
+        const response = await withTimeout(ai.models.generateContent({
+          model,
+          contents: promptFor(mode, message.trim(), String(domain), knowledgeContext),
+          config: mode === 'synthesis' ? { responseMimeType: 'application/json' } : undefined,
+        }), 45_000);
+        text = response.text?.trim() || '';
+        if (text) { modelUsed = model; break; }
+      } catch (err) {
+        lastError = err;
+        console.error('[chat] model', model, err instanceof Error ? err.message : err);
+      }
+    }
+    if (!text && lastError) throw lastError;
     if (!text) throw new Error('EMPTY_RESPONSE');
     const data = mode === 'synthesis' ? extractJson(text) : { answer: text };
     if (!data) throw new Error('INVALID_JSON');
@@ -47,6 +61,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       data,
       meta: {
         source: 'gemini',
+        ai: true,
+        model: modelUsed,
         knowledgeCount: approvedKnowledge.length,
         sources: approvedKnowledge.map((entry) => ({ title: entry.title, url: entry.source_url })),
       },

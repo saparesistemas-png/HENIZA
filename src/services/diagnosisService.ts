@@ -1,4 +1,5 @@
 import { offlineStore } from '../store/offlineStore';
+import { authHeaders } from './onlineSession';
 
 export interface DiagnosisRequest {
   description: string;
@@ -42,7 +43,7 @@ export interface DiagnosisResult {
   data: DiagnosisData | null;
   offline: boolean;
   error?: string;
-  source?: 'gemini' | 'fallback' | 'local-offline';
+  source?: string;
 }
 
 function normalizeData(raw: any): DiagnosisData {
@@ -69,7 +70,7 @@ function normalizeData(raw: any): DiagnosisData {
 function buildLocalFallback(request: DiagnosisRequest): DiagnosisData {
   const isEv =
     request.isEvAlternative ||
-    /byd|dolphin|bateria|isolamento|gwm|ora|el[eé]tric/i.test(
+    /byd|dolphin|ora\b|ve[ií]culo el[eé]trico|carro el[eé]trico|motor el[eé]trico|h[ií]brido|alta tens[aã]o|\bbms\b|hvil|isolamento hv|doip|bateria de tra[cç][aã]o/i.test(
       `${request.description} ${request.make} ${request.model}`
     );
 
@@ -83,7 +84,7 @@ function buildLocalFallback(request: DiagnosisRequest): DiagnosisData {
       problemName: `${request.make} ${request.model} — Diagnóstico EV (offline)`,
       supplierCategory: 'Sistema de Bateria de Tração (BMS) & Alta Tensão',
       severity: 'Alta',
-      source: 'Base local OficIA (offline)',
+      source: 'Base local OficIA (offline — sem IA)',
       diagnosticNotes:
         '1. Verificar menu de engenharia.\n2. Medir isolamento (> 500 kΩ @ 500V DC).\n3. HVIL e 12V auxiliar.',
       resetProcedure:
@@ -110,7 +111,7 @@ function buildLocalFallback(request: DiagnosisRequest): DiagnosisData {
     problemName: `${request.make} ${request.model} — ${request.description.slice(0, 60) || 'Análise'}`,
     supplierCategory: 'Powertrain / Elétrica',
     severity: 'Média',
-    source: 'Base local OficIA (offline)',
+    source: 'Base local OficIA (offline — sem IA)',
     diagnosticNotes: 'Análise preliminar offline.',
     resetProcedure: 'Aguardar sincronização online.',
     correctiveChecklist: ['Ler códigos OBD2', 'Inspecionar conectores', 'Validar bateria'],
@@ -126,7 +127,7 @@ async function callOnlineApi(request: DiagnosisRequest): Promise<DiagnosisResult
   try {
     const res = await fetch('/api/diagnose', {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
+      headers: authHeaders(),
       body: JSON.stringify(request),
     });
     const json = await res.json();

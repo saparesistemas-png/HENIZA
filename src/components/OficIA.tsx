@@ -19,6 +19,7 @@ import {
   touchVehicleProfile,
 } from '../services/vehicleMemory';
 import { getObdLiveSession, PID_DEFS } from '../services/obdLive';
+import { authHeaders } from '../services/onlineSession';
 
 interface OficIAProps {
   lang: SelectedLang;
@@ -231,7 +232,7 @@ export default function OficIA({
 
         const res = await fetch('/api/diagnose', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
+          headers: authHeaders(),
           body: JSON.stringify(payload),
         });
         const json = await res.json();
@@ -255,7 +256,7 @@ export default function OficIA({
           budgetItems: [
             { item: 'Diagnóstico eletrônico', category: 'Mão de Obra', estimatedCost: 180 },
           ],
-          source: 'OficIA (offline)',
+          source: 'OficIA (offline — sem IA)',
         };
       }
 
