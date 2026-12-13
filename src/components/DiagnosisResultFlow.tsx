@@ -26,6 +26,14 @@ type DiagnosisData = {
   networkNotes?: string;
   networkHits?: Array<{ title: string; url?: string; snippet?: string }>;
   mechanicOverride?: string;
+  likelyCauses?: Array<{ cause: string; why?: string; confidence?: string }>;
+  confirmationTests?: Array<{ test: string; expected?: string; ifFails?: string }>;
+  probableParts?: string[];
+  estimatedTime?: string;
+  drivingRisk?: string;
+  uncertainty?: string;
+  customerMessage?: string;
+  rentalMessage?: string;
   faultEvents?: Array<{ id: string; title: string; severity: string; message?: string }>;
   liveObd?: unknown[];
 };
@@ -70,8 +78,8 @@ export default function DiagnosisResultFlow({
     const text = [
       `OficIA — ${vehicleLabel}`,
       plate ? `Placa: ${plate}` : '',
-      `Diagnóstico IA: ${data.problemName || ''}`,
-      `Gravidade: ${severity}`,
+      `Diagnóstico: ${data.problemName || ''}`,
+      `Urgência: ${severity}`,
       data.diagnosticNotes || '',
       data.networkNotes || '',
     ]
@@ -80,7 +88,7 @@ export default function DiagnosisResultFlow({
     try {
       await navigator.clipboard.writeText(text);
       setCopied(true);
-      setSuccessToast('Laudo copiado.');
+      setSuccessToast('Resumo copiado.');
       setTimeout(() => setCopied(false), 2000);
     } catch {
       setSuccessToast('Não foi possível copiar.');
@@ -91,7 +99,7 @@ export default function DiagnosisResultFlow({
     return (
       <section className="bg-tech-cartao border border-tech-borda rounded-2xl p-4 sm:p-5 space-y-4">
         <button type="button" onClick={() => setStep('result')} className="text-xs text-slate-400 flex items-center gap-1">
-          <ArrowLeft className="w-3.5 h-3.5" /> Voltar ao laudo
+          <ArrowLeft className="w-3.5 h-3.5" /> Voltar ao diagnóstico
         </button>
         <style>{`
           @media print {
@@ -101,7 +109,7 @@ export default function DiagnosisResultFlow({
           }
         `}</style>
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="text-sm font-black text-white">Orçamento sugerido</h3>
+          <h3 className="text-sm font-black text-white">Peças, mão de obra e total</h3>
           <button type="button" onClick={() => window.print()} className="rounded-lg border border-tech-destaque/40 px-3 py-2 text-xs font-bold text-tech-destaque">
             Imprimir / Salvar PDF
           </button>
@@ -138,11 +146,11 @@ export default function DiagnosisResultFlow({
           type="button"
           onClick={() => {
             onConfirmBudget(budgetItems, total);
-            setSuccessToast('Orçamento aprovado e registrado.');
+            setSuccessToast('Aprovação registrada.');
           }}
           className="w-full py-3 rounded-xl bg-emerald-500 text-tech-fundo text-xs font-black"
         >
-          Aprovar orçamento
+          Cliente aprovou — registrar
         </button>
       </section>
     );
@@ -154,20 +162,20 @@ export default function DiagnosisResultFlow({
         <button type="button" onClick={() => setStep('result')} className="text-xs text-slate-400 flex items-center gap-1">
           <ArrowLeft className="w-3.5 h-3.5" /> Voltar
         </button>
-        <h3 className="text-sm font-black text-white">Diagnóstico 2 — nota do profissional</h3>
+        <h3 className="text-sm font-black text-white">Correção do mecânico</h3>
         <textarea
           value={overrideText}
           onChange={(e) => setOverrideText(e.target.value)}
           rows={4}
           className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
-          placeholder="Descreva a verificação e o laudo corrigido…"
+          placeholder="O que você mediu no carro e qual é a causa confirmada…"
         />
         <button
           type="button"
           onClick={() => {
             onOverrideSubmit(overrideText);
             setStep('result');
-            setSuccessToast('Nota do profissional anexada ao laudo.');
+            setSuccessToast('Correção do mecânico registrada.');
           }}
           className="w-full py-3 rounded-xl bg-tech-destaque text-tech-fundo text-xs font-black"
         >
@@ -183,21 +191,81 @@ export default function DiagnosisResultFlow({
         <div className="flex items-center gap-2">
           <Wrench className="w-4 h-4 text-tech-destaque" />
           <p className="text-[11px] font-black uppercase tracking-wider text-tech-destaque">
-            1 · Diagnóstico da IA × rede
+            1 · O que o carro tem
           </p>
         </div>
         <h3 className="text-base font-black text-white leading-snug">{data.problemName}</h3>
         <p className="text-[11px] text-slate-400">
-          Gravidade: <span className="text-white font-bold">{severity}</span>
+          Urgência: <span className="text-white font-bold">{severity}</span>
           {data.originBadge ? ` · ${data.originBadge}` : ''}
         </p>
         <p className="text-sm text-slate-200 whitespace-pre-wrap leading-relaxed">{data.diagnosticNotes}</p>
+
+        {(data.likelyCauses?.length || 0) > 0 && (
+          <div className="space-y-1.5">
+            <p className="text-[11px] font-black uppercase tracking-wider text-tech-destaque">Causas prováveis, nesta ordem</p>
+            {data.likelyCauses!.slice(0, 4).map((c, i) => (
+              <p key={i} className="text-sm text-slate-200">
+                <strong className="text-white">{i + 1}. {c.cause}</strong>
+                {c.confidence ? <span className="text-slate-400"> · chance {c.confidence}</span> : null}
+                {c.why ? <span className="block text-xs text-slate-400">{c.why}</span> : null}
+              </p>
+            ))}
+          </div>
+        )}
+
+        {(data.confirmationTests?.length || 0) > 0 && (
+          <div className="space-y-1.5 border-t border-tech-borda pt-3">
+            <p className="text-[11px] font-black uppercase tracking-wider text-amber-300">Medir / testar para confirmar</p>
+            {data.confirmationTests!.slice(0, 5).map((t, i) => (
+              <p key={i} className="text-sm text-slate-200">
+                {t.test}
+                {t.expected ? <span className="block text-xs text-emerald-300">Esperado: {t.expected}</span> : null}
+                {t.ifFails ? <span className="block text-xs text-slate-400">Se não bater: {t.ifFails}</span> : null}
+              </p>
+            ))}
+          </div>
+        )}
+
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs">
+          {(data.probableParts?.length || 0) > 0 && (
+            <p className="rounded-lg border border-tech-borda p-2.5 text-slate-300">
+              <strong className="block text-white">Peças prováveis</strong>
+              {data.probableParts!.slice(0, 5).join(' · ')}
+            </p>
+          )}
+          {data.estimatedTime && (
+            <p className="rounded-lg border border-tech-borda p-2.5 text-slate-300">
+              <strong className="block text-white">Tempo de serviço</strong>
+              {data.estimatedTime}
+            </p>
+          )}
+          {data.drivingRisk && (
+            <p className="rounded-lg border border-amber-500/30 bg-amber-500/5 p-2.5 text-amber-100">
+              <strong className="block text-white">Pode rodar assim?</strong>
+              {data.drivingRisk}
+            </p>
+          )}
+        </div>
+
+        {data.uncertainty && (
+          <p className="text-[11px] text-slate-400 border border-tech-borda rounded-lg p-2.5">
+            <strong className="text-slate-200">Ponto a confirmar:</strong> {data.uncertainty}
+          </p>
+        )}
+
+        {data.customerMessage && (
+          <div className="border border-emerald-500/30 bg-emerald-500/5 rounded-lg p-3 space-y-1">
+            <p className="text-[11px] font-black uppercase tracking-wider text-emerald-300">Texto pronto para o cliente</p>
+            <p className="text-sm text-slate-100 whitespace-pre-wrap leading-relaxed">{data.customerMessage}</p>
+          </div>
+        )}
 
         <ConfidenceLayers data={data} />
 
         {(data.faultEvents?.length || 0) > 0 && (
           <div className="text-[11px] space-y-1">
-            <p className="font-bold text-amber-200">Eventos do motor de regras</p>
+            <p className="font-bold text-amber-200">Alertas da leitura do scanner</p>
             {data.faultEvents!.map((f) => (
               <p key={f.id} className="text-slate-300">
                 [{f.severity}] {f.title}
@@ -209,7 +277,7 @@ export default function DiagnosisResultFlow({
 
         {(data.networkHits?.length || 0) > 0 && (
           <div className="text-[11px] space-y-1 border-t border-tech-borda pt-2">
-            <p className="font-bold text-cyan-200">Informações da rede</p>
+            <p className="font-bold text-cyan-200">Referências consultadas</p>
             {data.networkHits!.slice(0, 5).map((h, i) => (
               <p key={i} className="text-slate-400">
                 • {h.title}
@@ -228,7 +296,7 @@ export default function DiagnosisResultFlow({
       <section className="bg-tech-cartao border border-tech-borda rounded-2xl p-4 sm:p-5 space-y-3">
         <div className="flex items-center gap-2 text-amber-300">
           <AlertTriangle className="w-4 h-4" />
-          <p className="text-[11px] font-black uppercase tracking-wider">2 · Verificação do mecânico</p>
+          <p className="text-[11px] font-black uppercase tracking-wider">2 · Confirmar no carro antes de trocar peça</p>
         </div>
         <ul className="space-y-1.5 text-sm text-slate-200">
           {(data.correctiveChecklist || ['Validar códigos no scanner', 'Confirmar massa e alimentação']).map(
@@ -246,14 +314,14 @@ export default function DiagnosisResultFlow({
             onClick={() => setStep('budget')}
             className="py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-xs font-black text-emerald-200 flex items-center justify-center gap-1"
           >
-            <Check className="w-3.5 h-3.5" /> Aprovar → orçamento
+            <Check className="w-3.5 h-3.5" /> Ver peças e custo
           </button>
           <button
             type="button"
             onClick={() => setStep('override')}
             className="py-2.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-black text-amber-200 flex items-center justify-center gap-1"
           >
-            <XCircle className="w-3.5 h-3.5" /> Rejeitar → Diagnóstico 2
+            <XCircle className="w-3.5 h-3.5" /> Não bateu — corrigir
           </button>
         </div>
         <div className="flex flex-wrap gap-2 pt-1">
@@ -263,7 +331,7 @@ export default function DiagnosisResultFlow({
             className="text-[10px] px-2 py-1 rounded border border-tech-borda text-slate-300 flex items-center gap-1"
           >
             {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
-            Copiar laudo
+            Copiar resumo
           </button>
           {whatsappShareUrl && (
             <a
@@ -272,7 +340,7 @@ export default function DiagnosisResultFlow({
               rel="noreferrer"
               className="text-[10px] px-2 py-1 rounded border border-tech-borda text-slate-300"
             >
-              WhatsApp
+              Mandar no WhatsApp
             </a>
           )}
           <button
@@ -286,7 +354,7 @@ export default function DiagnosisResultFlow({
         {(data.preventivePlan?.items?.length || 0) > 0 && (
           <div className="border-t border-tech-borda pt-3 space-y-1">
             <div className="flex items-center gap-1 text-[10px] font-bold text-slate-400 uppercase">
-              <BookOpen className="w-3 h-3" /> Preventiva
+              <BookOpen className="w-3 h-3" /> Aproveitar que o carro está aqui
             </div>
             {data.preventivePlan!.items!.slice(0, 6).map((it, i) => (
               <p key={i} className="text-[11px] text-slate-300">

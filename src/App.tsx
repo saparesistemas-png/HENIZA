@@ -582,7 +582,7 @@ export default function App() {
               </div>
               <h3 className="text-xl font-black text-white font-display">Acesso Restrito ao Diagnóstico</h3>
               <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                Para utilizar o módulo de diagnóstico automotivo com Inteligência Artificial e protocolos OBD2/EV, é necessário realizar o login de operador ou técnico.
+                Entre com seu usuário da oficina para diagnosticar, montar orçamento e registrar a aprovação.
               </p>
               <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
                 <button

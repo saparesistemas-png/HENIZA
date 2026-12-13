@@ -68,19 +68,19 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             </div>
 
             <span className="text-[10px] font-mono font-black text-tech-destaque uppercase tracking-widest block mb-1">
-              OficIA • AutoOps
+              Oficina • Diagnóstico • Orçamento
             </span>
             <h3 className="text-lg sm:text-xl font-black text-white font-display tracking-tight group-hover:text-tech-destaque transition">
               Diagnóstico Automotivo
             </h3>
 
             <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">
-              Preencha os dados do veículo, relate os sintomas e emita o laudo técnico com Inteligência Artificial e protocolos para carros a combustão e elétricos (EV/DoIP).
+              Informe placa, sintoma ou código do scanner. Saem causa provável, o que medir, peças, custo estimado e o texto para aprovar com o cliente.
             </p>
           </div>
 
           <div className="mt-6 pt-4 border-t border-tech-borda flex items-center justify-between text-tech-destaque font-black text-xs font-mono uppercase tracking-wider group-hover:translate-x-1 transition">
-            <span>{isLoggedIn ? 'Iniciar Diagnóstico' : 'Fazer Login & Diagnosticar'}</span>
+            <span>{isLoggedIn ? 'Abrir a bancada' : 'Entrar e diagnosticar'}</span>
             <ArrowRight className="w-4 h-4" />
           </div>
         </button>
@@ -111,19 +111,19 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             </div>
 
             <span className="text-[10px] font-mono font-black text-cyan-400 uppercase tracking-widest block mb-1">
-              Manual Operacional
+              Guia da oficina
             </span>
             <h3 className="text-lg sm:text-xl font-black text-white font-display tracking-tight group-hover:text-cyan-300 transition">
-              Instruções de Uso
+              Como usar no dia a dia
             </h3>
 
             <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">
-              Guia prático e intuitivo de utilização: como consultar por chassi ou placa, gravação acústica de ruídos do motor, códigos de falha e impressão do laudo.
+              Passo a passo curto: placa ou chassi, foto do scanner, barulho do motor, código de falha e orçamento para imprimir ou mandar no WhatsApp.
             </p>
           </div>
 
           <div className="mt-6 pt-4 border-t border-tech-borda flex items-center justify-between text-cyan-400 font-black text-xs font-mono uppercase tracking-wider group-hover:translate-x-1 transition">
-            <span>{isLoggedIn ? 'Ver Instruções' : 'Fazer Login & Acessar'}</span>
+            <span>{isLoggedIn ? 'Ver o passo a passo' : 'Entrar e ver'}</span>
             <ArrowRight className="w-4 h-4" />
           </div>
         </button>
@@ -148,19 +148,19 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             </div>
 
             <span className="text-[10px] font-mono font-black text-amber-400 uppercase tracking-widest block mb-1">
-              Rede & Homologação
+              Oficinas e frotas
             </span>
             <h3 className="text-lg sm:text-xl font-black text-white font-display tracking-tight group-hover:text-amber-300 transition">
               Seja um Parceiro
             </h3>
 
             <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">
-              Credencie sua oficina mecânica, funilaria ou frota de locadora à rede oficial. Tenha laudos homologados, suporte técnico e vantagens exclusivas.
+              Cadastre sua oficina, funilaria ou frota para receber serviço com diagnóstico, orçamento e aprovação organizados do balcão à entrega.
             </p>
           </div>
 
           <div className="mt-6 pt-4 border-t border-tech-borda flex items-center justify-between text-amber-400 font-black text-xs font-mono uppercase tracking-wider group-hover:translate-x-1 transition">
-            <span>Quero ser Parceiro</span>
+            <span>Cadastrar minha oficina</span>
             <ArrowRight className="w-4 h-4" />
           </div>
         </button>
@@ -186,8 +186,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
                 Piloto Caraguatatuba <span className="text-tech-destaque">em operação</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-2xl">
-                O OficIA já roda em oficina real: recebe o código de falha, lê a foto da tela do
-                scanner com IA e devolve a análise técnica com a decisão de aprovação do serviço.
+                Já roda em oficina de verdade: entra código ou foto do scanner e sai causa provável, teste de confirmação, custo e decisão de aprovação.
               </p>
             </div>
             <a
@@ -206,21 +205,21 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
               <ScanLine className="w-5 h-5 text-tech-destaque" />
               <h3 className="text-sm font-black text-white font-display mt-2">Diagnóstico por código DTC</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Informe o código de falha do scanner e receba causa provável, severidade e ação recomendada.
+                Digite o código do scanner e veja o que costuma causar, o que medir primeiro e se o carro pode rodar.
               </p>
             </div>
             <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3.5">
               <Camera className="w-5 h-5 text-tech-destaque" />
               <h3 className="text-sm font-black text-white font-display mt-2">Foto do scanner</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Fotografe a tela do scanner: a IA lê o código na imagem e já segue para o diagnóstico.
+                Tire foto da tela do scanner: o código é lido na imagem e o diagnóstico continua sem digitar.
               </p>
             </div>
             <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3.5">
               <ClipboardCheck className="w-5 h-5 text-tech-destaque" />
               <h3 className="text-sm font-black text-white font-display mt-2">Aprovação com teto de R$ 800</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Serviços dentro do teto são aprovados automaticamente; acima dele, passam por análise.
+                Até R$ 800, aprova na hora. Passou do teto, vai para conferência antes de mexer no carro.
               </p>
             </div>
           </div>
@@ -238,8 +237,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
               </span>
               <h3 className="text-sm font-black text-white font-display mt-2">P0562 — Chevrolet Onix Plus</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Severidade alta: causa provável no alternador/regulador ou aterramento, com ação
-                recomendada de medir a tensão nos bornes da bateria.
+                Gravidade alta: alternador/regulador ou aterramento. Primeiro teste: medir a tensão nos bornes da bateria.
               </p>
             </article>
             <article className="rounded-xl border border-tech-destaque/25 bg-tech-destaque/5 p-3.5">
@@ -354,7 +352,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           ========================================================================= */}
       <div className="border border-tech-borda bg-tech-cartao/60 rounded-xl p-4 text-center">
         <p className="text-[11px] text-slate-400 font-mono">
-          Suporte Técnico & Parcerias: <strong className="text-tech-destaque">natanaelmessiasdesouza@gmail.com</strong> • Conectando tecnologia automotiva de ponta.
+          Suporte Técnico & Parcerias: <strong className="text-tech-destaque">natanaelmessiasdesouza@gmail.com</strong> • Diagnóstico, orçamento e aprovação sem enrolação.
         </p>
       </div>
 

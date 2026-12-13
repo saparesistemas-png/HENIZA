@@ -169,8 +169,7 @@ export default function ObdLivePanel({
       {open && (
         <div className="px-4 pb-4 space-y-4 border-t border-tech-borda/60 pt-3">
           <p className="text-[11px] text-slate-400 leading-relaxed">
-            PIDs + <strong className="text-slate-200">faultEngine</strong> (limiar, histerese,
-            correlação). Use o simulador ou ELM327 BLE e depois Diagnosticar com IA.
+            Leitura ao vivo do scanner: temperatura, rotação, mistura, tensão e falhas. Conecte o ELM327 ou use o simulador e feche o diagnóstico.
           </p>
 
           <div className="flex flex-wrap gap-2">
@@ -225,7 +224,7 @@ export default function ObdLivePanel({
                     onClick={diagnoseWithAi}
                     className="px-3 py-2 rounded-xl bg-tech-destaque text-tech-fundo text-[11px] font-black"
                   >
-                    Diagnosticar com IA
+                    Fechar diagnóstico
                   </button>
                 )}
               </>

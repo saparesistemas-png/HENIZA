@@ -234,10 +234,24 @@ function buildPrompt(p: Payload, networkSummary: string): string {
     make: p.make,
     isEv: p.isEvAlternative,
   });
+  const evidencias = [
+    p.image ? 'foto anexada (pode ser tela do scanner, painel, peça, vazamento ou chicote)' : '',
+    p.audio ? 'áudio anexado (ruído do motor/partida/rodagem)' : '',
+    p.video ? 'vídeo anexado (sintoma em movimento, painel ou componente)' : '',
+  ].filter(Boolean);
   return [
-    'Você é o consultor técnico da oficina OficIA.',
-    'Escreva para o MECÂNICO: português claro, frases curtas e concretas.',
-    'Use OBD, faultEngine, preventiva e atualização de sistemas. Não invente PIDs.',
+    'Você é o consultor técnico da oficina. Pense como mecânico experiente de balcão e bancada, não como robô.',
+    'Escreva em português claro, frases curtas, palavras que mecânico e cliente entendem. Nada de jargão de tecnologia.',
+    'Cruze TODAS as evidências: relato, código DTC, OBD ao vivo, histórico/memória do veículo citado no relato, foto, áudio e vídeo. Se uma evidência contradisser outra, diga isso em uncertainty.',
+    'Foto de scanner/painel: leia código, luzes e valores visíveis antes de concluir. Áudio: descreva o ruído ouvido (batida, assobio, falha, partida pesada) e ligue ao sintoma. Vídeo: use o que se vê/ouve. Se a evidência estiver ilegível, peça outra em uncertainty em vez de inventar.',
+    'Histórico: se o mesmo código/sintoma já voltou, trate como reincidência — priorize causa raiz (chicote, massa, conector, alimentação) antes de trocar a mesma peça de novo.',
+    'Ordene as causas da mais provável para a menos provável, com o porquê em uma frase. Nunca crave certeza sem teste: confidence é alta/média/baixa.',
+    'Cada teste de confirmação precisa ser executável na oficina e trazer o valor esperado (tensão, pressão, resistência, temperatura, folga) quando existir faixa conhecida; se a faixa depender do modelo, escreva "conferir no manual deste modelo" em vez de inventar número.',
+    'Peças prováveis só depois do teste que as condena. Orçamento: peças e mão de obra separados, valores em R$ como estimativa de oficina independente no Brasil, sem prometer preço fechado.',
+    'Diga se pode rodar assim, por quanto tempo/risco, e o que piora se adiar. Urgência alta só com risco real de dano maior ou segurança.',
+    'customerMessage: texto curto de WhatsApp para o cliente aprovar — cumprimento simples, o que achamos, o que vamos fazer, custo estimado, prazo e pergunta de aprovação. Sem código DTC cru sem explicação, sem promessa absoluta.',
+    'rentalMessage: texto curto e objetivo para locadora/frota — placa se houver, código, causa provável, serviço, custo, prazo e pedido de aprovação.',
+    'Não invente TSB, campanha, recall, especificação ou citação. Só cite referência se ela estiver nas evidências abaixo; sem referência, não cite.',
     'SEGURANÇA: não descreva procedimentos passo a passo para sistemas de alta tensão, abertura de baterias, bypass de módulos, desativação de intertravamentos ou reset de segurança. Nesses casos, recomende interromper a intervenção e encaminhar a técnico certificado, conforme manual oficial do fabricante.',
     'Se o campo resetProcedure envolver sistema elétrico de alta tensão, retorne somente orientação para procurar técnico certificado; não forneça sequência operacional.',
     '',
@@ -247,18 +261,24 @@ function buildPrompt(p: Payload, networkSummary: string): string {
     '- Marca: ' + (p.make || 'Geral'),
     '- Modelo: ' + (p.model || 'Geral'),
     '- Odômetro: ' + (p.odometerKm != null ? p.odometerKm + ' km' : 'N/I'),
-    '- Relato: "' + (p.description || '') + '"',
+    '- Relato e histórico: "' + (p.description || '') + '"',
+    '- Evidências anexadas: ' + (evidencias.length ? evidencias.join('; ') : 'nenhuma'),
     formatLiveObd(p.liveObd) || '- OBD ao vivo: não informado',
-    formatFaultsForPrompt(faults) || '- faultEngine: sem eventos',
+    formatFaultsForPrompt(faults) || '- Alertas da leitura: sem eventos',
     formatPreventiveForPrompt(prev),
     formatSystemUpdatesForPrompt(sys),
     '',
-    'EVIDÊNCIA DA REDE/OBD:',
-    networkSummary || 'Sem evidência nesta execução.',
+    'REFERÊNCIAS CONSULTADAS:',
+    networkSummary || 'Sem referência nesta execução — não cite fonte nenhuma.',
     '',
     'Retorne SOMENTE JSON com:',
-    'problemName, severity (Alta|Média|Baixa), originBadge,',
-    'diagnosticNotes, resetProcedure, correctiveChecklist[],',
+    'problemName (curto, linguagem de oficina), severity (Alta|Média|Baixa), originBadge,',
+    'diagnosticNotes (resumo do caso em até 5 frases: sintoma, evidência, conclusão provisória),',
+    'likelyCauses[{cause,why,confidence}] (2 a 4, ordenadas),',
+    'confirmationTests[{test,expected,ifFails}] (2 a 5, na ordem de execução),',
+    'probableParts[] (só peças que o teste pode condenar), estimatedTime, drivingRisk, uncertainty,',
+    'customerMessage, rentalMessage,',
+    'resetProcedure, correctiveChecklist[] (ordem de trabalho na bancada),',
     'preventiveChecklist[], budgetItems[{item,category,estimatedCost}],',
     'codeType, codeTypeLabel, originExplanation, supplierCategory, source.',
   ].join('\n');
@@ -282,7 +302,7 @@ function localFallback(p: Payload): Record<string, unknown> {
       problemName: ((p.make || 'EV') + ' ' + (p.model || '') + ' - verificar alta tensão / BMS').trim(),
       supplierCategory: 'BMS / Alta tensão',
       severity: 'Alta',
-      source: 'OficIA (local — sem IA)',
+      source: 'OficIA (base local — conferir no carro)',
       diagnosticNotes:
         (liveBlock ? liveBlock + '\n\n' : '') +
         (faultBlock ? faultBlock + '\n\n' : '') +
@@ -304,7 +324,7 @@ function localFallback(p: Payload): Record<string, unknown> {
       problemName: 'P0300 - falha de combustão (misfire) em vários cilindros',
       supplierCategory: 'Ignição / Injeção / Mecânica',
       severity: 'Alta',
-      source: 'OficIA (local — sem IA)',
+      source: 'OficIA (base local — conferir no carro)',
       diagnosticNotes:
         (liveBlock ? liveBlock + '\n\n' : '') +
         (faultBlock ? faultBlock + '\n\n' : '') +
@@ -338,7 +358,7 @@ function localFallback(p: Payload): Record<string, unknown> {
     problemName: problem,
     supplierCategory: 'Powertrain / Elétrica',
     severity: faultEvents.some((e) => e.severity === 'high') ? 'Alta' : 'Média',
-    source: 'OficIA (local — sem IA)',
+    source: 'OficIA (base local — conferir no carro)',
     diagnosticNotes:
       (liveBlock ? liveBlock + '\n\n' : '') +
       (faultBlock ? faultBlock + '\n\n' : '') +
@@ -363,9 +383,13 @@ async function callGemini(
     const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({ apiKey });
     const parts: any[] = [{ text: buildPrompt(payload, networkSummary) }];
-    if (payload.image && payload.image.indexOf('data:image') === 0) {
-      const m = payload.image.match(/^data:(image\/\w+);base64,(.+)$/);
-      if (m) parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+    for (const media of [payload.image, payload.audio, payload.video]) {
+      if (!media || media.indexOf('data:') !== 0) continue;
+      const m = media.match(/^data:((?:image|audio|video)\/[\w.+-]+);base64,(.+)$/);
+      // Limite prático por evidência (~6 MB em base64) para não estourar a requisição.
+      if (m && m[2].length <= 8_000_000) {
+        parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+      }
     }
     for (const model of GEMINI_MODELS) {
       try {
@@ -458,7 +482,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             attachPreventive(
               payload,
               Object.assign({}, parsed, {
-                source: 'OficIA / Gemini + sistemas + OBD + preventiva',
+                source: 'OficIA — diagnóstico da oficina',
                 liveObd: payload.liveObd,
                 faultEvents,
               })
@@ -516,7 +540,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         diagnosticNotes: 'Erro interno: ' + String(err?.message || err).slice(0, 200),
         correctiveChecklist: ['Repetir diagnóstico'],
         budgetItems: [{ item: 'Diagnóstico eletrônico', category: 'Mão de Obra', estimatedCost: 180 }],
-        source: 'OficIA (local — sem IA)',
+        source: 'OficIA (base local — conferir no carro)',
       },
       meta: { source: 'safe-mode', latencyMs: Date.now() - startedAt },
     });

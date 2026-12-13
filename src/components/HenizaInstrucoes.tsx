@@ -103,13 +103,13 @@ export default function HenizaInstrucoes({ onBack, onGoToDiagnostico }: HenizaIn
             <div className="space-y-1.5 flex-1">
               <h3 className="text-base font-black text-white flex items-center gap-2">
                 <Cpu className="w-4 h-4 text-tech-destaque" />
-                Diagnosticar com IA & Emitir Laudo Técnico
+                Fechar o diagnóstico e o orçamento
               </h3>
               <p className="text-xs text-slate-300 leading-relaxed">
-                Clique no botão principal verde. A Inteligência Artificial do sistema cruzará os sintomas com os manuais de serviço e especificações técnicas de montadoras.
+                Toque no botão verde. O sistema cruza sintoma, código, foto, áudio, histórico do carro e dados do scanner para montar a ordem de serviço.
               </p>
               <div className="bg-tech-fundo p-2.5 rounded-lg border border-tech-borda text-[11px] text-slate-400 font-mono">
-                📋 O laudo emitido inclui: identificação da causa raiz, códigos de falha OBD2 ou DoIP, nível de gravidade, procedimentos de reset/calibração e estimativa de peças e serviços.
+                📋 Sai pronto: causa provável, o que medir para confirmar, peças e mão de obra, tempo de serviço, risco de rodar assim e texto para o cliente aprovar.
               </div>
             </div>
           </div>

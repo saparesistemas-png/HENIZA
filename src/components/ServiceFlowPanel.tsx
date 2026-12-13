@@ -403,8 +403,7 @@ export default function ServiceFlowPanel({
                       <div className="flex gap-2 text-[11px] text-cyan-200 bg-cyan-500/10 border border-cyan-500/30 rounded-xl p-3">
                         <AlertTriangle className="w-4 h-4 shrink-0 mt-0.5" />
                         <p>
-                          Rode o <strong>Diagnóstico com IA</strong> para amarrar o laudo antes do
-                          Serviço.
+                          Feche o <strong>diagnóstico</strong> antes de começar o serviço, para a OS sair com causa, teste e custo.
                         </p>
                       </div>
                     )}

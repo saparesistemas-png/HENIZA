@@ -133,7 +133,7 @@ export default function SystemUpdateModule({ setSuccessToast, onInjectSymptom }:
               </div>
               <div className="text-[11px] text-slate-400 space-y-1 pt-1">
                 <p>
-                  Gemini:{' '}
+                  Diagnóstico:{' '}
                   <span className={status.health?.gemini ? 'text-emerald-400' : 'text-amber-400'}>
                     {status.health?.gemini ? 'conectado' : 'sem chave'}
                   </span>

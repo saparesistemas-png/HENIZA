@@ -256,7 +256,7 @@ export default function OficIA({
           budgetItems: [
             { item: 'Diagnóstico eletrônico', category: 'Mão de Obra', estimatedCost: 180 },
           ],
-          source: 'OficIA (offline — sem IA)',
+          source: 'OficIA (base local — conferir no carro)',
         };
       }
 
@@ -275,8 +275,10 @@ export default function OficIA({
         source: rawData.source || 'OficIA',
       });
 
-      const shareText = [
-        `OficIA — ${makeName} ${selectedModelName}`,
+      const shareText = rawData.customerMessage
+        ? [rawData.customerMessage]
+        : [
+        `Oficina — ${makeName} ${selectedModelName}`,
         `Placa: ${plate}`,
         odometerKm ? `Km: ${odometerKm}` : '',
         `Diagnóstico: ${rawData.problemName || ''}`,
@@ -285,7 +287,7 @@ export default function OficIA({
         .filter(Boolean)
         .join('\n');
       setWhatsappShareUrl(`https://wa.me/?text=${encodeURIComponent(shareText)}`);
-      setSuccessToast('Laudo gerado. Memória do veículo atualizada neste dispositivo.');
+      setSuccessToast('Diagnóstico fechado. Histórico do carro atualizado neste aparelho.');
     } catch (err) {
       console.error(err);
       setSuccessToast('Erro ao gerar diagnóstico. Tente novamente.');
@@ -307,7 +309,7 @@ export default function OficIA({
                 Ofic<span className="text-tech-destaque">IA</span>
               </h2>
               <p className="text-xs text-slate-400">
-                Fluxo OS · memória · aprovação locadora
+                Entrada do carro · diagnóstico · orçamento · aprovação
               </p>
             </div>
           </div>
@@ -417,12 +419,12 @@ export default function OficIA({
         />
 
         <label className="block text-xs text-slate-400 space-y-1">
-          <span>Relato / código do scanner ou painel</span>
+          <span>O que o carro apresenta / código do scanner</span>
           <textarea
             value={symptomQuery}
             onChange={(e) => setSymptomQuery(e.target.value)}
             rows={3}
-            placeholder="Ex.: P0300, motor falhando…"
+            placeholder="Ex.: P0300, motor falhando, luz da injeção acesa…"
             className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
           />
         </label>
@@ -468,11 +470,11 @@ export default function OficIA({
           className="w-full py-3 rounded-xl bg-tech-destaque text-tech-fundo text-sm font-black flex items-center justify-center gap-2 disabled:opacity-60"
         >
           {aiLoading ? (
-            'Gerando laudo...'
+            'Conferindo sintoma, código e histórico...'
           ) : (
             <>
               <Search className="w-4 h-4" />
-              Diagnosticar com IA
+              Fechar diagnóstico
             </>
           )}
         </button>

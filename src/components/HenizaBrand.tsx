@@ -293,8 +293,8 @@ export const HENIZA_PRODUCTS: HenizaProduct[] = [
   {
     id: 'oficia',
     name: 'OficIA',
-    tagline: 'AutoOps • Diagnóstico',
-    description: 'Gestão inteligente e diagnósticos rápidos para oficinas, funilarias e frotas.',
+    tagline: 'Oficina • Diagnóstico • Orçamento',
+    description: 'Do sintoma ao orçamento: causa provável, teste, peças, custo e aprovação para oficinas e frotas.',
     color: '#00FF66',
   },
   {

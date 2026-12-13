@@ -64,6 +64,14 @@ function normalizeData(raw: any): DiagnosisData {
     suggestedBestPractices: Array.isArray(raw.suggestedBestPractices)
       ? raw.suggestedBestPractices
       : [],
+    likelyCauses: Array.isArray(raw.likelyCauses) ? raw.likelyCauses : [],
+    confirmationTests: Array.isArray(raw.confirmationTests) ? raw.confirmationTests : [],
+    probableParts: Array.isArray(raw.probableParts) ? raw.probableParts : [],
+    estimatedTime: raw.estimatedTime || '',
+    drivingRisk: raw.drivingRisk || '',
+    uncertainty: raw.uncertainty || '',
+    customerMessage: raw.customerMessage || '',
+    rentalMessage: raw.rentalMessage || '',
   };
 }
 
@@ -84,7 +92,7 @@ function buildLocalFallback(request: DiagnosisRequest): DiagnosisData {
       problemName: `${request.make} ${request.model} — Diagnóstico EV (offline)`,
       supplierCategory: 'Sistema de Bateria de Tração (BMS) & Alta Tensão',
       severity: 'Alta',
-      source: 'Base local OficIA (offline — sem IA)',
+      source: 'Base local OficIA (conferir no carro)',
       diagnosticNotes:
         '1. Verificar menu de engenharia.\n2. Medir isolamento (> 500 kΩ @ 500V DC).\n3. HVIL e 12V auxiliar.',
       resetProcedure:
@@ -111,8 +119,8 @@ function buildLocalFallback(request: DiagnosisRequest): DiagnosisData {
     problemName: `${request.make} ${request.model} — ${request.description.slice(0, 60) || 'Análise'}`,
     supplierCategory: 'Powertrain / Elétrica',
     severity: 'Média',
-    source: 'Base local OficIA (offline — sem IA)',
-    diagnosticNotes: 'Análise preliminar offline.',
+    source: 'Base local OficIA (conferir no carro)',
+    diagnosticNotes: 'Sem conexão agora: leitura preliminar pela base local. Confirmar código e medições no carro antes de trocar peça.',
     resetProcedure: 'Aguardar sincronização online.',
     correctiveChecklist: ['Ler códigos OBD2', 'Inspecionar conectores', 'Validar bateria'],
     preventiveChecklist: ['Manutenção preventiva conforme manual'],
