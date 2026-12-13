@@ -43,12 +43,17 @@ export default function OficIAWorkspace({
   const isOficiaHost = typeof window !== 'undefined' &&
     (window.location.hostname.startsWith('oficia.') || new URLSearchParams(window.location.search).get('view') === 'oficia');
   const [vehicle, setVehicle] = useState<VehicleContext>({ plate: '', chassis: '', make: '', model: '' });
-  const [panelOpen, setPanelOpen] = useState(false);
-  const [escolaOpen, setEscolaOpen] = useState(false);
-  const [escolaMounted, setEscolaMounted] = useState(false);
+  // Link profundo (ex.: vindo do portal.heniza.com): ?painel=plataforma
+  // abre direto o painel Plataforma/Minha oficina; ?painel=escola, a Escola.
+  const initialPanel = typeof window !== 'undefined'
+    ? new URLSearchParams(window.location.search).get('painel')
+    : null;
+  const [panelOpen, setPanelOpen] = useState(initialPanel === 'plataforma');
+  const [escolaOpen, setEscolaOpen] = useState(initialPanel === 'escola');
+  const [escolaMounted, setEscolaMounted] = useState(initialPanel === 'escola');
   // Depois de aberto uma vez, o painel continua montado (escondido) para
   // não perder o código de convite recém-gerado ao fechar e reabrir.
-  const [panelMounted, setPanelMounted] = useState(false);
+  const [panelMounted, setPanelMounted] = useState(initialPanel === 'plataforma');
 
   const showPanelAccess = Boolean(platformAdmin || isWorkshopManager);
   const panelLabel = platformAdmin ? 'Plataforma HENIZA' : 'Minha oficina';
