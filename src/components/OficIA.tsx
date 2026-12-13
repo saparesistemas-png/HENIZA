@@ -89,10 +89,17 @@ export default function OficIA({
       modelYear?: number | string | null;
       color?: string | null;
       fuel?: string | null;
+      city?: string | null;
+      uf?: string | null;
+      situation?: string | null;
+      fipe?: { modelo?: string | null; valor?: number | null; valorTexto?: string | null; referencia?: string | null } | null;
+      fipeVersions?: { modelo?: string | null; valor?: number | null; valorTexto?: string | null }[];
     };
+    source?: string;
+    cached?: boolean;
   }>({ status: 'idle', message: '' });
   const lastPlateLookupRef = useRef('');
-  const [lookupRetry, setLookupRetry] = useState(0);
+  const [fipeChoice, setFipeChoice] = useState(0);
 
   const currentMaker = useMemo(
     () => BRAZIL_AUTOMAKERS.find((m) => m.id === selectedMakerId) || null,
@@ -101,48 +108,50 @@ export default function OficIA({
   const makeName = currentMaker?.name || vehicleLookup.data?.make || '';
   const modelName = selectedModelName || (!currentMaker ? vehicleLookup.data?.model : '') || '';
 
-  useEffect(() => {
+  // Consulta por placa só no botão (confirma a placa antes de gastar cota);
+  // placa já conhecida volta do cadastro da oficina sem gastar.
+  const lookupPlate = async (refresh = false) => {
     const normalized = plate.replace(/[^A-Z0-9]/gi, '').toUpperCase();
     const valid = /^[A-Z]{3}[0-9]{4}$/.test(normalized) || /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(normalized);
     if (!valid) {
-      lastPlateLookupRef.current = '';
-      if (vehicleLookup.status !== 'idle') setVehicleLookup({ status: 'idle', message: '' });
+      setVehicleLookup({ status: 'error', message: 'Placa completa primeiro (7 caracteres).' });
       return;
     }
-    if (lastPlateLookupRef.current === normalized) return;
-
-    const timer = window.setTimeout(async () => {
-      lastPlateLookupRef.current = normalized;
-      setVehicleLookup({ status: 'loading', message: 'Consultando a base pública gratuita...' });
-      try {
-        const response = await fetch(`/api/misc?r=vehicle-lookup&plate=${encodeURIComponent(normalized)}`);
-        const payload = await response.json();
-        if (!response.ok || !payload?.ok) throw new Error(payload?.error || 'Consulta indisponível.');
-        const data = payload.data || {};
-        if (payload.found) {
-          setVehicleLookup({ status: 'found', message: payload.note || 'Dados encontrados. Confira antes de confirmar.', data });
-          const apiMake = String(data.make || '').toLowerCase();
-          const maker = BRAZIL_AUTOMAKERS.find((item) => {
-            const name = item.name.toLowerCase();
-            return name.includes(apiMake) || apiMake.includes(name.split(' ')[0]) ||
-              (apiMake === 'vw' && name.includes('volkswagen')) ||
-              (apiMake === 'gm' && name.includes('chevrolet'));
-          });
-          if (maker) setSelectedMakerId(maker.id);
-          if (data.model) setSelectedModelName(String(data.model));
-        } else {
-          setVehicleLookup({ status: 'partial', message: payload.note || 'A placa não retornou identificação completa. Preencha os dados manualmente.', data });
-        }
-      } catch (error) {
-        setVehicleLookup({
-          status: 'error',
-          message: error instanceof Error ? error.message : 'Falha na consulta gratuita.',
-        });
-      }
-    }, 650);
-
-    return () => window.clearTimeout(timer);
-  }, [plate, lookupRetry]);
+    lastPlateLookupRef.current = normalized;
+    setVehicleLookup({ status: 'loading', message: refresh ? 'Atualizando dados da placa...' : 'Buscando dados da placa...' });
+    try {
+      const response = await fetch('/api/vehicle-lookup', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ plate: normalized, refresh }),
+      });
+      const payload = await response.json().catch(() => null);
+      if (!response.ok || !payload?.ok) throw new Error(payload?.error || 'Consulta por placa indisponível. Preenche na mão.');
+      const data = payload.data || {};
+      setFipeChoice(0);
+      setVehicleLookup({
+        status: 'found',
+        message: payload.note || 'Dados encontrados. Confira antes de confirmar.',
+        data,
+        source: payload.cached ? 'cadastro da oficina' : payload.testMode ? 'consulta por placa (modo teste)' : 'consulta por placa',
+        cached: Boolean(payload.cached),
+      });
+      const apiMake = String(data.make || '').toLowerCase();
+      const maker = BRAZIL_AUTOMAKERS.find((item) => {
+        const name = item.name.toLowerCase();
+        return name.includes(apiMake) || apiMake.includes(name.split(' ')[0]) ||
+          (apiMake === 'vw' && name.includes('volkswagen')) ||
+          (apiMake === 'gm' && name.includes('chevrolet'));
+      });
+      if (maker) setSelectedMakerId(maker.id);
+      if (data.model) setSelectedModelName(String(data.model));
+    } catch (error) {
+      setVehicleLookup({
+        status: 'error',
+        message: error instanceof Error ? error.message : 'Falha na consulta por placa. Preenche na mão.',
+      });
+    }
+  };
 
   useEffect(() => {
     onVehicleContextChange?.({ plate, chassis, make: makeName, model: modelName });
@@ -388,6 +397,11 @@ export default function OficIA({
               autoCapitalize="characters"
               className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
             />
+            <button type="button" disabled={vehicleLookup.status === 'loading' || plate.length !== 7}
+              onClick={() => void lookupPlate(false)}
+              className="mt-1 w-full py-2.5 rounded-lg bg-tech-destaque text-tech-fundo text-sm font-black disabled:opacity-50">
+              {vehicleLookup.status === 'loading' ? 'Buscando…' : 'Buscar dados da placa'}
+            </button>
           </label>
           <label className="text-xs text-slate-400 space-y-1">
             <span>Chassi / VIN</span>
@@ -447,16 +461,34 @@ export default function OficIA({
           <div className={`rounded-lg border p-3 text-xs ${vehicleLookup.status === 'found' ? 'border-emerald-500/30 bg-emerald-500/5 text-emerald-200' : vehicleLookup.status === 'error' ? 'border-rose-500/30 bg-rose-500/5 text-rose-200' : 'border-amber-500/30 bg-amber-500/5 text-amber-100'}`}>
             <div className="flex items-center justify-between gap-2">
               <span>{vehicleLookup.status === 'loading' ? 'Consultando placa...' : vehicleLookup.message}</span>
-              {vehicleLookup.status !== 'loading' && plate && (
-                <button type="button" onClick={() => { lastPlateLookupRef.current = ''; setLookupRetry((value) => value + 1); }} className="shrink-0 underline">Tentar novamente</button>
+              {vehicleLookup.status !== 'loading' && plate.length === 7 && (
+                <button type="button" onClick={() => void lookupPlate(true)} className="shrink-0 underline">Atualizar consulta</button>
               )}
             </div>
             {vehicleLookup.status === 'found' && vehicleLookup.data && (
               <p className="mt-2 text-[11px] text-slate-300">
-                {[vehicleLookup.data.version, vehicleLookup.data.manufacturingYear, vehicleLookup.data.modelYear, vehicleLookup.data.color, vehicleLookup.data.fuel].filter(Boolean).join(' · ')}
-                {' '}· Fonte: Genesis Veículos
+                {[vehicleLookup.data.version, vehicleLookup.data.manufacturingYear, vehicleLookup.data.modelYear, vehicleLookup.data.color, vehicleLookup.data.fuel, [vehicleLookup.data.city, vehicleLookup.data.uf].filter(Boolean).join('/'), vehicleLookup.data.situation].filter(Boolean).join(' · ')}
+                {' '}· Fonte: {vehicleLookup.source || 'consulta por placa'} · editável acima
               </p>
             )}
+            {vehicleLookup.status === 'found' && vehicleLookup.data?.fipeVersions && vehicleLookup.data.fipeVersions.length > 1 ? (
+              <label className="block mt-2 text-[11px] text-slate-300 space-y-1">
+                <span>Versão FIPE (escolhe a certa)</span>
+                <select value={fipeChoice} onChange={(e) => setFipeChoice(Number(e.target.value))}
+                  className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white">
+                  {vehicleLookup.data.fipeVersions.map((v, i) => (
+                    <option key={i} value={i}>
+                      {[v.modelo, v.valorTexto || (v.valor ? `R$ ${Number(v.valor).toLocaleString('pt-BR')}` : '')].filter(Boolean).join(' · ')}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            ) : vehicleLookup.status === 'found' && vehicleLookup.data?.fipe ? (
+              <p className="mt-1 text-[11px] text-slate-300">
+                FIPE: {vehicleLookup.data.fipe.modelo || ''} {vehicleLookup.data.fipe.valorTexto || (vehicleLookup.data.fipe.valor ? `R$ ${Number(vehicleLookup.data.fipe.valor).toLocaleString('pt-BR')}` : '')}
+                {vehicleLookup.data.fipe.referencia ? ` · ${vehicleLookup.data.fipe.referencia}` : ''}
+              </p>
+            ) : null}
           </div>
         )}
 

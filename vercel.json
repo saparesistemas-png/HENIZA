@@ -11,6 +11,10 @@
   },
   "rewrites": [
     {
+      "source": "/api/vehicle-lookup",
+      "destination": "/api/misc?r=vehicle-lookup"
+    },
+    {
       "source": "/api/escola",
       "destination": "/api/misc?r=escola"
     },

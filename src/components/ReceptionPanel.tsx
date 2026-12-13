@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Camera, ClipboardCheck, Copy, Check, Link2, Mic, Trash2 } from 'lucide-react';
+import { Camera, ClipboardCheck, Copy, Check, Link2, Mic, Trash2, Search } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 import { createCase, upsertPhoto, setStageNotes, saveCase } from '../services/serviceFlow';
 import { touchVehicleProfile } from '../services/vehicleMemory';
@@ -65,6 +65,11 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
   const [photos, setPhotos] = useState<Record<string, string>>({});
   const [result, setResult] = useState<{ osCode: string; url: string } | null>(null);
   const [history, setHistory] = useState<any[]>([]);
+  const [plateData, setPlateData] = useState<any>(null);
+  const [plateSource, setPlateSource] = useState('');
+  const [plateMsg, setPlateMsg] = useState('');
+  const [fipeChoice, setFipeChoice] = useState(0);
+  const [plateUsage, setPlateUsage] = useState<{ external: number; cached: number } | null>(null);
   const [copied, setCopied] = useState(false);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -128,7 +133,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
         if (found.length === 7) {
           setLocalPlate(found);
           onApply({ plate: found });
-          setSuccessToast(`Placa lida na foto: ${found}. Confere aí.`);
+          setSuccessToast(`Placa lida na foto: ${found}. Confere e toca em Buscar dados.`);
           void loadHistory(found);
         } else {
           setSuccessToast('Não li a placa na foto — digita ela ou tenta outra foto mais de perto.');
@@ -170,6 +175,46 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
     rec.start();
     setSuccessToast('Ouvindo… fala o que o cliente relatou.');
   };
+
+  const lookupPlate = async (refresh = false) => {
+    const clean = localPlate.replace(/[^A-Z0-9]/gi, '').toUpperCase();
+    if (clean.length !== 7) { setPlateMsg('Placa completa primeiro (7 caracteres) — digita ou fotografa.'); return; }
+    setBusy('placa-busca');
+    setPlateMsg(refresh ? 'Atualizando dados da placa…' : 'Buscando dados da placa…');
+    try {
+      const res = await fetch('/api/vehicle-lookup', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ plate: clean, refresh }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !json.data) {
+        setPlateData(null);
+        setPlateSource('');
+        setPlateMsg(json?.error || 'Consulta por placa indisponível. Preenche na mão.');
+        return;
+      }
+      const d = json.data;
+      setPlateData(d);
+      setFipeChoice(0);
+      setPlateSource(json.cached ? 'cadastro da oficina' : json.testMode ? 'consulta por placa (modo teste)' : 'consulta por placa');
+      const label = [d.make, d.model, d.version, d.modelYear].filter(Boolean).join(' ');
+      if (label) setVehicleText(label);
+      setPlateMsg(json.note || 'Dados encontrados. Confere e edita se precisar.');
+    } catch {
+      setPlateMsg('Sem conexão para consultar a placa. Preenche na mão.');
+    } finally {
+      setBusy('');
+    }
+  };
+
+  useEffect(() => {
+    if (!open) return;
+    fetch('/api/vehicle-lookup?usage=1', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((j) => { if (j?.ok) setPlateUsage(j.usage); })
+      .catch(() => undefined);
+  }, [open]);
 
   const loadHistory = async (plateValue: string) => {
     const clean = plateValue.replace(/[^A-Z0-9]/gi, '').toUpperCase();
@@ -322,11 +367,64 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
                     {history[0].odometerKm ? ` · ${Number(history[0].odometerKm).toLocaleString('pt-BR')} km` : ''}.
                   </p>
                 )}
+                <div className="flex flex-wrap items-center gap-2 mt-2">
+                  <button type="button" disabled={busy === 'placa-busca' || localPlate.length !== 7}
+                    onClick={() => void lookupPlate(false)}
+                    className="px-4 py-3 rounded-xl bg-tech-destaque text-tech-fundo text-sm font-black flex items-center gap-2 disabled:opacity-50">
+                    <Search className="w-4 h-4" /> {busy === 'placa-busca' ? 'Buscando…' : 'Buscar dados da placa'}
+                  </button>
+                  {plateData && (
+                    <button type="button" disabled={busy === 'placa-busca'} onClick={() => void lookupPlate(true)}
+                      className="px-3 py-3 rounded-xl border border-tech-borda text-slate-300 text-xs font-bold disabled:opacity-50">
+                      Atualizar consulta
+                    </button>
+                  )}
+                  {plateUsage && (
+                    <span className="text-[11px] text-slate-500">
+                      Consultas no mês: {plateUsage.external} novas · {plateUsage.cached} do cadastro (grátis)
+                    </span>
+                  )}
+                </div>
+                {plateMsg && <p className="text-[11px] text-slate-300 mt-2">{plateMsg}</p>}
+                {plateData && (
+                  <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 mt-2 space-y-2">
+                    <p className="text-[11px] font-black text-tech-destaque uppercase tracking-wide">
+                      Fonte: {plateSource} · tudo editável
+                    </p>
+                    <div className="grid grid-cols-2 gap-2">
+                      <input value={plateData.color || ''} placeholder="Cor" aria-label="Cor"
+                        onChange={(e) => setPlateData({ ...plateData, color: e.target.value })} className={inputCls} />
+                      <input value={plateData.fuel || ''} placeholder="Combustível" aria-label="Combustível"
+                        onChange={(e) => setPlateData({ ...plateData, fuel: e.target.value })} className={inputCls} />
+                      <input value={[plateData.city, plateData.uf].filter(Boolean).join('/')} placeholder="Cidade/UF" aria-label="Cidade e UF"
+                        onChange={(e) => setPlateData({ ...plateData, city: e.target.value, uf: '' })} className={inputCls} />
+                      <input value={plateData.situation || ''} placeholder="Situação" aria-label="Situação"
+                        onChange={(e) => setPlateData({ ...plateData, situation: e.target.value })} className={inputCls} />
+                    </div>
+                    {Array.isArray(plateData.fipeVersions) && plateData.fipeVersions.length > 1 ? (
+                      <label className="block text-[11px] text-slate-400 space-y-1">
+                        <span>Versão FIPE (escolhe a certa)</span>
+                        <select value={fipeChoice} onChange={(e) => setFipeChoice(Number(e.target.value))} className={inputCls}>
+                          {plateData.fipeVersions.map((v: any, i: number) => (
+                            <option key={i} value={i}>
+                              {[v.modelo, v.valorTexto || (v.valor ? `R$ ${Number(v.valor).toLocaleString('pt-BR')}` : '')].filter(Boolean).join(' · ')}
+                            </option>
+                          ))}
+                        </select>
+                      </label>
+                    ) : plateData.fipe ? (
+                      <p className="text-[11px] text-slate-300">
+                        FIPE: {plateData.fipe.modelo || ''} {plateData.fipe.valorTexto || (plateData.fipe.valor ? `R$ ${Number(plateData.fipe.valor).toLocaleString('pt-BR')}` : '')}
+                        {plateData.fipe.referencia ? ` · ${plateData.fipe.referencia}` : ''}
+                      </p>
+                    ) : null}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 mt-2">
                   <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nome do cliente" autoComplete="name" className={inputCls} />
                   <input value={clientWhatsapp} onChange={(e) => setClientWhatsapp(e.target.value)} placeholder="WhatsApp (DDD + número)" inputMode="tel" autoComplete="tel" className={inputCls} />
                 </div>
-                <input value={vehicleText} onChange={(e) => setVehicleText(e.target.value)} placeholder="Carro: modelo e ano (confere com a consulta da placa)" className={`${inputCls} mt-2`} />
+                <input value={vehicleText} onChange={(e) => { setVehicleText(e.target.value); if (plateSource) setPlateSource('digitado/editado na oficina'); }} placeholder="Carro: marca, modelo e ano — Buscar dados preenche, você confere" className={`${inputCls} mt-2`} />
               </div>
 
               <div>

@@ -31,6 +31,7 @@ import {
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
+import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -329,64 +330,100 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'vehicle-lookup') {
-    if (req.method !== 'GET') {
-      res.setHeader('Allow', 'GET');
+    // Consulta por placa (Placa & FIPE): só logado, cache por oficina,
+    // chave só no servidor. Sem chave, degrada com mensagem clara.
+    const session = await requireAiSession(req, res, 60);
+    if (!session) return;
+    const role = normalizeRole(session.sector || session.role, session.isAdmin);
+    if (!['recepcao', 'triagem', 'diagnostico', 'gestor'].includes(role)) {
+      return res.status(403).json({ ok: false, error: 'Consulta por placa é da Recepção, Triagem ou Diagnóstico.' });
+    }
+    if (req.method === 'GET' && String(req.query?.usage || '') === '1') {
+      if (role !== 'gestor' && !session.platformAdmin) {
+        return res.status(403).json({ ok: false, error: 'Uso do mês é do gestor.' });
+      }
+      const usage = await plateUsageThisMonth(session.platformAdmin ? undefined : session.workshopId);
+      return res.status(200).json({ ok: true, usage, configured: Boolean(process.env.PLACAEFIPE_API_KEY) });
+    }
+    if (req.method !== 'GET' && req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
-    const plate = String(req.query?.plate || '').replace(/[^a-z0-9]/gi, '').toUpperCase();
-    const valid = /^[A-Z]{3}[0-9]{4}$/.test(plate) || /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(plate);
-    if (!valid) return res.status(400).json({ ok: false, error: 'Informe uma placa brasileira válida.' });
+    const body = req.method === 'POST' ? parseBody(req) : {};
+    const plate = normalizePlate(body.plate ?? req.query?.plate);
+    if (!isValidPlate(plate)) {
+      return res.status(400).json({ ok: false, error: 'Informe uma placa brasileira válida (7 caracteres).' });
+    }
+    const refresh = body.refresh === true || String(req.query?.refresh || '') === '1';
+    const wid = session.workshopId;
 
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 8000);
-    try {
-      const upstream = await fetch(`https://veiculos.genesisinnovation.io/api/v1/veiculos/${encodeURIComponent(plate)}`, {
-        headers: { Accept: 'application/json' },
-        signal: controller.signal,
-      });
-      if (!upstream.ok) {
-        return res.status(upstream.status === 429 ? 429 : 502).json({
-          ok: false,
-          error: upstream.status === 429
-            ? 'Limite temporário da consulta gratuita atingido. Tente novamente mais tarde.'
-            : 'A fonte gratuita de consulta veicular está indisponível no momento.',
+    if (!refresh) {
+      const cached = await getCachedPlate(wid, plate).catch(() => null);
+      if (cached) {
+        await logPlateLookup(wid, session.email, 'cache', true).catch(() => undefined);
+        return res.status(200).json({
+          ok: true,
+          found: true,
+          cached: true,
+          consultedAt: cached.consultedAt,
+          data: cached.data,
+          note: 'Dados do cadastro da oficina (placa já consultada) — não gastou consulta. Confere e edita se precisar.',
+          source: 'Cadastro da oficina',
         });
       }
-      const payload = await upstream.json();
-      const vehicle = payload?.veiculo || {};
-      const found = Boolean(vehicle.marca || vehicle.modelo || vehicle.ano_modelo);
+    }
+
+    const apiKey = process.env.PLACAEFIPE_API_KEY || '';
+    if (!apiKey) {
+      await logPlateLookup(wid, session.email, 'sem-chave', false).catch(() => undefined);
+      return res.status(503).json({
+        ok: false,
+        configured: false,
+        error: 'Consulta por placa ainda não ativada. Preenche marca, modelo e ano na mão por enquanto.',
+      });
+    }
+    const testMode = apiKey.startsWith('pf_test_');
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 10000);
+    try {
+      const upstream = await fetch(
+        `https://api.placaefipe.com.br/v1/placas/${encodeURIComponent(plate)}?tipo=basica`,
+        { headers: { Accept: 'application/json', Authorization: `Bearer ${apiKey}` }, signal: controller.signal }
+      );
+      const payload: any = await upstream.json().catch(() => null);
+      if (!upstream.ok || payload?.erro) {
+        const code = String(payload?.erro?.codigo || 'indisponivel');
+        const mapped = placaFipeErrorMessage(code);
+        await logPlateLookup(wid, session.email, code, false).catch(() => undefined);
+        return res.status(mapped.status).json({ ok: false, code, error: mapped.error });
+      }
+      const data = mapPlacaFipeResponse(payload, plate);
+      if (!data) {
+        await logPlateLookup(wid, session.email, 'sem-dados', false).catch(() => undefined);
+        return res.status(404).json({ ok: false, error: 'A consulta não trouxe marca/modelo dessa placa. Preenche na mão.' });
+      }
+      // Exemplo de chave de teste não vira cadastro de verdade.
+      const saved = testMode ? null : await saveCachedPlate(wid, data).catch(() => null);
+      await logPlateLookup(wid, session.email, testMode ? 'teste' : 'consulta', false).catch(() => undefined);
       return res.status(200).json({
         ok: true,
-        found,
-        data: {
-          plate: payload?.placa?.placa || plate,
-          plateFormat: payload?.placa?.formato || null,
-          make: vehicle.marca || null,
-          model: vehicle.modelo || null,
-          version: vehicle.versao || null,
-          modelYear: vehicle.ano_modelo ?? null,
-          manufacturingYear: vehicle.ano_fabricacao ?? null,
-          color: vehicle.cor || null,
-          fuel: vehicle.combustivel || null,
-          lastAuctionOdometerKm: vehicle.km_ultimo_leilao ?? null,
-          fipe: payload?.fipe ?? null,
-          recalls: Array.isArray(payload?.recalls) ? payload.recalls : [],
-          publicAuctionAppearances: payload?.leiloes?.total ?? 0,
-          sources: Array.isArray(payload?.fontes) ? payload.fontes : [],
-        },
-        note: found
-          ? 'Dados encontrados em fontes públicas relacionadas ao histórico veicular. Confirme os dados no documento do veículo.'
-          : (Array.isArray(payload?.nao_sabemos) ? payload.nao_sabemos.join(' ') : '') ||
-            'A placa não foi localizada na base pública consultada. Informe marca, modelo e ano manualmente ou use o chassi quando disponível.',
-        privacy: 'A consulta retorna somente dados do veículo; não consulta proprietário, CPF ou endereço.',
-        source: 'Genesis Veículos — base pública de leilões, FIPE e recall',
-        sourceUrl: 'https://veiculos.genesisinnovation.io/api',
+        found: true,
+        cached: false,
+        testMode,
+        consultedAt: saved?.consultedAt || new Date().toISOString(),
+        data,
+        note: testMode
+          ? 'Modo teste: dados de exemplo da chave de teste, não é esse carro. Ative a chave de produção para consultar de verdade.'
+          : 'Dados da consulta por placa. Confere no carro/documento e edita se precisar.',
+        privacy: 'Só dados do veículo; não consulta dono, CPF ou endereço.',
+        source: testMode ? 'Placa & FIPE (teste)' : 'Consulta por placa',
       });
     } catch (error) {
       const timedOut = error instanceof Error && error.name === 'AbortError';
+      await logPlateLookup(wid, session.email, timedOut ? 'timeout' : 'indisponivel', false).catch(() => undefined);
       return res.status(502).json({
         ok: false,
-        error: timedOut ? 'A consulta demorou além do limite. Tente novamente.' : 'Não foi possível consultar a fonte veicular agora.',
+        error: timedOut ? 'A consulta demorou além do limite. Tenta de novo.' : 'Não foi possível consultar a placa agora. Preenche na mão.',
       });
     } finally {
       clearTimeout(timeout);
