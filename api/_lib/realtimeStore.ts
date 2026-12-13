@@ -1,7 +1,7 @@
 /**
  * Feed em tempo real — Postgres se DATABASE_URL, senão memória.
  */
-import { isPostgresEnabled, query } from './pg';
+import { isPostgresEnabled, query } from './pg.js';
 
 export type FeedEvent = {
   id: string;

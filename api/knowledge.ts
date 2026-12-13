@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { addKnowledgeSource, createKnowledgeEntry, listKnowledge, reviewKnowledgeEntry } from './_lib/knowledge';
+import { addKnowledgeSource, createKnowledgeEntry, listKnowledge, reviewKnowledgeEntry } from './_lib/knowledge.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {

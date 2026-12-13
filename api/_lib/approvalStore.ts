@@ -4,7 +4,7 @@
  * - Sem URL → memória (dev / fallback)
  */
 import crypto from 'crypto';
-import { isPostgresEnabled, query } from './pg';
+import { isPostgresEnabled, query } from './pg.js';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 

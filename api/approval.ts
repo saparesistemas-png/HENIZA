@@ -11,10 +11,10 @@ import {
   confirmPayment,
   healthPostgres,
   type ApprovalRequest,
-} from './_lib/approvalStore';
-import { authFromRequest } from './_lib/authTokens';
-import { publishFeedEvent } from './_lib/realtimeStore';
-import { isPostgresEnabled } from './_lib/pg';
+} from './_lib/approvalStore.js';
+import { authFromRequest } from './_lib/authTokens.js';
+import { publishFeedEvent } from './_lib/realtimeStore.js';
+import { isPostgresEnabled } from './_lib/pg.js';
 
 function publicBase(req: VercelRequest): string {
   const host = (req.headers['x-forwarded-host'] as string) || req.headers.host || 'heniza.vercel.app';

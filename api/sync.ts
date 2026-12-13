@@ -3,10 +3,10 @@
  * GET  /api/sync?pull=1&since=ISO — pull de OS alteradas
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens';
-import { publishFeedEvent } from './_lib/realtimeStore';
-import { upsertCase, listCasesSince, caseCount } from './_lib/caseStore';
-import { isPostgresEnabled } from './_lib/pg';
+import { authFromRequest } from './_lib/authTokens.js';
+import { publishFeedEvent } from './_lib/realtimeStore.js';
+import { upsertCase, listCasesSince, caseCount } from './_lib/caseStore.js';
+import { isPostgresEnabled } from './_lib/pg.js';
 
 declare global {
   // eslint-disable-next-line no-var

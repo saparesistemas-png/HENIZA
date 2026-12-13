@@ -1,7 +1,7 @@
 /**
  * OS / cases no Postgres — merge por rev (last-write-wins com detecção de conflito).
  */
-import { isPostgresEnabled, query } from './pg';
+import { isPostgresEnabled, query } from './pg.js';
 
 export type StoredCase = {
   id: string;
