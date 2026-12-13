@@ -11,6 +11,7 @@
   },
   "rewrites": [
     { "source": "/api/health", "destination": "/api/misc?r=health" },
+    { "source": "/api/ocr", "destination": "/api/misc?r=ocr" },
     { "source": "/api/system-status", "destination": "/api/misc?r=system-status" },
     { "source": "/api/budgets", "destination": "/api/misc?r=budgets" },
     { "source": "/api/history", "destination": "/api/misc?r=history" },

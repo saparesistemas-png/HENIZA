@@ -1,0 +1,3 @@
+# OCR é atendido por api/misc.ts (limite de 12 funções do plano Hobby).
+# api/ocr.ts fica no repo como referência, fora do deploy.
+api/ocr.ts

@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.js';
+import { ocrHandler } from './_lib/ocrHandler.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -8,6 +9,10 @@ import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.j
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
 
+
+  if (r === 'ocr') {
+    return ocrHandler(req, res);
+  }
 
   if (r === 'vehicle-lookup') {
     if (req.method !== 'GET') {
