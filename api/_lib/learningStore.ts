@@ -17,6 +17,11 @@ export type LearningCase = {
   costBrl?: number;
   timeText?: string;
   returned: boolean;
+  partsTotal?: number;
+  partsCondemned?: number;
+  partsWithProof?: number;
+  proofResolved?: boolean | null;
+  oldPartRegistered?: boolean;
   createdAt: string;
 };
 
@@ -44,6 +49,11 @@ async function ensureSchema(): Promise<void> {
       returned BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     );
+    ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS parts_total INT;
+    ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS parts_condemned INT;
+    ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS parts_with_proof INT;
+    ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS proof_resolved BOOLEAN;
+    ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS old_part_registered BOOLEAN;
     CREATE INDEX IF NOT EXISTS idx_learning_created ON heniza_learning_cases (created_at DESC);
     CREATE INDEX IF NOT EXISTS idx_learning_model ON heniza_learning_cases (lower(model));
   `);
@@ -64,6 +74,11 @@ function fromDb(r: Record<string, unknown>): LearningCase {
     costBrl: r.cost_brl != null ? Number(r.cost_brl) : undefined,
     timeText: r.time_text ? String(r.time_text) : undefined,
     returned: Boolean(r.returned),
+    partsTotal: r.parts_total != null ? Number(r.parts_total) : undefined,
+    partsCondemned: r.parts_condemned != null ? Number(r.parts_condemned) : undefined,
+    partsWithProof: r.parts_with_proof != null ? Number(r.parts_with_proof) : undefined,
+    proofResolved: r.proof_resolved == null ? null : Boolean(r.proof_resolved),
+    oldPartRegistered: r.old_part_registered == null ? undefined : Boolean(r.old_part_registered),
     createdAt: new Date(r.created_at as string).toISOString(),
   };
 }
@@ -94,16 +109,29 @@ export async function closeLearningCase(input: Record<string, unknown>): Promise
     costBrl: input.costBrl != null && input.costBrl !== '' ? Number(input.costBrl) : undefined,
     timeText: clean(input.timeText, 60),
     returned: Boolean(input.returned),
+    ...(() => {
+      const pp = (input.partProof || {}) as Record<string, unknown>;
+      const num = (v: unknown) => (v != null && v !== '' && Number.isFinite(Number(v)) ? Math.max(0, Math.round(Number(v))) : undefined);
+      return {
+        partsTotal: num(pp.total),
+        partsCondemned: num(pp.condemned),
+        partsWithProof: num(pp.withProof ?? pp.condemned),
+        proofResolved: pp.resolved == null ? null : Boolean(pp.resolved),
+        oldPartRegistered: pp.oldRegistered == null ? undefined : Boolean(pp.oldRegistered),
+      };
+    })(),
     createdAt: new Date().toISOString(),
   };
   if (isPostgresEnabled()) {
     await ensureSchema();
     const r = await query(
-      `INSERT INTO heniza_learning_cases (id,make,model,year,engine,symptom,dtc_codes,real_cause,solution,cost_brl,time_text,returned)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12) RETURNING *`,
+      `INSERT INTO heniza_learning_cases (id,make,model,year,engine,symptom,dtc_codes,real_cause,solution,cost_brl,time_text,returned,parts_total,parts_condemned,parts_with_proof,proof_resolved,old_part_registered)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
       [item.id, item.make || null, item.model || null, item.year || null, item.engine || null,
        item.symptom || null, item.dtcCodes, item.realCause, item.solution || null,
-       item.costBrl ?? null, item.timeText || null, item.returned]
+       item.costBrl ?? null, item.timeText || null, item.returned,
+       item.partsTotal ?? null, item.partsCondemned ?? null, item.partsWithProof ?? null,
+       item.proofResolved ?? null, item.oldPartRegistered ?? null]
     );
     if (r?.rows?.[0]) return fromDb(r.rows[0] as Record<string, unknown>);
   }
@@ -196,10 +224,20 @@ export async function learningStats() {
       .sort((a, b) => b.count - a.count).slice(0, 6);
   };
   const returned = cases.filter((c) => c.returned).length;
+  const proofCases = cases.filter((c) => (c.partsTotal || 0) > 0);
+  const partsTotal = proofCases.reduce((sum, c) => sum + (c.partsTotal || 0), 0);
+  const partsWithProof = proofCases.reduce((sum, c) => sum + (c.partsWithProof || 0), 0);
+  const proofKnown = cases.filter((c) => c.proofResolved != null && (c.partsWithProof || 0) > 0);
+  const proofHits = proofKnown.filter((c) => c.proofResolved).length;
   return {
     totalCases: cases.length,
     returnedCount: returned,
     returnRate: cases.length ? Math.round((returned / cases.length) * 100) : 0,
+    partsTotal,
+    partsWithProof,
+    proofRate: partsTotal ? Math.round((partsWithProof / partsTotal) * 100) : null,
+    proofAccuracy: proofKnown.length ? Math.round((proofHits / proofKnown.length) * 100) : null,
+    proofKnownCount: proofKnown.length,
     topCodes: countBy((c) => c.dtcCodes),
     topCauses: countBy((c) => [c.realCause]),
     recent: cases.slice(0, 8),

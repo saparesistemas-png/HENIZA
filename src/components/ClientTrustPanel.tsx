@@ -8,6 +8,7 @@ import {
   whatsappClientLink,
   type ApprovalItem,
 } from '../services/rentalApproval';
+import { proofSummary, type CheapCheck, type PartProofItem } from '../services/partProof';
 
 type Props = {
   plate: string;
@@ -18,6 +19,8 @@ type Props = {
   budgetTotal?: number;
   budgetItems?: Array<{ item: string; category?: string; estimatedCost: number }>;
   evidenceImage?: string | null;
+  partsProof?: PartProofItem[];
+  cheapChecks?: CheapCheck[];
   setSuccessToast: (msg: string | null) => void;
 };
 
@@ -86,6 +89,8 @@ export default function ClientTrustPanel(props: Props) {
         contactEmail: email.trim() || undefined,
         deadlineText: deadline.trim() || undefined,
         evidence,
+        partsProof: props.partsProof,
+        cheapChecks: props.cheapChecks,
         version: parent ? (parent.version || 1) + 1 : 1,
         parentId: parent?.id,
       });
@@ -148,6 +153,14 @@ export default function ClientTrustPanel(props: Props) {
             <input className={inputCls} value={email} onChange={(e) => { setEmail(e.target.value); saveCfg({ email: e.target.value }); }} />
           </label>
 
+          {props.partsProof && props.partsProof.length > 0 && (
+            <p className="text-[11px] text-slate-400">
+              Prova da peça no link: {proofSummary(props.partsProof).condemned} condenada(s) com prova
+              {proofSummary(props.partsProof).suspected > 0
+                ? ` · ${proofSummary(props.partsProof).suspected} suspeita(s) — o cliente vê “confirmar antes de trocar”`
+                : ' · nenhuma no palpite'}.
+            </p>
+          )}
           <button type="button" disabled={loading} onClick={() => void create()} className="w-full py-2.5 rounded-xl bg-emerald-500 text-tech-fundo text-xs font-black disabled:opacity-50">
             {loading ? 'Gerando…' : 'Gerar link do cliente'}
           </button>

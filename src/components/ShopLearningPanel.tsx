@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { GraduationCap, RotateCcw } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
+import { proofSummary, type PartProofItem } from '../services/partProof';
 
 type Stats = {
   totalCases: number; returnedCount: number; returnRate: number;
+  partsTotal?: number; partsWithProof?: number;
+  proofRate?: number | null; proofAccuracy?: number | null; proofKnownCount?: number;
   topCodes: { name: string; count: number }[];
   topCauses: { name: string; count: number }[];
   recent: any[];
@@ -11,13 +14,14 @@ type Stats = {
 
 type Props = {
   diagnosis?: any;
+  partsProof?: PartProofItem[];
   make?: string; model?: string; year?: string; symptom?: string;
   setSuccessToast: (msg: string | null) => void;
 };
 
 const inputCls = 'w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white';
 
-export default function ShopLearningPanel({ diagnosis, make, model, year, symptom, setSuccessToast }: Props) {
+export default function ShopLearningPanel({ diagnosis, partsProof, make, model, year, symptom, setSuccessToast }: Props) {
   const [stats, setStats] = useState<Stats | null>(null);
   const [cause, setCause] = useState('');
   const [solution, setSolution] = useState('');
@@ -25,6 +29,9 @@ export default function ShopLearningPanel({ diagnosis, make, model, year, sympto
   const [timeText, setTimeText] = useState('');
   const [saving, setSaving] = useState(false);
   const [closed, setClosed] = useState(false);
+  const [resolved, setResolved] = useState<'sim' | 'nao' | ''>('');
+  const [confirmNoOld, setConfirmNoOld] = useState(false);
+  const proof = partsProof?.length ? proofSummary(partsProof) : null;
 
   const load = useCallback(async () => {
     try {
@@ -43,6 +50,10 @@ export default function ShopLearningPanel({ diagnosis, make, model, year, sympto
 
   const closeCase = async () => {
     if (!cause.trim()) { setSuccessToast('Conta o que era de verdade para a oficina aprender.'); return; }
+    if (proof && proof.oldMissing > 0 && !confirmNoOld) {
+      setSuccessToast('Tem peça trocada sem foto/destino da velha. Registra lá em cima ou confirma consciente aqui.');
+      return;
+    }
     setSaving(true);
     try {
       const res = await fetch('/api/learning', {
@@ -52,6 +63,13 @@ export default function ShopLearningPanel({ diagnosis, make, model, year, sympto
           realCause: cause.trim(), solution: solution.trim(),
           costBrl: cost ? Number(cost.replace(',', '.')) : undefined,
           timeText: timeText.trim(),
+          partProof: proof ? {
+            total: proof.total,
+            condemned: proof.condemned,
+            withProof: proof.condemned,
+            resolved: resolved === '' ? null : resolved === 'sim',
+            oldRegistered: proof.replaced > 0 ? proof.oldMissing === 0 : undefined,
+          } : undefined,
         }),
       });
       const json = await res.json();
@@ -111,6 +129,29 @@ export default function ShopLearningPanel({ diagnosis, make, model, year, sympto
             <input value={timeText} onChange={(e) => setTimeText(e.target.value)}
               placeholder="Tempo (ex.: 2h)" className={inputCls} />
           </div>
+          {proof && (
+            <div className="space-y-2 rounded-lg border border-tech-borda bg-tech-fundo/50 p-3">
+              <p className="text-[11px] text-slate-300">
+                Prova da peça: <b className="text-white">{proof.condemned} de {proof.total}</b> condenada(s) com prova
+                {proof.replaced > 0 ? ` · peça velha registrada em ${proof.oldRegistered} de ${proof.replaced} troca(s)` : ''}.
+              </p>
+              <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                <span>A troca resolveu?</span>
+                {(['sim', 'nao'] as const).map((v) => (
+                  <button key={v} type="button" onClick={() => setResolved(resolved === v ? '' : v)}
+                    className={`rounded-full border px-3 py-1 ${resolved === v ? 'bg-tech-destaque text-tech-fundo border-tech-destaque font-bold' : 'border-tech-borda text-slate-300'}`}>
+                    {v === 'sim' ? 'Resolveu' : 'Não resolveu'}
+                  </button>
+                ))}
+              </div>
+              {proof.oldMissing > 0 && (
+                <label className="flex items-start gap-2 text-[11px] text-amber-200">
+                  <input type="checkbox" checked={confirmNoOld} onChange={(e) => setConfirmNoOld(e.target.checked)} className="mt-0.5" />
+                  Confirmo fechar sem foto/destino da peça velha ({proof.oldMissing} troca(s)) — sei que isso enfraquece a prova.
+                </label>
+              )}
+            </div>
+          )}
           <button type="button" disabled={saving} onClick={closeCase}
             className="w-full py-3 rounded-xl bg-tech-destaque text-tech-fundo text-sm font-black disabled:opacity-60">
             {saving ? 'Guardando...' : 'Fechar caso e ensinar a oficina'}
@@ -131,6 +172,12 @@ export default function ShopLearningPanel({ diagnosis, make, model, year, sympto
               <strong className="text-white">{stats.totalCases}</strong> {stats.totalCases === 1 ? 'caso fechado' : 'casos fechados'}
               {' · '}retorno <strong className="text-white">{stats.returnRate}%</strong> ({stats.returnedCount})
             </p>
+            {stats.proofRate != null && (
+              <p className="text-xs text-slate-400">
+                Peças condenadas com prova: <strong className="text-white">{stats.proofRate}%</strong> ({stats.partsWithProof} de {stats.partsTotal})
+                {stats.proofAccuracy != null ? ` · prova que resolveu: ${stats.proofAccuracy}% (${stats.proofKnownCount} caso(s))` : ''}
+              </p>
+            )}
             {stats.topCodes.length > 0 && (
               <p className="text-xs text-slate-400">Códigos que mais aparecem: {stats.topCodes.map((c) => `${c.name} (${c.count})`).join(' · ')}</p>
             )}

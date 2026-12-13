@@ -2,6 +2,7 @@
  * Cliente — pedidos de aprovação locadora/seguradora.
  */
 import { authHeaders } from './onlineSession';
+import type { CheapCheck, PartProofItem } from './partProof';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 
@@ -54,6 +55,8 @@ export async function createApprovalRequest(input: {
   contactEmail?: string;
   deadlineText?: string;
   evidence?: Array<{ label?: string; dataUrl: string }>;
+  partsProof?: PartProofItem[];
+  cheapChecks?: CheapCheck[];
   version?: number;
   parentId?: string;
 }): Promise<{ ok: boolean; url?: string; item?: ApprovalItem; error?: string }> {

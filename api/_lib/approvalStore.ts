@@ -8,6 +8,19 @@ import { isPostgresEnabled, query } from './pg.js';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 
+export type PartProofEntry = {
+  kind: 'medicao' | 'foto' | 'teste';
+  measured?: string; expected?: string; note?: string; photo?: string; at?: string;
+};
+export type PartProofItem = {
+  name: string;
+  estimatedCost?: number;
+  proofs: PartProofEntry[];
+  replaced?: boolean;
+  oldPart?: { label: string; photo?: string; destination?: string; keepUntil?: string; at?: string };
+};
+export type CheapCheck = { key: string; label: string; state: string };
+
 export type ApprovalRequest = {
   id: string;
   token: string;
@@ -33,6 +46,8 @@ export type ApprovalRequest = {
   contactEmail?: string;
   deadlineText?: string;
   evidence?: Array<{ label?: string; dataUrl: string }>;
+  partsProof?: PartProofItem[];
+  cheapChecks?: CheapCheck[];
   paymentStatus?: 'none' | 'awaiting_receipt' | 'confirmed';
   paymentConfirmedAt?: string;
   decidedIp?: string;
@@ -102,6 +117,8 @@ function rowFromDb(r: Record<string, unknown>): ApprovalRequest {
     contactEmail: r.contact_email ? String(r.contact_email) : undefined,
     deadlineText: r.deadline_text ? String(r.deadline_text) : undefined,
     evidence: Array.isArray(r.evidence) ? (r.evidence as ApprovalRequest['evidence']) : undefined,
+    partsProof: Array.isArray(r.parts_proof) ? (r.parts_proof as PartProofItem[]) : undefined,
+    cheapChecks: Array.isArray(r.cheap_checks) ? (r.cheap_checks as CheapCheck[]) : undefined,
     paymentStatus: (r.payment_status as ApprovalRequest['paymentStatus']) || 'none',
     paymentConfirmedAt: r.payment_confirmed_at ? new Date(r.payment_confirmed_at as string).toISOString() : undefined,
     decidedIp: r.decided_ip ? String(r.decided_ip) : undefined,
@@ -150,6 +167,8 @@ export async function ensureApprovalSchema(): Promise<boolean> {
     ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS decided_ua TEXT;
     ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1;
     ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS parent_id TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS parts_proof JSONB;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS cheap_checks JSONB;
   `);
   if (res) global.__henizaApprovalSchemaReady = true;
   return Boolean(res);
@@ -191,10 +210,10 @@ export async function createApproval(
         problem_name, diagnostic_notes, budget_total, budget_items,
         status, created_at, updated_at, expires_at, requester_name,
         kind, pix_key, contact_whatsapp, contact_email, deadline_text,
-        evidence, payment_status, version, parent_id
+        evidence, payment_status, version, parent_id, parts_proof, cheap_checks
       ) VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,
-        $17,$18,$19,$20,$21,$22::jsonb,$23,$24,$25
+        $17,$18,$19,$20,$21,$22::jsonb,$23,$24,$25,$26::jsonb,$27::jsonb
       ) RETURNING *`,
       [
         row.id,
@@ -222,6 +241,8 @@ export async function createApproval(
         row.paymentStatus || 'none',
         row.version || 1,
         row.parentId || null,
+        JSON.stringify(row.partsProof || []),
+        JSON.stringify(row.cheapChecks || []),
       ]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);

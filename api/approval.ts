@@ -47,6 +47,42 @@ function fmtDate(iso: string): string {
   } catch { return iso; }
 }
 
+const IMG_RE = /^data:image\/(jpeg|png|webp);base64,/;
+function cleanPhoto(v: unknown): string | undefined {
+  return typeof v === 'string' && IMG_RE.test(v) && v.length < 750_000 ? v : undefined;
+}
+function sanitizePartsProof(input: unknown) {
+  if (!Array.isArray(input)) return undefined;
+  return input.slice(0, 8).map((raw: any) => ({
+    name: String(raw?.name || 'Peça').slice(0, 120),
+    estimatedCost: raw?.estimatedCost != null ? Number(raw.estimatedCost) : undefined,
+    proofs: (Array.isArray(raw?.proofs) ? raw.proofs : []).slice(0, 4).map((pr: any) => ({
+      kind: ['medicao', 'foto', 'teste'].includes(pr?.kind) ? pr.kind : 'teste',
+      measured: pr?.measured ? String(pr.measured).slice(0, 60) : undefined,
+      expected: pr?.expected ? String(pr.expected).slice(0, 60) : undefined,
+      note: pr?.note ? String(pr.note).slice(0, 400) : undefined,
+      photo: cleanPhoto(pr?.photo),
+      at: pr?.at ? String(pr.at).slice(0, 40) : undefined,
+    })).filter((pr: any) => pr.measured || pr.note || pr.photo),
+    replaced: Boolean(raw?.replaced),
+    oldPart: raw?.oldPart ? {
+      label: String(raw.oldPart.label || '').slice(0, 20),
+      photo: cleanPhoto(raw.oldPart.photo),
+      destination: ['devolvida', 'guardada', 'descartada'].includes(raw.oldPart.destination) ? raw.oldPart.destination : undefined,
+      keepUntil: raw.oldPart.keepUntil ? String(raw.oldPart.keepUntil).slice(0, 20) : undefined,
+      at: raw.oldPart.at ? String(raw.oldPart.at).slice(0, 40) : undefined,
+    } : undefined,
+  }));
+}
+function sanitizeCheapChecks(input: unknown) {
+  if (!Array.isArray(input)) return undefined;
+  return input.slice(0, 8).map((c: any) => ({
+    key: String(c?.key || '').slice(0, 40),
+    label: String(c?.label || '').slice(0, 100),
+    state: ['feito', 'nao_aplica', 'pendente'].includes(c?.state) ? c.state : 'pendente',
+  })).filter((c: any) => c.label);
+}
+
 function htmlPage(row: ApprovalRequest, base: string): string {
   const cliente = row.kind === 'cliente';
   const pending = row.status === 'pending';
@@ -60,6 +96,33 @@ function htmlPage(row: ApprovalRequest, base: string): string {
   const statusLabel: Record<string, string> = { pending: 'Aguardando sua aprovação', approved: 'Aprovado', rejected: 'Não aprovado', expired: 'Link vencido' };
   const waDigits = String(row.contactWhatsapp || '').replace(/\D/g, '');
   const receiptText = encodeURIComponent(`Olá! Aprovei o serviço do ${row.vehicleLabel} (${maskPlate(row.plate)}), total ${brl(total)}. Segue o comprovante do Pix.`);
+  const destLabel: Record<string, string> = {
+    devolvida: 'peça velha devolvida a você',
+    guardada: 'peça velha guardada na oficina',
+    descartada: 'peça velha descartada com aceite',
+  };
+  const proofSection = (row.partsProof || []).length ? `
+    <h2>Prova da peça</h2>
+    <p class="muted">Aqui a gente só condena peça com prova. Sem prova, ela aparece como suspeita — confirmar antes de trocar.</p>
+    ${(row.partsProof || []).map((part) => {
+      const condemned = (part.proofs || []).length > 0;
+      const proofs = (part.proofs || []).map((pr) => {
+        if (pr.kind === 'medicao') return `<li><span>📏 Medido <b>${escapeHtml(pr.measured || '')}</b> — o certo é <b>${escapeHtml(pr.expected || '')}</b></span></li>`;
+        if (pr.kind === 'foto' && pr.photo && IMG_RE.test(pr.photo)) return `<li><span>📷 Foto do dano/desgaste</span></li><figure><img src="${pr.photo}" alt="Foto da peça ${escapeHtml(part.name)}"/><figcaption>${escapeHtml(part.name)} — foto do que foi encontrado</figcaption></figure>`;
+        return `<li><span>🔧 Teste feito: ${escapeHtml(pr.note || '')}</span></li>`;
+      }).join('');
+      const old = part.replaced && part.oldPart ? `
+        <p class="muted">Peça velha registrada${part.oldPart.label ? ` · etiqueta <b>${escapeHtml(part.oldPart.label)}</b>` : ''}${part.oldPart.destination ? ` · ${escapeHtml(destLabel[part.oldPart.destination] || '')}${part.oldPart.destination === 'guardada' && part.oldPart.keepUntil ? ` até ${escapeHtml(part.oldPart.keepUntil.split('-').reverse().join('/'))}` : ''}` : ''}</p>
+        ${part.oldPart.photo && IMG_RE.test(part.oldPart.photo) ? `<figure><img src="${part.oldPart.photo}" alt="Peça velha removida"/><figcaption>Peça velha que saiu do seu carro</figcaption></figure>` : ''}` : '';
+      return `<div class="proof">
+        <p style="margin:10px 0 4px"><b>${escapeHtml(part.name)}</b>
+        <span class="badge ${condemned ? 'bad' : 'warn'}">${condemned ? 'condenada com prova' : 'suspeita — confirmar antes de trocar'}</span></p>
+        ${condemned ? `<ul>${proofs}</ul>` : '<p class="muted" style="margin:2px 0">Ainda sem medição/foto/teste registrado. A oficina confirma no carro antes de trocar — se não confirmar, não troca.</p>'}
+        ${old}
+      </div>`;
+    }).join('')}
+    ${(row.cheapChecks || []).some((c) => c.state === 'feito') ? `<p class="muted">Antes de condenar, a oficina descartou: ${escapeHtml((row.cheapChecks || []).filter((c) => c.state === 'feito').map((c) => c.label.toLowerCase()).join(', '))}.</p>` : ''}
+  ` : '';
   const pixBlock = cliente && row.status === 'approved' && row.pixKey ? `
     <section class="pix">
       <h2>${row.paymentStatus === 'confirmed' ? 'Pagamento confirmado ✓' : 'Pagar com Pix'}</h2>
@@ -95,6 +158,10 @@ function htmlPage(row: ApprovalRequest, base: string): string {
   textarea,input{width:100%;border-radius:10px;border:1px solid #2a4232;background:#08100b;color:#e8f5ec;padding:11px;margin:6px 0;font:inherit}
   .key{word-break:break-all;background:#08100b;border:1px dashed #2a6b40;border-radius:10px;padding:12px;font-weight:700}
   .pix{border-top:1px solid #1d2b21;margin-top:18px;padding-top:4px}
+  .proof{border:1px solid #1d2b21;border-radius:12px;padding:6px 14px 12px;margin:10px 0;background:#08100b}
+  .badge{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;margin-left:6px;vertical-align:middle}
+  .badge.bad{background:#2a1212;color:#fca5a5;border:1px solid #5b2121}
+  .badge.warn{background:#2a2110;color:#fcd34d;border:1px solid #6b5216}
 </style>
 </head>
 <body>
@@ -107,6 +174,7 @@ function htmlPage(row: ApprovalRequest, base: string): string {
   <p><b>${escapeHtml(row.problemName || 'Serviço do veículo')}</b></p>
   <p class="muted">${escapeHtml((row.diagnosticNotes || '').slice(0, 900))}</p>
   ${evidence}
+  ${proofSection}
   ${pecas.length ? `<h2>Peças</h2><ul>${list(pecas)}</ul>` : ''}
   ${maoObra.length ? `<h2>Mão de obra</h2><ul>${list(maoObra)}</ul>` : ''}
   ${!items.length ? '<p class="muted">Sem itens detalhados — fale com a oficina para detalhar.</p>' : ''}
@@ -256,6 +324,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               .slice(0, 4)
               .map((e: any) => ({ label: String(e.label || 'Foto do defeito').slice(0, 80), dataUrl: e.dataUrl }))
           : undefined,
+        partsProof: sanitizePartsProof(body.partsProof),
+        cheapChecks: sanitizeCheapChecks(body.cheapChecks),
         version: body.version != null ? Number(body.version) : 1,
         parentId: body.parentId ? String(body.parentId) : undefined,
         ttlHours: body.ttlHours != null ? Math.min(Number(body.ttlHours) || 72, 24 * 14) : 72,

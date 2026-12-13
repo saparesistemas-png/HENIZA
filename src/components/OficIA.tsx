@@ -15,6 +15,8 @@ import RentalApprovalPanel from './RentalApprovalPanel';
 import ClientTrustPanel from './ClientTrustPanel';
 import ReceptionPanel from './ReceptionPanel';
 import ShopLearningPanel from './ShopLearningPanel';
+import PartProofPanel from './PartProofPanel';
+import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
   buildMemoryHint,
@@ -62,6 +64,8 @@ export default function OficIA({
   const [attachedAudio, setAttachedAudio] = useState<string | null>(null);
   const [aiLoading, setAiLoading] = useState(false);
   const [aiResponse, setAiResponse] = useState<any>(null);
+  const [partsProof, setPartsProof] = useState<PartProofItem[]>([]);
+  const [cheapChecks, setCheapChecks] = useState<CheapCheck[]>(freshCheapChecks());
   const [whatsappShareUrl, setWhatsappShareUrl] = useState('');
   const [vehicleLookup, setVehicleLookup] = useState<{
     status: 'idle' | 'loading' | 'found' | 'partial' | 'error';
@@ -264,6 +268,8 @@ export default function OficIA({
       }
 
       setAiResponse(rawData);
+      setPartsProof(partsFromBudget(rawData?.budgetItems));
+      setCheapChecks(freshCheapChecks());
 
       void recordDiagnosisEvent({
         plate,
@@ -528,8 +534,17 @@ export default function OficIA({
             }}
           />
 
+          <PartProofPanel
+            parts={partsProof}
+            setParts={setPartsProof}
+            cheapChecks={cheapChecks}
+            setCheapChecks={setCheapChecks}
+            setSuccessToast={setSuccessToast}
+          />
+
           <ShopLearningPanel
             diagnosis={aiResponse}
+            partsProof={partsProof}
             make={makeName}
             model={selectedModelName}
             year={vehicleLookup.data?.modelYear ? String(vehicleLookup.data.modelYear) : undefined}
@@ -549,6 +564,8 @@ export default function OficIA({
               0
             )}
             evidenceImage={attachedImage}
+            partsProof={partsProof}
+            cheapChecks={cheapChecks}
             setSuccessToast={setSuccessToast}
           />
 
