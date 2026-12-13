@@ -1,4 +1,5 @@
-// Secure authentication — Web Crypto local + login online JWT
+// Autenticação somente online (servidor). Sem credencial embutida
+// e sem login local de reserva: quem entra é quem o servidor aprova.
 
 export type UserRole = 'Administrador' | 'Técnico Especialista' | 'Operador de Oficina';
 export type UserStatus = 'aprovado' | 'pendente' | 'recusado';
@@ -28,12 +29,6 @@ export interface AuthUser {
 
 const USERS_KEY = 'heniza_users_v2';
 const SESSION_KEY = 'heniza_session_v2';
-const BOOTSTRAP_ADMIN_EMAIL = 'admin@heniza.local';
-
-export const ADMIN_CREDENTIALS = {
-  email: BOOTSTRAP_ADMIN_EMAIL,
-  password: 'Heniza@2025',
-} as const;
 
 async function generateSalt(): Promise<string> {
   const bytes = crypto.getRandomValues(new Uint8Array(16));
@@ -63,26 +58,6 @@ function loadUsers(): SystemUser[] {
 
 function saveUsers(users: SystemUser[]): void {
   localStorage.setItem(USERS_KEY, JSON.stringify(users));
-}
-
-export async function ensureBootstrapAdmin(initialPassword: string): Promise<void> {
-  const users = loadUsers();
-  if (users.some((u) => u.isAdmin === true)) return;
-  const salt = await generateSalt();
-  const passwordHash = await hashPassword(initialPassword, salt);
-  users.unshift({
-    id: 'admin-01',
-    name: 'Administrador HENIZA',
-    email: BOOTSTRAP_ADMIN_EMAIL,
-    passwordHash,
-    salt,
-    workshop: 'Diretoria Executiva',
-    role: 'Administrador',
-    status: 'aprovado',
-    requestedAt: new Date().toISOString(),
-    isAdmin: true,
-  });
-  saveUsers(users);
 }
 
 export function getStoredUsers(): SystemUser[] {
@@ -160,28 +135,18 @@ export async function authenticateUser(
         online: true,
       };
     }
+    return {
+      success: false,
+      message: online.message || 'Credenciais inválidas.',
+      online: true,
+    };
   } catch {
-    /* local */
+    return {
+      success: false,
+      message: 'Servidor de login indisponível. Tente novamente em instantes.',
+      online: true,
+    };
   }
-
-  const users = loadUsers();
-  const normalized = email.trim().toLowerCase();
-  const matched = users.find((u) => u.email === normalized);
-  if (!matched) return { success: false, message: 'Usuário não encontrado (online e local).' };
-  const valid = await verifyPassword(password.trim(), matched.salt, matched.passwordHash);
-  if (!valid) return { success: false, message: 'Senha incorreta.' };
-  if (matched.status === 'pendente') return { success: false, message: 'Cadastro pendente de aprovação.' };
-  if (matched.status === 'recusado') return { success: false, message: 'Acesso recusado. Contate o administrador.' };
-  const sessionUser: AuthUser = {
-    id: matched.id,
-    name: matched.name,
-    email: matched.email,
-    role: matched.role,
-    workshop: matched.workshop,
-    isAdmin: matched.isAdmin,
-  };
-  saveSession(sessionUser);
-  return { success: true, message: 'Login local (offline).', user: sessionUser, online: false };
 }
 
 export function setRequestStatus(
