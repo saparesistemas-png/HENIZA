@@ -1,9 +1,28 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { addKnowledgeSource, createKnowledgeEntry, listKnowledge, reviewKnowledgeEntry } from './_lib/knowledge.js';
+import { requireWorkshopSession } from './_lib/platformStore.js';
 
+/**
+ * Base técnica curada da plataforma.
+ * Leitura: qualquer usuário logado de oficina ativa.
+ * Escrita/revisão: somente administração HENIZA (platformAdmin).
+ */
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   try {
-    if (req.method === 'GET') return res.status(200).json({ ok: true, data: await listKnowledge(typeof req.query?.status === 'string' ? req.query.status : undefined) });
+    const session = await requireWorkshopSession(req, res);
+    if (!session) return;
+
+    if (req.method === 'GET') {
+      return res.status(200).json({
+        ok: true,
+        data: await listKnowledge(typeof req.query?.status === 'string' ? req.query.status : undefined),
+      });
+    }
+
+    if (!session.platformAdmin) {
+      return res.status(403).json({ ok: false, error: 'Só a HENIZA altera a base técnica.' });
+    }
+
     if (req.method === 'POST') return res.status(201).json({ ok: true, data: await createKnowledgeEntry(req.body) });
     if (req.method === 'PATCH') {
       const { id, status, reviewerId, notes } = req.body ?? {};

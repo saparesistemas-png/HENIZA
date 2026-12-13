@@ -108,7 +108,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
     try {
       const res = await fetch('/api/ocr', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: authHeaders(),
         body: JSON.stringify({ image: dataUrl, slotId }),
       });
       const json = await res.json();
