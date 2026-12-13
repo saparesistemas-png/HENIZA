@@ -12,6 +12,7 @@ import ServiceFlowPanel from './ServiceFlowPanel';
 import OutboxStatusBadge from './OutboxStatusBadge';
 import VehicleMemoryPanel from './VehicleMemoryPanel';
 import RentalApprovalPanel from './RentalApprovalPanel';
+import ClientTrustPanel from './ClientTrustPanel';
 import {
   recordDiagnosisEvent,
   buildMemoryHint,
@@ -511,6 +512,21 @@ export default function OficIA({
                 diagnosticNotes: `${prev?.diagnosticNotes || ''}\n\n[Profissional] ${mechanicNotes}`,
               }));
             }}
+          />
+
+          <ClientTrustPanel
+            plate={plate}
+            chassis={chassis}
+            vehicleLabel={`${makeName} ${selectedModelName}`}
+            problemName={aiResponse.problemName}
+            diagnosticNotes={aiResponse.customerText || aiResponse.diagnosticNotes}
+            budgetItems={aiResponse.budgetItems}
+            budgetTotal={(aiResponse.budgetItems || []).reduce(
+              (s: number, i: any) => s + (Number(i.estimatedCost) || 0),
+              0
+            )}
+            evidenceImage={attachedImage}
+            setSuccessToast={setSuccessToast}
           />
 
           <RentalApprovalPanel

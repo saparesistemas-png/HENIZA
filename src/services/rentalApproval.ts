@@ -17,6 +17,11 @@ export type ApprovalItem = {
   expiresAt: string;
   decidedBy?: string;
   decisionNote?: string;
+  kind?: 'cliente' | 'locadora';
+  paymentStatus?: 'none' | 'awaiting_receipt' | 'confirmed';
+  paymentConfirmedAt?: string;
+  version?: number;
+  parentId?: string;
 };
 
 const LOCAL_KEY = 'heniza_approvals_local_v1';
@@ -43,6 +48,14 @@ export async function createApprovalRequest(input: {
   budgetTotal?: number;
   budgetItems?: Array<{ item: string; category?: string; estimatedCost: number }>;
   requesterName?: string;
+  kind?: 'cliente' | 'locadora';
+  pixKey?: string;
+  contactWhatsapp?: string;
+  contactEmail?: string;
+  deadlineText?: string;
+  evidence?: Array<{ label?: string; dataUrl: string }>;
+  version?: number;
+  parentId?: string;
 }): Promise<{ ok: boolean; url?: string; item?: ApprovalItem; error?: string }> {
   try {
     const res = await fetch('/api/approval', {
@@ -95,5 +108,31 @@ export function whatsappApprovalLink(url: string, plate: string, total?: number)
   ]
     .filter(Boolean)
     .join('\n');
+  return `https://wa.me/?text=${encodeURIComponent(text)}`;
+}
+
+export async function confirmPaymentReceipt(id: string): Promise<ApprovalItem | null> {
+  try {
+    const res = await fetch('/api/approval', {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ action: 'confirm-payment', id }),
+    });
+    const json = await res.json();
+    if (!json?.ok || !json.item) return null;
+    const local = loadLocal();
+    const idx = local.findIndex((x) => x.id === id);
+    if (idx >= 0) { local[idx] = { ...local[idx], ...json.item }; saveLocal(local); }
+    return json.item;
+  } catch { return null; }
+}
+
+export function whatsappClientLink(url: string, vehicleLabel: string, total?: number): string {
+  const text = [
+    `Olá! Aqui é da oficina. Fechamos o diagnóstico do ${vehicleLabel}.`,
+    total != null ? `Total: R$ ${total.toFixed(2).replace('.', ',')}` : '',
+    'No link você vê o que foi encontrado, as peças e aprova pelo celular:',
+    url,
+  ].filter(Boolean).join('\n');
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }

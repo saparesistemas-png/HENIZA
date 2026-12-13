@@ -8,6 +8,7 @@ import {
   getById,
   getByToken,
   listRecent,
+  confirmPayment,
   healthPostgres,
   type ApprovalRequest,
 } from './_lib/approvalStore';
@@ -23,74 +24,116 @@ function publicBase(req: VercelRequest): string {
 
 function escapeHtml(s: string): string {
   return String(s || '')
-    .replace(/&/g, '&')
-    .replace(/</g, '<')
-    .replace(/>/g, '>')
-    .replace(/"/g, '"');
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+}
+
+function maskPlate(plate: string): string {
+  const p = String(plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
+  if (p.length < 7) return p || '—';
+  return `${p.slice(0, 3)}••${p.slice(5)}`;
+}
+
+function brl(v: number): string {
+  return v.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+}
+
+function fmtDate(iso: string): string {
+  try {
+    return new Date(iso).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' });
+  } catch { return iso; }
 }
 
 function htmlPage(row: ApprovalRequest, base: string): string {
+  const cliente = row.kind === 'cliente';
   const pending = row.status === 'pending';
-  const items = (row.budgetItems || [])
-    .map(
-      (i) =>
-        `<li style="margin:4px 0">${escapeHtml(i.item)} — <b>R$ ${Number(i.estimatedCost).toFixed(2)}</b></li>`
-    )
-    .join('');
-  const total =
-    row.budgetTotal != null
-      ? row.budgetTotal
-      : (row.budgetItems || []).reduce((s, i) => s + Number(i.estimatedCost || 0), 0);
-
+  const items = row.budgetItems || [];
+  const total = row.budgetTotal != null ? row.budgetTotal : items.reduce((sum, i) => sum + Number(i.estimatedCost || 0), 0);
+  const pecas = items.filter((i) => !/m[aã]o de obra|servi[çc]o/i.test(`${i.category || ''} ${i.item}`));
+  const maoObra = items.filter((i) => /m[aã]o de obra|servi[çc]o/i.test(`${i.category || ''} ${i.item}`));
+  const list = (arr: typeof items) => arr.map((i) => `<li><span>${escapeHtml(i.item)}</span><b>${brl(Number(i.estimatedCost || 0))}</b></li>`).join('');
+  const evidence = (row.evidence || []).filter((e) => /^data:image\/(jpeg|png|webp);base64,/.test(e.dataUrl || '')).slice(0, 4)
+    .map((e) => `<figure><img src="${e.dataUrl}" alt="${escapeHtml(e.label || 'Foto do defeito')}"/><figcaption>${escapeHtml(e.label || 'Foto do que foi encontrado')}</figcaption></figure>`).join('');
+  const statusLabel: Record<string, string> = { pending: 'Aguardando sua aprovação', approved: 'Aprovado', rejected: 'Não aprovado', expired: 'Link vencido' };
+  const waDigits = String(row.contactWhatsapp || '').replace(/\D/g, '');
+  const receiptText = encodeURIComponent(`Olá! Aprovei o serviço do ${row.vehicleLabel} (${maskPlate(row.plate)}), total ${brl(total)}. Segue o comprovante do Pix.`);
+  const pixBlock = cliente && row.status === 'approved' && row.pixKey ? `
+    <section class="pix">
+      <h2>${row.paymentStatus === 'confirmed' ? 'Pagamento confirmado ✓' : 'Pagar com Pix'}</h2>
+      ${row.paymentStatus === 'confirmed'
+        ? `<p class="muted">Recebimento confirmado pela oficina em ${fmtDate(row.paymentConfirmedAt || row.updatedAt)}. Obrigado!</p>`
+        : `<p class="muted">Valor: <b class="green">${brl(total)}</b><br/>Chave Pix:</p>
+           <div class="key" id="pixkey">${escapeHtml(row.pixKey)}</div>
+           <button type="button" class="ok" onclick="navigator.clipboard.writeText(document.getElementById('pixkey').innerText).then(()=>this.innerText='Chave copiada ✓')">Copiar chave Pix</button>
+           ${waDigits ? `<a class="btn whats" href="https://wa.me/${waDigits}?text=${receiptText}" target="_blank" rel="noreferrer">Enviar comprovante no WhatsApp</a>` : ''}
+           ${row.contactEmail ? `<a class="btn ghost" href="mailto:${escapeHtml(row.contactEmail)}?subject=${encodeURIComponent('Comprovante Pix — ' + row.vehicleLabel)}">Enviar comprovante por e-mail</a>` : ''}
+           <p class="muted">Status: <b>aguardando comprovante</b>. Confirmamos assim que o comprovante chegar — a baixa é feita pela oficina, não é automática.</p>`}
+    </section>` : '';
   return `<!DOCTYPE html>
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1"/>
-<title>Aprovação OficIA — ${escapeHtml(row.plate)}</title>
+<meta name="robots" content="noindex,nofollow"/>
+<title>${cliente ? 'Seu carro na oficina' : 'Aprovação de serviço'} — OficIA</title>
 <style>
-  body{font-family:system-ui,sans-serif;background:#0b1220;color:#e2e8f0;margin:0;padding:24px}
-  .card{max-width:520px;margin:0 auto;background:#111827;border:1px solid #1e293b;border-radius:16px;padding:20px}
-  h1{font-size:18px;margin:0 0 8px}
-  .muted{color:#94a3b8;font-size:13px}
-  .total{font-size:22px;font-weight:800;color:#34d399;margin:12px 0}
-  .status{display:inline-block;padding:4px 10px;border-radius:999px;font-size:12px;font-weight:700}
-  .pending{background:#422006;color:#fcd34d}
-  .approved{background:#064e3b;color:#6ee7b7}
-  .rejected{background:#450a0a;color:#fca5a5}
-  .expired{background:#1e293b;color:#94a3b8}
-  button{width:100%;padding:12px;border:0;border-radius:12px;font-weight:800;cursor:pointer;margin-top:8px}
-  .ok{background:#10b981;color:#052e16}
-  .no{background:#7f1d1d;color:#fecaca}
-  textarea{width:100%;min-height:72px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;padding:10px;box-sizing:border-box}
-  input{width:100%;padding:10px;border-radius:10px;border:1px solid #334155;background:#0f172a;color:#e2e8f0;box-sizing:border-box;margin:6px 0}
+  *{box-sizing:border-box} body{font-family:system-ui,sans-serif;background:#060907;color:#e8f5ec;margin:0;padding:20px 14px}
+  .card{max-width:560px;margin:0 auto;background:#0C130F;border:1px solid #1d2b21;border-radius:18px;padding:22px}
+  h1{font-size:20px;margin:0 0 4px} h2{font-size:15px;margin:18px 0 8px;color:#00FF66}
+  .muted{color:#9db3a4;font-size:13px;line-height:1.55} .green{color:#00FF66}
+  .status{display:inline-block;padding:5px 12px;border-radius:999px;font-size:12px;font-weight:800;background:#12261a;color:#00FF66;border:1px solid #1f4d30}
+  .status.rejected,.status.expired{background:#2a1212;color:#fca5a5;border-color:#5b2121}
+  ul{list-style:none;padding:0;margin:6px 0} li{display:flex;justify-content:space-between;gap:12px;padding:8px 0;border-bottom:1px solid #16241a;font-size:14px}
+  .total{font-size:24px;font-weight:900;color:#00FF66;margin:14px 0 4px}
+  figure{margin:10px 0} figure img{width:100%;border-radius:12px;border:1px solid #1d2b21} figcaption{font-size:12px;color:#9db3a4;margin-top:4px}
+  button,.btn{display:block;width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;cursor:pointer;margin-top:10px;text-align:center;text-decoration:none;font-size:15px}
+  .ok{background:#00FF66;color:#04140a} .no{background:transparent;color:#fca5a5;border:1px solid #5b2121}
+  .whats{background:#128C4B;color:#fff} .ghost{background:transparent;color:#cfe8d6;border:1px solid #2a4232}
+  textarea,input{width:100%;border-radius:10px;border:1px solid #2a4232;background:#08100b;color:#e8f5ec;padding:11px;margin:6px 0;font:inherit}
+  .key{word-break:break-all;background:#08100b;border:1px dashed #2a6b40;border-radius:10px;padding:12px;font-weight:700}
+  .pix{border-top:1px solid #1d2b21;margin-top:18px;padding-top:4px}
 </style>
 </head>
 <body>
 <div class="card">
-  <h1>Aprovação de serviço — OficIA / HENIZA</h1>
-  <p class="muted">${escapeHtml(row.vehicleLabel)} · Placa <b>${escapeHtml(row.plate)}</b></p>
-  <p><span class="status ${row.status}">${row.status.toUpperCase()}</span></p>
-  <p><b>${escapeHtml(row.problemName || 'Diagnóstico')}</b></p>
-  <p class="muted">${escapeHtml((row.diagnosticNotes || '').slice(0, 400))}</p>
-  <ul style="padding-left:18px;font-size:14px">${items || '<li class="muted">Sem itens detalhados</li>'}</ul>
-  <div class="total">Total estimado: R$ ${Number(total).toFixed(2)}</div>
-  ${
-    pending
-      ? `<form method="POST" action="${base}/api/approval">
+  <p class="muted" style="margin:0">${escapeHtml(row.workshop || 'Oficina parceira OficIA')}</p>
+  <h1>${cliente ? 'Seu carro na oficina' : 'Aprovação de serviço'}</h1>
+  <p class="muted">${escapeHtml(row.vehicleLabel)} · Placa <b>${escapeHtml(maskPlate(row.plate))}</b>${row.deadlineText ? ` · Prazo: <b>${escapeHtml(row.deadlineText)}</b>` : ''}</p>
+  <p><span class="status ${row.status}">${statusLabel[row.status] || row.status}</span></p>
+  <h2>O que foi encontrado</h2>
+  <p><b>${escapeHtml(row.problemName || 'Serviço do veículo')}</b></p>
+  <p class="muted">${escapeHtml((row.diagnosticNotes || '').slice(0, 900))}</p>
+  ${evidence}
+  ${pecas.length ? `<h2>Peças</h2><ul>${list(pecas)}</ul>` : ''}
+  ${maoObra.length ? `<h2>Mão de obra</h2><ul>${list(maoObra)}</ul>` : ''}
+  ${!items.length ? '<p class="muted">Sem itens detalhados — fale com a oficina para detalhar.</p>' : ''}
+  <div class="total">Total: ${brl(total)}</div>
+  ${pending ? `<form method="POST" action="${base}/api/approval" onsubmit="this.querySelectorAll('button').forEach(b=>b.disabled=true)">
     <input type="hidden" name="token" value="${escapeHtml(row.token)}"/>
-    <label class="muted">Seu nome / setor</label>
-    <input name="decidedBy" placeholder="Ex.: Frota Locadora XPTO"/>
-    <label class="muted">Observação</label>
-    <textarea name="note" placeholder="Opcional"></textarea>
-    <button class="ok" name="action" value="approve" type="submit">Aprovar orçamento</button>
-    <button class="no" name="action" value="reject" type="submit">Recusar</button>
-  </form>`
-      : `<p class="muted">Decisão em ${escapeHtml(row.updatedAt)}${row.decidedBy ? ' por ' + escapeHtml(row.decidedBy) : ''}. ${escapeHtml(row.decisionNote || '')}</p>`
-  }
-  <p class="muted" style="margin-top:16px">Link válido até ${escapeHtml(row.expiresAt)}. Persistência: ${isPostgresEnabled() ? 'Postgres' : 'memória'}.</p>
+    <label class="muted">Seu nome (opcional)</label>
+    <input name="decidedBy" placeholder="Como a oficina te conhece" autocomplete="name"/>
+    <label class="muted">Recado para a oficina (opcional)</label>
+    <textarea name="note" placeholder="Ex.: pode fazer, preciso do carro sexta"></textarea>
+    <button class="ok" name="action" value="approve" type="submit">Aprovar serviço</button>
+    <button class="no" name="action" value="reject" type="submit">Não aprovar</button>
+  </form>` : `<p class="muted">Decisão registrada em ${fmtDate(row.updatedAt)}${row.decidedBy ? ' por ' + escapeHtml(row.decidedBy) : ''}.${row.decisionNote ? ' Recado: ' + escapeHtml(row.decisionNote) : ''}</p>`}
+  ${pixBlock}
+  <p class="muted" style="margin-top:18px">Este link é só seu e vale até ${fmtDate(row.expiresAt)}. Serviço extra gera um link novo, sem apagar esta aprovação.</p>
 </div>
 </body></html>`;
+}
+
+function invalidPage(message: string): string {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><title>Link do cliente — OficIA</title></head>
+<body style="font-family:system-ui,sans-serif;background:#060907;color:#e8f5ec;margin:0;padding:24px">
+<div style="max-width:520px;margin:40px auto;background:#0C130F;border:1px solid #1d2b21;border-radius:16px;padding:24px">
+<h1 style="font-size:19px">Este link não vale mais</h1>
+<p style="color:#9db3a4;line-height:1.6">${escapeHtml(message)}</p>
+<p style="color:#9db3a4;line-height:1.6">Peça um link novo para a oficina pelo WhatsApp que te enviou este.</p>
+</div></body></html>`;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -115,9 +158,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const row = await getByToken(token);
       if (!row) {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.send('<p style="font-family:sans-serif">Pedido não encontrado ou expirado.</p>');
+        return res.send(invalidPage('O link pode ter vencido ou sido copiado incompleto.'));
       }
       res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', 'no-store');
       return res.send(htmlPage(row, base));
     }
 
@@ -128,6 +173,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (id) {
+      const user = authFromRequest(req);
+      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário' });
       const row = await getById(id);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
       return res.status(200).json({ ok: true, item: row });
@@ -149,10 +196,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (body.token && (body.action === 'approve' || body.action === 'reject')) {
       const decision = body.action === 'approve' ? 'approved' : 'rejected';
-      const row = await decide(String(body.token), decision, body.note, body.decidedBy);
+      const row = await decide(String(body.token), decision, body.note, body.decidedBy, {
+        ip: String(req.headers['x-forwarded-for'] || '').split(',')[0].trim() || undefined,
+        ua: String(req.headers['user-agent'] || '') || undefined,
+      });
       if (!row) {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
-        return res.send('<p>Pedido não encontrado.</p>');
+        return res.send(invalidPage('Não encontramos este pedido.'));
       }
       try {
         await publishFeedEvent({
@@ -168,11 +218,22 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         /* */
       }
       res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+      res.setHeader('Cache-Control', 'no-store');
       return res.send(htmlPage(row, base));
+    }
+
+    if (body.action === 'confirm-payment') {
+      const user = authFromRequest(req);
+      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário' });
+      const row = await confirmPayment(String(body.id || ''));
+      if (!row) return res.status(404).json({ ok: false, error: 'not found' });
+      return res.status(200).json({ ok: true, item: row });
     }
 
     if (body.action === 'create' || body.create) {
       const user = authFromRequest(req);
+      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário para gerar o link' });
       const row = await createApproval({
         caseId: body.caseId,
         plate: String(body.plate || 'SEM-PLACA').toUpperCase(),
@@ -184,7 +245,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         budgetTotal: body.budgetTotal != null ? Number(body.budgetTotal) : undefined,
         budgetItems: Array.isArray(body.budgetItems) ? body.budgetItems : undefined,
         requesterName: body.requesterName || user?.name,
-        ttlHours: body.ttlHours != null ? Number(body.ttlHours) : 72,
+        kind: body.kind === 'cliente' ? 'cliente' : 'locadora',
+        pixKey: body.pixKey ? String(body.pixKey).slice(0, 140) : undefined,
+        contactWhatsapp: body.contactWhatsapp ? String(body.contactWhatsapp).slice(0, 30) : undefined,
+        contactEmail: body.contactEmail ? String(body.contactEmail).slice(0, 140) : undefined,
+        deadlineText: body.deadlineText ? String(body.deadlineText).slice(0, 120) : undefined,
+        evidence: Array.isArray(body.evidence)
+          ? body.evidence
+              .filter((e: any) => typeof e?.dataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(e.dataUrl) && e.dataUrl.length < 900_000)
+              .slice(0, 4)
+              .map((e: any) => ({ label: String(e.label || 'Foto do defeito').slice(0, 80), dataUrl: e.dataUrl }))
+          : undefined,
+        version: body.version != null ? Number(body.version) : 1,
+        parentId: body.parentId ? String(body.parentId) : undefined,
+        ttlHours: body.ttlHours != null ? Math.min(Number(body.ttlHours) || 72, 24 * 14) : 72,
       });
       const url = `${base}/api/approval?token=${row.token}`;
       try {

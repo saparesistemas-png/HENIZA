@@ -3,6 +3,7 @@
  * - Com DATABASE_URL / POSTGRES_URL → Postgres
  * - Sem URL → memória (dev / fallback)
  */
+import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
@@ -26,6 +27,18 @@ export type ApprovalRequest = {
   decidedBy?: string;
   decisionNote?: string;
   requesterName?: string;
+  kind?: 'cliente' | 'locadora';
+  pixKey?: string;
+  contactWhatsapp?: string;
+  contactEmail?: string;
+  deadlineText?: string;
+  evidence?: Array<{ label?: string; dataUrl: string }>;
+  paymentStatus?: 'none' | 'awaiting_receipt' | 'confirmed';
+  paymentConfirmedAt?: string;
+  decidedIp?: string;
+  decidedUa?: string;
+  version?: number;
+  parentId?: string;
 };
 
 declare global {
@@ -48,9 +61,7 @@ function byToken(): Map<string, string> {
 }
 
 function newToken(): string {
-  const a = Math.random().toString(36).slice(2, 10);
-  const b = Math.random().toString(36).slice(2, 10);
-  return `${a}${b}`;
+  return crypto.randomBytes(32).toString('base64url');
 }
 
 function newId(): string {
@@ -85,6 +96,18 @@ function rowFromDb(r: Record<string, unknown>): ApprovalRequest {
     decidedBy: r.decided_by ? String(r.decided_by) : undefined,
     decisionNote: r.decision_note ? String(r.decision_note) : undefined,
     requesterName: r.requester_name ? String(r.requester_name) : undefined,
+    kind: r.kind === 'cliente' ? 'cliente' : 'locadora',
+    pixKey: r.pix_key ? String(r.pix_key) : undefined,
+    contactWhatsapp: r.contact_whatsapp ? String(r.contact_whatsapp) : undefined,
+    contactEmail: r.contact_email ? String(r.contact_email) : undefined,
+    deadlineText: r.deadline_text ? String(r.deadline_text) : undefined,
+    evidence: Array.isArray(r.evidence) ? (r.evidence as ApprovalRequest['evidence']) : undefined,
+    paymentStatus: (r.payment_status as ApprovalRequest['paymentStatus']) || 'none',
+    paymentConfirmedAt: r.payment_confirmed_at ? new Date(r.payment_confirmed_at as string).toISOString() : undefined,
+    decidedIp: r.decided_ip ? String(r.decided_ip) : undefined,
+    decidedUa: r.decided_ua ? String(r.decided_ua) : undefined,
+    version: r.version != null ? Number(r.version) : 1,
+    parentId: r.parent_id ? String(r.parent_id) : undefined,
   };
 }
 
@@ -115,6 +138,18 @@ export async function ensureApprovalSchema(): Promise<boolean> {
     CREATE INDEX IF NOT EXISTS idx_heniza_approvals_token ON heniza_approvals (token);
     CREATE INDEX IF NOT EXISTS idx_heniza_approvals_plate ON heniza_approvals (plate);
     CREATE INDEX IF NOT EXISTS idx_heniza_approvals_status ON heniza_approvals (status);
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS kind TEXT NOT NULL DEFAULT 'locadora';
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS pix_key TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS contact_whatsapp TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS contact_email TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS deadline_text TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS evidence JSONB;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS payment_status TEXT NOT NULL DEFAULT 'none';
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS payment_confirmed_at TIMESTAMPTZ;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS decided_ip TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS decided_ua TEXT;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS version INT NOT NULL DEFAULT 1;
+    ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS parent_id TEXT;
   `);
   if (res) global.__henizaApprovalSchemaReady = true;
   return Boolean(res);
@@ -140,6 +175,9 @@ export async function createApproval(
     id: newId(),
     token: newToken(),
     status: 'pending',
+    kind: input.kind || 'locadora',
+    paymentStatus: 'none',
+    version: input.version || 1,
     createdAt: now.toISOString(),
     updatedAt: now.toISOString(),
     expiresAt: new Date(now.getTime() + ttl).toISOString(),
@@ -151,9 +189,12 @@ export async function createApproval(
       `INSERT INTO heniza_approvals (
         id, token, case_id, plate, chassis, vehicle_label, workshop,
         problem_name, diagnostic_notes, budget_total, budget_items,
-        status, created_at, updated_at, expires_at, requester_name
+        status, created_at, updated_at, expires_at, requester_name,
+        kind, pix_key, contact_whatsapp, contact_email, deadline_text,
+        evidence, payment_status, version, parent_id
       ) VALUES (
-        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16
+        $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,
+        $17,$18,$19,$20,$21,$22::jsonb,$23,$24,$25
       ) RETURNING *`,
       [
         row.id,
@@ -172,6 +213,15 @@ export async function createApproval(
         row.updatedAt,
         row.expiresAt,
         row.requesterName || null,
+        row.kind || 'locadora',
+        row.pixKey || null,
+        row.contactWhatsapp || null,
+        row.contactEmail || null,
+        row.deadlineText || null,
+        JSON.stringify(row.evidence || []),
+        row.paymentStatus || 'none',
+        row.version || 1,
+        row.parentId || null,
       ]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
@@ -225,7 +275,8 @@ export async function decide(
   tok: string,
   decision: 'approved' | 'rejected',
   note?: string,
-  decidedBy?: string
+  decidedBy?: string,
+  meta?: { ip?: string; ua?: string }
 ): Promise<ApprovalRequest | null> {
   const current = await getByToken(tok);
   if (!current || current.status !== 'pending') return current;
@@ -234,14 +285,21 @@ export async function decide(
     ...current,
     status: decision,
     decisionNote: note?.slice(0, 500),
-    decidedBy: decidedBy?.slice(0, 120) || 'locadora',
+    decidedBy: decidedBy?.slice(0, 120) || (current.kind === 'cliente' ? 'cliente' : 'locadora'),
+    decidedIp: meta?.ip?.slice(0, 64),
+    decidedUa: meta?.ua?.slice(0, 300),
+    paymentStatus:
+      decision === 'approved' && current.kind === 'cliente' && current.pixKey
+        ? 'awaiting_receipt'
+        : current.paymentStatus || 'none',
     updatedAt: new Date().toISOString(),
   };
 
   if (isPostgresEnabled()) {
     const res = await query(
       `UPDATE heniza_approvals
-       SET status = $1, decision_note = $2, decided_by = $3, updated_at = $4
+       SET status = $1, decision_note = $2, decided_by = $3, updated_at = $4,
+           payment_status = $6, decided_ip = $7, decided_ua = $8
        WHERE token = $5 AND status = 'pending'
        RETURNING *`,
       [
@@ -250,12 +308,32 @@ export async function decide(
         updated.decidedBy || null,
         updated.updatedAt,
         tok,
+        updated.paymentStatus || 'none',
+        updated.decidedIp || null,
+        updated.decidedUa || null,
       ]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
   }
 
   byId().set(updated.id, updated);
+  return updated;
+}
+
+export async function confirmPayment(id: string): Promise<ApprovalRequest | null> {
+  const current = await getById(id);
+  if (!current || current.status !== 'approved') return current;
+  const now = new Date().toISOString();
+  if (isPostgresEnabled()) {
+    const res = await query(
+      `UPDATE heniza_approvals SET payment_status='confirmed', payment_confirmed_at=$2, updated_at=$2
+       WHERE id=$1 RETURNING *`,
+      [id, now]
+    );
+    if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
+  }
+  const updated = { ...current, paymentStatus: 'confirmed' as const, paymentConfirmedAt: now, updatedAt: now };
+  byId().set(id, updated);
   return updated;
 }
 

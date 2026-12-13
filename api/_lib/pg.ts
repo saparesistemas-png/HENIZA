@@ -49,7 +49,14 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
 ): Promise<QueryResult<T> | null> {
   const pool = await getPool();
   if (!pool) return null;
-  return pool.query<T>(text, params);
+  try {
+    return await pool.query<T>(text, params);
+  } catch (e) {
+    // Banco configurado mas inacessível: não derruba a função;
+    // quem chama cai para o modo memória e o health reporta.
+    console.error('[pg] query falhou:', (e as Error)?.message);
+    return null;
+  }
 }
 
 export async function withClient<T>(fn: (c: PoolClient) => Promise<T>): Promise<T | null> {
