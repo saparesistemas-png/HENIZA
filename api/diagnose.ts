@@ -17,6 +17,11 @@ import { requireAiSession } from './_lib/aiGuard.js';
 import { GEMINI_MODELS } from './_lib/gemini.js';
 import { shopMemoryFor, formatMemoryForPrompt, type ShopMemory } from './_lib/learningStore.js';
 import {
+  platformMemoryFor,
+  formatPlatformMemoryForPrompt,
+  type PlatformMemory,
+} from './_lib/platformKnowledgeStore.js';
+import {
   findSystemUpdates,
   formatSystemUpdatesForPrompt,
 } from './_lib/systemUpdates.js';
@@ -221,7 +226,7 @@ function parseBody(body: unknown): { ok: true; payload: Payload } | { ok: false;
   };
 }
 
-function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory): string {
+function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, platformMemory?: PlatformMemory): string {
   const faults = faultsFromLive(p.liveObd);
   const prev = buildPreventivePlan({
     make: p.make,
@@ -269,6 +274,7 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory): s
     formatPreventiveForPrompt(prev),
     formatSystemUpdatesForPrompt(sys),
     memory ? formatMemoryForPrompt(memory) : '',
+    platformMemory ? formatPlatformMemoryForPrompt(platformMemory) : '',
     '',
     'REFERÊNCIAS CONSULTADAS:',
     networkSummary || 'Sem referência nesta execução — não cite fonte nenhuma.',
@@ -380,12 +386,13 @@ async function callGemini(
   payload: Payload,
   apiKey: string,
   networkSummary: string,
-  memory?: ShopMemory
+  memory?: ShopMemory,
+  platformMemory?: PlatformMemory
 ): Promise<Record<string, unknown> | null> {
   try {
     const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({ apiKey });
-    const parts: any[] = [{ text: buildPrompt(payload, networkSummary, memory) }];
+    const parts: any[] = [{ text: buildPrompt(payload, networkSummary, memory, platformMemory) }];
     for (const media of [payload.image, payload.audio, payload.video]) {
       if (!media || media.indexOf('data:') !== 0) continue;
       const m = media.match(/^data:((?:image|audio|video)\/[\w.+-]+);base64,(.+)$/);
@@ -428,7 +435,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  if (!requireAiSession(req, res, 20)) return;
+  const session = await requireAiSession(req, res, 20);
+  if (!session) return;
   const startedAt = Date.now();
   const hasOlp = Boolean(process.env.OPEN_LABOR_API_KEY);
 
@@ -440,7 +448,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const payload = validation.payload;
     const apiKey = process.env.GEMINI_API_KEY;
-    const shopMemory = await shopMemoryFor({
+    // 1º memória privada da oficina; 2º base anonimizada da plataforma
+    // (só expõe agregado com 3+ casos parecidos, rotulado "rede OficIA").
+    const shopMemory = await shopMemoryFor(session.workshopId, {
+      make: payload.make, model: payload.model, description: payload.description,
+    }).catch(() => undefined);
+    const platformMemory = await platformMemoryFor({
       make: payload.make, model: payload.model, description: payload.description,
     }).catch(() => undefined);
     const faultEvents = faultsFromLive(payload.liveObd);
@@ -478,7 +491,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (apiKey) {
-      const parsed = await callGemini(payload, apiKey, network.summary, shopMemory);
+      const parsed = await callGemini(payload, apiKey, network.summary, shopMemory, platformMemory);
       if (parsed) {
         const modelUsed = parsed._model;
         delete parsed._model;
@@ -490,6 +503,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
               Object.assign({}, parsed, {
                 source: 'OficIA — diagnóstico da oficina',
                 shopMemory,
+                platformMemory,
                 liveObd: payload.liveObd,
                 faultEvents,
               })
@@ -520,6 +534,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           payload,
           Object.assign({}, localFallback(payload), {
             shopMemory,
+            platformMemory,
             liveObd: payload.liveObd,
             faultEvents,
           })

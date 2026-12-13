@@ -3,11 +3,14 @@
  * Sem dados pessoais: só carro, sintoma, código, causa real e solução.
  */
 import { isPostgresEnabled, query } from './pg.js';
+import { DEFAULT_WORKSHOP_ID, ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
+import { recordPlatformCase } from './platformKnowledgeStore.js';
 import { reverseStats } from './reverseLogisticsStore.js';
 import { videoStats } from './videoStore.js';
 
 export type LearningCase = {
   id: string;
+  workshopId: string;
   make?: string;
   model?: string;
   year?: string;
@@ -39,17 +42,23 @@ function mem(): LearningCase[] {
   return global.__henizaLearning;
 }
 
-async function ensureSchema(): Promise<void> {
-  if (!isPostgresEnabled() || global.__henizaLearningSchema) return;
+async function ensureSchema(): Promise<boolean> {
+  if (!isPostgresEnabled()) {
+    await ensurePlatformSchema();
+    return false;
+  }
+  if (global.__henizaLearningSchema) return ensurePlatformSchema();
   await query(`
     CREATE TABLE IF NOT EXISTS heniza_learning_cases (
-      id TEXT PRIMARY KEY,
+      id TEXT NOT NULL,
       make TEXT, model TEXT, year TEXT, engine TEXT,
       symptom TEXT, dtc_codes TEXT[] NOT NULL DEFAULT '{}',
       real_cause TEXT NOT NULL, solution TEXT,
       cost_brl NUMERIC, time_text TEXT,
       returned BOOLEAN NOT NULL DEFAULT FALSE,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      workshop_id TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}',
+      PRIMARY KEY (workshop_id, id)
     );
     ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS parts_total INT;
     ALTER TABLE heniza_learning_cases ADD COLUMN IF NOT EXISTS parts_condemned INT;
@@ -60,11 +69,13 @@ async function ensureSchema(): Promise<void> {
     CREATE INDEX IF NOT EXISTS idx_learning_model ON heniza_learning_cases (lower(model));
   `);
   global.__henizaLearningSchema = true;
+  return ensurePlatformSchema();
 }
 
 function fromDb(r: Record<string, unknown>): LearningCase {
   return {
     id: String(r.id),
+    workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     make: r.make ? String(r.make) : undefined,
     model: r.model ? String(r.model) : undefined,
     year: r.year ? String(r.year) : undefined,
@@ -92,11 +103,16 @@ export function extractDtc(text?: string): string[] {
 
 const clean = (v: unknown, max = 300) => String(v || '').trim().slice(0, max) || undefined;
 
-export async function closeLearningCase(input: Record<string, unknown>): Promise<LearningCase | null> {
+export async function closeLearningCase(
+  workshopId: string,
+  input: Record<string, unknown>
+): Promise<LearningCase | null> {
+  const wid = requireWorkshopId(workshopId);
   const realCause = clean(input.realCause, 200);
   if (!realCause) return null;
   const item: LearningCase = {
     id: `caso-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    workshopId: wid,
     make: clean(input.make, 60),
     model: clean(input.model, 80),
     year: clean(input.year, 10),
@@ -127,38 +143,60 @@ export async function closeLearningCase(input: Record<string, unknown>): Promise
   if (isPostgresEnabled()) {
     await ensureSchema();
     const r = await query(
-      `INSERT INTO heniza_learning_cases (id,make,model,year,engine,symptom,dtc_codes,real_cause,solution,cost_brl,time_text,returned,parts_total,parts_condemned,parts_with_proof,proof_resolved,old_part_registered)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17) RETURNING *`,
+      `INSERT INTO heniza_learning_cases (id,make,model,year,engine,symptom,dtc_codes,real_cause,solution,cost_brl,time_text,returned,parts_total,parts_condemned,parts_with_proof,proof_resolved,old_part_registered,workshop_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18) RETURNING *`,
       [item.id, item.make || null, item.model || null, item.year || null, item.engine || null,
        item.symptom || null, item.dtcCodes, item.realCause, item.solution || null,
        item.costBrl ?? null, item.timeText || null, item.returned,
        item.partsTotal ?? null, item.partsCondemned ?? null, item.partsWithProof ?? null,
-       item.proofResolved ?? null, item.oldPartRegistered ?? null]
+       item.proofResolved ?? null, item.oldPartRegistered ?? null, item.workshopId]
     );
-    if (r?.rows?.[0]) return fromDb(r.rows[0] as Record<string, unknown>);
+    if (r?.rows?.[0]) {
+      const saved = fromDb(r.rows[0] as Record<string, unknown>);
+      // Base da plataforma: cópia anonimizada se a oficina consentiu.
+      await recordPlatformCase(wid, saved);
+      return saved;
+    }
   }
   mem().unshift(item);
+  await recordPlatformCase(wid, item);
   return item;
 }
 
-export async function markReturned(id: string, returned: boolean): Promise<boolean> {
+export async function markReturned(
+  workshopId: string,
+  id: string,
+  returned: boolean
+): Promise<boolean> {
+  const wid = requireWorkshopId(workshopId);
   if (isPostgresEnabled()) {
     await ensureSchema();
-    const r = await query(`UPDATE heniza_learning_cases SET returned=$2 WHERE id=$1`, [id, returned]);
+    const r = await query(
+      `UPDATE heniza_learning_cases SET returned=$3 WHERE workshop_id=$1 AND id=$2`,
+      [wid, id, returned]
+    );
     if (r) return (r.rowCount || 0) > 0;
   }
-  const found = mem().find((c) => c.id === id);
+  const found = mem().find(
+    (c) => c.id === id && (c.workshopId || DEFAULT_WORKSHOP_ID) === wid
+  );
   if (found) found.returned = returned;
   return Boolean(found);
 }
 
-async function allCases(limit = 500): Promise<LearningCase[]> {
+async function allCases(workshopId: string, limit = 500): Promise<LearningCase[]> {
+  const wid = requireWorkshopId(workshopId);
   if (isPostgresEnabled()) {
     await ensureSchema();
-    const r = await query(`SELECT * FROM heniza_learning_cases ORDER BY created_at DESC LIMIT $1`, [limit]);
+    const r = await query(
+      `SELECT * FROM heniza_learning_cases WHERE workshop_id=$1 ORDER BY created_at DESC LIMIT $2`,
+      [wid, limit]
+    );
     if (r) return r.rows.map((row) => fromDb(row as Record<string, unknown>));
   }
-  return mem().slice(0, limit);
+  return mem()
+    .filter((c) => (c.workshopId || DEFAULT_WORKSHOP_ID) === wid)
+    .slice(0, limit);
 }
 
 const norm = (s?: string) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
@@ -171,10 +209,11 @@ export type ShopMemory = {
   returnedCount: number;
 };
 
-export async function shopMemoryFor(input: {
-  make?: string; model?: string; description?: string;
-}): Promise<ShopMemory> {
-  const cases = await allCases();
+export async function shopMemoryFor(
+  workshopId: string,
+  input: { make?: string; model?: string; description?: string }
+): Promise<ShopMemory> {
+  const cases = await allCases(workshopId);
   const codes = extractDtc(input.description);
   const modelKey = norm(input.model).split(/\s+/)[0];
   const words = norm(input.description).split(/[^a-z0-9]+/).filter((w) => w.length >= 5);
@@ -194,7 +233,7 @@ export async function shopMemoryFor(input: {
     ? cases.length === 0
       ? 'A oficina ainda não fechou nenhum caso aqui. Feche o primeiro em "O que era de verdade?" e o próximo diagnóstico já aprende com ele.'
       : `Ainda aprendendo: ${cases.length} ${cases.length === 1 ? 'caso fechado' : 'casos fechados'}, nenhum parecido com este ainda.`
-    : `Aqui na oficina: ${similar.length} ${similar.length === 1 ? 'caso parecido' : 'casos parecidos'} — ` +
+    : `Na sua oficina: ${similar.length} ${similar.length === 1 ? 'caso parecido' : 'casos parecidos'} — ` +
       causes.map((c) => `${c.count} ${c.count === 1 ? 'era' : 'eram'} ${c.cause.toLowerCase()}`).join(', ') + '.';
   return {
     totalCases: cases.length,
@@ -217,8 +256,9 @@ export function formatMemoryForPrompt(memory: ShopMemory): string {
   ].join('\n');
 }
 
-export async function learningStats() {
-  const cases = await allCases();
+export async function learningStats(workshopId: string) {
+  const wid = requireWorkshopId(workshopId);
+  const cases = await allCases(wid);
   const countBy = (key: (c: LearningCase) => string[]) => {
     const map = new Map<string, number>();
     for (const c of cases) for (const k of key(c)) if (k) map.set(k, (map.get(k) || 0) + 1);
@@ -242,8 +282,8 @@ export async function learningStats() {
     proofKnownCount: proofKnown.length,
     topCodes: countBy((c) => c.dtcCodes),
     topCauses: countBy((c) => [c.realCause]),
-    reverse: await reverseStats().catch(() => null),
-    videos: await videoStats().catch(() => null),
+    reverse: await reverseStats(wid).catch(() => null),
+    videos: await videoStats(wid).catch(() => null),
     recent: cases.slice(0, 8),
     postgres: isPostgresEnabled(),
   };

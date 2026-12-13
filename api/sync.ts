@@ -1,11 +1,13 @@
 /**
  * POST /api/sync — outbox Dexie → Postgres (cases) + feed
  * GET  /api/sync?pull=1&since=ISO — pull de OS alteradas
+ * Tudo autenticado e isolado pela oficina da sessão (antes o pull era
+ * aberto e misturava oficinas).
  */
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens.js';
+import { requireWorkshopSession } from './_lib/platformStore.js';
 import { publishFeedEvent } from './_lib/realtimeStore.js';
-import { upsertCase, listCasesSince, caseCount } from './_lib/caseStore.js';
+import { upsertCase, listCasesSince } from './_lib/caseStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 
 declare global {
@@ -27,8 +29,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     if (String(req.query.pull || '') === '1') {
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
       const since = String(req.query.since || '');
-      const cases = await listCasesSince(since || undefined, 80);
+      const cases = await listCasesSince(session.workshopId, since || undefined, 80);
       return res.status(200).json({
         ok: true,
         cases,
@@ -39,7 +43,6 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       ok: true,
       service: 'heniza-sync',
-      cases: await caseCount(),
       storage: isPostgresEnabled() ? 'postgres' : 'memory',
     });
   }
@@ -54,14 +57,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const idempotencyKey =
       (req.headers['idempotency-key'] as string) || body.idempotencyKey || '';
     const payload = body.payload;
-    const user = authFromRequest(req);
+    const session = await requireWorkshopSession(req, res);
+    if (!session) return;
+    const user = session;
 
     const keys = seenKeys();
-    if (idempotencyKey && keys.has(idempotencyKey)) {
+    // Idempotência escopada: chave de outra oficina não deduplica a sua.
+    const scopedKey = idempotencyKey ? `${session.workshopId}:${idempotencyKey}` : '';
+    if (scopedKey && keys.has(scopedKey)) {
       return res.status(200).json({ ok: true, deduped: true });
     }
-    if (idempotencyKey) {
-      keys.add(idempotencyKey);
+    if (scopedKey) {
+      keys.add(scopedKey);
       if (keys.size > 5000) {
         const first = keys.values().next().value;
         if (first) keys.delete(first);
@@ -74,6 +81,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!id) return res.status(400).json({ ok: false, error: 'case id missing' });
 
       const result = await upsertCase({
+        workshopId: session.workshopId,
         id,
         plate: c?.plate,
         chassis: c?.chassis,
@@ -97,6 +105,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'case',
+          workshopId: session.workshopId,
           plate: c?.plate,
           chassis: c?.chassis,
           caseId: id,
@@ -122,6 +131,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'photo',
+          workshopId: session.workshopId,
           caseId: String(payload?.caseId || ''),
           title: `Foto ${payload?.slotId || ''} · OS ${payload?.caseId || ''}`,
           authorId: user?.sub,

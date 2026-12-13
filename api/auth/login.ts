@@ -4,11 +4,23 @@ import {
   signToken,
   verifyRemotePassword,
 } from '../_lib/authTokens.js';
-import { bootstrapGestor, checkPassword, findShopUser, normalizeRole, SECTOR_LABELS } from '../_lib/sectorStore.js';
+import {
+  bootstrapGestor,
+  checkPassword,
+  findShopUser,
+  normalizeRole,
+  SECTOR_LABELS,
+  type Role,
+} from '../_lib/sectorStore.js';
+import {
+  DEFAULT_WORKSHOP_ID,
+  SUSPENDED_MESSAGE,
+  getWorkshop,
+  type Workshop,
+} from '../_lib/platformStore.js';
 
 // Limite de tentativas por IP+e-mail (janela deslizante em memória da
-// instância; best-effort em serverless, suficiente para frear força bruta
-// simples até as contas completas do passo 2).
+// instância; best-effort em serverless, suficiente para frear força bruta).
 const MAX_FAILURES = 5;
 const WINDOW_MS = 15 * 60 * 1000;
 const failures = new Map<string, number[]>();
@@ -40,6 +52,50 @@ function applyCors(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
 }
 
+type LoginIdentity = {
+  id: string;
+  name: string;
+  email: string;
+  role: string;
+  sector: Role;
+  isAdmin: boolean;
+  platformAdmin: boolean;
+  workshop: Workshop;
+};
+
+function respondLogin(res: VercelResponse, identity: LoginIdentity) {
+  const { token, exp } = signToken({
+    id: identity.id,
+    email: identity.email,
+    name: identity.name,
+    role: identity.role,
+    workshop: identity.workshop.name,
+    sector: identity.sector,
+    isAdmin: identity.isAdmin,
+    workshopId: identity.workshop.id,
+    workshopName: identity.workshop.name,
+    platformAdmin: identity.platformAdmin,
+  });
+  return res.status(200).json({
+    ok: true,
+    token,
+    expiresAt: exp * 1000,
+    mode: 'online',
+    user: {
+      id: identity.id,
+      name: identity.name,
+      email: identity.email,
+      role: identity.role,
+      workshop: identity.workshop.name,
+      sector: identity.sector,
+      isAdmin: identity.isAdmin,
+      workshopId: identity.workshop.id,
+      workshopName: identity.workshop.name,
+      platformAdmin: identity.platformAdmin,
+    },
+  });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   applyCors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
@@ -61,59 +117,93 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         .status(429)
         .json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' });
     }
-
-    // 1) Usuário cadastrado pelo gestor (setor próprio). 2) Login atual (env) = gestor.
-    const shopUser = await findShopUser(email).catch(() => null);
-    if (shopUser && shopUser.active && checkPassword(shopUser, password)) {
-      failures.delete(key);
-      const { token, exp } = signToken({
-        id: shopUser.id, email: shopUser.email, name: shopUser.name,
-        role: SECTOR_LABELS[shopUser.sector], workshop: shopUser.workshop,
-        sector: shopUser.sector, isAdmin: shopUser.sector === 'gestor',
-      });
-      return res.status(200).json({
-        ok: true, token, expiresAt: exp * 1000, mode: 'online',
-        user: { id: shopUser.id, name: shopUser.name, email: shopUser.email, role: SECTOR_LABELS[shopUser.sector], workshop: shopUser.workshop, sector: shopUser.sector, isAdmin: shopUser.sector === 'gestor' },
-      });
-    }
-    const users = loadRemoteUsers();
-    const matched = users.find((u) => u.email.toLowerCase() === email);
-    if (!matched || !verifyRemotePassword(matched, password)) {
+    const fail = () => {
       const list = recentFailures(key, now);
       list.push(now);
       failures.set(key, list);
       return res.status(401).json({ ok: false, error: 'Credenciais inválidas' });
+    };
+
+    const remoteUsers = loadRemoteUsers();
+    const envAdmin = remoteUsers.find((u) => u.platformAdmin && u.email.toLowerCase() === email);
+
+    // 1) Login env HENIZA = platformAdmin + gestor da oficina principal.
+    //    A senha do env é a fonte da verdade desse e-mail (sem cair para
+    //    uma senha antiga cadastrada).
+    if (envAdmin) {
+      if (!verifyRemotePassword(envAdmin, password)) return fail();
+      failures.delete(key);
+      const gestor = await bootstrapGestor(envAdmin.email, envAdmin.name, password);
+      const workshop = await getWorkshop(DEFAULT_WORKSHOP_ID);
+      if (!workshop) {
+        return res.status(503).json({ ok: false, error: 'Login indisponível no momento.' });
+      }
+      return respondLogin(res, {
+        id: gestor?.id || envAdmin.id,
+        name: gestor?.name || envAdmin.name,
+        email: envAdmin.email,
+        role: SECTOR_LABELS.gestor,
+        sector: 'gestor',
+        isAdmin: true,
+        platformAdmin: true,
+        workshop,
+      });
+    }
+
+    // 2) Usuário cadastrado de uma oficina (gestor ou setor).
+    const shopUser = await findShopUser(email).catch(() => null);
+    if (shopUser && shopUser.active && checkPassword(shopUser, password)) {
+      const workshop = await getWorkshop(shopUser.workshopId);
+      if (!workshop) {
+        return res.status(403).json({
+          ok: false,
+          error: 'Oficina deste usuário não encontrada. Fale com a HENIZA.',
+        });
+      }
+      if (workshop.status === 'suspensa' && !shopUser.platformAdmin) {
+        failures.delete(key);
+        return res.status(403).json({ ok: false, error: SUSPENDED_MESSAGE });
+      }
+      failures.delete(key);
+      return respondLogin(res, {
+        id: shopUser.id,
+        name: shopUser.name,
+        email: shopUser.email,
+        role: SECTOR_LABELS[shopUser.sector],
+        sector: shopUser.sector,
+        isAdmin: shopUser.sector === 'gestor',
+        // platformAdmin cadastrado só existe via bootstrap do env; o
+        // e-mail dele é o do env e cai no ramo 1 acima.
+        platformAdmin: false,
+        workshop,
+      });
+    }
+
+    // 3) Usuários legados do HENIZA_USERS_JSON: oficina principal,
+    //    nunca platformAdmin.
+    const matched = remoteUsers.find((u) => u.email.toLowerCase() === email);
+    if (!matched || !verifyRemotePassword(matched, password)) return fail();
+    const workshop = await getWorkshop(DEFAULT_WORKSHOP_ID);
+    if (!workshop) {
+      return res.status(503).json({ ok: false, error: 'Login indisponível no momento.' });
+    }
+    if (workshop.status === 'suspensa') {
+      failures.delete(key);
+      return res.status(403).json({ ok: false, error: SUSPENDED_MESSAGE });
     }
     failures.delete(key);
-    // Migração sem travar: primeiro login atual cria o gestor cadastrado.
-    if (matched.isAdmin) await bootstrapGestor(matched.email, matched.name, password);
     const sector = normalizeRole(matched.role, matched.isAdmin);
-    const { token, exp } = signToken({
+    return respondLogin(res, {
       id: matched.id,
-      email: matched.email,
       name: matched.name,
+      email: matched.email,
       role: matched.role,
-      workshop: matched.workshop,
       sector,
-      isAdmin: matched.isAdmin,
+      isAdmin: Boolean(matched.isAdmin),
+      platformAdmin: false,
+      workshop,
     });
-
-    return res.status(200).json({
-      ok: true,
-      token,
-      expiresAt: exp * 1000,
-      user: {
-        id: matched.id,
-        name: matched.name,
-        email: matched.email,
-        role: matched.role,
-        workshop: matched.workshop,
-        sector,
-        isAdmin: matched.isAdmin,
-      },
-      mode: 'online',
-    });
-  } catch (e: any) {
+  } catch {
     // Sem AUTH_SECRET/variáveis o login nega sem vazar detalhe interno.
     return res.status(503).json({ ok: false, error: 'Login indisponível no momento.' });
   }

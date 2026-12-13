@@ -5,6 +5,7 @@
  */
 import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
+import { DEFAULT_WORKSHOP_ID, ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
 
 export type ApprovalStatus = 'pending' | 'approved' | 'rejected' | 'expired';
 
@@ -26,6 +27,7 @@ export type CheapCheck = { key: string; label: string; state: string };
 
 export type ApprovalRequest = {
   id: string;
+  workshopId: string;
   token: string;
   caseId?: string;
   plate: string;
@@ -97,6 +99,7 @@ function rowFromDb(r: Record<string, unknown>): ApprovalRequest {
   }
   return {
     id: String(r.id),
+    workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     token: String(r.token),
     caseId: r.case_id ? String(r.case_id) : undefined,
     plate: String(r.plate),
@@ -133,7 +136,7 @@ function rowFromDb(r: Record<string, unknown>): ApprovalRequest {
 
 export async function ensureApprovalSchema(): Promise<boolean> {
   if (!isPostgresEnabled()) return false;
-  if (global.__henizaApprovalSchemaReady) return true;
+  if (global.__henizaApprovalSchemaReady) return ensurePlatformSchema();
   const res = await query(`
     CREATE TABLE IF NOT EXISTS heniza_approvals (
       id              TEXT PRIMARY KEY,
@@ -153,7 +156,8 @@ export async function ensureApprovalSchema(): Promise<boolean> {
       expires_at      TIMESTAMPTZ NOT NULL,
       decided_by      TEXT,
       decision_note   TEXT,
-      requester_name  TEXT
+      requester_name  TEXT,
+      workshop_id     TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}'
     );
     CREATE INDEX IF NOT EXISTS idx_heniza_approvals_token ON heniza_approvals (token);
     CREATE INDEX IF NOT EXISTS idx_heniza_approvals_plate ON heniza_approvals (plate);
@@ -174,7 +178,8 @@ export async function ensureApprovalSchema(): Promise<boolean> {
     ALTER TABLE heniza_approvals ADD COLUMN IF NOT EXISTS cheap_checks JSONB;
   `);
   if (res) global.__henizaApprovalSchemaReady = true;
-  return Boolean(res);
+  if (!res) return false;
+  return ensurePlatformSchema();
 }
 
 function expireIfNeeded(row: ApprovalRequest): ApprovalRequest {
@@ -190,10 +195,12 @@ export async function createApproval(
     'id' | 'token' | 'status' | 'createdAt' | 'updatedAt' | 'expiresAt'
   > & { ttlHours?: number }
 ): Promise<ApprovalRequest> {
+  const workshopId = requireWorkshopId(input.workshopId);
   const now = new Date();
   const ttl = (input.ttlHours ?? 72) * 3600 * 1000;
   const row: ApprovalRequest = {
     ...input,
+    workshopId,
     id: newId(),
     token: newToken(),
     status: 'pending',
@@ -213,10 +220,10 @@ export async function createApproval(
         problem_name, diagnostic_notes, budget_total, budget_items,
         status, created_at, updated_at, expires_at, requester_name,
         kind, pix_key, contact_whatsapp, contact_email, deadline_text,
-        evidence, payment_status, version, parent_id, parts_proof, cheap_checks
+        evidence, payment_status, version, parent_id, parts_proof, cheap_checks, workshop_id
       ) VALUES (
         $1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14,$15,$16,
-        $17,$18,$19,$20,$21,$22::jsonb,$23,$24,$25,$26::jsonb,$27::jsonb
+        $17,$18,$19,$20,$21,$22::jsonb,$23,$24,$25,$26::jsonb,$27::jsonb,$28
       ) RETURNING *`,
       [
         row.id,
@@ -246,6 +253,7 @@ export async function createApproval(
         row.parentId || null,
         JSON.stringify(row.partsProof || []),
         JSON.stringify(row.cheapChecks || []),
+        row.workshopId,
       ]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
@@ -265,8 +273,9 @@ export async function getByToken(tok: string): Promise<ApprovalRequest | null> {
       const next = expireIfNeeded(row);
       if (next.status === 'expired' && row.status === 'pending') {
         await query(
-          `UPDATE heniza_approvals SET status = 'expired', updated_at = NOW() WHERE id = $1`,
-          [row.id]
+          `UPDATE heniza_approvals SET status = 'expired', updated_at = NOW()
+            WHERE workshop_id = $2 AND id = $1`,
+          [row.id, row.workshopId]
         );
         row = next;
       }
@@ -283,16 +292,22 @@ export async function getByToken(tok: string): Promise<ApprovalRequest | null> {
   return next;
 }
 
-export async function getById(id: string): Promise<ApprovalRequest | null> {
+export async function getById(id: string, workshopId: string): Promise<ApprovalRequest | null> {
+  const wid = requireWorkshopId(workshopId);
   if (isPostgresEnabled()) {
     await ensureApprovalSchema();
-    const res = await query(`SELECT * FROM heniza_approvals WHERE id = $1 LIMIT 1`, [id]);
+    const res = await query(
+      `SELECT * FROM heniza_approvals WHERE workshop_id = $1 AND id = $2 LIMIT 1`,
+      [wid, id]
+    );
     if (res?.rows?.[0]) {
       return expireIfNeeded(rowFromDb(res.rows[0] as Record<string, unknown>));
     }
+    if (res) return null;
   }
   const row = byId().get(id);
-  return row ? expireIfNeeded(row) : null;
+  if (!row || (row.workshopId || DEFAULT_WORKSHOP_ID) !== wid) return null;
+  return expireIfNeeded(row);
 }
 
 export async function decide(
@@ -344,15 +359,16 @@ export async function decide(
   return updated;
 }
 
-export async function confirmPayment(id: string): Promise<ApprovalRequest | null> {
-  const current = await getById(id);
+export async function confirmPayment(id: string, workshopId: string): Promise<ApprovalRequest | null> {
+  const wid = requireWorkshopId(workshopId);
+  const current = await getById(id, wid);
   if (!current || current.status !== 'approved') return current;
   const now = new Date().toISOString();
   if (isPostgresEnabled()) {
     const res = await query(
       `UPDATE heniza_approvals SET payment_status='confirmed', payment_confirmed_at=$2, updated_at=$2
-       WHERE id=$1 RETURNING *`,
-      [id, now]
+       WHERE workshop_id=$3 AND id=$1 RETURNING *`,
+      [id, now, wid]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
   }
@@ -361,18 +377,20 @@ export async function confirmPayment(id: string): Promise<ApprovalRequest | null
   return updated;
 }
 
-export async function listRecent(limit = 40): Promise<ApprovalRequest[]> {
+export async function listRecent(workshopId: string, limit = 40): Promise<ApprovalRequest[]> {
+  const wid = requireWorkshopId(workshopId);
   if (isPostgresEnabled()) {
     await ensureApprovalSchema();
     const res = await query(
-      `SELECT * FROM heniza_approvals ORDER BY created_at DESC LIMIT $1`,
-      [limit]
+      `SELECT * FROM heniza_approvals WHERE workshop_id = $1 ORDER BY created_at DESC LIMIT $2`,
+      [wid, limit]
     );
     if (res?.rows) {
       return res.rows.map((r) => expireIfNeeded(rowFromDb(r as Record<string, unknown>)));
     }
   }
   return Array.from(byId().values())
+    .filter((row) => (row.workshopId || DEFAULT_WORKSHOP_ID) === wid)
     .map(expireIfNeeded)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit);

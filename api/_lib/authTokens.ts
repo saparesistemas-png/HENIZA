@@ -10,9 +10,15 @@ export type TokenPayload = {
   email: string;
   name: string;
   role: string;
+  /** Legado: nome da oficina. Prefira workshopName. */
   workshop?: string;
   sector?: string;
   isAdmin?: boolean;
+  /** Multi-oficina: oficina do usuário (platformAdmin = principal). */
+  workshopId?: string;
+  workshopName?: string;
+  /** Só HENIZA (login env). Gestor de oficina NÃO é platformAdmin. */
+  platformAdmin?: boolean;
   iat: number;
   exp: number;
 };
@@ -49,6 +55,9 @@ export function signToken(
     workshop?: string;
     sector?: string;
     isAdmin?: boolean;
+    workshopId?: string;
+    workshopName?: string;
+    platformAdmin?: boolean;
   },
   ttlSec = 60 * 60 * 12
 ): { token: string; exp: number } {
@@ -58,9 +67,12 @@ export function signToken(
     email: user.email,
     name: user.name,
     role: user.role,
-    workshop: user.workshop,
+    workshop: user.workshopName || user.workshop,
     sector: user.sector,
     isAdmin: user.isAdmin,
+    workshopId: user.workshopId,
+    workshopName: user.workshopName || user.workshop,
+    platformAdmin: user.platformAdmin === true,
     iat: now,
     exp: now + ttlSec,
   };
@@ -108,6 +120,8 @@ export type RemoteUser = {
   role: string;
   workshop?: string;
   isAdmin?: boolean;
+  /** Só o login env HENIZA_ADMIN_*; JSON nunca vira platformAdmin. */
+  platformAdmin?: boolean;
   /** sha256 hex of password+salt or plain only for env bootstrap */
   passwordPlain?: string;
   passwordHash?: string;
@@ -127,6 +141,7 @@ export function loadRemoteUsers(): RemoteUser[] {
       role: 'Administrador',
       workshop: 'Diretoria',
       isAdmin: true,
+      platformAdmin: true,
       passwordPlain: adminPass,
     });
   }
@@ -137,9 +152,9 @@ export function loadRemoteUsers(): RemoteUser[] {
         // Usuários extras só com senha hasheada (passwordHash + salt);
         // senha em texto puro no JSON é ignorada.
         list.push(
-          ...extra.filter(
-            (u) => u && typeof u.email === 'string' && u.passwordHash && u.salt
-          )
+          ...extra
+            .filter((u) => u && typeof u.email === 'string' && u.passwordHash && u.salt)
+            .map((u) => ({ ...u, platformAdmin: false }))
         );
       }
     }

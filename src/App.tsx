@@ -31,7 +31,8 @@ import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
-import { getPendingCount } from './authService';
+import { getPendingCount, logout as clearAuthSessions } from './authService';
+import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
 import { ModuleTab, MODULE_LABELS, MODULE_TITLES, modulePath, moduleTabFromPath } from './moduleRoutes';
 
 import {
@@ -91,6 +92,11 @@ export default function App() {
   );
   const [activeModule, setActiveModule] = useState<ModuleTab>(initialModuleTab ?? 'oficia');
   const [isAuthModalOpen, setIsAuthModalOpen] = useState<boolean>(startsInModule && !authUser);
+  const [authModalTab, setAuthModalTab] = useState<'login' | 'register'>('login');
+  const openAuthModal = (tab: 'login' | 'register' = 'login') => {
+    setAuthModalTab(tab);
+    setIsAuthModalOpen(true);
+  };
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
   const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(() => getPendingCount());
@@ -140,6 +146,58 @@ export default function App() {
     return () => clearInterval(interval);
   }, []);
 
+  // Sessão guardada pode estar velha (sem workshopId/platformAdmin, token
+  // vencido ou oficina suspensa): revalida no servidor ao abrir. Sem rede,
+  // mantém a sessão local; recusada pelo servidor, volta para o login.
+  useEffect(() => {
+    if (!authUser) return;
+    let cancelled = false;
+    void (async () => {
+      const status = await refreshOnlineSession();
+      if (cancelled) return;
+      if (status === 'ok') {
+        const online = getOnlineUser();
+        if (!online) return;
+        const merged: AuthUser = {
+          ...authUser,
+          id: online.id,
+          name: online.name,
+          email: online.email,
+          role: online.role,
+          sector: online.sector,
+          isAdmin: online.isAdmin,
+          workshopId: online.workshopId ?? null,
+          workshopName: online.workshopName || online.workshop || null,
+          workshop: online.workshopName || online.workshop,
+          platformAdmin: Boolean(online.platformAdmin),
+        };
+        setAuthUser(merged);
+        try {
+          localStorage.setItem('oficia_auth_user', JSON.stringify(merged));
+        } catch {
+          /* */
+        }
+      } else if (status === 'invalid') {
+        setAuthUser(null);
+        try {
+          localStorage.removeItem('oficia_auth_user');
+        } catch {
+          /* */
+        }
+        if (routesEnabled) {
+          setPendingIntent({ view: 'diagnostico', module: activeModule });
+          openAuthModal();
+          setSuccessToast('Sua sessão expirou ou foi encerrada. Entre de novo.');
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+    // Só na montagem, com a sessão restaurada do localStorage.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // --- Sincronização URL <-> tela/aba (History API pura, sem router) ---
   // pushPath só age nos hosts com rotas e nunca duplica a entrada atual;
   // replacePath canonicaliza/normaliza sem criar entrada no histórico.
@@ -184,7 +242,7 @@ export default function App() {
         setActiveView('diagnostico');
         if (!authUser) {
           setPendingIntent({ view: 'diagnostico', module: tab });
-          setIsAuthModalOpen(true);
+          openAuthModal();
         }
         return;
       }
@@ -218,7 +276,7 @@ export default function App() {
           view,
           module: view === 'diagnostico' ? activeModule : undefined,
         });
-        setIsAuthModalOpen(true);
+        openAuthModal();
         return;
       }
     }
@@ -250,6 +308,9 @@ export default function App() {
 
   const handleLogout = () => {
     setAuthUser(null);
+    // Limpa também o token online: sem isso a próxima oficina a entrar
+    // neste aparelho herdaria a sessão anterior.
+    clearAuthSessions();
     try {
       localStorage.removeItem('oficia_auth_user');
     } catch (err) {
@@ -264,6 +325,25 @@ export default function App() {
       goHome();
     }
     setSuccessToast('Sessão encerrada com sucesso.');
+  };
+
+  // Gestor salvou "Minha oficina": topo e sessão acompanham o nome novo.
+  const handleWorkshopUpdated = (workshop: { id: string; name: string }) => {
+    setAuthUser((prev) => {
+      if (!prev) return prev;
+      const next: AuthUser = {
+        ...prev,
+        workshopId: workshop.id,
+        workshopName: workshop.name,
+        workshop: workshop.name,
+      };
+      try {
+        localStorage.setItem('oficia_auth_user', JSON.stringify(next));
+      } catch {
+        /* */
+      }
+      return next;
+    });
   };
 
   // Network State
@@ -412,7 +492,8 @@ export default function App() {
             {authUser ? (
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {/* Admin Management Button (Visible when logged in as Admin) */}
-                {(authUser.isAdmin) && (
+                {/* Pedidos legados: só plataforma HENIZA (ou admin pré-multi-oficina, sem workshopId) */}
+                {(authUser.platformAdmin || (authUser.isAdmin && !authUser.workshopId)) && (
                   <button
                     onClick={() => setIsAdminModalOpen(true)}
                     className="relative text-[10px] font-mono font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.2)] shrink-0"
@@ -432,8 +513,8 @@ export default function App() {
 
                 <div className="flex items-center gap-1 bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda shadow-sm shrink-0">
                   <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
-                  <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[56px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})`}>
-                    {authUser.isAdmin ? 'Natanael' : authUser.name}
+                  <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[56px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})${authUser.workshopName ? ` · ${authUser.workshopName}` : ''}`}>
+                    {authUser.name}
                   </span>
                   <button
                     onClick={handleLogout}
@@ -448,7 +529,7 @@ export default function App() {
               <button
                 onClick={() => {
                   setPendingIntent({ view: 'diagnostico', module: activeModule });
-                  setIsAuthModalOpen(true);
+                  openAuthModal();
                 }}
                 className="text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 hover:bg-tech-destaque hover:text-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.15)] shrink-0"
               >
@@ -580,26 +661,39 @@ export default function App() {
               <div className="w-14 h-14 rounded-2xl bg-tech-destaque/15 border border-tech-destaque/40 flex items-center justify-center text-tech-destaque mx-auto shadow-[0_0_20px_rgba(0,255,102,0.25)]">
                 <Lock className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-black text-white font-display">Acesso Restrito ao Diagnóstico</h3>
-              <p className="text-xs text-slate-300 font-medium leading-relaxed">
-                Entre com seu usuário da oficina para diagnosticar, montar orçamento e registrar a aprovação.
+              <h3 className="text-xl font-black text-white font-display">OficIA — plataforma para oficinas</h3>
+              <p className="text-sm text-slate-300 font-medium leading-relaxed">
+                Recepção, triagem, diagnóstico, orçamento, execução e entrega da sua oficina, cada
+                setor com seu login. Entre com o usuário da sua oficina ou cadastre a oficina com
+                o código de convite da HENIZA.
               </p>
-              <div className="flex flex-col sm:flex-row gap-3 justify-center pt-2">
+              <div className="flex flex-col gap-3 justify-center pt-2">
                 <button
                   onClick={() => {
                     setPendingIntent({ view: 'diagnostico', module: activeModule });
-                    setIsAuthModalOpen(true);
+                    openAuthModal('login');
                   }}
-                  className="px-5 py-2.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-xl transition shadow-[0_0_15px_rgba(0,255,102,0.3)] cursor-pointer"
+                  className="min-h-[52px] px-5 py-3.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black text-sm uppercase tracking-wider rounded-xl transition shadow-[0_0_15px_rgba(0,255,102,0.3)] cursor-pointer"
                 >
-                  Fazer Login Agora
+                  Entrar na minha oficina
                 </button>
                 <button
-                  onClick={() => goHome()}
-                  className="px-4 py-2.5 bg-tech-fundo text-slate-300 hover:text-white font-mono text-xs rounded-xl border border-tech-borda cursor-pointer"
+                  onClick={() => {
+                    setPendingIntent({ view: 'diagnostico', module: activeModule });
+                    openAuthModal('register');
+                  }}
+                  className="min-h-[52px] px-5 py-3.5 border-2 border-tech-destaque/50 text-tech-destaque hover:bg-tech-destaque/10 font-black text-sm uppercase tracking-wider rounded-xl transition cursor-pointer"
                 >
-                  Voltar à Tela Inicial
+                  Cadastrar minha oficina
                 </button>
+                {hostView !== 'oficia' && (
+                  <button
+                    onClick={() => goHome()}
+                    className="px-4 py-2.5 bg-tech-fundo text-slate-300 hover:text-white text-xs rounded-xl border border-tech-borda cursor-pointer"
+                  >
+                    Voltar à Tela Inicial
+                  </button>
+                )}
               </div>
             </div>
           ) : (
@@ -641,6 +735,13 @@ export default function App() {
                 saveToStorage={saveToStorage}
                 authSector={authUser.sector}
                 authIsAdmin={authUser.isAdmin}
+                workshopName={authUser.workshopName || authUser.workshop}
+                platformAdmin={authUser.platformAdmin}
+                isWorkshopManager={
+                  !authUser.platformAdmin &&
+                  (authUser.sector === 'gestor' || Boolean(authUser.isAdmin))
+                }
+                onWorkshopUpdated={handleWorkshopUpdated}
               />
             </div>
           )
@@ -660,7 +761,7 @@ export default function App() {
                 <button
                   onClick={() => {
                     setPendingIntent({ view: 'instrucoes' });
-                    setIsAuthModalOpen(true);
+                    openAuthModal();
                   }}
                   className="px-5 py-2.5 bg-cyan-400 hover:bg-cyan-300 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-xl transition shadow-[0_0_15px_rgba(6,182,212,0.3)] cursor-pointer"
                 >
@@ -692,6 +793,7 @@ export default function App() {
 
       {/* MODAL DE AUTENTICAÇÃO DO OFICIA */}
       <HenizaAuthModal
+        initialTab={authModalTab}
         isOpen={isAuthModalOpen}
         onClose={() => {
           setIsAuthModalOpen(false);

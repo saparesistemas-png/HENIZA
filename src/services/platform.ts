@@ -1,0 +1,491 @@
+/**
+ * Plataforma multi-oficina do OficIA (contrato /api/platform).
+ *
+ * - platformAdmin (HENIZA): lista oficinas/convites, cria convite,
+ *   cria oficina+gestor, ativa/suspende/reativa, edita dados básicos.
+ * - Gestor: vê e edita a própria oficina.
+ * - Cadastro público de oficina: exige código de convite da HENIZA;
+ *   depois o front faz o login normal com e-mail/senha do gestor.
+ */
+import { authHeaders } from './onlineSession';
+
+export type WorkshopStatus = 'teste' | 'ativa' | 'suspensa';
+
+export interface Workshop {
+  id: string;
+  name: string;
+  document?: string | null;
+  city?: string | null;
+  state?: string | null;
+  address?: string | null;
+  whatsapp?: string | null;
+  email?: string | null;
+  pixKey?: string | null;
+  color?: string | null;
+  status: WorkshopStatus;
+  /** Autoriza estatísticas anonimizadas p/ rede + Escola OficIA (padrão true). */
+  contributeAnonymous?: boolean;
+  createdAt?: string | null;
+  usersCount?: number;
+  osCount?: number;
+}
+
+export interface PlatformInvite {
+  id: string;
+  createdAt?: string | null;
+  expiresAt?: string | null;
+  usedAt?: string | null;
+  note?: string | null;
+}
+
+export interface PlatformData {
+  workshops?: Workshop[];
+  invites?: PlatformInvite[];
+  workshop?: Workshop;
+  /** Crescimento da base anonimizada, se o backend mandar aqui. */
+  stats?: EscolaStats;
+}
+
+/** Formulário (tudo string, como digitado); opcionais vazios são omitidos no envio. */
+export interface WorkshopFormData {
+  name: string;
+  document: string;
+  city: string;
+  state: string;
+  address: string;
+  whatsapp: string;
+  email: string;
+  pixKey: string;
+  color: string;
+  contributeAnonymous: boolean;
+}
+
+export const emptyWorkshopForm = (): WorkshopFormData => ({
+  name: '',
+  document: '',
+  city: '',
+  state: '',
+  address: '',
+  whatsapp: '',
+  email: '',
+  pixKey: '',
+  color: '#00ff66',
+  contributeAnonymous: true,
+});
+
+export const workshopToForm = (w: Workshop): WorkshopFormData => ({
+  name: w.name || '',
+  document: w.document || '',
+  city: w.city || '',
+  state: w.state || '',
+  address: w.address || '',
+  whatsapp: w.whatsapp || '',
+  email: w.email || '',
+  pixKey: w.pixKey || '',
+  color: w.color || '#00ff66',
+  contributeAnonymous: w.contributeAnonymous !== false,
+});
+
+export interface ManagerFormData {
+  name: string;
+  email: string;
+  password: string;
+  passwordConfirm: string;
+}
+
+export const emptyManagerForm = (): ManagerFormData => ({
+  name: '',
+  email: '',
+  password: '',
+  passwordConfirm: '',
+});
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** Retorna a primeira mensagem de erro, ou null se estiver válido. */
+export function validateWorkshopForm(form: WorkshopFormData): string | null {
+  if (!form.name.trim()) return 'Informe o nome da oficina.';
+  if (form.state.trim() && !/^[A-Za-z]{2}$/.test(form.state.trim()))
+    return 'UF deve ter 2 letras (ex.: SP).';
+  if (form.email.trim() && !EMAIL_RE.test(form.email.trim()))
+    return 'E-mail da oficina inválido. Confira e tente de novo.';
+  if (form.color.trim() && !/^#[0-9a-fA-F]{6}$/.test(form.color.trim()))
+    return 'Cor inválida. Use o seletor de cor.';
+  return null;
+}
+
+/** Retorna a primeira mensagem de erro, ou null se estiver válido. */
+export function validateManagerForm(form: ManagerFormData): string | null {
+  if (!form.name.trim()) return 'Informe o nome do gestor da oficina.';
+  if (!EMAIL_RE.test(form.email.trim()))
+    return 'Informe um e-mail válido para o gestor (é o login dele).';
+  if (form.password.length < 8)
+    return 'A senha do gestor deve ter no mínimo 8 caracteres.';
+  if (form.password !== form.passwordConfirm)
+    return 'A confirmação da senha não confere. Digite a mesma senha nos dois campos.';
+  return null;
+}
+
+function cleanWorkshop(form: WorkshopFormData): Record<string, string | boolean> {
+  const out: Record<string, string | boolean> = {
+    name: form.name.trim(),
+    contributeAnonymous: form.contributeAnonymous,
+  };
+  const optional: Exclude<keyof WorkshopFormData, 'name' | 'state' | 'contributeAnonymous'>[] = [
+    'document', 'city', 'address', 'whatsapp', 'email', 'pixKey', 'color',
+  ];
+  for (const key of optional) {
+    const value = form[key].trim();
+    if (value) out[key] = value;
+  }
+  if (form.state.trim()) out.state = form.state.trim().toUpperCase();
+  if (typeof out.email === 'string' && out.email) out.email = out.email.toLowerCase();
+  return out;
+}
+
+function cleanManager(form: ManagerFormData) {
+  return {
+    name: form.name.trim(),
+    email: form.email.trim().toLowerCase(),
+    password: form.password,
+  };
+}
+
+export type ApiResult<T> =
+  | { ok: true; data: T; error?: undefined }
+  | { ok: false; data?: undefined; error: string };
+
+async function platformRequest<T>(
+  init: RequestInit,
+  fallback: string,
+): Promise<ApiResult<T>> {
+  let res: Response;
+  try {
+    res = await fetch('/api/platform', init);
+  } catch {
+    return { ok: false, error: 'Sem conexão com o servidor. Confira a internet e tente de novo.' };
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok) {
+    const error =
+      (typeof json?.error === 'string' && json.error) ||
+      (typeof json?.message === 'string' && json.message) ||
+      fallback;
+    return { ok: false, error };
+  }
+  return { ok: true, data: json as T };
+}
+
+export function fetchPlatform(): Promise<ApiResult<PlatformData>> {
+  return platformRequest<PlatformData>(
+    { headers: authHeaders() },
+    'Não deu para carregar os dados da plataforma.',
+  );
+}
+
+export function createInvite(
+  note: string,
+  expiresDays: number,
+): Promise<ApiResult<{ invite: { id: string; code: string; expiresAt?: string } }>> {
+  return platformRequest(
+    {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        action: 'create-invite',
+        ...(note.trim() ? { note: note.trim() } : {}),
+        expiresDays,
+      }),
+    },
+    'Não deu para criar o convite.',
+  );
+}
+
+/** Cadastro público com código de convite (sem token). */
+export function registerWorkshop(
+  code: string,
+  workshop: WorkshopFormData,
+  manager: ManagerFormData,
+): Promise<ApiResult<{ workshop?: Workshop; user?: unknown }>> {
+  return platformRequest(
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'register',
+        code: code.trim(),
+        workshop: cleanWorkshop(workshop),
+        manager: cleanManager(manager),
+      }),
+    },
+    'Não deu para cadastrar a oficina. Confira o código de convite e os dados.',
+  );
+}
+
+export function createWorkshop(
+  workshop: WorkshopFormData,
+  manager: ManagerFormData,
+): Promise<ApiResult<{ workshop?: Workshop; user?: unknown }>> {
+  return platformRequest(
+    {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        action: 'create-workshop',
+        workshop: cleanWorkshop(workshop),
+        manager: cleanManager(manager),
+      }),
+    },
+    'Não deu para criar a oficina.',
+  );
+}
+
+export function setWorkshopStatus(
+  workshopId: string,
+  status: WorkshopStatus,
+): Promise<ApiResult<{ workshop?: Workshop }>> {
+  return platformRequest(
+    {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({ action: 'set-status', workshopId, status }),
+    },
+    'Não deu para mudar o status da oficina.',
+  );
+}
+
+/** Gestor edita a própria; platformAdmin edita qualquer uma (id vai no objeto). */
+export function updateWorkshop(
+  workshopId: string | undefined,
+  form: WorkshopFormData,
+): Promise<ApiResult<{ workshop?: Workshop }>> {
+  return platformRequest(
+    {
+      method: 'POST',
+      headers: authHeaders(),
+      body: JSON.stringify({
+        action: 'update-workshop',
+        workshop: { ...(workshopId ? { id: workshopId } : {}), ...cleanWorkshop(form) },
+      }),
+    },
+    'Não deu para salvar os dados da oficina.',
+  );
+}
+
+export const WORKSHOP_STATUS_LABELS: Record<WorkshopStatus, string> = {
+  teste: 'Em teste',
+  ativa: 'Ativa',
+  suspensa: 'Suspensa',
+};
+
+/* ------------------------------------------------------------------ */
+/* Escola OficIA: lições de casos reais anonimizados da rede.          */
+/* Consumo defensivo: aceita nomes de campo alternativos do backend.   */
+/* ------------------------------------------------------------------ */
+
+export interface EscolaLesson {
+  id: string;
+  title: string;
+  system?: string;
+  dtc?: string;
+  model?: string;
+  cases?: number;
+  summary?: string;
+  steps: string[];
+  commonMistake?: string;
+}
+
+export interface EscolaStats {
+  totalCases?: number;
+  codes?: number;
+  /** 0–1 ou 0–100; a exibição normaliza. */
+  proofAccuracy?: number | null;
+  contributingWorkshops?: number;
+}
+
+export interface EscolaTrack {
+  system: string;
+  label: string;
+  lessons: number;
+  cases: number;
+}
+
+export interface EscolaData {
+  lessons: EscolaLesson[];
+  stats?: EscolaStats;
+  tracks?: EscolaTrack[];
+}
+
+function pickString(obj: Record<string, unknown>, keys: string[]): string | undefined {
+  for (const key of keys) {
+    const value = obj[key];
+    if (typeof value === 'string' && value.trim()) return value.trim();
+    if (typeof value === 'number' && Number.isFinite(value)) return String(value);
+  }
+  return undefined;
+}
+
+function pickNumber(obj: Record<string, unknown>, keys: string[]): number | undefined {
+  for (const key of keys) {
+    const value = obj[key];
+    if (typeof value === 'number' && Number.isFinite(value)) return value;
+    if (typeof value === 'string' && value.trim() && Number.isFinite(Number(value)))
+      return Number(value);
+  }
+  return undefined;
+}
+
+function normalizeSteps(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((step) => {
+      if (typeof step === 'string') return step.trim();
+      if (step && typeof step === 'object') {
+        const obj = step as Record<string, unknown>;
+        const label = pickString(obj, ['label', 'title', 'titulo', 'etapa']);
+        const text = pickString(obj, ['text', 'texto', 'description', 'descricao', 'detail']);
+        return [label, text].filter(Boolean).join(': ');
+      }
+      return '';
+    })
+    .filter(Boolean);
+}
+
+export function normalizeEscolaStats(raw: unknown): EscolaStats | undefined {
+  if (!raw || typeof raw !== 'object') return undefined;
+  const obj = raw as Record<string, unknown>;
+  const stats: EscolaStats = {
+    totalCases: pickNumber(obj, ['totalCases', 'casos', 'cases', 'totalCasos', 'anonymousCases']),
+    codes: pickNumber(obj, ['codes', 'codesCount', 'codigos', 'dtcCodes', 'totalCodes']),
+    proofAccuracy: pickNumber(obj, ['proofAccuracy', 'acertoProva', 'proofRate', 'accuracy']),
+    contributingWorkshops: pickNumber(obj, ['contributingWorkshops', 'oficinasContribuindo']),
+  };
+  return stats.totalCases === undefined && stats.codes === undefined && stats.proofAccuracy === undefined
+    ? undefined
+    : stats;
+}
+
+function pickStringList(obj: Record<string, unknown>, keys: string[]): string[] {
+  for (const key of keys) {
+    const value = obj[key];
+    if (Array.isArray(value)) {
+      const list = value.filter((v): v is string => typeof v === 'string' && Boolean(v.trim()));
+      if (list.length) return list.map((v) => v.trim());
+    }
+    if (typeof value === 'string' && value.trim()) return [value.trim()];
+  }
+  return [];
+}
+
+function normalizeLesson(raw: unknown, index: number): EscolaLesson | null {
+  if (!raw || typeof raw !== 'object') return null;
+  const obj = raw as Record<string, unknown>;
+  const title = pickString(obj, ['title', 'titulo', 'name', 'nome']);
+  if (!title) return null;
+
+  const dtcCodes = pickStringList(obj, ['dtcCodes', 'dtc', 'code', 'codigo', 'dtcCode']);
+  const models = pickStringList(obj, ['models', 'model', 'modelo', 'vehicle', 'veiculo']);
+  const symptomTags = pickStringList(obj, ['symptomTags', 'sintomas']);
+  const cause = pickString(obj, ['cause', 'causa']);
+  const solution = pickString(obj, ['solution', 'solucao']);
+  const test = pickString(obj, ['test', 'teste']);
+  const proof =
+    obj.proof && typeof obj.proof === 'object' ? (obj.proof as Record<string, unknown>) : null;
+  const partsTotal = proof ? pickNumber(proof, ['partsTotal']) : undefined;
+  const partsWithProof = proof ? pickNumber(proof, ['partsWithProof']) : undefined;
+  const proofResolvedRate = proof ? pickNumber(proof, ['proofResolvedRate']) : undefined;
+
+  // Sintoma → Teste → Prova → Causa, só com o que o backend mandou.
+  let steps = normalizeSteps(obj.steps ?? obj.passos ?? obj.etapas);
+  if (steps.length === 0) {
+    steps = [
+      symptomTags.length
+        ? symptomTags.map((tag) => tag.replace(/-/g, ' ')).join(', ')
+        : undefined,
+      test,
+      partsTotal
+        ? `${partsWithProof ?? 0} de ${partsTotal} peças condenadas tinham prova registrada (medição, foto ou teste)` +
+          (proofResolvedRate !== undefined && proofResolvedRate !== null
+            ? `; a troca resolveu em ${Math.round(proofResolvedRate)}% dos casos com prova.`
+            : '.')
+        : undefined,
+      cause ? cause + (solution ? ` — resolveu com: ${solution}` : '') : undefined,
+    ].filter((step): step is string => Boolean(step));
+  }
+
+  const commonMistakes = pickStringList(obj, [
+    'commonMistakes', 'commonMistake', 'erroComum', 'mistake', 'armadilha',
+  ]);
+
+  return {
+    id: pickString(obj, ['id']) || `licao-${index}`,
+    title,
+    system: pickString(obj, ['systemLabel', 'system', 'sistema', 'trail', 'trilha', 'area']),
+    dtc: dtcCodes.length ? dtcCodes.join(' · ') : undefined,
+    model: models.length ? models.join(' · ') : undefined,
+    cases: pickNumber(obj, ['cases', 'casos', 'count', 'n', 'totalCases']),
+    summary:
+      pickString(obj, ['summary', 'resumo', 'description', 'descricao']) ||
+      (cause ? `Causa que mais se confirmou: ${cause}.` : undefined),
+    steps,
+    commonMistake: commonMistakes.length ? commonMistakes.join(' ') : undefined,
+  };
+}
+
+function normalizeTracks(raw: unknown): EscolaTrack[] | undefined {
+  if (!Array.isArray(raw)) return undefined;
+  const tracks = raw
+    .map((item) => {
+      if (!item || typeof item !== 'object') return null;
+      const obj = item as Record<string, unknown>;
+      const label = pickString(obj, ['label', 'systemLabel', 'system', 'sistema']);
+      if (!label) return null;
+      return {
+        system: pickString(obj, ['system', 'sistema']) || label,
+        label,
+        lessons: pickNumber(obj, ['lessons', 'licoes', 'count']) ?? 0,
+        cases: pickNumber(obj, ['cases', 'casos']) ?? 0,
+      };
+    })
+    .filter((track): track is EscolaTrack => track !== null && track.lessons > 0);
+  return tracks.length ? tracks : undefined;
+}
+
+export async function fetchEscola(query = ''): Promise<ApiResult<EscolaData>> {
+  let res: Response;
+  try {
+    const qs = query.trim() ? `?q=${encodeURIComponent(query.trim())}` : '';
+    res = await fetch(`/api/escola${qs}`, { headers: authHeaders() });
+  } catch {
+    return { ok: false, error: 'Sem conexão com o servidor. Confira a internet e tente de novo.' };
+  }
+  const json = await res.json().catch(() => null);
+  if (!res.ok || !json?.ok) {
+    return {
+      ok: false,
+      error:
+        (typeof json?.error === 'string' && json.error) ||
+        (typeof json?.message === 'string' && json.message) ||
+        'Não deu para carregar a Escola OficIA.',
+    };
+  }
+  const rawLessons = json.lessons ?? json.licoes ?? json.items ?? [];
+  const lessons = (Array.isArray(rawLessons) ? rawLessons : [])
+    .map(normalizeLesson)
+    .filter((lesson): lesson is EscolaLesson => lesson !== null);
+  return {
+    ok: true,
+    data: {
+      lessons,
+      stats: normalizeEscolaStats(json.stats ?? json.estatisticas),
+      tracks: normalizeTracks(json.tracks ?? json.trilhas),
+    },
+  };
+}
+
+/** Acerto da prova como porcentagem inteira, aceitando 0–1 ou 0–100. */
+export function formatProofAccuracy(value?: number | null): string | null {
+  if (value === undefined || value === null || !Number.isFinite(value)) return null;
+  const pct = value <= 1 ? value * 100 : value;
+  return `${Math.round(pct)}%`;
+}

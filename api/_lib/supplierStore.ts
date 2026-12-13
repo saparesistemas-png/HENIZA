@@ -1,14 +1,23 @@
 /**
- * Fornecedores da oficina — logística reversa e peças.
+ * Fornecedores da oficina — logística reversa e peças (isolados por oficina).
  * Referências nacionais vêm marcadas (isReference) e editáveis/desativáveis,
- * sem telefone inventado: a oficina preenche o contato local.
+ * sem telefone inventado: a oficina preenche o contato local. Cada oficina
+ * recebe as SUAS referências (seed por oficina); editar uma não afeta outra.
  */
 import { isPostgresEnabled, query } from './pg.js';
+import {
+  DEFAULT_WORKSHOP_ID,
+  ensurePlatformSchema,
+  getWorkshopRecord,
+  markSuppliersSeeded,
+  requireWorkshopId,
+} from './platformStore.js';
 
 export type SupplierKind = 'reverse' | 'parts';
 
 export type Supplier = {
   id: string;
+  workshopId: string;
   kind: SupplierKind;
   name: string;
   /** reverse: tipos de descarte que coleta; parts: marcas/linhas que atende */
@@ -38,7 +47,7 @@ declare global {
 
 const REVERSE_CATEGORIES = ['bateria', 'oleo_filtro_pneu', 'casco', 'catalisador', 'eletronico', 'sucata', 'geral'];
 
-const REFERENCES: Array<Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>> = [
+const REFERENCES: Array<Omit<Supplier, 'id' | 'workshopId' | 'createdAt' | 'updatedAt'>> = [
   {
     kind: 'reverse', name: 'Bateria — distribuidor / rede IBER (referência)',
     categories: ['bateria'], pickupMode: 'ambos', active: true, isReference: true,
@@ -61,21 +70,23 @@ const REFERENCES: Array<Omit<Supplier, 'id' | 'createdAt' | 'updatedAt'>> = [
   },
 ];
 
-function seedMemory(): Supplier[] {
-  const now = new Date().toISOString();
-  return REFERENCES.map((r, i) => ({ ...r, id: `ref-${i + 1}`, createdAt: now, updatedAt: now }));
-}
-
 function mem(): Supplier[] {
-  if (!global.__henizaSuppliers) global.__henizaSuppliers = seedMemory();
+  if (!global.__henizaSuppliers) global.__henizaSuppliers = [];
   return global.__henizaSuppliers;
 }
 
-async function ensureSchema(): Promise<void> {
-  if (!isPostgresEnabled() || global.__henizaSuppliersSchema) return;
+const mine = (supplier: Supplier, workshopId: string) =>
+  (supplier.workshopId || DEFAULT_WORKSHOP_ID) === workshopId;
+
+async function ensureSchema(): Promise<boolean> {
+  if (!isPostgresEnabled()) {
+    await ensurePlatformSchema();
+    return false;
+  }
+  if (global.__henizaSuppliersSchema) return ensurePlatformSchema();
   await query(`
     CREATE TABLE IF NOT EXISTS heniza_suppliers (
-      id TEXT PRIMARY KEY,
+      id TEXT NOT NULL,
       kind TEXT NOT NULL,
       name TEXT NOT NULL,
       categories JSONB NOT NULL DEFAULT '[]'::jsonb,
@@ -84,22 +95,51 @@ async function ensureSchema(): Promise<void> {
       active BOOLEAN NOT NULL DEFAULT TRUE,
       is_reference BOOLEAN NOT NULL DEFAULT FALSE,
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      workshop_id TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}',
+      PRIMARY KEY (workshop_id, id)
     );
     CREATE INDEX IF NOT EXISTS idx_suppliers_kind ON heniza_suppliers (kind, active);
   `);
   global.__henizaSuppliersSchema = true;
-  const count = await query(`SELECT COUNT(*)::int AS c FROM heniza_suppliers`);
-  if (count && Number((count.rows[0] as any)?.c || 0) === 0) {
-    const now = new Date().toISOString();
-    for (const [i, r] of REFERENCES.entries()) {
+  return ensurePlatformSchema();
+}
+
+/**
+ * Seed das referências nacionais PARA ESTA oficina (uma vez, marcado na
+ * oficina). IDs determinísticos por oficina: re-seed não duplica e
+ * apagar todas não faz voltar.
+ */
+export async function ensureSupplierSeed(workshopId: string): Promise<void> {
+  const wid = requireWorkshopId(workshopId);
+  const workshop = await getWorkshopRecord(wid).catch(() => null);
+  if (!workshop || workshop.suppliersSeeded) return;
+  const now = new Date().toISOString();
+  const seeds: Supplier[] = REFERENCES.map((r, i) => ({
+    ...r,
+    id: `ref-${wid}-${i + 1}`.slice(0, 110),
+    workshopId: wid,
+    createdAt: now,
+    updatedAt: now,
+  }));
+  if (await ensureSchema()) {
+    for (const seed of seeds) {
       await query(
-        `INSERT INTO heniza_suppliers (id,kind,name,categories,pickup_mode,notes,active,is_reference,created_at,updated_at)
-         VALUES ($1,$2,$3,$4::jsonb,$5,$6,TRUE,TRUE,$7,$7) ON CONFLICT (id) DO NOTHING`,
-        [`ref-${i + 1}`, r.kind, r.name, JSON.stringify(r.categories), r.pickupMode || null, r.notes || null, now]
+        `INSERT INTO heniza_suppliers
+           (id,kind,name,categories,pickup_mode,notes,active,is_reference,created_at,updated_at,workshop_id)
+         VALUES ($1,$2,$3,$4::jsonb,$5,$6,TRUE,TRUE,$7,$7,$8)
+         ON CONFLICT (workshop_id, id) DO NOTHING`,
+        [seed.id, seed.kind, seed.name, JSON.stringify(seed.categories),
+         seed.pickupMode || null, seed.notes || null, now, wid]
       );
     }
+  } else {
+    const list = mem();
+    for (const seed of seeds) {
+      if (!list.some((x) => mine(x, wid) && x.id === seed.id)) list.push(seed);
+    }
   }
+  await markSuppliersSeeded(wid);
 }
 
 function fromDb(r: Record<string, unknown>): Supplier {
@@ -107,6 +147,7 @@ function fromDb(r: Record<string, unknown>): Supplier {
   if (typeof categories === 'string') { try { categories = JSON.parse(categories); } catch { categories = []; } }
   return {
     id: String(r.id),
+    workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     kind: r.kind === 'parts' ? 'parts' : 'reverse',
     name: String(r.name || ''),
     categories: Array.isArray(categories) ? categories.map(String) : [],
@@ -127,7 +168,11 @@ function fromDb(r: Record<string, unknown>): Supplier {
 
 const clean = (v: unknown, max = 200) => String(v || '').trim().slice(0, max) || undefined;
 
-function sanitize(input: Record<string, unknown>, existing?: Supplier): Supplier | null {
+function sanitize(
+  workshopId: string,
+  input: Record<string, unknown>,
+  existing?: Supplier
+): Supplier | null {
   const kind: SupplierKind = input.kind === 'parts' || existing?.kind === 'parts' ? 'parts' : 'reverse';
   const name = clean(input.name, 140) || existing?.name;
   if (!name) return null;
@@ -139,6 +184,7 @@ function sanitize(input: Record<string, unknown>, existing?: Supplier): Supplier
   const now = new Date().toISOString();
   return {
     id: existing?.id || `sup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+    workshopId,
     kind, name, categories,
     whatsapp: clean(input.whatsapp, 30) ?? existing?.whatsapp,
     email: clean(input.email, 140) ?? existing?.email,
@@ -155,29 +201,45 @@ function sanitize(input: Record<string, unknown>, existing?: Supplier): Supplier
   };
 }
 
-export async function listSuppliers(kind?: string): Promise<Supplier[]> {
-  if (isPostgresEnabled()) {
-    await ensureSchema();
+export async function listSuppliers(
+  workshopId: string,
+  kind?: string
+): Promise<Supplier[]> {
+  const wid = requireWorkshopId(workshopId);
+  await ensureSupplierSeed(wid);
+  if (await ensureSchema()) {
     const r = kind
-      ? await query(`SELECT * FROM heniza_suppliers WHERE kind=$1 ORDER BY is_reference DESC, name ASC`, [kind])
-      : await query(`SELECT * FROM heniza_suppliers ORDER BY kind, is_reference DESC, name ASC`);
+      ? await query(
+          `SELECT * FROM heniza_suppliers WHERE workshop_id=$1 AND kind=$2
+            ORDER BY is_reference DESC, name ASC`,
+          [wid, kind]
+        )
+      : await query(
+          `SELECT * FROM heniza_suppliers WHERE workshop_id=$1
+            ORDER BY kind, is_reference DESC, name ASC`,
+          [wid]
+        );
     if (r) return r.rows.map((row) => fromDb(row as Record<string, unknown>));
   }
-  return mem().filter((s) => !kind || s.kind === kind);
+  return mem().filter((s) => mine(s, wid) && (!kind || s.kind === kind));
 }
 
-export async function upsertSupplier(input: Record<string, unknown>): Promise<Supplier | null> {
-  const id = clean(input.id, 80);
+export async function upsertSupplier(
+  workshopId: string,
+  input: Record<string, unknown>
+): Promise<Supplier | null> {
+  const wid = requireWorkshopId(workshopId);
+  const id = clean(input.id, 110);
   let existing: Supplier | undefined;
-  if (id) existing = (await listSuppliers()).find((s) => s.id === id);
-  const supplier = sanitize(input, existing);
+  // ID de outra oficina não existe aqui: vira cadastro novo nesta oficina.
+  if (id) existing = (await listSuppliers(wid)).find((s) => s.id === id);
+  const supplier = sanitize(wid, input, existing);
   if (!supplier) return null;
-  if (isPostgresEnabled()) {
-    await ensureSchema();
+  if (await ensureSchema()) {
     const r = await query(
-      `INSERT INTO heniza_suppliers (id,kind,name,categories,whatsapp,email,city,area,pickup_mode,lead_time,terms,notes,active,is_reference,created_at,updated_at)
-       VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16)
-       ON CONFLICT (id) DO UPDATE SET kind=EXCLUDED.kind, name=EXCLUDED.name, categories=EXCLUDED.categories,
+      `INSERT INTO heniza_suppliers (id,kind,name,categories,whatsapp,email,city,area,pickup_mode,lead_time,terms,notes,active,is_reference,created_at,updated_at,workshop_id)
+       VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+       ON CONFLICT (workshop_id, id) DO UPDATE SET kind=EXCLUDED.kind, name=EXCLUDED.name, categories=EXCLUDED.categories,
          whatsapp=EXCLUDED.whatsapp, email=EXCLUDED.email, city=EXCLUDED.city, area=EXCLUDED.area,
          pickup_mode=EXCLUDED.pickup_mode, lead_time=EXCLUDED.lead_time, terms=EXCLUDED.terms,
          notes=EXCLUDED.notes, active=EXCLUDED.active, updated_at=EXCLUDED.updated_at
@@ -185,25 +247,31 @@ export async function upsertSupplier(input: Record<string, unknown>): Promise<Su
       [supplier.id, supplier.kind, supplier.name, JSON.stringify(supplier.categories),
        supplier.whatsapp || null, supplier.email || null, supplier.city || null, supplier.area || null,
        supplier.pickupMode || null, supplier.leadTime || null, supplier.terms || null, supplier.notes || null,
-       supplier.active, supplier.isReference, supplier.createdAt, supplier.updatedAt]
+       supplier.active, supplier.isReference, supplier.createdAt, supplier.updatedAt, wid]
     );
     if (r?.rows?.[0]) return fromDb(r.rows[0] as Record<string, unknown>);
   }
   const list = mem();
-  const idx = list.findIndex((s) => s.id === supplier.id);
+  const idx = list.findIndex((s) => mine(s, wid) && s.id === supplier.id);
   if (idx >= 0) list[idx] = supplier; else list.push(supplier);
   return supplier;
 }
 
-export async function deleteSupplier(id: string): Promise<boolean> {
+export async function deleteSupplier(
+  workshopId: string,
+  id: string
+): Promise<boolean> {
+  const wid = requireWorkshopId(workshopId);
   if (!id) return false;
-  if (isPostgresEnabled()) {
-    await ensureSchema();
-    const r = await query(`DELETE FROM heniza_suppliers WHERE id=$1 RETURNING id`, [id]);
+  if (await ensureSchema()) {
+    const r = await query(
+      `DELETE FROM heniza_suppliers WHERE workshop_id=$1 AND id=$2 RETURNING id`,
+      [wid, id]
+    );
     if (r) return r.rows.length > 0;
   }
   const list = mem();
-  const idx = list.findIndex((s) => s.id === id);
+  const idx = list.findIndex((s) => mine(s, wid) && s.id === id);
   if (idx < 0) return false;
   list.splice(idx, 1);
   return true;

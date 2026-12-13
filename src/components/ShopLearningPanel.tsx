@@ -49,6 +49,31 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
   const suggested: string[] = (diagnosis?.likelyCauses || [])
     .map((c: any) => String(c?.cause || c || '').trim()).filter(Boolean).slice(0, 4);
   const memory = diagnosis?.shopMemory;
+  // Fontes do diagnóstico, sem misturar: memória da própria oficina ×
+  // rede OficIA (casos anonimizados de outras oficinas). Consumo
+  // defensivo dos nomes que o backend pode usar.
+  const networkMemory =
+    diagnosis?.platformMemory || diagnosis?.networkMemory || diagnosis?.redeMemory ||
+    diagnosis?.networkCases || null;
+  // exposed === false: base da rede ainda pequena p/ este caso — não
+  // mostra número nem headline (privacidade do agregado).
+  const networkExposed = networkMemory?.exposed !== false;
+  const networkCases: number | null = (() => {
+    if (!networkExposed) return null;
+    const raw =
+      networkMemory?.similarCount ?? networkMemory?.cases ?? networkMemory?.totalCases ??
+      networkMemory?.count ?? diagnosis?.networkCasesCount;
+    return typeof raw === 'number' && raw > 0 ? raw : null;
+  })();
+  const networkHeadline: string | null = !networkExposed
+    ? null
+    : (typeof networkMemory?.headline === 'string' && networkMemory.headline) ||
+      (typeof networkMemory === 'string' && networkMemory) ||
+      null;
+  const ownCases: number | null = (() => {
+    const raw = memory?.similarCount ?? memory?.cases ?? memory?.totalCases ?? memory?.count;
+    return typeof raw === 'number' && raw > 0 ? raw : null;
+  })();
 
   const closeCase = async () => {
     if (!cause.trim()) { setSuccessToast('Conta o que era de verdade para a oficina aprender.'); return; }
@@ -102,10 +127,25 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
         <h3 className="text-xs font-black uppercase tracking-wide">Memória da oficina</h3>
       </div>
 
-      {memory?.headline && (
-        <p className="rounded-lg border border-tech-destaque/30 bg-tech-destaque/5 p-3 text-sm text-slate-200">
-          {memory.headline}
-        </p>
+      {(memory?.headline || ownCases) && (
+        <div className="rounded-lg border border-tech-destaque/30 bg-tech-destaque/5 p-3">
+          <span className="mb-1.5 inline-block rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-tech-destaque">
+            Na sua oficina{ownCases ? ` (${ownCases} ${ownCases === 1 ? 'caso' : 'casos'})` : ''}
+          </span>
+          {memory?.headline && <p className="text-sm text-slate-200">{memory.headline}</p>}
+        </div>
+      )}
+
+      {(networkHeadline || networkCases) && (
+        <div className="rounded-lg border border-cyan-400/30 bg-cyan-400/5 p-3">
+          <span className="mb-1.5 inline-block rounded-full bg-cyan-400/15 px-2.5 py-1 text-[10px] font-black uppercase tracking-wide text-cyan-300">
+            Na rede OficIA{networkCases ? ` (${networkCases} ${networkCases === 1 ? 'caso' : 'casos'})` : ''}
+          </span>
+          {networkHeadline && <p className="text-sm text-slate-200">{networkHeadline}</p>}
+          <p className="mt-1 text-[11px] text-slate-400">
+            Casos anonimizados de outras oficinas — sem placa, cliente ou nome da oficina.
+          </p>
+        </div>
       )}
 
       {diagnosis && !closed && (
@@ -160,7 +200,12 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
           </button>
         </div>
       )}
-      {closed && <p className="text-sm text-emerald-300">Caso guardado na memória da oficina. ✓</p>}
+      {closed && (
+        <p className="text-sm text-emerald-300">
+          Caso guardado na memória da oficina. ✓ Se a oficina autorizou contribuir, ele também
+          entra anonimizado na Escola OficIA para ensinar a rede.
+        </p>
+      )}
 
       <div className="border-t border-tech-borda pt-3 space-y-2">
         <p className="text-xs font-black uppercase tracking-wide text-slate-400">O que a oficina já aprendeu</p>

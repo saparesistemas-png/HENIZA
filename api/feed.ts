@@ -1,5 +1,5 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from './_lib/authTokens.js';
+import { requireWorkshopSession } from './_lib/platformStore.js';
 import { listFeedSince, publishFeedEvent } from './_lib/realtimeStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 
@@ -9,16 +9,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   if (req.method === 'OPTIONS') return res.status(204).end();
 
-  const user = authFromRequest(req);
-  if (!user) {
-    return res.status(401).json({ ok: false, error: 'Login online necessário para o feed' });
-  }
+  const session = await requireWorkshopSession(req, res);
+  if (!session) return;
+  const user = session;
 
   if (req.method === 'GET') {
     const since = String(req.query.since || '');
     const plate = String(req.query.plate || '');
     const chassis = String(req.query.chassis || '');
     const events = await listFeedSince({
+      workshopId: session.workshopId,
       since: since || undefined,
       plate: plate || undefined,
       chassis: chassis || undefined,
@@ -38,7 +38,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
       const evt = await publishFeedEvent({
         type: body.type || 'system',
-        workshopId: body.workshopId || user.workshop,
+        workshopId: session.workshopId,
         plate: body.plate ? String(body.plate).toUpperCase() : undefined,
         chassis: body.chassis ? String(body.chassis).toUpperCase() : undefined,
         vehicleId: body.vehicleId,

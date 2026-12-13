@@ -11,7 +11,7 @@ import {
   healthReception,
   type Reception,
 } from './_lib/receptionStore.js';
-import { authFromRequest } from './_lib/authTokens.js';
+import { getWorkshop, requireWorkshopSession } from './_lib/platformStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 
 export const config = { maxDuration: 30 };
@@ -133,17 +133,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const token = String(req.query.token || '');
     if (token) {
-      const row = await getReceptionByToken(token);
+      const found = await getReceptionByToken(token);
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store');
-      if (!row) return res.status(404).send(invalidPage());
-      return res.status(200).send(clientPage(row, base));
+      if (!found) return res.status(404).send(invalidPage());
+      const owner = await getWorkshop(found.workshopId).catch(() => null);
+      return res.status(200).send(clientPage(owner ? { ...found, workshop: owner.name } : found, base));
     }
-    const user = authFromRequest(req);
-    if (!user) return res.status(401).json({ ok: false, error: 'Login necessário' });
+    const session = await requireWorkshopSession(req, res);
+    if (!session) return;
     const plate = String(req.query.plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    const items = await listReceptions(30, plate || undefined);
+    const items = await listReceptions(session.workshopId, 30, plate || undefined);
     return res.status(200).json({ ok: true, items, mode: isPostgresEnabled() ? 'postgres' : 'memory' });
   }
 
@@ -164,12 +165,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store');
       if (!row) return res.status(404).send(invalidPage());
-      return res.status(200).send(clientPage(row, base));
+      const owner = await getWorkshop(row.workshopId).catch(() => null);
+      return res.status(200).send(clientPage(owner ? { ...row, workshop: owner.name } : row, base));
     }
 
     if (body.action === 'create') {
-      const user = authFromRequest(req);
-      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário para registrar a entrada' });
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
       const plate = String(body.plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
       if (plate.length < 7) return res.status(400).json({ ok: false, error: 'Informe a placa completa (7 caracteres).' });
       const clientName = String(body.clientName || '').trim().slice(0, 120);
@@ -187,6 +189,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             }))
         : [];
       const row = await createReception({
+        workshopId: session.workshopId,
         plate,
         vehicleLabel: String(body.vehicleLabel || 'Veículo').slice(0, 140),
         clientName,
@@ -200,8 +203,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         conditionTags: cleanList(body.conditionTags),
         damageNote: body.damageNote ? String(body.damageNote).slice(0, 600) : undefined,
         photos,
-        workshop: body.workshop ? String(body.workshop).slice(0, 120) : user.workshop,
-        createdBy: user.name,
+        workshop: session.workshopName,
+        createdBy: session.name,
       });
       const { token, ...safe } = row;
       return res.status(200).json({

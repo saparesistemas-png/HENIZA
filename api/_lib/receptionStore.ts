@@ -4,11 +4,13 @@
  */
 import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
+import { DEFAULT_WORKSHOP_ID, ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
 
 export type ReceptionPhoto = { slot: string; label: string; dataUrl: string };
 
 export type Reception = {
   id: string;
+  workshopId: string;
   token: string;
   osCode: string;
   plate: string;
@@ -63,6 +65,7 @@ function parseJson<T>(v: unknown, fallback: T): T {
 function rowFromDb(r: Record<string, unknown>): Reception {
   return {
     id: String(r.id),
+    workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     token: String(r.token),
     osCode: String(r.os_code || r.id),
     plate: String(r.plate),
@@ -91,7 +94,7 @@ function rowFromDb(r: Record<string, unknown>): Reception {
 
 export async function ensureReceptionSchema(): Promise<boolean> {
   if (!isPostgresEnabled()) return false;
-  if (global.__henizaReceptionSchemaReady) return true;
+  if (global.__henizaReceptionSchemaReady) return ensurePlatformSchema();
   const res = await query(`
     CREATE TABLE IF NOT EXISTS heniza_receptions (
       id TEXT PRIMARY KEY,
@@ -117,23 +120,27 @@ export async function ensureReceptionSchema(): Promise<boolean> {
       accepted_at TIMESTAMPTZ,
       accepted_by TEXT,
       accepted_ip TEXT,
-      accepted_ua TEXT
+      accepted_ua TEXT,
+      workshop_id TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}'
     );
     CREATE INDEX IF NOT EXISTS idx_heniza_receptions_token ON heniza_receptions (token);
     CREATE INDEX IF NOT EXISTS idx_heniza_receptions_plate ON heniza_receptions (plate);
     CREATE INDEX IF NOT EXISTS idx_heniza_receptions_created ON heniza_receptions (created_at DESC);
   `);
   if (res) global.__henizaReceptionSchemaReady = true;
-  return Boolean(res);
+  if (!res) return false;
+  return ensurePlatformSchema();
 }
 
 export async function createReception(
   input: Omit<Reception, 'id' | 'token' | 'osCode' | 'createdAt' | 'expiresAt'> & { ttlDays?: number }
 ): Promise<Reception> {
+  const workshopId = requireWorkshopId(input.workshopId);
   const now = new Date();
   const stamp = now.toISOString().slice(2, 10).replace(/-/g, '');
   const row: Reception = {
     ...input,
+    workshopId,
     id: `rec-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
     token: crypto.randomBytes(32).toString('base64url'),
     osCode: `OS-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
@@ -147,8 +154,8 @@ export async function createReception(
         id, token, os_code, plate, vehicle_label, client_name, client_whatsapp,
         odometer_km, fuel_level, complaint, items_left, items_left_note,
         test_drive_authorized, condition_tags, damage_note, photos, workshop,
-        created_by, created_at, expires_at
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14::jsonb,$15,$16::jsonb,$17,$18,$19,$20)
+        created_by, created_at, expires_at, workshop_id
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14::jsonb,$15,$16::jsonb,$17,$18,$19,$20,$21)
       RETURNING *`,
       [
         row.id, row.token, row.osCode, row.plate, row.vehicleLabel, row.clientName,
@@ -210,15 +217,23 @@ export function receptionSummary(row: Reception) {
   return { ...rest, photoCount: photos.length };
 }
 
-export async function listReceptions(limit = 30, plate?: string) {
+export async function listReceptions(workshopId: string, limit = 30, plate?: string) {
+  const wid = requireWorkshopId(workshopId);
   if (isPostgresEnabled()) {
     await ensureReceptionSchema();
     const res = plate
-      ? await query(`SELECT * FROM heniza_receptions WHERE plate = $1 ORDER BY created_at DESC LIMIT $2`, [plate, limit])
-      : await query(`SELECT * FROM heniza_receptions ORDER BY created_at DESC LIMIT $1`, [limit]);
+      ? await query(
+          `SELECT * FROM heniza_receptions WHERE workshop_id = $1 AND plate = $2 ORDER BY created_at DESC LIMIT $3`,
+          [wid, plate, limit]
+        )
+      : await query(
+          `SELECT * FROM heniza_receptions WHERE workshop_id = $1 ORDER BY created_at DESC LIMIT $2`,
+          [wid, limit]
+        );
     if (res?.rows) return res.rows.map((r) => receptionSummary(rowFromDb(r as Record<string, unknown>)));
   }
   return Array.from(byId().values())
+    .filter((r) => (r.workshopId || DEFAULT_WORKSHOP_ID) === wid)
     .filter((r) => !plate || r.plate === plate)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit)

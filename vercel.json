@@ -11,6 +11,14 @@
   },
   "rewrites": [
     {
+      "source": "/api/escola",
+      "destination": "/api/misc?r=escola"
+    },
+    {
+      "source": "/api/platform",
+      "destination": "/api/misc?r=platform"
+    },
+    {
       "source": "/api/users",
       "destination": "/api/misc?r=users"
     },

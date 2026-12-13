@@ -12,7 +12,7 @@ import {
   healthPostgres,
   type ApprovalRequest,
 } from './_lib/approvalStore.js';
-import { authFromRequest } from './_lib/authTokens.js';
+import { getWorkshop, requireWorkshopSession } from './_lib/platformStore.js';
 import { publishFeedEvent } from './_lib/realtimeStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 import { cancelPlannedForRoot, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
@@ -21,7 +21,7 @@ import { cancelPlannedForRoot, syncPlannedFromApproval } from './_lib/reverseLog
 async function syncReverseOnDecision(row: ApprovalRequest): Promise<void> {
   try {
     const rootKey = row.caseId || row.parentId || row.id;
-    if (row.status === 'rejected') { await cancelPlannedForRoot(rootKey); return; }
+    if (row.status === 'rejected') { await cancelPlannedForRoot(row.workshopId, rootKey); return; }
     if (row.status !== 'approved') return;
     const fromProof = (row.partsProof || []).map((p) => ({
       name: p.name,
@@ -34,7 +34,7 @@ async function syncReverseOnDecision(row: ApprovalRequest): Promise<void> {
     const parts = fromProof.length ? fromProof : (row.budgetItems || [])
       .filter((i) => !/m[aã]o de obra|servi[çc]o|diagn[oó]stico|revis[aã]o/i.test(`${i.category || ''} ${i.item}`))
       .map((i) => ({ name: i.item }));
-    if (parts.length) await syncPlannedFromApproval(rootKey, row.id, parts);
+    if (parts.length) await syncPlannedFromApproval(row.workshopId, rootKey, row.id, parts);
   } catch { /* aprovação não pode falhar por causa da fila */ }
 }
 
@@ -267,11 +267,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const list = String(req.query.list || '') === '1';
 
     if (token) {
-      const row = await getByToken(token);
-      if (!row) {
+      const found = await getByToken(token);
+      if (!found) {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(invalidPage('O link pode ter vencido ou sido copiado incompleto.'));
       }
+      // Link público continua; mostra o nome atual da oficina dona.
+      const owner = await getWorkshop(found.workshopId).catch(() => null);
+      const row = owner ? { ...found, workshop: owner.name } : found;
       res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store');
@@ -279,15 +282,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     if (list) {
-      const user = authFromRequest(req);
-      if (!user) return res.status(401).json({ ok: false, error: 'Login online necessário' });
-      return res.status(200).json({ ok: true, items: await listRecent(50), mode: isPostgresEnabled() ? 'postgres' : 'memory' });
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
+      return res.status(200).json({ ok: true, items: await listRecent(session.workshopId, 50), mode: isPostgresEnabled() ? 'postgres' : 'memory' });
     }
 
     if (id) {
-      const user = authFromRequest(req);
-      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário' });
-      const row = await getById(id);
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
+      const row = await getById(id, session.workshopId);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
       return res.status(200).json({ ok: true, item: row });
     }
@@ -320,6 +323,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'approval',
+          workshopId: row.workshopId,
           plate: row.plate,
           chassis: row.chassis,
           caseId: row.caseId,
@@ -330,38 +334,41 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       } catch {
         /* */
       }
+      const owner = await getWorkshop(row.workshopId).catch(() => null);
       res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store');
-      return res.send(htmlPage(row, base));
+      return res.send(htmlPage(owner ? { ...row, workshop: owner.name } : row, base));
     }
 
     if (body.action === 'confirm-payment') {
-      const user = authFromRequest(req);
-      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário' });
-      const row = await confirmPayment(String(body.id || ''));
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
+      const row = await confirmPayment(String(body.id || ''), session.workshopId);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
       return res.status(200).json({ ok: true, item: row });
     }
 
     if (body.action === 'create' || body.create) {
-      const user = authFromRequest(req);
-      if (!user) return res.status(401).json({ ok: false, error: 'Login necessário para gerar o link' });
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
       const row = await createApproval({
+        workshopId: session.workshopId,
         caseId: body.caseId,
         plate: String(body.plate || 'SEM-PLACA').toUpperCase(),
         chassis: body.chassis ? String(body.chassis).toUpperCase() : undefined,
         vehicleLabel: String(body.vehicleLabel || 'Veículo'),
-        workshop: body.workshop || user?.workshop,
+        // Nome/contatos da oficina vêm do registro, não do corpo (anti-spoof).
+        workshop: session.workshopName,
         problemName: body.problemName,
         diagnosticNotes: body.diagnosticNotes,
         budgetTotal: body.budgetTotal != null ? Number(body.budgetTotal) : undefined,
         budgetItems: Array.isArray(body.budgetItems) ? body.budgetItems : undefined,
-        requesterName: body.requesterName || user?.name,
+        requesterName: body.requesterName || session.name,
         kind: body.kind === 'cliente' ? 'cliente' : 'locadora',
-        pixKey: body.pixKey ? String(body.pixKey).slice(0, 140) : undefined,
-        contactWhatsapp: body.contactWhatsapp ? String(body.contactWhatsapp).slice(0, 30) : undefined,
-        contactEmail: body.contactEmail ? String(body.contactEmail).slice(0, 140) : undefined,
+        pixKey: body.pixKey ? String(body.pixKey).slice(0, 140) : session.workshop.pixKey,
+        contactWhatsapp: body.contactWhatsapp ? String(body.contactWhatsapp).slice(0, 30) : session.workshop.whatsapp,
+        contactEmail: body.contactEmail ? String(body.contactEmail).slice(0, 140) : session.workshop.email,
         deadlineText: body.deadlineText ? String(body.deadlineText).slice(0, 120) : undefined,
         evidence: Array.isArray(body.evidence)
           ? body.evidence
@@ -379,6 +386,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         await publishFeedEvent({
           type: 'approval',
+          workshopId: session.workshopId,
           plate: row.plate,
           chassis: row.chassis,
           caseId: row.caseId,

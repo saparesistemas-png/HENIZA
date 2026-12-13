@@ -23,9 +23,13 @@ export interface AuthUser {
   name: string;
   email: string;
   role: UserRole | string;
+  /** Legado: nome da oficina. Prefira workshopName. */
   workshop?: string;
   sector?: string;
   isAdmin?: boolean;
+  workshopId?: string | null;
+  workshopName?: string | null;
+  platformAdmin?: boolean;
 }
 
 const USERS_KEY = 'heniza_users_v2';
@@ -125,9 +129,12 @@ export async function authenticateUser(
         name: online.user.name,
         email: online.user.email,
         role: online.user.role as UserRole,
-        workshop: online.user.workshop,
+        workshop: online.user.workshopName || online.user.workshop,
         sector: online.user.sector,
         isAdmin: online.user.isAdmin,
+        workshopId: online.user.workshopId ?? null,
+        workshopName: online.user.workshopName || online.user.workshop || null,
+        platformAdmin: Boolean(online.user.platformAdmin),
       };
       saveSession(sessionUser);
       return {

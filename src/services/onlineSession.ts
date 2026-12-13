@@ -11,9 +11,15 @@ export type OnlineUser = {
   name: string;
   email: string;
   role: string;
+  /** Legado: nome da oficina em sessões antigas. Prefira workshopName. */
   workshop?: string;
   sector?: string;
   isAdmin?: boolean;
+  /** Multi-oficina: oficina do usuário (null/ausente p/ platformAdmin). */
+  workshopId?: string | null;
+  workshopName?: string | null;
+  /** Admin da plataforma HENIZA (vê todas as oficinas), ≠ gestor da oficina. */
+  platformAdmin?: boolean;
 };
 
 export function getOnlineToken(): string | null {
@@ -80,20 +86,33 @@ export async function loginOnline(
   }
 }
 
-export async function refreshOnlineSession(): Promise<boolean> {
+/**
+ * Revalida a sessão no servidor e atualiza o usuário guardado
+ * (workshopId/workshopName/platformAdmin podem ter mudado).
+ * 'invalid' = servidor recusou (ex.: oficina suspensa); 'offline' = sem rede,
+ * mantém a sessão local para não derrubar quem está no pátio sem sinal.
+ */
+export async function refreshOnlineSession(): Promise<'ok' | 'invalid' | 'offline'> {
   const t = getOnlineToken();
-  if (!t) return false;
+  if (!t) return 'invalid';
   try {
     const res = await fetch('/api/auth/session', {
       headers: { Authorization: `Bearer ${t}` },
     });
-    const json = await res.json();
-    if (!json?.ok) {
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) {
       clearOnlineSession();
-      return false;
+      return 'invalid';
     }
-    return true;
+    if (json.user) {
+      try {
+        localStorage.setItem(ONLINE_USER_KEY, JSON.stringify(json.user));
+      } catch {
+        /* */
+      }
+    }
+    return 'ok';
   } catch {
-    return false;
+    return 'offline';
   }
 }

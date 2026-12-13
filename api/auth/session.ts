@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest } from '../_lib/authTokens.js';
+import { requireWorkshopSession } from '../_lib/platformStore.js';
+import { normalizeRole } from '../_lib/sectorStore.js';
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const origin = String(req.headers.origin || '');
@@ -16,21 +17,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'GET') return res.status(405).json({ ok: false, error: 'Method not allowed' });
 
-  const payload = authFromRequest(req);
-  if (!payload) {
-    return res.status(401).json({ ok: false, error: 'Sessão inválida ou expirada' });
-  }
+  // Revalida no servidor: oficina suspensa / usuário desativado ou movido
+  // recusam a sessão antiga (platformAdmin continua entrando).
+  const session = await requireWorkshopSession(req, res);
+  if (!session) return;
 
   return res.status(200).json({
     ok: true,
     user: {
-      id: payload.sub,
-      name: payload.name,
-      email: payload.email,
-      role: payload.role,
-      workshop: payload.workshop,
-      isAdmin: payload.isAdmin,
+      id: session.sub,
+      name: session.name,
+      email: session.email,
+      role: session.role,
+      workshop: session.workshopName,
+      sector: normalizeRole(session.sector || session.role, session.isAdmin),
+      isAdmin: Boolean(session.isAdmin),
+      workshopId: session.workshopId,
+      workshopName: session.workshopName,
+      platformAdmin: session.platformAdmin,
     },
-    exp: payload.exp,
+    exp: session.exp,
   });
 }

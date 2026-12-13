@@ -1,32 +1,43 @@
-import React, { useState } from 'react';
-import { 
-  X, 
-  Lock, 
-  Mail, 
-  User, 
-  Building, 
-  KeyRound, 
-  Eye, 
-  EyeOff, 
-  ShieldCheck, 
-  CheckCircle2, 
+import React, { useEffect, useState } from 'react';
+import {
+  X,
+  Lock,
+  Mail,
+  KeyRound,
+  Eye,
+  EyeOff,
+  ShieldCheck,
+  CheckCircle2,
   ArrowRight,
-  Clock,
-  ShieldAlert
+  ShieldAlert,
+  Building2,
+  Ticket,
 } from 'lucide-react';
-import { 
-  authenticateUser, 
-  requestRegistration
-} from '../authService';
+import { authenticateUser } from '../authService';
+import {
+  emptyManagerForm,
+  emptyWorkshopForm,
+  registerWorkshop,
+  validateManagerForm,
+  validateWorkshopForm,
+  type ManagerFormData,
+  type WorkshopFormData,
+} from '../services/platform';
+import { ManagerFields, WorkshopFields } from './WorkshopFormFields';
 
 export interface AuthUser {
+  id?: string;
   name: string;
   email: string;
+  /** Legado: nome da oficina. Prefira workshopName. */
   workshop?: string;
   role: string;
   sector?: string;
   loginTime: string;
   isAdmin?: boolean;
+  workshopId?: string | null;
+  workshopName?: string | null;
+  platformAdmin?: boolean;
 }
 
 interface HenizaAuthModalProps {
@@ -34,61 +45,99 @@ interface HenizaAuthModalProps {
   onClose: () => void;
   onSuccess: (user: AuthUser) => void;
   targetViewName?: string;
+  initialTab?: 'login' | 'register';
 }
+
+const inputCls =
+  'w-full rounded-xl bg-tech-fundo border border-tech-borda pl-11 pr-3.5 py-3.5 text-base sm:text-sm text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600';
 
 export default function HenizaAuthModal({
   isOpen,
   onClose,
   onSuccess,
-  targetViewName = 'Diagnóstico Automotivo'
+  targetViewName = 'Diagnóstico Automotivo',
+  initialTab = 'login',
 }: HenizaAuthModalProps) {
-  const [tab, setTab] = useState<'login' | 'register'>('login');
+  const [tab, setTab] = useState<'login' | 'register'>(initialTab);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
-  const [name, setName] = useState('');
-  const [workshop, setWorkshop] = useState('');
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [errorMessage, setErrorMessage] = useState('');
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
 
+  // Cadastro de oficina com código de convite da HENIZA
+  const [inviteCode, setInviteCode] = useState('');
+  const [workshopForm, setWorkshopForm] = useState<WorkshopFormData>(emptyWorkshopForm);
+  const [managerForm, setManagerForm] = useState<ManagerFormData>(emptyManagerForm);
+
+  // Ao abrir: aba pedida (Entrar × Cadastrar oficina) e senhas limpas.
+  useEffect(() => {
+    if (!isOpen) return;
+    setTab(initialTab);
+    setPassword('');
+    setManagerForm((f) => ({ ...f, password: '', passwordConfirm: '' }));
+    setErrorMessage('');
+    setSuccessNotice(null);
+  }, [isOpen, initialTab]);
+
   if (!isOpen) return null;
+
+  const switchTab = (next: 'login' | 'register') => {
+    setTab(next);
+    setErrorMessage('');
+    setSuccessNotice(null);
+  };
+
+  const finishLogin = (user: {
+    id: string;
+    name: string;
+    email: string;
+    role: string;
+    workshop?: string;
+    sector?: string;
+    isAdmin?: boolean;
+    workshopId?: string | null;
+    workshopName?: string | null;
+    platformAdmin?: boolean;
+  }) => {
+    onSuccess({
+      id: user.id,
+      name: user.name,
+      email: user.email,
+      workshop: user.workshopName || user.workshop,
+      role: user.role,
+      sector: user.sector,
+      loginTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      isAdmin: user.isAdmin,
+      workshopId: user.workshopId ?? null,
+      workshopName: user.workshopName || user.workshop || null,
+      platformAdmin: Boolean(user.platformAdmin),
+    });
+  };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setErrorMessage('');
     setSuccessNotice(null);
 
-    if (!email.trim() || !password.trim()) {
-      setErrorMessage('Por favor, informe o e-mail e a senha.');
+    if (!email.trim() || !password) {
+      setErrorMessage('Informe o e-mail e a senha para entrar.');
       return;
     }
 
     setIsLoading(true);
     try {
-      const result = await authenticateUser(email, password);
-      setIsLoading(false);
-
+      const result = await authenticateUser(email.trim(), password);
       if (!result.success || !result.user) {
+        // Inclui oficina suspensa: a mensagem vem do servidor.
         setErrorMessage(result.message);
         return;
       }
-
-      const authUser: AuthUser = {
-        name: result.user.name,
-        email: result.user.email,
-        workshop: result.user.workshop,
-        role: result.user.role,
-        sector: result.user.sector,
-        loginTime: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-        isAdmin: result.user.isAdmin
-      };
-
-      onSuccess(authUser);
+      finishLogin(result.user);
     } catch (error) {
-      console.error('[v0] Falha no login:', error);
-      setErrorMessage('Não foi possível concluir o login.');
+      console.error('[OficIA] Falha no login:', error);
+      setErrorMessage('Não foi possível concluir o login. Tente de novo.');
     } finally {
       setIsLoading(false);
     }
@@ -99,39 +148,44 @@ export default function HenizaAuthModal({
     setErrorMessage('');
     setSuccessNotice(null);
 
-    if (!name.trim() || !email.trim() || !password.trim()) {
-      setErrorMessage('Preencha os campos obrigatórios (Nome, E-mail e Senha).');
+    if (!inviteCode.trim()) {
+      setErrorMessage('Informe o código de convite que a HENIZA enviou para a sua oficina.');
       return;
     }
-
-    if (password.trim().length < 4) {
-      setErrorMessage('A senha deve conter no mínimo 4 caracteres.');
+    const invalid = validateWorkshopForm(workshopForm) || validateManagerForm(managerForm);
+    if (invalid) {
+      setErrorMessage(invalid);
       return;
     }
 
     setIsLoading(true);
     try {
-      const result = await requestRegistration({
-        name,
-        email,
-        password,
-        workshop
-      });
-
-      if (!result.success) {
-        setErrorMessage(result.message);
+      const result = await registerWorkshop(inviteCode, workshopForm, managerForm);
+      if (!result.ok) {
+        setErrorMessage(result.error);
         return;
       }
 
-      // Success: notify registrant that admin needs to authorize
-      setSuccessNotice(
-        'Solicitação enviada com sucesso! O administrador recebeu o seu pedido de acesso. Assim que for autorizado, você poderá fazer login.'
-      );
-      // Clear sensitive fields
+      // Oficina criada: entra direto com o login do gestor.
+      const login = await authenticateUser(managerForm.email.trim(), managerForm.password);
+      if (login.success && login.user) {
+        finishLogin(login.user);
+        return;
+      }
+
+      // Cadastro deu certo, mas o login automático não: volta ao login
+      // com o e-mail do gestor já preenchido.
+      setEmail(managerForm.email.trim().toLowerCase());
       setPassword('');
+      setManagerForm((f) => ({ ...f, password: '', passwordConfirm: '' }));
+      setTab('login');
+      setSuccessNotice(
+        `Oficina "${workshopForm.name.trim()}" cadastrada! Entre com o e-mail e a senha do gestor para começar.`,
+      );
+      if (login.message) setErrorMessage(login.message);
     } catch (error) {
-      console.error('[v0] Falha no cadastro:', error);
-      setErrorMessage('Não foi possível enviar o cadastro.');
+      console.error('[OficIA] Falha no cadastro da oficina:', error);
+      setErrorMessage('Não foi possível cadastrar a oficina. Tente de novo.');
     } finally {
       setIsLoading(false);
     }
@@ -139,278 +193,262 @@ export default function HenizaAuthModal({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/85 backdrop-blur-sm animate-fadeIn">
-      <div 
-        className="bg-tech-cartao border-2 border-tech-destaque/40 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden relative animate-scaleUp max-h-[94vh] flex flex-col"
+      <div
+        className={`bg-tech-cartao border-2 border-tech-destaque/40 rounded-2xl w-full shadow-2xl overflow-hidden relative animate-scaleUp max-h-[94vh] flex flex-col ${
+          tab === 'register' ? 'max-w-2xl' : 'max-w-md'
+        }`}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Glow de acabamento */}
         <div className="absolute top-0 inset-x-0 h-1.5 bg-gradient-to-r from-tech-destaque via-cyan-400 to-tech-destaque" />
 
-        {/* Header do Modal */}
-        <div className="p-3.5 sm:p-5 pb-3 flex items-start justify-between border-b border-tech-borda">
+        {/* Header */}
+        <div className="p-4 sm:p-5 pb-3 flex items-start justify-between border-b border-tech-borda">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-xl bg-tech-destaque/15 border border-tech-destaque/40 flex items-center justify-center text-tech-destaque shadow-[0_0_12px_rgba(0,255,102,0.3)] shrink-0">
+            <div className="w-11 h-11 rounded-xl bg-tech-destaque/15 border border-tech-destaque/40 flex items-center justify-center text-tech-destaque shadow-[0_0_12px_rgba(0,255,102,0.3)] shrink-0">
               <Lock className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="text-base font-black text-white font-display flex items-center gap-1.5">
-                Acesso Restrito ao OficIA
+              <h3 className="text-base sm:text-lg font-black text-white font-display">
+                OficIA — plataforma para oficinas
               </h3>
-              <p className="text-[11px] text-slate-400 font-mono">
-                Autenticação necessária para acessar <strong className="text-tech-destaque">{targetViewName}</strong>.
+              <p className="text-xs text-slate-400 leading-relaxed">
+                Recepção, diagnóstico, orçamento e entrega da sua oficina, cada setor com seu
+                login. Para acessar <strong className="text-tech-destaque">{targetViewName}</strong>,
+                entre com o usuário da sua oficina.
               </p>
             </div>
           </div>
           <button
             onClick={onClose}
-            className="text-slate-400 hover:text-white p-1 rounded-lg hover:bg-slate-800/80 transition cursor-pointer"
+            className="text-slate-400 hover:text-white p-2 rounded-lg hover:bg-slate-800/80 transition cursor-pointer shrink-0"
             aria-label="Fechar"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Abas: Entrar / Cadastrar */}
-        <div className="flex border-b border-tech-borda bg-tech-fundo/80 shrink-0">
+        {/* Abas */}
+        <div className="flex border-b border-tech-borda bg-tech-fundo/80 shrink-0" role="tablist">
           <button
             type="button"
-            onClick={() => { setTab('login'); setErrorMessage(''); setSuccessNotice(null); }}
-            className={`flex-1 py-2.5 text-xs font-mono font-bold tracking-wider uppercase transition cursor-pointer ${
+            role="tab"
+            aria-selected={tab === 'login'}
+            onClick={() => switchTab('login')}
+            className={`flex-1 min-h-[48px] py-3 text-xs sm:text-sm font-black tracking-wide uppercase transition cursor-pointer ${
               tab === 'login'
                 ? 'text-tech-destaque border-b-2 border-tech-destaque bg-tech-destaque/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Entrar com E-mail
+            Entrar
           </button>
           <button
             type="button"
-            onClick={() => { setTab('register'); setErrorMessage(''); setSuccessNotice(null); }}
-            className={`flex-1 py-2.5 text-xs font-mono font-bold tracking-wider uppercase transition cursor-pointer ${
+            role="tab"
+            aria-selected={tab === 'register'}
+            onClick={() => switchTab('register')}
+            className={`flex-1 min-h-[48px] py-3 text-xs sm:text-sm font-black tracking-wide uppercase transition cursor-pointer ${
               tab === 'register'
                 ? 'text-tech-destaque border-b-2 border-tech-destaque bg-tech-destaque/10'
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Criar Cadastro
+            Cadastrar minha oficina
           </button>
         </div>
 
-        {/* Corpo do formulário */}
-        <div className="p-5 space-y-4 overflow-y-auto flex-1">
-
-          {/* Mensagem de Erro se houver */}
+        {/* Corpo */}
+        <div className="p-4 sm:p-5 space-y-4 overflow-y-auto flex-1">
           {errorMessage && (
-            <div className="p-3 bg-red-950/70 border border-red-500/50 rounded-xl text-xs text-red-200 font-mono flex items-start gap-2.5">
-              <ShieldAlert className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
+            <div
+              role="alert"
+              className="p-3.5 bg-red-950/70 border border-red-500/50 rounded-xl text-sm text-red-200 flex items-start gap-2.5"
+            >
+              <ShieldAlert className="w-5 h-5 text-red-400 shrink-0 mt-0.5" />
               <div className="leading-relaxed">{errorMessage}</div>
             </div>
           )}
 
-          {/* Mensagem de Sucesso (ex: Pedido enviado ao administrador) */}
           {successNotice && (
-            <div className="p-3 bg-tech-sucesso/15 border border-tech-sucesso/50 rounded-xl text-xs text-tech-sucesso font-mono flex items-start gap-2.5 animate-fadeIn">
-              <CheckCircle2 className="w-4 h-4 shrink-0 mt-0.5" />
-              <div className="leading-relaxed">
-                {successNotice}
-                {tab === 'register' && (
-                  <div className="mt-2 pt-2 border-t border-tech-sucesso/30 flex items-center justify-between">
-                    <span className="text-[11px] text-slate-300">Deseja tentar login?</span>
-                    <button
-                      type="button"
-                      onClick={() => { setTab('login'); setSuccessNotice(null); }}
-                      className="text-white bg-tech-sucesso/20 hover:bg-tech-sucesso/30 px-2 py-0.5 rounded text-[11px] font-bold underline cursor-pointer"
-                    >
-                      Ir para Login
-                    </button>
-                  </div>
-                )}
-              </div>
+            <div className="p-3.5 bg-tech-sucesso/15 border border-tech-sucesso/50 rounded-xl text-sm text-tech-sucesso flex items-start gap-2.5 animate-fadeIn">
+              <CheckCircle2 className="w-5 h-5 shrink-0 mt-0.5" />
+              <div className="leading-relaxed">{successNotice}</div>
             </div>
           )}
 
           {tab === 'login' ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-3.5">
+            <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
-                <label className="block text-xs font-mono font-semibold text-slate-300 mb-1">
-                  E-mail ou Usuário
+                <label htmlFor="oficia-login-email" className="block text-xs font-bold text-slate-300 mb-1.5">
+                  E-mail de acesso
                 </label>
                 <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <Mail className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
+                    id="oficia-login-email"
                     type="text"
-                    required
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    placeholder="ex: natanaelmessiasdesouza@gmail.com"
-                    className="w-full bg-tech-fundo border border-tech-borda rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono font-semibold text-slate-300 mb-1">
-                  Senha
-                </label>
-                <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type={showPassword ? 'text' : 'password'}
-                    required
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    placeholder="••••••••"
-                    className="w-full bg-tech-fundo border border-tech-borda rounded-lg pl-9 pr-10 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600 font-mono"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-2.5 text-slate-400 hover:text-white cursor-pointer"
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] font-mono">
-                <label className="flex items-center gap-1.5 text-slate-400 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={rememberMe}
-                    onChange={(e) => setRememberMe(e.target.checked)}
-                    className="rounded bg-tech-fundo border-tech-borda text-tech-destaque focus:ring-0"
-                  />
-                  <span>Lembrar meu acesso</span>
-                </label>
-              </div>
-
-              <button
-                type="submit"
-                disabled={isLoading}
-                className="w-full py-2.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black font-mono text-xs uppercase tracking-wider rounded-xl transition shadow-[0_0_20px_rgba(0,255,102,0.3)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-              >
-                {isLoading ? (
-                  <>
-                    <div className="w-4 h-4 border-2 border-tech-fundo border-t-transparent rounded-full animate-spin" />
-                    <span>Autenticando...</span>
-                  </>
-                ) : (
-                  <>
-                    <span>Entrar no Sistema</span>
-                    <ArrowRight className="w-4 h-4" />
-                  </>
-                )}
-              </button>
-            </form>
-          ) : (
-            <form onSubmit={handleRegisterSubmit} className="space-y-3">
-              {/* Aviso sobre aprovação necessária */}
-              <div className="p-2.5 bg-amber-500/10 border border-amber-500/30 rounded-xl text-[11px] text-amber-300 font-mono flex items-start gap-2">
-                <Clock className="w-4 h-4 shrink-0 mt-0.5 text-amber-400" />
-                <span>
-                  <strong>Aviso de Segurança:</strong> O cadastro passará pela autorização do Administrador Geral antes de liberar o acesso.
-                </span>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono font-semibold text-slate-300 mb-1">
-                  Nome Completo
-                </label>
-                <div className="relative">
-                  <User className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    required
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    placeholder="Seu nome ou do técnico"
-                    className="w-full bg-tech-fundo border border-tech-borda rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono font-semibold text-slate-300 mb-1">
-                  Nome da Oficina / Centro Automotivo
-                </label>
-                <div className="relative">
-                  <Building className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="text"
-                    value={workshop}
-                    onChange={(e) => setWorkshop(e.target.value)}
-                    placeholder="Ex: Mecânica Silva & Filhos"
-                    className="w-full bg-tech-fundo border border-tech-borda rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600 font-mono"
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-xs font-mono font-semibold text-slate-300 mb-1">
-                  E-mail para Acesso
-                </label>
-                <div className="relative">
-                  <Mail className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
-                  <input
-                    type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     required
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="seuemail@oficina.com.br"
-                    className="w-full bg-tech-fundo border border-tech-borda rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600 font-mono"
+                    className={inputCls}
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-mono font-semibold text-slate-300 mb-1">
-                  Criar Senha
+                <label htmlFor="oficia-login-password" className="block text-xs font-bold text-slate-300 mb-1.5">
+                  Senha
                 </label>
                 <div className="relative">
-                  <KeyRound className="w-4 h-4 text-slate-400 absolute left-3 top-2.5" />
+                  <KeyRound className="w-5 h-5 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
                   <input
-                    type="password"
+                    id="oficia-login-password"
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete="current-password"
                     required
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
-                    placeholder="Mínimo 4 caracteres"
-                    className="w-full bg-tech-fundo border border-tech-borda rounded-lg pl-9 pr-3 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600 font-mono"
+                    placeholder="••••••••"
+                    className={`${inputCls} pr-12`}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword(!showPassword)}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white cursor-pointer p-2"
+                    aria-label={showPassword ? 'Esconder senha' : 'Mostrar senha'}
+                  >
+                    {showPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
+                  </button>
                 </div>
               </div>
 
               <button
                 type="submit"
                 disabled={isLoading}
-                className="w-full py-2.5 bg-amber-400 hover:bg-amber-300 text-black font-black font-mono text-xs uppercase tracking-wider rounded-xl transition shadow-[0_0_20px_rgba(245,158,11,0.3)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 mt-2"
+                className="w-full min-h-[52px] py-3.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black text-sm uppercase tracking-wider rounded-xl transition shadow-[0_0_20px_rgba(0,255,102,0.3)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 {isLoading ? (
                   <>
-                    <div className="w-4 h-4 border-2 border-black border-t-transparent rounded-full animate-spin" />
-                    <span>Enviando pedido ao Administrador...</span>
+                    <div className="w-5 h-5 border-2 border-tech-fundo border-t-transparent rounded-full animate-spin" />
+                    <span>Entrando…</span>
                   </>
                 ) : (
                   <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    <span>Solicitar Autorização de Acesso</span>
+                    <span>Entrar na minha oficina</span>
+                    <ArrowRight className="w-5 h-5" />
                   </>
                 )}
               </button>
+
+              <div className="border-t border-tech-borda pt-4 text-center space-y-2.5">
+                <p className="text-sm text-slate-400">Sua oficina ainda não está no OficIA?</p>
+                <button
+                  type="button"
+                  onClick={() => switchTab('register')}
+                  className="w-full min-h-[52px] py-3.5 rounded-xl border-2 border-tech-destaque/50 text-tech-destaque font-black text-sm uppercase tracking-wider hover:bg-tech-destaque/10 transition flex items-center justify-center gap-2 cursor-pointer"
+                >
+                  <Building2 className="w-5 h-5" />
+                  Cadastrar minha oficina
+                </button>
+                <p className="text-xs text-slate-500">
+                  O cadastro pede o código de convite enviado pela HENIZA.
+                </p>
+              </div>
+            </form>
+          ) : (
+            <form onSubmit={handleRegisterSubmit} className="space-y-5">
+              <div className="p-3.5 bg-tech-destaque/10 border border-tech-destaque/30 rounded-xl text-sm text-slate-200 flex items-start gap-2.5">
+                <Ticket className="w-5 h-5 shrink-0 mt-0.5 text-tech-destaque" />
+                <span className="leading-relaxed">
+                  Com o <strong>código de convite da HENIZA</strong> você cadastra a oficina e o
+                  gestor agora. Depois é só entrar e montar os logins de cada setor.
+                </span>
+              </div>
+
+              <div>
+                <label htmlFor="oficia-invite-code" className="block text-xs font-bold text-slate-300 mb-1.5">
+                  Código de convite da HENIZA *
+                </label>
+                <div className="relative">
+                  <Ticket className="w-5 h-5 text-tech-destaque absolute left-3.5 top-1/2 -translate-y-1/2" />
+                  <input
+                    id="oficia-invite-code"
+                    value={inviteCode}
+                    onChange={(e) => setInviteCode(e.target.value)}
+                    placeholder="Cole ou digite o código recebido"
+                    autoCapitalize="characters"
+                    autoComplete="off"
+                    className={`${inputCls} font-mono tracking-widest`}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <h4 className="mb-3 text-xs font-black uppercase tracking-wide text-tech-destaque">
+                  Dados da oficina
+                </h4>
+                <WorkshopFields
+                  value={workshopForm}
+                  onChange={(patch) => setWorkshopForm((f) => ({ ...f, ...patch }))}
+                  idPrefix="register-workshop"
+                  showConsent
+                />
+              </div>
+
+              <div>
+                <h4 className="mb-3 text-xs font-black uppercase tracking-wide text-tech-destaque">
+                  Gestor da oficina (quem entra primeiro)
+                </h4>
+                <ManagerFields
+                  value={managerForm}
+                  onChange={(patch) => setManagerForm((f) => ({ ...f, ...patch }))}
+                  idPrefix="register-manager"
+                />
+              </div>
+
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full min-h-[52px] py-3.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black text-sm uppercase tracking-wider rounded-xl transition shadow-[0_0_20px_rgba(0,255,102,0.3)] flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {isLoading ? (
+                  <>
+                    <div className="w-5 h-5 border-2 border-tech-fundo border-t-transparent rounded-full animate-spin" />
+                    <span>Cadastrando oficina…</span>
+                  </>
+                ) : (
+                  <>
+                    <Building2 className="w-5 h-5" />
+                    <span>Cadastrar oficina e entrar</span>
+                  </>
+                )}
+              </button>
+
+              <p className="text-center text-sm text-slate-400">
+                Já tem login?{' '}
+                <button
+                  type="button"
+                  onClick={() => switchTab('login')}
+                  className="font-bold text-tech-destaque underline cursor-pointer"
+                >
+                  Entrar
+                </button>
+              </p>
             </form>
           )}
-
-
         </div>
 
-        {/* Rodapé de Segurança com Indicação do Administrador */}
-        <div className="p-3 bg-tech-fundo/90 border-t border-tech-borda flex items-center justify-between gap-2 text-[10px] text-slate-400 font-mono shrink-0">
+        {/* Rodapé */}
+        <div className="p-3 bg-tech-fundo/90 border-t border-tech-borda flex items-center justify-between gap-2 text-[11px] text-slate-400 shrink-0">
           <div className="flex items-center gap-1.5">
-            <ShieldCheck className="w-3.5 h-3.5 text-tech-destaque" />
-            <span>Supervisão: Natanael Messias</span>
+            <ShieldCheck className="w-4 h-4 text-tech-destaque" />
+            <span>Cada oficina vê só a própria operação.</span>
           </div>
-          <span className="text-[9px] text-slate-500">OficIA • HENIZA TECH</span>
+          <span className="text-slate-500">OficIA • HENIZA TECH</span>
         </div>
-
       </div>
     </div>
   );

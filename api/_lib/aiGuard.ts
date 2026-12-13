@@ -1,25 +1,24 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
-import { authFromRequest, type TokenPayload } from './authTokens.js';
+import { requireWorkshopSession, type SessionContext } from './platformStore.js';
 
-// Proteção dos endpoints de IA: exige sessão válida e limita o ritmo
-// por usuário+IP (janela em memória da instância, best-effort em
-// serverless) para ninguém consumir a cota do Gemini sem login.
+// Proteção dos endpoints de IA/operação: exige sessão válida, resolve a
+// oficina no servidor (oficina suspensa é recusada, mesmo com sessão
+// antiga) e limita o ritmo por usuário+IP (janela em memória da
+// instância, best-effort em serverless) para ninguém consumir a cota
+// do Gemini sem login.
 const WINDOW_MS = 10 * 60 * 1000;
 const hits = new Map<string, number[]>();
 
-export function requireAiSession(
+export async function requireAiSession(
   req: VercelRequest,
   res: VercelResponse,
   maxPerWindow: number
-): TokenPayload | null {
-  const payload = authFromRequest(req);
-  if (!payload) {
-    res.status(401).json({ ok: false, error: 'Faça login para usar a IA.' });
-    return null;
-  }
+): Promise<SessionContext | null> {
+  const session = await requireWorkshopSession(req, res);
+  if (!session) return null;
   const fwd = req.headers['x-forwarded-for'];
   const ip = (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || 'unknown';
-  const key = `${payload.sub}|${ip}|${req.url || ''}`;
+  const key = `${session.sub}|${ip}|${req.url || ''}`;
   const now = Date.now();
   const list = (hits.get(key) || []).filter((ts) => now - ts < WINDOW_MS);
   if (list.length >= maxPerWindow) {
@@ -29,5 +28,5 @@ export function requireAiSession(
   }
   list.push(now);
   hits.set(key, list);
-  return payload;
+  return session;
 }

@@ -6,18 +6,325 @@ import { closeLearningCase, learningStats, markReturned } from './_lib/learningS
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
 import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierStore.js';
 import { saveVideoMeta, videoStats } from './_lib/videoStore.js';
-import { createOs, listOsFlow, listShopUsers, moveOs, normalizeRole, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
+import { createOs, findShopUser, listOsFlow, listShopUsers, moveOs, normalizeRole, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
 import { GEMINI_MODELS, getGenAIClient, withTimeout } from './_lib/gemini.js';
+import {
+  DEFAULT_WORKSHOP_ID,
+  WORKSHOP_STATUSES,
+  claimInvite,
+  createInvite,
+  createWorkshop,
+  deleteWorkshop,
+  generateWorkshopId,
+  isReservedEmail,
+  listInvites,
+  listWorkshopsWithCounts,
+  releaseInvite,
+  requireWorkshopSession,
+  sanitizeWorkshopInput,
+  setWorkshopStatus,
+  updateWorkshop,
+  workshopWithCounts,
+  type SessionContext,
+  type WorkshopInput,
+  type WorkshopStatus,
+} from './_lib/platformStore.js';
+import { ensureSupplierSeed } from './_lib/supplierStore.js';
+import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
  * vercel.json reescreve /api/<rota> -> /api/misc?r=<rota>.
  */
+// ---------------------------------------------------------------------------
+// Plataforma multi-oficina (/api/platform -> misc?r=platform)
+// ---------------------------------------------------------------------------
+
+const registerAttempts = new Map<string, number[]>();
+const REGISTER_WINDOW_MS = 15 * 60 * 1000;
+const REGISTER_MAX = 20;
+
+function registerRateLimited(req: VercelRequest): boolean {
+  const fwd = req.headers['x-forwarded-for'];
+  const ip = (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || 'unknown';
+  const now = Date.now();
+  const list = (registerAttempts.get(ip) || []).filter((ts) => now - ts < REGISTER_WINDOW_MS);
+  list.push(now);
+  registerAttempts.set(ip, list);
+  return list.length > REGISTER_MAX;
+}
+
+function parseBody(req: VercelRequest): Record<string, unknown> {
+  if (typeof req.body === 'string') {
+    try { return JSON.parse(req.body); } catch { return {}; }
+  }
+  return (req.body || {}) as Record<string, unknown>;
+}
+
+type ManagerInput = { name: string; email: string; password: string };
+
+function sanitizeManager(raw: unknown): { manager?: ManagerInput; error?: string } {
+  if (!raw || typeof raw !== 'object') return { error: 'Informe os dados do gestor da oficina.' };
+  const input = raw as Record<string, unknown>;
+  const name = String(input.name || '').trim().slice(0, 120);
+  const email = String(input.email || '').trim().toLowerCase().slice(0, 160);
+  const password = String(input.password || '');
+  if (!name) return { error: 'Informe o nome do gestor da oficina.' };
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: 'Informe um e-mail válido para o gestor (é o login dele).' };
+  }
+  if (password.length < 8) return { error: 'A senha do gestor deve ter no mínimo 8 caracteres.' };
+  if (password.length > 200) return { error: 'Senha muito longa.' };
+  return { manager: { name, email, password } };
+}
+
+/**
+ * Cria oficina + gestor (cadastro por convite ou pela HENIZA).
+ * Convite é consumido atomicamente antes; se algo falhar depois,
+ * desfaz oficina e devolve o convite.
+ */
+async function createWorkshopWithManager(input: {
+  workshop: WorkshopInput;
+  manager: ManagerInput;
+  status: WorkshopStatus;
+  inviteCode?: string;
+}): Promise<{ status: number; body: Record<string, unknown> }> {
+  const { manager } = input;
+  if (isReservedEmail(manager.email)) {
+    return { status: 409, body: { ok: false, error: 'Este e-mail é reservado para a administração HENIZA. Use outro e-mail.' } };
+  }
+  const existing = await findShopUser(manager.email).catch(() => null);
+  if (existing) {
+    return { status: 409, body: { ok: false, error: 'Este e-mail já está cadastrado na plataforma. Use outro e-mail ou faça login.' } };
+  }
+
+  const workshopId = generateWorkshopId(input.workshop.name);
+  let claimedInviteId: string | undefined;
+  if (input.inviteCode !== undefined) {
+    const claimed = await claimInvite(input.inviteCode, workshopId);
+    if (!claimed) {
+      return { status: 400, body: { ok: false, error: 'Convite inválido, vencido ou já usado. Peça um novo para a HENIZA.' } };
+    }
+    claimedInviteId = claimed.id;
+  }
+
+  const rollback = async () => {
+    await deleteWorkshop(workshopId).catch(() => undefined);
+    if (claimedInviteId) await releaseInvite(claimedInviteId, workshopId).catch(() => undefined);
+  };
+
+  try {
+    const workshop = await createWorkshop({ ...input.workshop, id: workshopId }, input.status);
+    const created = await upsertShopUser(
+      workshop.id,
+      { name: manager.name, email: manager.email, password: manager.password, sector: 'gestor' },
+      { minPassword: 8 }
+    );
+    if (!created.user) {
+      await rollback();
+      return { status: created.status, body: { ok: false, error: created.error || 'Não deu para criar o gestor.' } };
+    }
+    // Referências nacionais de fornecedores já nascem com a oficina.
+    await ensureSupplierSeed(workshop.id).catch(() => undefined);
+    return {
+      status: 200,
+      body: {
+        ok: true,
+        workshop,
+        user: {
+          id: created.user.id,
+          name: created.user.name,
+          email: created.user.email,
+          role: SECTOR_LABELS.gestor,
+          sector: 'gestor',
+          isAdmin: true,
+          workshopId: workshop.id,
+          workshopName: workshop.name,
+          platformAdmin: false,
+        },
+      },
+    };
+  } catch {
+    await rollback();
+    return { status: 500, body: { ok: false, error: 'Não deu para cadastrar a oficina agora. Tente de novo.' } };
+  }
+}
+
+async function platformHandler(req: VercelRequest, res: VercelResponse) {
+  if (req.method === 'GET') {
+    const session = await requireWorkshopSession(req, res, { allowSuspended: true });
+    if (!session) return;
+    if (session.platformAdmin) {
+      const knowledge = await platformKnowledgeStats().catch(() => null);
+      return res.status(200).json({
+        ok: true,
+        workshops: await listWorkshopsWithCounts(),
+        invites: await listInvites(),
+        knowledge,
+        stats: knowledge,
+      });
+    }
+    const workshop = await workshopWithCounts(session.workshopId);
+    if (!workshop) return res.status(404).json({ ok: false, error: 'Oficina não encontrada.' });
+    return res.status(200).json({ ok: true, workshop });
+  }
+
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  const body = parseBody(req);
+  const action = String(body.action || '');
+
+  // Cadastro público de oficina: exige convite válido (uso único).
+  if (action === 'register') {
+    if (registerRateLimited(req)) {
+      res.setHeader('Retry-After', String(Math.ceil(REGISTER_WINDOW_MS / 1000)));
+      return res.status(429).json({ ok: false, error: 'Muitas tentativas de cadastro. Aguarde alguns minutos.' });
+    }
+    const code = String(body.code || '').trim().slice(0, 80);
+    if (!code) return res.status(400).json({ ok: false, error: 'Informe o código de convite da HENIZA.' });
+    const workshopInput = sanitizeWorkshopInput(body.workshop);
+    if (workshopInput.error || !workshopInput.value.name) {
+      return res.status(400).json({ ok: false, error: workshopInput.error || 'Informe os dados da oficina.' });
+    }
+    const managerInput = sanitizeManager(body.manager);
+    if (!managerInput.manager) {
+      return res.status(400).json({ ok: false, error: managerInput.error });
+    }
+    const result = await createWorkshopWithManager({
+      workshop: workshopInput.value as WorkshopInput,
+      manager: managerInput.manager,
+      status: 'teste',
+      inviteCode: code,
+    });
+    return res.status(result.status).json(result.body);
+  }
+
+  const session: SessionContext | null = await requireWorkshopSession(req, res, {
+    allowSuspended: true,
+  });
+  if (!session) return;
+  const isGestor =
+    session.platformAdmin ||
+    normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
+
+  if (action === 'create-invite') {
+    if (!session.platformAdmin) {
+      return res.status(403).json({ ok: false, error: 'Só a HENIZA cria convites.' });
+    }
+    const { invite, code } = await createInvite({
+      note: body.note ? String(body.note).slice(0, 200) : undefined,
+      expiresDays: body.expiresDays != null ? Number(body.expiresDays) : undefined,
+      createdBy: session.email,
+    });
+    // Código em claro só nesta resposta; no banco fica o hash.
+    return res.status(200).json({ ok: true, invite: { ...invite, code } });
+  }
+
+  if (action === 'create-workshop') {
+    if (!session.platformAdmin) {
+      return res.status(403).json({ ok: false, error: 'Só a HENIZA cria oficinas direto. Use um convite.' });
+    }
+    const workshopInput = sanitizeWorkshopInput(body.workshop);
+    if (workshopInput.error || !workshopInput.value.name) {
+      return res.status(400).json({ ok: false, error: workshopInput.error || 'Informe os dados da oficina.' });
+    }
+    const managerInput = sanitizeManager(body.manager);
+    if (!managerInput.manager) {
+      return res.status(400).json({ ok: false, error: managerInput.error });
+    }
+    const result = await createWorkshopWithManager({
+      workshop: workshopInput.value as WorkshopInput,
+      manager: managerInput.manager,
+      status: 'ativa',
+    });
+    return res.status(result.status).json(result.body);
+  }
+
+  if (action === 'set-status') {
+    if (!session.platformAdmin) {
+      return res.status(403).json({ ok: false, error: 'Só a HENIZA muda o status das oficinas.' });
+    }
+    const workshopId = String(body.workshopId || '').trim().slice(0, 120);
+    const status = String(body.status || '') as WorkshopStatus;
+    if (!workshopId || !WORKSHOP_STATUSES.includes(status)) {
+      return res.status(400).json({ ok: false, error: 'Informe a oficina e um status válido (teste, ativa ou suspensa).' });
+    }
+    if (workshopId === DEFAULT_WORKSHOP_ID && status === 'suspensa') {
+      return res.status(400).json({ ok: false, error: 'A oficina principal não pode ser suspensa.' });
+    }
+    const workshop = await setWorkshopStatus(workshopId, status);
+    if (!workshop) return res.status(404).json({ ok: false, error: 'Oficina não encontrada.' });
+    return res.status(200).json({ ok: true, workshop });
+  }
+
+  if (action === 'update-workshop') {
+    if (!isGestor) {
+      return res.status(403).json({ ok: false, error: 'Só o gestor edita os dados da oficina.' });
+    }
+    const rawWorkshop = (body.workshop || {}) as Record<string, unknown>;
+    const targetId = String(body.workshopId || rawWorkshop.id || '').trim().slice(0, 120);
+    let workshopId = session.workshopId;
+    if (targetId && targetId !== session.workshopId) {
+      if (!session.platformAdmin) {
+        return res.status(403).json({ ok: false, error: 'Você só edita a sua oficina.' });
+      }
+      workshopId = targetId;
+    }
+    const patch = sanitizeWorkshopInput(rawWorkshop, { partial: true });
+    if (patch.error) return res.status(400).json({ ok: false, error: patch.error });
+    const workshop = await updateWorkshop(workshopId, patch.value);
+    if (!workshop) return res.status(404).json({ ok: false, error: 'Oficina não encontrada.' });
+    return res.status(200).json({ ok: true, workshop });
+  }
+
+  return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
+}
+
+async function escolaHandler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const session = await requireWorkshopSession(req, res);
+  if (!session) return;
+  const { lessons, tracks } = await listLessons({
+    q: String(req.query?.q || ''),
+    system: String(req.query?.system || ''),
+  });
+  const knowledge = session.platformAdmin
+    ? await platformKnowledgeStats().catch(() => null)
+    : undefined;
+  return res.status(200).json({
+    ok: true,
+    lessons,
+    tracks,
+    // Sem casos reais suficientes a lista vem vazia — nada é inventado.
+    note: lessons.length
+      ? 'Lições de casos reais anonimizados da rede OficIA (mínimo de 3 casos parecidos por lição).'
+      : 'Ainda não há casos anonimizados suficientes para lições. Feche casos na oficina para a base aprender.',
+    ...(session.platformAdmin ? { knowledge, stats: knowledge } : {}),
+  });
+}
+
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
 
 
+  if (r === 'platform') {
+    return platformHandler(req, res);
+  }
+
+  if (r === 'escola') {
+    return escolaHandler(req, res);
+  }
+
   if (r === 'ocr') {
+    // OCR consome IA: exige sessão (oficina suspensa é recusada).
+    if (!(await requireAiSession(req, res, 60))) return;
     return ocrHandler(req, res);
   }
 
@@ -125,30 +432,33 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'learning') {
-    // Memória da oficina: só com login, sem dado de cliente.
-    if (!requireAiSession(req, res, 240)) return;
+    // Memória DA oficina da sessão: só com login, sem dado de cliente.
+    const session = await requireAiSession(req, res, 240);
+    if (!session) return;
     if (req.method === 'GET') {
-      return res.status(200).json({ ok: true, data: await learningStats() });
+      return res.status(200).json({ ok: true, data: await learningStats(session.workshopId) });
     }
     if (req.method === 'POST') {
       const body = (req.body || {}) as Record<string, unknown>;
       if (body.action === 'return') {
-        const ok = await markReturned(String(body.id || ''), Boolean(body.returned));
+        const ok = await markReturned(session.workshopId, String(body.id || ''), Boolean(body.returned));
         return res.status(ok ? 200 : 404).json({ ok, error: ok ? undefined : 'Caso não encontrado.' });
       }
-      const saved = await closeLearningCase(body);
+      const saved = await closeLearningCase(session.workshopId, body);
       if (!saved) return res.status(400).json({ ok: false, error: 'Informe o que era de verdade (causa real).' });
-      return res.status(200).json({ ok: true, data: saved, stats: await learningStats() });
+      return res.status(200).json({ ok: true, data: saved, stats: await learningStats(session.workshopId) });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
   if (r === 'reverse-logistics') {
-    // Fila de peças usadas: só com login, rastreio pela etiqueta PV.
-    if (!requireAiSession(req, res, 240)) return;
+    // Fila de peças usadas da oficina: só com login, etiqueta PV por oficina.
+    const session = await requireAiSession(req, res, 240);
+    if (!session) return;
+    const wid = session.workshopId;
     if (req.method === 'GET') {
-      return res.status(200).json({ ok: true, items: await listReverseItems(), stats: await reverseStats() });
+      return res.status(200).json({ ok: true, items: await listReverseItems(wid), stats: await reverseStats(wid) });
     }
     if (req.method === 'POST') {
       const body = (req.body || {}) as Record<string, unknown>;
@@ -157,43 +467,45 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const rootKey = String(body.rootKey || body.caseId || '').slice(0, 120);
         const parts = Array.isArray(body.parts) ? body.parts : [];
         if (!rootKey || !parts.length) return res.status(400).json({ ok: false, error: 'Informe a OS/caso e as peças aprovadas.' });
-        const items = await syncPlannedFromApproval(rootKey, String(body.approvalId || rootKey), parts as any);
-        return res.status(200).json({ ok: true, items, stats: await reverseStats() });
+        const items = await syncPlannedFromApproval(wid, rootKey, String(body.approvalId || rootKey), parts as any);
+        return res.status(200).json({ ok: true, items, stats: await reverseStats(wid) });
       }
       if (body.action === 'assign') {
-        const item = await assignReverseSupplier(body);
+        const item = await assignReverseSupplier(wid, body);
         if (!item) return res.status(404).json({ ok: false, error: 'Peça não encontrada na fila.' });
-        return res.status(200).json({ ok: true, item, stats: await reverseStats() });
+        return res.status(200).json({ ok: true, item, stats: await reverseStats(wid) });
       }
       if (body.action === 'settle') {
-        const item = await settleReverseItem(body);
+        const item = await settleReverseItem(wid, body);
         if (!item) return res.status(404).json({ ok: false, error: 'Peça não encontrada na fila.' });
-        return res.status(200).json({ ok: true, item, stats: await reverseStats() });
+        return res.status(200).json({ ok: true, item, stats: await reverseStats(wid) });
       }
-      const item = await registerReverseItem(body);
+      const item = await registerReverseItem(wid, body);
       if (!item) return res.status(400).json({ ok: false, error: 'Informe etiqueta e nome da peça velha.' });
-      return res.status(200).json({ ok: true, item, stats: await reverseStats() });
+      return res.status(200).json({ ok: true, item, stats: await reverseStats(wid) });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
   if (r === 'suppliers') {
-    // Cadastro de fornecedores (logística reversa e peças): só com login.
-    if (!requireAiSession(req, res, 240)) return;
+    // Fornecedores da oficina (referências próprias, sem compartilhar edição).
+    const session = await requireAiSession(req, res, 240);
+    if (!session) return;
+    const wid = session.workshopId;
     if (req.method === 'GET') {
       const kind = String(req.query?.kind || '');
-      return res.status(200).json({ ok: true, items: await listSuppliers(kind === 'reverse' || kind === 'parts' ? kind : undefined) });
+      return res.status(200).json({ ok: true, items: await listSuppliers(wid, kind === 'reverse' || kind === 'parts' ? kind : undefined) });
     }
     if (req.method === 'POST') {
       const body = (req.body || {}) as Record<string, unknown>;
       if (body.action === 'delete') {
-        const ok = await deleteSupplier(String(body.id || ''));
+        const ok = await deleteSupplier(wid, String(body.id || ''));
         return res.status(ok ? 200 : 404).json({ ok, error: ok ? undefined : 'Fornecedor não encontrado.' });
       }
-      const item = await upsertSupplier(body);
+      const item = await upsertSupplier(wid, body);
       if (!item) return res.status(400).json({ ok: false, error: 'Informe o nome do fornecedor.' });
-      return res.status(200).json({ ok: true, item, items: await listSuppliers(item.kind) });
+      return res.status(200).json({ ok: true, item, items: await listSuppliers(wid, item.kind) });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -201,9 +513,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'video') {
     // Modo vídeo: lapida roteiro (Gemini opcional) e guarda só metadados.
-    if (!requireAiSession(req, res, 240)) return;
+    const session = await requireAiSession(req, res, 240);
+    if (!session) return;
     if (req.method === 'GET') {
-      return res.status(200).json({ ok: true, stats: await videoStats() });
+      return res.status(200).json({ ok: true, stats: await videoStats(session.workshopId) });
     }
     if (req.method !== 'POST') {
       res.setHeader('Allow', 'GET, POST');
@@ -211,9 +524,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const body = (req.body || {}) as Record<string, unknown>;
     if (body.action === 'save') {
-      const item = await saveVideoMeta(body);
+      const item = await saveVideoMeta(session.workshopId, body);
       if (!item) return res.status(400).json({ ok: false, error: 'Informe título e roteiro.' });
-      return res.status(200).json({ ok: true, item, stats: await videoStats() });
+      return res.status(200).json({ ok: true, item, stats: await videoStats(session.workshopId) });
     }
     if (body.action === 'script') {
       const baseLines = Array.isArray(body.lines) ? body.lines.map((l) => String(l).slice(0, 300)).slice(0, 10) : [];
@@ -246,23 +559,26 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
 
   if (r === 'sectors' || r === 'users') {
     // Pátio por setores + equipe: só com login; movimentar é do setor dono ou gestor.
-    const session = requireAiSession(req, res, 600);
+    const session = await requireAiSession(req, res, 600);
     if (!session) return;
+    const wid = session.workshopId;
     const actor = { name: session.name || session.email, sector: normalizeRole(session.sector || session.role, session.isAdmin) };
     if (r === 'users') {
       if (actor.sector !== 'gestor') return res.status(403).json({ ok: false, error: 'Só o gestor cadastra a equipe.' });
-      if (req.method === 'GET') return res.status(200).json({ ok: true, items: await listShopUsers() });
+      if (req.method === 'GET') return res.status(200).json({ ok: true, items: await listShopUsers(wid) });
       if (req.method === 'POST') {
         const body = (req.body || {}) as Record<string, unknown>;
-        const item = await upsertShopUser(body);
-        if (!item) return res.status(400).json({ ok: false, error: 'Informe nome, e-mail válido e senha com 6+ caracteres (usuário novo).' });
-        return res.status(200).json({ ok: true, item, items: await listShopUsers() });
+        const result = await upsertShopUser(wid, body);
+        if (!result.user) {
+          return res.status(result.status).json({ ok: false, error: result.error || 'Informe nome, e-mail válido e senha com 6+ caracteres (usuário novo).' });
+        }
+        return res.status(200).json({ ok: true, item: result.user, items: await listShopUsers(wid) });
       }
       res.setHeader('Allow', 'GET, POST');
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
     if (req.method === 'GET') {
-      return res.status(200).json({ ok: true, sectors: SECTORS, labels: SECTOR_LABELS, actor, items: await listOsFlow() });
+      return res.status(200).json({ ok: true, sectors: SECTORS, labels: SECTOR_LABELS, actor, items: await listOsFlow(wid) });
     }
     if (req.method === 'POST') {
       const body = (req.body || {}) as Record<string, unknown>;
@@ -270,13 +586,13 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
         if (actor.sector !== 'gestor' && actor.sector !== 'recepcao') {
           return res.status(403).json({ ok: false, error: 'Carro novo entra pela Recepção (ou gestor).' });
         }
-        const item = await createOs(body, actor);
+        const item = await createOs(wid, body, actor);
         if (!item) return res.status(400).json({ ok: false, error: 'Informe a placa do carro.' });
-        return res.status(200).json({ ok: true, item, items: await listOsFlow() });
+        return res.status(200).json({ ok: true, item, items: await listOsFlow(wid) });
       }
-      const result = await moveOs(body, actor);
+      const result = await moveOs(wid, body, actor);
       if (!result.os) return res.status(result.status).json({ ok: false, error: result.error });
-      return res.status(200).json({ ok: true, item: result.os, items: await listOsFlow() });
+      return res.status(200).json({ ok: true, item: result.os, items: await listOsFlow(wid) });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
@@ -286,6 +602,8 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
     if (req.method !== 'POST') {
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
+    const session = await requireWorkshopSession(req, res);
+    if (!session) return;
     return res.status(200).json({ ok: true });
   }
 

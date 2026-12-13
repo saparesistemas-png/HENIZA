@@ -18,7 +18,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  if (!requireAiSession(req, res, 30)) return;
+  if (!(await requireAiSession(req, res, 30))) return;
   const { message, domain = 'geral', mode = 'chat', make = '', model = '' } = req.body ?? {};
   if (typeof message !== 'string' || message.trim().length < 2 || message.length > 8000) {
     return res.status(400).json({ ok: false, error: 'Mensagem inválida.' });

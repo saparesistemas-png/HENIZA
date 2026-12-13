@@ -1,12 +1,14 @@
 /**
  * Feed em tempo real — Postgres se DATABASE_URL, senão memória.
+ * Isolado por oficina: workshopId é obrigatório ao publicar e ao listar.
  */
 import { isPostgresEnabled, query } from './pg.js';
+import { DEFAULT_WORKSHOP_ID, ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
 
 export type FeedEvent = {
   id: string;
   type: 'diagnosis' | 'case' | 'photo' | 'approval' | 'system' | string;
-  workshopId?: string;
+  workshopId: string;
   plate?: string;
   chassis?: string;
   vehicleId?: string;
@@ -33,13 +35,17 @@ function mem(): FeedEvent[] {
   return global.__henizaFeed;
 }
 
-async function ensureFeedSchema(): Promise<void> {
-  if (!isPostgresEnabled() || global.__henizaFeedSchemaReady) return;
+async function ensureFeedSchema(): Promise<boolean> {
+  if (!isPostgresEnabled()) {
+    await ensurePlatformSchema();
+    return false;
+  }
+  if (global.__henizaFeedSchemaReady) return ensurePlatformSchema();
   await query(`
     CREATE TABLE IF NOT EXISTS heniza_feed (
-      id           TEXT PRIMARY KEY,
+      id           TEXT NOT NULL,
       type         TEXT NOT NULL,
-      workshop_id  TEXT,
+      workshop_id  TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}',
       plate        TEXT,
       chassis      TEXT,
       vehicle_id   TEXT,
@@ -51,12 +57,14 @@ async function ensureFeedSchema(): Promise<void> {
       author_id    TEXT,
       author_name  TEXT,
       at           TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-      payload      JSONB
+      payload      JSONB,
+      PRIMARY KEY (workshop_id, id)
     );
     CREATE INDEX IF NOT EXISTS idx_heniza_feed_at ON heniza_feed (at DESC);
     CREATE INDEX IF NOT EXISTS idx_heniza_feed_plate ON heniza_feed (plate);
   `);
   global.__henizaFeedSchemaReady = true;
+  return ensurePlatformSchema();
 }
 
 function fromDb(r: Record<string, unknown>): FeedEvent {
@@ -79,7 +87,7 @@ function fromDb(r: Record<string, unknown>): FeedEvent {
   return {
     id: String(r.id),
     type: String(r.type),
-    workshopId: r.workshop_id ? String(r.workshop_id) : undefined,
+    workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     plate: r.plate ? String(r.plate) : undefined,
     chassis: r.chassis ? String(r.chassis) : undefined,
     vehicleId: r.vehicle_id ? String(r.vehicle_id) : undefined,
@@ -100,6 +108,7 @@ export async function publishFeedEvent(
 ): Promise<FeedEvent> {
   const full: FeedEvent = {
     ...evt,
+    workshopId: requireWorkshopId(evt.workshopId),
     id: evt.id || `feed-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     at: evt.at || new Date().toISOString(),
   };
@@ -107,12 +116,12 @@ export async function publishFeedEvent(
   if (isPostgresEnabled()) {
     try {
       await ensureFeedSchema();
-      await query(
+      const inserted = await query(
         `INSERT INTO heniza_feed (
           id, type, workshop_id, plate, chassis, vehicle_id, case_id,
           title, body, codes, odometer_km, author_id, author_name, at, payload
         ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15::jsonb)
-        ON CONFLICT (id) DO NOTHING`,
+        ON CONFLICT (workshop_id, id) DO NOTHING`,
         [
           full.id,
           full.type,
@@ -131,7 +140,8 @@ export async function publishFeedEvent(
           JSON.stringify(full.payload ?? null),
         ]
       );
-      return full;
+      if (inserted) return full;
+      // Banco inacessível: cai para memória (escopada) abaixo.
     } catch {
       /* fallback memória */
     }
@@ -147,17 +157,18 @@ export async function listFeedSince(opts: {
   since?: string;
   plate?: string;
   chassis?: string;
-  workshopId?: string;
+  workshopId: string;
   limit?: number;
 }): Promise<FeedEvent[]> {
+  const wid = requireWorkshopId(opts.workshopId);
   const limit = opts.limit ?? 50;
 
   if (isPostgresEnabled()) {
     try {
       await ensureFeedSchema();
-      const clauses: string[] = [];
-      const params: unknown[] = [];
-      let i = 1;
+      const clauses: string[] = ['workshop_id = $1'];
+      const params: unknown[] = [wid];
+      let i = 2;
       if (opts.since) {
         clauses.push(`at > $${i++}`);
         params.push(opts.since);
@@ -170,11 +181,7 @@ export async function listFeedSince(opts: {
         clauses.push(`chassis = $${i++}`);
         params.push(opts.chassis.toUpperCase());
       }
-      if (opts.workshopId) {
-        clauses.push(`workshop_id = $${i++}`);
-        params.push(opts.workshopId);
-      }
-      const where = clauses.length ? `WHERE ${clauses.join(' AND ')}` : '';
+      const where = `WHERE ${clauses.join(' AND ')}`;
       params.push(limit);
       const res = await query(
         `SELECT * FROM heniza_feed ${where} ORDER BY at DESC LIMIT $${i}`,
@@ -190,9 +197,9 @@ export async function listFeedSince(opts: {
   return mem()
     .filter((e) => {
       if (sinceTs && Date.parse(e.at) <= sinceTs) return false;
-      if (opts.plate && e.plate && e.plate !== opts.plate.toUpperCase()) return false;
-      if (opts.chassis && e.chassis && e.chassis !== opts.chassis.toUpperCase()) return false;
-      if (opts.workshopId && e.workshopId && e.workshopId !== opts.workshopId) return false;
+      if ((e.workshopId || DEFAULT_WORKSHOP_ID) !== wid) return false;
+      if (opts.plate && e.plate !== opts.plate.toUpperCase()) return false;
+      if (opts.chassis && e.chassis !== opts.chassis.toUpperCase()) return false;
       return true;
     })
     .slice(0, limit);
