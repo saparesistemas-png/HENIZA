@@ -7,6 +7,7 @@ type Stats = {
   totalCases: number; returnedCount: number; returnRate: number;
   partsTotal?: number; partsWithProof?: number;
   proofRate?: number | null; proofAccuracy?: number | null; proofKnownCount?: number;
+  reverse?: { total: number; awaiting: number; settled: number; correctRate: number | null; creditMonthBrl: number } | null;
   topCodes: { name: string; count: number }[];
   topCauses: { name: string; count: number }[];
   recent: any[];
@@ -165,7 +166,15 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
         {!stats ? (
           <p className="text-xs text-slate-500">Carregando a memória...</p>
         ) : stats.totalCases === 0 ? (
-          <p className="text-xs text-slate-400">Nenhum caso fechado ainda. Começa limpo: feche o primeiro carro e a contagem nasce daí, sem número inventado.</p>
+          <>
+            <p className="text-xs text-slate-400">Nenhum caso fechado ainda. Começa limpo: feche o primeiro carro e a contagem nasce daí, sem número inventado.</p>
+            {stats.reverse && stats.reverse.total > 0 && (
+              <p className="text-xs text-slate-400">
+                ♻️ Peças usadas: <strong className="text-white">{stats.reverse.awaiting}</strong> aguardando coleta
+                {stats.reverse.creditMonthBrl > 0 ? ` · crédito de cascos no mês ${stats.reverse.creditMonthBrl.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
+              </p>
+            )}
+          </>
         ) : (
           <>
             <p className="text-sm text-slate-200">
@@ -176,6 +185,13 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
               <p className="text-xs text-slate-400">
                 Peças condenadas com prova: <strong className="text-white">{stats.proofRate}%</strong> ({stats.partsWithProof} de {stats.partsTotal})
                 {stats.proofAccuracy != null ? ` · prova que resolveu: ${stats.proofAccuracy}% (${stats.proofKnownCount} caso(s))` : ''}
+              </p>
+            )}
+            {stats.reverse && stats.reverse.total > 0 && (
+              <p className="text-xs text-slate-400">
+                ♻️ Peças usadas: <strong className="text-white">{stats.reverse.awaiting}</strong> aguardando coleta
+                {stats.reverse.correctRate != null ? ` · destino correto ${stats.reverse.correctRate}%` : ''}
+                {stats.reverse.creditMonthBrl > 0 ? ` · crédito de cascos no mês ${stats.reverse.creditMonthBrl.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
               </p>
             )}
             {stats.topCodes.length > 0 && (

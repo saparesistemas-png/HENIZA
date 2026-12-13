@@ -17,7 +17,10 @@ export type PartProofItem = {
   estimatedCost?: number;
   proofs: PartProofEntry[];
   replaced?: boolean;
-  oldPart?: { label: string; photo?: string; destination?: string; keepUntil?: string; at?: string };
+  oldPart?: {
+    label: string; photo?: string; destination?: string; keepUntil?: string; at?: string;
+    category?: string; supplier?: string; creditBrl?: number; creditConfirmed?: boolean; creditOwner?: string;
+  };
 };
 export type CheapCheck = { key: string; label: string; state: string };
 

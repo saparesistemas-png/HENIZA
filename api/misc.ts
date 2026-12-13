@@ -3,6 +3,7 @@ import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.j
 import { ocrHandler } from './_lib/ocrHandler.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
+import { listReverseItems, registerReverseItem, reverseStats, settleReverseItem } from './_lib/reverseLogisticsStore.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -134,6 +135,27 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const saved = await closeLearningCase(body);
       if (!saved) return res.status(400).json({ ok: false, error: 'Informe o que era de verdade (causa real).' });
       return res.status(200).json({ ok: true, data: saved, stats: await learningStats() });
+    }
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  if (r === 'reverse-logistics') {
+    // Fila de peças usadas: só com login, rastreio pela etiqueta PV.
+    if (!requireAiSession(req, res, 240)) return;
+    if (req.method === 'GET') {
+      return res.status(200).json({ ok: true, items: await listReverseItems(), stats: await reverseStats() });
+    }
+    if (req.method === 'POST') {
+      const body = (req.body || {}) as Record<string, unknown>;
+      if (body.action === 'settle') {
+        const item = await settleReverseItem(body);
+        if (!item) return res.status(404).json({ ok: false, error: 'Peça não encontrada na fila.' });
+        return res.status(200).json({ ok: true, item, stats: await reverseStats() });
+      }
+      const item = await registerReverseItem(body);
+      if (!item) return res.status(400).json({ ok: false, error: 'Informe etiqueta e nome da peça velha.' });
+      return res.status(200).json({ ok: true, item, stats: await reverseStats() });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });

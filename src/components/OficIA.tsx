@@ -16,6 +16,7 @@ import ClientTrustPanel from './ClientTrustPanel';
 import ReceptionPanel from './ReceptionPanel';
 import ShopLearningPanel from './ShopLearningPanel';
 import PartProofPanel from './PartProofPanel';
+import ReverseLogisticsPanel from './ReverseLogisticsPanel';
 import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
@@ -552,6 +553,8 @@ export default function OficIA({
             setSuccessToast={setSuccessToast}
           />
 
+          <ReverseLogisticsPanel setSuccessToast={setSuccessToast} />
+
           <ClientTrustPanel
             plate={plate}
             chassis={chassis}
@@ -586,7 +589,10 @@ export default function OficIA({
       )}
 
       {!aiResponse && (
-        <ShopLearningPanel setSuccessToast={setSuccessToast} />
+        <>
+          <ShopLearningPanel setSuccessToast={setSuccessToast} />
+          <ReverseLogisticsPanel setSuccessToast={setSuccessToast} />
+        </>
       )}
     </div>
   );

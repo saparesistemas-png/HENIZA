@@ -18,11 +18,56 @@ export type PartProofEntry = {
   at: string;
 };
 
+export type OldPartCategory =
+  | 'casco' | 'bateria' | 'oleo_filtro_pneu' | 'catalisador' | 'eletronico' | 'sucata' | 'descarte';
+
+export type OldPartDestination =
+  | 'devolvida' | 'casco_fornecedor' | 'coletor' | 'guardada' | 'descartada';
+
+export const OLD_PART_CATEGORIES: Array<{ key: OldPartCategory; label: string; hint: string }> = [
+  { key: 'casco', label: 'Casco p/ remanufatura', hint: 'alternador, partida, compressor, direção, turbina — costuma valer crédito' },
+  { key: 'bateria', label: 'Bateria', hint: 'volta para o fornecedor/coletor, nunca lixo comum' },
+  { key: 'oleo_filtro_pneu', label: 'Óleo / filtro / pneu', hint: 'destinação com coletor' },
+  { key: 'catalisador', label: 'Catalisador', hint: 'valor alto — registrar bem e guardar com cuidado' },
+  { key: 'eletronico', label: 'Eletrônico / módulo', hint: 'módulo, central, sensor — reparo ou reciclagem eletrônica' },
+  { key: 'sucata', label: 'Sucata metálica', hint: 'ferro/alumínio por peso' },
+  { key: 'descarte', label: 'Descarte comum', hint: 'sem valor e sem risco — descarte correto' },
+];
+
+export const OLD_PART_DESTINATIONS: Array<{ key: OldPartDestination; label: string }> = [
+  { key: 'devolvida', label: 'Devolvida ao cliente/frota' },
+  { key: 'casco_fornecedor', label: 'Casco p/ fornecedor (crédito)' },
+  { key: 'coletor', label: 'Coletor / reciclador' },
+  { key: 'guardada', label: 'Guardada aguardando coleta' },
+  { key: 'descartada', label: 'Descartada com aceite' },
+];
+
+export function suggestOldPartCategory(partName: string): OldPartCategory {
+  const n = String(partName || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+  if (/catalisador/.test(n)) return 'catalisador';
+  if (/bateria/.test(n)) return 'bateria';
+  if (/oleo|filtro|pneu/.test(n)) return 'oleo_filtro_pneu';
+  if (/alternador|partida|compressor|direcao|turbina|bomba|motor de arranque|caixa de cambio|cambio/.test(n)) return 'casco';
+  if (/modulo|central|ecu|sensor|injecao eletronica|placa/.test(n)) return 'eletronico';
+  if (/disco|pastilha|amortecedor|bandeja|terminal|pivo|rolamento|radiador|escapamento|silencioso/.test(n)) return 'sucata';
+  return 'descarte';
+}
+
+export function categoryLabel(key?: string): string {
+  return OLD_PART_CATEGORIES.find((c) => c.key === key)?.label || 'Peça usada';
+}
+
 export type OldPartRecord = {
   label: string; // etiqueta gerada, ex.: PV-7K2Q9A
   photo?: string;
-  destination?: 'devolvida' | 'guardada' | 'descartada';
-  keepUntil?: string; // data, quando guardada
+  category?: OldPartCategory;
+  destination?: OldPartDestination;
+  keepUntil?: string; // prazo de coleta/retirada, quando guardada/aguardando
+  supplier?: string; // fornecedor/coletor que recebe
+  creditBrl?: number; // crédito estimado do casco/sucata
+  creditConfirmed?: boolean; // só vira abatimento quando confirmado
+  creditOwner?: 'oficina' | 'cliente'; // quem fica com o crédito
+  queueId?: string; // id na fila de logística reversa
   at?: string;
 };
 

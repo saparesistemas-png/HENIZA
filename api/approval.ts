@@ -68,8 +68,13 @@ function sanitizePartsProof(input: unknown) {
     oldPart: raw?.oldPart ? {
       label: String(raw.oldPart.label || '').slice(0, 20),
       photo: cleanPhoto(raw.oldPart.photo),
-      destination: ['devolvida', 'guardada', 'descartada'].includes(raw.oldPart.destination) ? raw.oldPart.destination : undefined,
+      destination: ['devolvida', 'casco_fornecedor', 'coletor', 'guardada', 'descartada'].includes(raw.oldPart.destination) ? raw.oldPart.destination : undefined,
       keepUntil: raw.oldPart.keepUntil ? String(raw.oldPart.keepUntil).slice(0, 20) : undefined,
+      category: ['casco', 'bateria', 'oleo_filtro_pneu', 'catalisador', 'eletronico', 'sucata', 'descarte'].includes(raw.oldPart.category) ? raw.oldPart.category : undefined,
+      supplier: raw.oldPart.supplier ? String(raw.oldPart.supplier).slice(0, 120) : undefined,
+      creditBrl: raw.oldPart.creditBrl != null && Number.isFinite(Number(raw.oldPart.creditBrl)) ? Math.max(0, Number(raw.oldPart.creditBrl)) : undefined,
+      creditConfirmed: Boolean(raw.oldPart.creditConfirmed),
+      creditOwner: ['oficina', 'cliente'].includes(raw.oldPart.creditOwner) ? raw.oldPart.creditOwner : undefined,
       at: raw.oldPart.at ? String(raw.oldPart.at).slice(0, 40) : undefined,
     } : undefined,
   }));
@@ -98,9 +103,23 @@ function htmlPage(row: ApprovalRequest, base: string): string {
   const receiptText = encodeURIComponent(`Olá! Aprovei o serviço do ${row.vehicleLabel} (${maskPlate(row.plate)}), total ${brl(total)}. Segue o comprovante do Pix.`);
   const destLabel: Record<string, string> = {
     devolvida: 'peça velha devolvida a você',
-    guardada: 'peça velha guardada na oficina',
+    casco_fornecedor: 'casco da peça velha vai para o fornecedor/remanufatura',
+    coletor: 'peça velha vai para coletor/reciclador com comprovante',
+    guardada: 'peça velha guardada na oficina aguardando coleta',
     descartada: 'peça velha descartada com aceite',
   };
+  const catLabel: Record<string, string> = {
+    casco: 'casco para remanufatura', bateria: 'bateria (volta para fornecedor/coletor)',
+    oleo_filtro_pneu: 'óleo/filtro/pneu (destinação com coletor)', catalisador: 'catalisador',
+    eletronico: 'eletrônico/módulo', sucata: 'sucata metálica', descarte: 'descarte correto',
+  };
+  const cascoCredit = (row.partsProof || [])
+    .filter((p) => p.oldPart?.creditBrl && p.oldPart.creditOwner === 'cliente')
+    .reduce((sum, p) => sum + Number(p.oldPart?.creditBrl || 0), 0);
+  const cascoConfirmed = (row.partsProof || [])
+    .filter((p) => p.oldPart?.creditBrl && p.oldPart.creditOwner === 'cliente' && p.oldPart.creditConfirmed)
+    .reduce((sum, p) => sum + Number(p.oldPart?.creditBrl || 0), 0);
+  const payable = Math.max(0, total - cascoConfirmed);
   const proofSection = (row.partsProof || []).length ? `
     <h2>Prova da peça</h2>
     <p class="muted">Aqui a gente só condena peça com prova. Sem prova, ela aparece como suspeita — confirmar antes de trocar.</p>
@@ -112,7 +131,9 @@ function htmlPage(row: ApprovalRequest, base: string): string {
         return `<li><span>🔧 Teste feito: ${escapeHtml(pr.note || '')}</span></li>`;
       }).join('');
       const old = part.replaced && part.oldPart ? `
-        <p class="muted">Peça velha registrada${part.oldPart.label ? ` · etiqueta <b>${escapeHtml(part.oldPart.label)}</b>` : ''}${part.oldPart.destination ? ` · ${escapeHtml(destLabel[part.oldPart.destination] || '')}${part.oldPart.destination === 'guardada' && part.oldPart.keepUntil ? ` até ${escapeHtml(part.oldPart.keepUntil.split('-').reverse().join('/'))}` : ''}` : ''}</p>
+        <p class="muted">Peça velha registrada${part.oldPart.label ? ` · etiqueta <b>${escapeHtml(part.oldPart.label)}</b>` : ''}${part.oldPart.category ? ` · ${escapeHtml(catLabel[part.oldPart.category] || '')}` : ''}${part.oldPart.destination ? ` · ${escapeHtml(destLabel[part.oldPart.destination] || '')}${part.oldPart.destination === 'guardada' && part.oldPart.keepUntil ? ` até ${escapeHtml(part.oldPart.keepUntil.split('-').reverse().join('/'))}` : ''}` : ''}${part.oldPart.creditBrl ? part.oldPart.creditOwner === 'cliente'
+          ? ` · crédito do casco ${part.oldPart.creditConfirmed ? 'confirmado e abatido' : 'estimado, a confirmar'}: <b>${brl(Number(part.oldPart.creditBrl))}</b>`
+          : ` · casco ficou com a oficina, crédito ${part.oldPart.creditConfirmed ? 'confirmado' : 'estimado'} de ${brl(Number(part.oldPart.creditBrl))} (transparência: esse valor não abateu do seu total)` : ''}</p>
         ${part.oldPart.photo && IMG_RE.test(part.oldPart.photo) ? `<figure><img src="${part.oldPart.photo}" alt="Peça velha removida"/><figcaption>Peça velha que saiu do seu carro</figcaption></figure>` : ''}` : '';
       return `<div class="proof">
         <p style="margin:10px 0 4px"><b>${escapeHtml(part.name)}</b>
@@ -128,7 +149,7 @@ function htmlPage(row: ApprovalRequest, base: string): string {
       <h2>${row.paymentStatus === 'confirmed' ? 'Pagamento confirmado ✓' : 'Pagar com Pix'}</h2>
       ${row.paymentStatus === 'confirmed'
         ? `<p class="muted">Recebimento confirmado pela oficina em ${fmtDate(row.paymentConfirmedAt || row.updatedAt)}. Obrigado!</p>`
-        : `<p class="muted">Valor: <b class="green">${brl(total)}</b><br/>Chave Pix:</p>
+        : `<p class="muted">Valor: <b class="green">${brl(payable)}</b>${cascoConfirmed > 0 ? ` (total ${brl(total)} menos crédito confirmado do casco ${brl(cascoConfirmed)})` : ''}<br/>Chave Pix:</p>
            <div class="key" id="pixkey">${escapeHtml(row.pixKey)}</div>
            <button type="button" class="ok" onclick="navigator.clipboard.writeText(document.getElementById('pixkey').innerText).then(()=>this.innerText='Chave copiada ✓')">Copiar chave Pix</button>
            ${waDigits ? `<a class="btn whats" href="https://wa.me/${waDigits}?text=${receiptText}" target="_blank" rel="noreferrer">Enviar comprovante no WhatsApp</a>` : ''}
@@ -179,6 +200,7 @@ function htmlPage(row: ApprovalRequest, base: string): string {
   ${maoObra.length ? `<h2>Mão de obra</h2><ul>${list(maoObra)}</ul>` : ''}
   ${!items.length ? '<p class="muted">Sem itens detalhados — fale com a oficina para detalhar.</p>' : ''}
   <div class="total">Total: ${brl(total)}</div>
+  ${cascoConfirmed > 0 ? `<p class="muted">Crédito confirmado do casco da peça velha, abatido para você: <b class="green">− ${brl(cascoConfirmed)}</b><br/>A pagar: <b class="green">${brl(payable)}</b></p>` : cascoCredit > 0 ? `<p class="muted">Crédito estimado do casco da peça velha: <b>${brl(cascoCredit)}</b> — ainda a confirmar na entrega ao fornecedor. Só abate do total depois de confirmado, sem promessa antes.</p>` : ''}
   ${pending ? `<form method="POST" action="${base}/api/approval" onsubmit="this.querySelectorAll('button').forEach(b=>b.disabled=true)">
     <input type="hidden" name="token" value="${escapeHtml(row.token)}"/>
     <label class="muted">Seu nome (opcional)</label>

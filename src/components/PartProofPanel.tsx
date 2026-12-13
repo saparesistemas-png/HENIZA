@@ -5,9 +5,13 @@ import {
   newOldPartLabel,
   partStatus,
   proofSummary,
+  suggestOldPartCategory,
+  OLD_PART_CATEGORIES,
+  OLD_PART_DESTINATIONS,
   type CheapCheck,
   type PartProofItem,
 } from '../services/partProof';
+import { authHeaders } from '../services/onlineSession';
 
 type Props = {
   parts: PartProofItem[];
@@ -18,11 +22,6 @@ type Props = {
 };
 
 const inputCls = 'w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white';
-const DESTINATIONS = [
-  { key: 'devolvida', label: 'Devolvida ao cliente/frota' },
-  { key: 'guardada', label: 'Guardada na oficina até…' },
-  { key: 'descartada', label: 'Descartada com aceite' },
-] as const;
 
 export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapChecks, setSuccessToast }: Props) {
   const [draft, setDraft] = useState<Record<number, { measured: string; expected: string; note: string }>>({});
@@ -89,6 +88,31 @@ export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapC
       }
     } catch {
       setSuccessToast('Não deu para ler essa foto. Tenta outra.');
+    }
+  };
+
+  const registerQueue = async (idx: number) => {
+    const part = parts[idx];
+    const old = part.oldPart;
+    if (!old?.label) return;
+    try {
+      const res = await fetch('/api/reverse-logistics', {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({
+          label: old.label, partName: part.name,
+          category: old.category || suggestOldPartCategory(part.name),
+          destination: old.destination || 'guardada',
+          supplier: old.supplier, creditBrl: old.creditBrl,
+          creditConfirmed: old.creditConfirmed, creditOwner: old.creditOwner,
+          dueDate: old.keepUntil,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não deu para registrar na fila.');
+      update(idx, (p) => ({ ...p, oldPart: { ...p.oldPart!, queueId: json.item.id } }));
+      setSuccessToast(`Peça ${old.label} na fila de logística reversa — baixa com comprovante quando entregar.`);
+    } catch (e) {
+      setSuccessToast(e instanceof Error ? e.message : 'Não deu para registrar na fila agora.');
     }
   };
 
@@ -206,11 +230,31 @@ export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapC
                       {part.oldPart?.photo ? ' · foto registrada ✓' : ' · sem foto ainda'}
                     </p>
                     {part.oldPart?.photo && <img src={part.oldPart.photo} alt="Peça velha removida" className="w-full max-w-xs rounded-lg border border-tech-borda" />}
+                    <div>
+                      <p className="text-[11px] font-bold text-slate-300 mb-1.5">
+                        O que é essa peça velha? <span className="font-normal text-slate-500">(sugestão pelo nome — confirma num toque)</span>
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {OLD_PART_CATEGORIES.map((cat) => {
+                          const active = (part.oldPart?.category || suggestOldPartCategory(part.name)) === cat.key;
+                          return (
+                            <button key={cat.key} type="button" title={cat.hint}
+                              onClick={() => update(idx, (p) => ({ ...p, oldPart: { label: p.oldPart?.label || newOldPartLabel(), ...p.oldPart, category: cat.key } }))}
+                              className={`text-[11px] px-2.5 py-1.5 rounded-full border ${active ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200 font-bold' : 'border-tech-borda text-slate-400'}`}>
+                              {cat.label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                      <p className="text-[10px] text-slate-500 mt-1">
+                        {OLD_PART_CATEGORIES.find((c) => c.key === (part.oldPart?.category || suggestOldPartCategory(part.name)))?.hint}
+                      </p>
+                    </div>
                     <div className="flex flex-wrap gap-2">
                       <button type="button" onClick={() => pickPhoto(idx, 'old')} className="text-[11px] px-3 py-1.5 rounded-lg border border-tech-borda text-slate-300 inline-flex items-center gap-1">
                         <Camera className="w-3.5 h-3.5" /> Foto da peça velha
                       </button>
-                      {DESTINATIONS.map((dest) => (
+                      {OLD_PART_DESTINATIONS.map((dest) => (
                         <button key={dest.key} type="button"
                           onClick={() => update(idx, (p) => ({ ...p, oldPart: { label: p.oldPart?.label || newOldPartLabel(), ...p.oldPart, destination: dest.key, at: new Date().toISOString() } }))}
                           className={`text-[11px] px-3 py-1.5 rounded-lg border ${part.oldPart?.destination === dest.key ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200 font-bold' : 'border-tech-borda text-slate-300'}`}>
@@ -218,10 +262,40 @@ export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapC
                         </button>
                       ))}
                     </div>
-                    {part.oldPart?.destination === 'guardada' && (
-                      <input type="date" className={inputCls} value={part.oldPart.keepUntil || ''}
-                        onChange={(e) => update(idx, (p) => ({ ...p, oldPart: { label: p.oldPart?.label || newOldPartLabel(), ...p.oldPart, keepUntil: e.target.value } }))} />
+                    {(part.oldPart?.destination === 'casco_fornecedor' || part.oldPart?.destination === 'coletor' || part.oldPart?.destination === 'guardada') && (
+                      <div className="space-y-2">
+                        <div className="grid grid-cols-2 gap-2">
+                          <input className={inputCls} placeholder="Fornecedor/coletor (quem recebe)"
+                            value={part.oldPart?.supplier || ''}
+                            onChange={(e) => update(idx, (p) => ({ ...p, oldPart: { ...p.oldPart!, supplier: e.target.value } }))} />
+                          <input type="date" className={inputCls} value={part.oldPart?.keepUntil || ''} title="Prazo de coleta/entrega"
+                            onChange={(e) => update(idx, (p) => ({ ...p, oldPart: { ...p.oldPart!, keepUntil: e.target.value } }))} />
+                        </div>
+                        <div className="grid grid-cols-2 gap-2">
+                          <input className={inputCls} placeholder="Crédito estimado do casco R$" inputMode="decimal"
+                            value={part.oldPart?.creditBrl != null ? String(part.oldPart.creditBrl).replace('.', ',') : ''}
+                            onChange={(e) => update(idx, (p) => ({ ...p, oldPart: { ...p.oldPart!, creditBrl: e.target.value ? Number(e.target.value.replace(',', '.')) : undefined } }))} />
+                          <div className="flex gap-1.5">
+                            {([['cliente', 'Crédito abate p/ cliente'], ['oficina', 'Crédito fica na oficina']] as const).map(([owner, label]) => (
+                              <button key={owner} type="button"
+                                onClick={() => update(idx, (p) => ({ ...p, oldPart: { ...p.oldPart!, creditOwner: owner } }))}
+                                className={`flex-1 text-[10px] px-2 py-1.5 rounded-lg border ${part.oldPart?.creditOwner === owner ? 'bg-emerald-500/20 border-emerald-500/50 text-emerald-200 font-bold' : 'border-tech-borda text-slate-400'}`}>
+                                {label}
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+                        <label className="flex items-center gap-2 text-[11px] text-slate-400">
+                          <input type="checkbox" checked={Boolean(part.oldPart?.creditConfirmed)}
+                            onChange={(e) => update(idx, (p) => ({ ...p, oldPart: { ...p.oldPart!, creditConfirmed: e.target.checked } }))} />
+                          Crédito já confirmado pelo fornecedor (só aí abate no link do cliente)
+                        </label>
+                      </div>
                     )}
+                    <button type="button" onClick={() => void registerQueue(idx)}
+                      className="text-[11px] px-3 py-2 rounded-lg bg-emerald-500/15 border border-emerald-500/40 text-emerald-200 font-bold">
+                      {part.oldPart?.queueId ? `✓ Na fila de logística reversa (${part.oldPart.label}) — atualizar` : '♻️ Registrar na fila de logística reversa'}
+                    </button>
                     {!part.oldPart?.photo && !part.oldPart?.destination && (
                       <p className="text-[11px] text-amber-300">Sem foto nem destino, o fechamento do caso vai pedir confirmação consciente.</p>
                     )}

@@ -3,6 +3,7 @@
  * Sem dados pessoais: só carro, sintoma, código, causa real e solução.
  */
 import { isPostgresEnabled, query } from './pg.js';
+import { reverseStats } from './reverseLogisticsStore.js';
 
 export type LearningCase = {
   id: string;
@@ -240,6 +241,7 @@ export async function learningStats() {
     proofKnownCount: proofKnown.length,
     topCodes: countBy((c) => c.dtcCodes),
     topCauses: countBy((c) => [c.realCause]),
+    reverse: await reverseStats().catch(() => null),
     recent: cases.slice(0, 8),
     postgres: isPostgresEnabled(),
   };
