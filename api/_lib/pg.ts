@@ -47,9 +47,9 @@ export async function query<T extends QueryResultRow = QueryResultRow>(
   text: string,
   params?: unknown[]
 ): Promise<QueryResult<T> | null> {
-  const pool = await getPool();
-  if (!pool) return null;
   try {
+    const pool = await getPool();
+    if (!pool) return null;
     return await pool.query<T>(text, params);
   } catch (e) {
     // Banco configurado mas inacessível: não derruba a função;
