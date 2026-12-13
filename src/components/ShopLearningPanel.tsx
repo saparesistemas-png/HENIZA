@@ -8,6 +8,7 @@ type Stats = {
   partsTotal?: number; partsWithProof?: number;
   proofRate?: number | null; proofAccuracy?: number | null; proofKnownCount?: number;
   reverse?: { total: number; awaiting: number; settled: number; correctRate: number | null; creditMonthBrl: number } | null;
+  videos?: { total: number; month: number } | null;
   topCodes: { name: string; count: number }[];
   topCauses: { name: string; count: number }[];
   recent: any[];
@@ -174,6 +175,9 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
                 {stats.reverse.creditMonthBrl > 0 ? ` · crédito de cascos no mês ${stats.reverse.creditMonthBrl.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
               </p>
             )}
+            {stats.videos && stats.videos.total > 0 && (
+              <p className="text-xs text-slate-400">🎬 Vídeos gerados: <strong className="text-white">{stats.videos.total}</strong></p>
+            )}
           </>
         ) : (
           <>
@@ -193,6 +197,9 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
                 {stats.reverse.correctRate != null ? ` · destino correto ${stats.reverse.correctRate}%` : ''}
                 {stats.reverse.creditMonthBrl > 0 ? ` · crédito de cascos no mês ${stats.reverse.creditMonthBrl.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })}` : ''}
               </p>
+            )}
+            {stats.videos && stats.videos.total > 0 && (
+              <p className="text-xs text-slate-400">🎬 Vídeos gerados: <strong className="text-white">{stats.videos.total}</strong>{stats.videos.month > 0 ? ` (${stats.videos.month} este mês)` : ''}</p>
             )}
             {stats.topCodes.length > 0 && (
               <p className="text-xs text-slate-400">Códigos que mais aparecem: {stats.topCodes.map((c) => `${c.name} (${c.count})`).join(' · ')}</p>

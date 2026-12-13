@@ -5,6 +5,8 @@ import { requireAiSession } from './_lib/aiGuard.js';
 import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
 import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierStore.js';
+import { saveVideoMeta, videoStats } from './_lib/videoStore.js';
+import { GEMINI_MODELS, getGenAIClient, withTimeout } from './_lib/gemini.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -194,6 +196,51 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  if (r === 'video') {
+    // Modo vídeo: lapida roteiro (Gemini opcional) e guarda só metadados.
+    if (!requireAiSession(req, res, 240)) return;
+    if (req.method === 'GET') {
+      return res.status(200).json({ ok: true, stats: await videoStats() });
+    }
+    if (req.method !== 'POST') {
+      res.setHeader('Allow', 'GET, POST');
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    }
+    const body = (req.body || {}) as Record<string, unknown>;
+    if (body.action === 'save') {
+      const item = await saveVideoMeta(body);
+      if (!item) return res.status(400).json({ ok: false, error: 'Informe título e roteiro.' });
+      return res.status(200).json({ ok: true, item, stats: await videoStats() });
+    }
+    if (body.action === 'script') {
+      const baseLines = Array.isArray(body.lines) ? body.lines.map((l) => String(l).slice(0, 300)).slice(0, 10) : [];
+      if (!baseLines.length) return res.status(400).json({ ok: false, error: 'Sem roteiro base.' });
+      const ai = getGenAIClient();
+      if (!ai) return res.status(200).json({ ok: false, lines: baseLines, mode: 'local' });
+      const tone = String(body.tone || 'direto');
+      const prompt = `Você lapida roteiro de vídeo curto de oficina mecânica brasileira (30-60s), tom ${tone}, frases curtas de bancada, sem cara de texto de IA.
+Reescreva as falas abaixo mantendo TODOS os fatos e números exatamente, sem inventar dado, sem placa, sem nome de cliente.
+Responda só JSON: {"lines":["fala 1","fala 2"]}
+Falas:
+${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
+      for (const model of GEMINI_MODELS) {
+        try {
+          const response = await withTimeout(ai.models.generateContent({ model, contents: [{ role: 'user', parts: [{ text: prompt }] }] }), 20000);
+          const text = (response as any)?.text || (response as any)?.candidates?.[0]?.content?.parts?.map((p: any) => p.text).join('') || '';
+          const match = text.match(/\{[\s\S]*\}/);
+          const parsed = match ? JSON.parse(match[0]) : null;
+          const lines = Array.isArray(parsed?.lines) ? parsed.lines.map((l: unknown) => String(l).slice(0, 300)).filter(Boolean).slice(0, 10) : [];
+          // Segurança: se a lapidação citar placa completa, descarta e fica o local.
+          if (lines.length && !lines.join(' ').match(/\b[A-Z]{3}[0-9][A-Z0-9][0-9]{2}\b/)) {
+            return res.status(200).json({ ok: true, lines, mode: 'gemini' });
+          }
+        } catch { /* tenta próximo modelo / cai no local */ }
+      }
+      return res.status(200).json({ ok: false, lines: baseLines, mode: 'local' });
+    }
+    return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
   }
 
   if (r === 'budgets' || r === 'history' || r === 'stock') {

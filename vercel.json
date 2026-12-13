@@ -31,6 +31,10 @@
       "destination": "/api/misc?r=suppliers"
     },
     {
+      "source": "/api/video",
+      "destination": "/api/misc?r=video"
+    },
+    {
       "source": "/api/system-status",
       "destination": "/api/misc?r=system-status"
     },

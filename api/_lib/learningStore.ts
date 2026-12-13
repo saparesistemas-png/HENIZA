@@ -4,6 +4,7 @@
  */
 import { isPostgresEnabled, query } from './pg.js';
 import { reverseStats } from './reverseLogisticsStore.js';
+import { videoStats } from './videoStore.js';
 
 export type LearningCase = {
   id: string;
@@ -242,6 +243,7 @@ export async function learningStats() {
     topCodes: countBy((c) => c.dtcCodes),
     topCauses: countBy((c) => [c.realCause]),
     reverse: await reverseStats().catch(() => null),
+    videos: await videoStats().catch(() => null),
     recent: cases.slice(0, 8),
     postgres: isPostgresEnabled(),
   };

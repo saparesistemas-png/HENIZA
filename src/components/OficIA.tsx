@@ -18,6 +18,7 @@ import ShopLearningPanel from './ShopLearningPanel';
 import PartProofPanel from './PartProofPanel';
 import ReverseLogisticsPanel from './ReverseLogisticsPanel';
 import SuppliersPanel from './SuppliersPanel';
+import VideoModePanel from './VideoModePanel';
 import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
@@ -570,6 +571,16 @@ export default function OficIA({
           <ReverseLogisticsPanel setSuccessToast={setSuccessToast} />
 
           <SuppliersPanel setSuccessToast={setSuccessToast} />
+
+          <VideoModePanel
+            vehicleLabel={`${makeName} ${selectedModelName}`}
+            plate={plate}
+            problemName={aiResponse.problemName}
+            symptom={symptomQuery}
+            customerText={aiResponse.customerText}
+            partsProof={partsProof}
+            setSuccessToast={setSuccessToast}
+          />
 
           <ClientTrustPanel
             plate={plate}
