@@ -13,6 +13,7 @@ import OutboxStatusBadge from './OutboxStatusBadge';
 import VehicleMemoryPanel from './VehicleMemoryPanel';
 import RentalApprovalPanel from './RentalApprovalPanel';
 import ClientTrustPanel from './ClientTrustPanel';
+import ReceptionPanel from './ReceptionPanel';
 import {
   recordDiagnosisEvent,
   buildMemoryHint,
@@ -317,6 +318,18 @@ export default function OficIA({
           <OutboxStatusBadge />
         </div>
       </div>
+
+      <ReceptionPanel
+        plate={plate}
+        vehicleLabel={`${makeName} ${selectedModelName}`}
+        odometerKm={odometerKm ? Number(odometerKm) : undefined}
+        onApply={({ plate: nextPlate, odometerKm: nextKm, complaint }) => {
+          if (nextPlate) setPlate(nextPlate);
+          if (nextKm) setOdometerKm(String(nextKm));
+          if (complaint) setSymptomQuery((prev) => prev || complaint);
+        }}
+        setSuccessToast={setSuccessToast}
+      />
 
       <section id="tela-descricao" className="bg-tech-cartao border border-tech-borda rounded-2xl p-4 sm:p-5 space-y-4">
         <div className="flex items-center gap-2 text-tech-destaque">
