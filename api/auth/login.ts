@@ -5,26 +5,71 @@ import {
   verifyRemotePassword,
 } from '../_lib/authTokens.js';
 
-export default async function handler(req: VercelRequest, res: VercelResponse) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
+// Limite de tentativas por IP+e-mail (janela deslizante em memória da
+// instância; best-effort em serverless, suficiente para frear força bruta
+// simples até as contas completas do passo 2).
+const MAX_FAILURES = 5;
+const WINDOW_MS = 15 * 60 * 1000;
+const failures = new Map<string, number[]>();
+
+function clientKey(req: VercelRequest, email: string): string {
+  const fwd = req.headers['x-forwarded-for'];
+  const ip = (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || 'unknown';
+  return `${ip}|${email}`;
+}
+
+function recentFailures(key: string, now: number): number[] {
+  const list = (failures.get(key) || []).filter((ts) => now - ts < WINDOW_MS);
+  if (list.length) failures.set(key, list);
+  else failures.delete(key);
+  return list;
+}
+
+function applyCors(req: VercelRequest, res: VercelResponse) {
+  const origin = String(req.headers.origin || '');
+  const allowed =
+    origin === 'https://heniza.com' ||
+    /^https:\/\/[a-z0-9-]+\.heniza\.com$/i.test(origin) ||
+    /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin);
+  if (allowed) {
+    res.setHeader('Access-Control-Allow-Origin', origin);
+    res.setHeader('Vary', 'Origin');
+  }
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+}
+
+export default async function handler(req: VercelRequest, res: VercelResponse) {
+  applyCors(req, res);
   if (req.method === 'OPTIONS') return res.status(204).end();
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Method not allowed' });
 
   try {
     const body = typeof req.body === 'string' ? JSON.parse(req.body) : req.body || {};
     const email = String(body.email || '').trim().toLowerCase();
-    const password = String(body.password || '').trim();
+    const password = String(body.password || '');
     if (!email || !password) {
       return res.status(400).json({ ok: false, error: 'E-mail e senha obrigatórios' });
+    }
+
+    const now = Date.now();
+    const key = clientKey(req, email);
+    if (recentFailures(key, now).length >= MAX_FAILURES) {
+      res.setHeader('Retry-After', String(Math.ceil(WINDOW_MS / 1000)));
+      return res
+        .status(429)
+        .json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos e tente de novo.' });
     }
 
     const users = loadRemoteUsers();
     const matched = users.find((u) => u.email.toLowerCase() === email);
     if (!matched || !verifyRemotePassword(matched, password)) {
+      const list = recentFailures(key, now);
+      list.push(now);
+      failures.set(key, list);
       return res.status(401).json({ ok: false, error: 'Credenciais inválidas' });
     }
+    failures.delete(key);
 
     const { token, exp } = signToken({
       id: matched.id,
@@ -50,6 +95,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       mode: 'online',
     });
   } catch (e: any) {
-    return res.status(500).json({ ok: false, error: e?.message || 'login error' });
+    // Sem AUTH_SECRET/variáveis o login nega sem vazar detalhe interno.
+    return res.status(503).json({ ok: false, error: 'Login indisponível no momento.' });
   }
 }

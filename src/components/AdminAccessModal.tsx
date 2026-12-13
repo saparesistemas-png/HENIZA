@@ -17,8 +17,7 @@ import {
   SystemUser, 
   getStoredUsers, 
   setRequestStatus, 
-  deleteUserRequest, 
-  ADMIN_CREDENTIALS 
+  deleteUserRequest
 } from '../authService';
 
 interface AdminAccessModalProps {
@@ -82,7 +81,7 @@ export default function AdminAccessModal({
 
   // Filter users (excluding the main admin itself from the request list to keep focus on applicants)
   const filteredUsers = users
-    .filter(u => !u.isAdmin && u.email.toLowerCase() !== ADMIN_CREDENTIALS.email.toLowerCase())
+    .filter(u => !u.isAdmin)
     .filter(u => {
       if (filter === 'pendente') return u.status === 'pendente';
       if (filter === 'aprovado') return u.status === 'aprovado';
@@ -127,7 +126,7 @@ export default function AdminAccessModal({
                 </span>
               </div>
               <p className="text-xs text-slate-300 font-mono mt-0.5">
-                Administrador: <strong className="text-tech-destaque">{ADMIN_CREDENTIALS.email}</strong>
+                Administrador: <strong className="text-tech-destaque">Natanael Messias</strong>
               </p>
             </div>
           </div>
