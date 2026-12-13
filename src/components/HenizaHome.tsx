@@ -1,5 +1,5 @@
 import React from 'react';
-import { Wrench, BookOpen, Handshake, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode } from 'lucide-react';
+import { Wrench, BookOpen, Handshake, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Camera, ClipboardCheck, ExternalLink, ScanLine } from 'lucide-react';
 import { HENIZA_PRODUCTS, ProductLogo, TrindIAEmblem } from './HenizaBrand';
 
 interface HenizaHomeProps {
@@ -167,6 +167,94 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
 
       </div>
 
+      {/* =========================================================================
+          PILOTO CARAGUATATUBA — PROVA EM OPERAÇÃO (SÓ NA PORTA TECH)
+          ========================================================================= */}
+      {isTechHost && (
+        <section
+          aria-label="Piloto Caraguatatuba em operação"
+          className="relative rounded-2xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-4 sm:p-6 overflow-hidden"
+        >
+          <div className="absolute top-0 inset-x-0 h-1 bg-tech-destaque shadow-[0_0_10px_#00FF66]" />
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
+            <div className="text-left">
+              <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 px-2 py-0.5 rounded-full border border-tech-destaque/30 uppercase tracking-widest">
+                <span className="w-1.5 h-1.5 rounded-full bg-tech-destaque animate-pulse" />
+                Em operação
+              </span>
+              <h2 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight mt-2.5">
+                Piloto Caraguatatuba <span className="text-tech-destaque">em operação</span>
+              </h2>
+              <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-2xl">
+                O OficIA já roda em oficina real: recebe o código de falha, lê a foto da tela do
+                scanner com IA e devolve a análise técnica com a decisão de aprovação do serviço.
+              </p>
+            </div>
+            <a
+              href="https://oficia-six.vercel.app"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="w-full sm:w-auto shrink-0 px-4 py-2.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-mono font-black text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(0,255,102,0.3)]"
+            >
+              Abrir o piloto
+              <ExternalLink className="w-4 h-4" />
+            </a>
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mt-5 text-left">
+            <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3.5">
+              <ScanLine className="w-5 h-5 text-tech-destaque" />
+              <h3 className="text-sm font-black text-white font-display mt-2">Diagnóstico por código DTC</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                Informe o código de falha do scanner e receba causa provável, severidade e ação recomendada.
+              </p>
+            </div>
+            <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3.5">
+              <Camera className="w-5 h-5 text-tech-destaque" />
+              <h3 className="text-sm font-black text-white font-display mt-2">Foto do scanner</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                Fotografe a tela do scanner: a IA lê o código na imagem e já segue para o diagnóstico.
+              </p>
+            </div>
+            <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3.5">
+              <ClipboardCheck className="w-5 h-5 text-tech-destaque" />
+              <h3 className="text-sm font-black text-white font-display mt-2">Aprovação com teto de R$ 800</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                Serviços dentro do teto são aprovados automaticamente; acima dele, passam por análise.
+              </p>
+            </div>
+          </div>
+
+          <p className="text-[11px] sm:text-xs text-slate-400 font-mono leading-relaxed mt-4 text-left">
+            <strong className="text-tech-destaque uppercase tracking-wider">16 marcas atendidas:</strong>{' '}
+            BYD, GWM, Fiat, Volkswagen, Chevrolet, Hyundai, Toyota, Renault, Volvo,
+            Peugeot &amp; Citroën, Jeep, Nissan, Honda, Caoa Chery, Ford e JAC Motors.
+          </p>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-left">
+            <article className="rounded-xl border border-tech-destaque/25 bg-tech-destaque/5 p-3.5">
+              <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-tech-destaque border border-tech-destaque/30 bg-tech-destaque/10 px-1.5 py-0.5 rounded">
+                Exemplo real do piloto
+              </span>
+              <h3 className="text-sm font-black text-white font-display mt-2">P0562 — Chevrolet Onix Plus</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                Severidade alta: causa provável no alternador/regulador ou aterramento, com ação
+                recomendada de medir a tensão nos bornes da bateria.
+              </p>
+            </article>
+            <article className="rounded-xl border border-tech-destaque/25 bg-tech-destaque/5 p-3.5">
+              <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-tech-destaque border border-tech-destaque/30 bg-tech-destaque/10 px-1.5 py-0.5 rounded">
+                Exemplo real do piloto
+              </span>
+              <h3 className="text-sm font-black text-white font-display mt-2">P0300 — Volkswagen Gol</h3>
+              <p className="text-xs text-slate-400 mt-1 leading-relaxed">
+                Falha de ignição no motor EA211 (bobinas/velas/carbonização), serviço de R$ 650
+                aprovado dentro do teto de R$ 800.
+              </p>
+            </article>
+          </div>
+        </section>
+      )}
 
       {isTechHost ? (
       <section aria-label="Ecossistema TrindIA — produtos HENIZA">
