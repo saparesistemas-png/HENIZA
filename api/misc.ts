@@ -31,6 +31,7 @@ import {
   type WorkshopStatus,
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
+import { localizaHandler } from './_lib/localizaHandler.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
@@ -462,6 +463,10 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
 
+
+  if (r === 'localiza') {
+    return localizaHandler(req, res);
+  }
 
   if (r === 'platform') {
     return platformHandler(req, res);
