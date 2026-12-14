@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Localiza</title>
+<style>
+:root{--green:#0b3d2e;--lime:#b8d62e;--bg:#f4f6f3;--card:#fff;--ink:#17211b;--mut:#5c6a60;--line:#dde4dc;--bad:#b3261e}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+header{background:var(--green);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+header h1{font-size:19px;margin:0}header .sub{color:var(--lime);font-size:13px;font-weight:600}
+main{max-width:860px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;font-weight:600;margin:10px 0 4px}
+input,select,textarea{width:100%;padding:11px;border:1px solid var(--line);border-radius:10px;font-size:16px;background:#fff}
+button{background:var(--green);color:#fff;border:0;border-radius:10px;padding:12px 16px;font-size:15px;font-weight:700;cursor:pointer}
+button.sec{background:#e7ede6;color:var(--ink)}button.danger{background:var(--bad)}
+button.small{padding:7px 10px;font-size:13px}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1;min-width:140px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
+.stat b{font-size:26px;display:block}.stat span{color:var(--mut);font-size:13px}
+.photo{border:1px dashed #a9b8aa;border-radius:12px;padding:10px;margin-top:6px}
+.photo img{max-width:100%;border-radius:8px;display:block;margin-top:8px}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.thumbs figure{margin:0;width:110px}.thumbs img{width:110px;height:82px;object-fit:cover;border-radius:8px}
+.thumbs figcaption{font-size:11px;color:var(--mut)}
+.err{color:var(--bad);font-weight:600}.ok{color:var(--green);font-weight:600}
+.mut{color:var(--mut);font-size:13px}.badge{background:var(--lime);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
+h2{margin:4px 0 10px;font-size:17px}.hidden{display:none}
+.rec h3{margin:0 0 4px;font-size:16px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="title">Localiza</h1><div class="sub" id="subtitle"></div></div>
+  <div id="userbox" class="hidden"><span id="username"></span> <button class="sec small" id="logout">Sair</button></div>
+</header>
+<main>
+  <section id="auth" class="card hidden">
+    <h2 id="authTitle">Entrar</h2>
+    <p class="mut" id="authHint"></p>
+    <div id="nameField" class="hidden"><label>Seu nome</label><input id="name" autocomplete="name"></div>
+    <label>E-mail</label><input id="email" type="email" autocomplete="email">
+    <label>Senha</label><input id="password" type="password" autocomplete="current-password">
+    <div id="codeField" class="hidden"><label id="codeLabel">Código de convite</label><input id="code"></div>
+    <p class="err" id="authErr"></p>
+    <div class="row">
+      <button id="authBtn">Entrar</button>
+      <button class="sec" id="toggleAuth">Criar conta com convite</button>
+    </div>
+  </section>
+
+  <section id="app" class="hidden">
+    <div class="stats" id="stats"></div>
+    <div class="card" id="adminCard" style="display:none">
+      <h2>Administração</h2>
+      <p class="mut">Gere um convite e passe o código para a pessoa criar a conta dela. Cada código vale uma vez.</p>
+      <div class="row"><button id="inviteBtn">Gerar convite</button><input id="inviteOut" readonly placeholder="Código aparece aqui"></div>
+      <div id="usersList" style="margin-top:10px"></div>
+    </div>
+    <div class="card">
+      <h2 id="formTitle"></h2>
+      <form id="form"></form>
+      <p class="err" id="formErr"></p>
+      <div class="row">
+        <button id="saveBtn" type="button">Salvar registro</button>
+        <button class="sec" id="clearBtn" type="button">Limpar</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Registros</h2>
+      <div class="row">
+        <input id="search" placeholder="Buscar...">
+        <button class="sec" id="summaryBtn" type="button">Copiar resumo do mês</button>
+      </div>
+      <p class="ok" id="summaryOk"></p>
+      <div id="list" style="margin-top:12px"></div>
+    </div>
+  </section>
+</main>
+<script>
+const host = location.hostname;
+const MODULE = host.startsWith('processo.pt') ? 'pt' : 'peca';
+const PT_PHOTOS = [
+ ['frenteEsquerda','Frente esquerda'],['frenteDireita','Frente direita'],
+ ['traseiraEsquerda','Traseira esquerda'],['traseiraDireita','Traseira direita'],
+ ['interior','Interior e airbags'],['estepe','Estepe em seu alojamento'],
+ ['motor','Vão do motor'],['chassi','Gravação do chassi (legível)']];
+const PECA_PHOTOS = [
+ ['recebida','Peça errada que chegou'],['antiga','Peça antiga'],
+ ['local','Local onde a peça vai ser instalada']];
+const FIELDS = MODULE === 'pt' ? [
+ ['placa','Placa','text'],['modelo','Modelo do veículo','text'],
+ ['processo','OS / nº do processo','text'],['data','Data','date'],
+ ['responsavel','Responsável / fornecedor','text'],
+ ['status','Status','select',['Coletando fotos','Completo','Enviado','Complementação solicitada']],
+ ['avarias','Observações das avarias','textarea']
+] : [
+ ['data','Data','date'],['veiculo','Veículo / OS','text'],
+ ['pedida','Peça pedida','text'],['recebidaPeca','Peça recebida','text'],
+ ['fornecedor','Fornecedor','text'],
+ ['causa','Causa provável','select',['Pedido','Catálogo','Separação','Entrega','Outra']],
+ ['impacto','Impacto','select',['Carro parado','Box ocupado','Retrabalho','Outro']],
+ ['tempo','Tempo perdido (horas)','number'],
+ ['status','Status da troca','select',['Pendente','Troca solicitada','Peça correta recebida','Devolvida']],
+ ['obs','Observações','textarea']
+];
+const PHOTOS = MODULE === 'pt' ? PT_PHOTOS : PECA_PHOTOS;
+document.getElementById('title').textContent = MODULE === 'pt' ? 'Perda Total (PT)' : 'Projeto Peça Errada';
+document.getElementById('subtitle').textContent = MODULE === 'pt'
+  ? 'Montagem do processo de PT — checklist obrigatório de fotos'
+  : 'Registro de peça errada na oficina, com fotos e indicadores';
+document.getElementById('formTitle').textContent = MODULE === 'pt' ? 'Novo processo de PT' : 'Nova ocorrência';
+document.title = document.getElementById('title').textContent;
+
+let user = null, records = [], editingId = null, photos = {}, authMode = 'login', hasUsers = true;
+const $ = id => document.getElementById(id);
+async function api(action, opts = {}) {
+  const r = await fetch('/api/localiza?action=' + action, {
+    method: opts.method || 'GET',
+    headers: { 'Content-Type': 'application/json' },
+    body: opts.body ? JSON.stringify(opts.body) : undefined
+  });
+  const data = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(data.error || 'Erro inesperado.');
+  return data;
+}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+
+function buildForm() {
+  const f = $('form'); f.innerHTML = '';
+  for (const [key,label,type,options] of FIELDS) {
+    const l = document.createElement('label'); l.textContent = label; f.appendChild(l);
+    let el;
+    if (type === 'select') { el = document.createElement('select');
+      el.innerHTML = options.map(o=>`<option>${esc(o)}</option>`).join('');
+    } else if (type === 'textarea') { el = document.createElement('textarea'); el.rows = 3;
+    } else { el = document.createElement('input'); el.type = type;
+      if (type==='number'){el.step='0.5';el.min='0';}
+      if (type==='date') el.value = new Date().toISOString().slice(0,10);
+    }
+    el.id = 'f_' + key; f.appendChild(el);
+  }
+  const h = document.createElement('h2'); h.textContent = 'Fotos'; h.style.marginTop='16px'; f.appendChild(h);
+  if (MODULE==='pt') { const p=document.createElement('p'); p.className='mut';
+    p.textContent='Fotos amplas e nítidas, mostrando claramente o veículo e suas avarias. Evidências insuficientes deverão ser complementadas antes da conclusão da análise técnica.';
+    f.appendChild(p); }
+  for (const [key,label] of PHOTOS) {
+    const d = document.createElement('div'); d.className='photo';
+    d.innerHTML = `<b>${esc(label)}</b>
+      <div class="row" style="margin-top:8px">
+        <label style="flex:1;margin:0"><button type="button" class="sec" style="width:100%">Tirar foto</button>
+        <input type="file" accept="image/*" capture="environment" class="hidden" data-photo="${key}"></label>
+        <label style="flex:1;margin:0"><button type="button" class="sec" style="width:100%">Galeria</button>
+        <input type="file" accept="image/*" class="hidden" data-photo="${key}"></label>
+      </div><div id="prev_${key}"></div>`;
+    f.appendChild(d);
+  }
+  f.querySelectorAll('input[type=file]').forEach(inp => inp.addEventListener('change', () => {
+    const file = inp.files[0]; if (!file) return;
+    compress(file).then(dataUrl => { photos[inp.dataset.photo] = dataUrl; renderPreviews(); })
+      .catch(()=>{ $('formErr').textContent='Não consegui ler essa foto.'; });
+  }));
+}
+function compress(file) {
+  return new Promise((resolve,reject)=>{
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
+      const c = document.createElement('canvas');
+      c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      URL.revokeObjectURL(img.src);
+      resolve(c.toDataURL('image/jpeg', 0.72));
+    };
+    img.onerror = reject;
+    img.src = URL.createObjectURL(file);
+  });
+}
+function renderPreviews() {
+  for (const [key] of PHOTOS) {
+    const el = $('prev_'+key); if (!el) continue;
+    el.innerHTML = photos[key]
+      ? `<img src="${photos[key]}" alt=""><button type="button" class="danger small" data-del="${key}" style="margin-top:6px">Remover foto</button>` : '';
+  }
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete photos[b.dataset.del];renderPreviews();});
+}
+function clearForm(){ editingId=null; photos={}; buildForm(); $('formErr').textContent='';
+  $('formTitle').textContent = MODULE==='pt' ? 'Novo processo de PT' : 'Nova ocorrência'; }
+$('clearBtn').onclick = clearForm;
+
+$('saveBtn').onclick = async () => {
+  const data = { photos };
+  for (const [key] of FIELDS) data[key] = $('f_'+key).value;
+  try {
+    await api('records', { method:'POST', body:{ id: editingId || undefined, module: MODULE, data } });
+    clearForm(); await loadRecords();
+  } catch(e){ $('formErr').textContent = e.message; }
+};
+
+function recordTitle(r){
+  const d=r.data;
+  return MODULE==='pt' ? `${d.placa||'Sem placa'} — ${d.modelo||''}` : `${d.pedida||'Peça'} × ${d.recebidaPeca||''}`;
+}
+function photoCount(r){ return PHOTOS.filter(([k])=>r.data.photos && r.data.photos[k]).length; }
+function renderStats(){
+  const now=new Date(), month=records.filter(r=>{const d=new Date(r.created_at);
+    return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  let cards;
+  if (MODULE==='pt'){
+    const complete=month.filter(r=>photoCount(r)===PHOTOS.length).length;
+    const pending=month.filter(r=>photoCount(r)<PHOTOS.length).length;
+    const sent=month.filter(r=>r.data.status==='Enviado').length;
+    cards=[[month.length,'Processos no mês'],[complete,'Checklist completo'],[pending,'Pendentes de foto'],[sent,'Enviados']];
+  } else {
+    const hours=month.reduce((s,r)=>s+(parseFloat(r.data.tempo)||0),0);
+    const pending=month.filter(r=>r.data.status==='Pendente'||r.data.status==='Troca solicitada').length;
+    const causes={}; month.forEach(r=>{if(r.data.causa)causes[r.data.causa]=(causes[r.data.causa]||0)+1;});
+    const top=Object.entries(causes).sort((a,b)=>b[1]-a[1])[0];
+    cards=[[month.length,'Ocorrências no mês'],[hours.toFixed(1)+' h','Tempo perdido'],[pending,'Pendentes'],[top?top[0]:'—','Causa que mais repete']];
+  }
+  $('stats').innerHTML=cards.map(([v,l])=>`<div class="stat"><b>${esc(v)}</b><span>${esc(l)}</span></div>`).join('');
+}
+function renderList(){
+  const q=$('search').value.toLowerCase();
+  const items=records.filter(r=>JSON.stringify(r.data).toLowerCase().includes(q));
+  $('list').innerHTML = items.length ? '' : '<p class="mut">Nenhum registro ainda.</p>';
+  for (const r of items){
+    const d=r.data, div=document.createElement('div'); div.className='card rec';
+    const lines=FIELDS.filter(([k])=>d[k]).map(([k,label])=>`<div><b>${esc(label)}:</b> ${esc(d[k])}</div>`).join('');
+    const thumbs=PHOTOS.filter(([k])=>d.photos&&d.photos[k])
+      .map(([k,label])=>`<figure><a href="${d.photos[k]}" target="_blank"><img src="${d.photos[k]}" alt="${esc(label)}"></a><figcaption>${esc(label)}</figcaption></figure>`).join('');
+    div.innerHTML=`<h3>${esc(recordTitle(r))} <span class="badge">${photoCount(r)}/${PHOTOS.length} fotos</span></h3>
+      <p class="mut">Registrado por ${esc(r.user_name)} em ${new Date(r.created_at).toLocaleString('pt-BR')}</p>
+      ${lines}<div class="thumbs">${thumbs}</div>
+      <div class="row" style="margin-top:10px">
+        <button class="sec small" data-edit="${r.id}">Editar</button>
+        <button class="danger small" data-delrec="${r.id}">Excluir</button>
+      </div>`;
+    $('list').appendChild(div);
+  }
+  document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
+    const r=records.find(x=>x.id===b.dataset.edit); if(!r)return;
+    editingId=r.id; photos={...(r.data.photos||{})}; buildForm();
+    for(const [key] of FIELDS) if(r.data[key]!==undefined) $('f_'+key).value=r.data[key];
+    renderPreviews(); $('formTitle').textContent='Editando registro';
+    window.scrollTo({top:0,behavior:'smooth'});
+  });
+  document.querySelectorAll('[data-delrec]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Excluir este registro?'))return;
+    await api('delete-record',{method:'POST',body:{id:b.dataset.delrec}}); await loadRecords();
+  });
+}
+$('search').oninput=renderList;
+async function loadRecords(){
+  const data=await api('records&module='+MODULE);
+  records=data.records; renderStats(); renderList();
+}
+$('summaryBtn').onclick=async()=>{
+  const now=new Date();
+  const month=records.filter(r=>{const d=new Date(r.created_at);
+    return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();});
+  let text=(MODULE==='pt'?'Resumo PT':'Resumo Peça Errada')+' — '+now.toLocaleDateString('pt-BR',{month:'long',year:'numeric'})+'\n';
+  text+='Registros no mês: '+month.length+'\n';
+  if(MODULE==='peca') text+='Tempo perdido: '+month.reduce((s,r)=>s+(parseFloat(r.data.tempo)||0),0).toFixed(1)+' h\n';
+  for(const r of month) text+='- '+recordTitle(r)+' ('+photoCount(r)+'/'+PHOTOS.length+' fotos, por '+r.user_name+')\n';
+  await navigator.clipboard.writeText(text);
+  $('summaryOk').textContent='Resumo copiado.';
+};
+
+async function loadUsers(){
+  if(user.role!=='admin')return;
+  $('adminCard').style.display='';
+  const data=await api('users');
+  $('usersList').innerHTML='<b>Usuários</b>'+data.users.map(u=>
+    `<div class="row" style="align-items:center;margin-top:6px"><span>${esc(u.name)} (${esc(u.email)}) ${u.role==='admin'?'· admin':''}</span>
+     ${u.id!==user.id?`<button class="danger small" data-deluser="${u.id}">Excluir</button>`:''}</div>`).join('');
+  document.querySelectorAll('[data-deluser]').forEach(b=>b.onclick=async()=>{
+    if(!confirm('Excluir este usuário e os registros dele?'))return;
+    await api('delete-user',{method:'POST',body:{userId:b.dataset.deluser}}); loadUsers(); loadRecords();
+  });
+}
+$('inviteBtn').onclick=async()=>{
+  const data=await api('invite',{method:'POST',body:{}});
+  $('inviteOut').value=data.code;
+};
+
+function showAuth(){
+  $('auth').classList.remove('hidden'); $('app').classList.add('hidden'); $('userbox').classList.add('hidden');
+  const register = authMode==='register' || !hasUsers;
+  $('authTitle').textContent = register ? 'Criar conta' : 'Entrar';
+  $('authBtn').textContent = register ? 'Criar conta' : 'Entrar';
+  $('toggleAuth').textContent = register ? 'Já tenho conta' : 'Criar conta com convite';
+  $('nameField').classList.toggle('hidden', !register);
+  $('codeField').classList.toggle('hidden', !register);
+  $('codeLabel').textContent = hasUsers ? 'Código de convite' : 'Código de primeiro acesso (administrador)';
+  $('authHint').textContent = hasUsers
+    ? 'Cada pessoa tem seu login e senha. Conta nova só com convite do administrador.'
+    : 'Primeiro acesso: crie a conta do administrador com o código de primeiro acesso.';
+  $('password').autocomplete = register ? 'new-password' : 'current-password';
+}
+$('toggleAuth').onclick=()=>{authMode=authMode==='login'?'register':'login';showAuth();};
+$('authBtn').onclick=async()=>{
+  $('authErr').textContent='';
+  const register=authMode==='register'||!hasUsers;
+  try{
+    const data=await api(register?'register':'login',{method:'POST',body:{
+      name:$('name').value,email:$('email').value,password:$('password').value,code:$('code').value}});
+    user=data.user; hasUsers=true; showApp();
+  }catch(e){$('authErr').textContent=e.message;}
+};
+$('logout').onclick=async()=>{await api('logout',{method:'POST',body:{}});user=null;authMode='login';showAuth();};
+async function showApp(){
+  $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userbox').classList.remove('hidden');
+  $('username').textContent=user.name+(user.role==='admin'?' (admin)':'');
+  buildForm(); await loadRecords(); await loadUsers();
+}
+(async()=>{
+  try{
+    const s=await api('status'); hasUsers=s.hasUsers; user=s.user;
+    if(user) showApp(); else showAuth();
+  }catch(e){ $('auth').classList.remove('hidden'); $('authErr').textContent=e.message; }
+})();
+</script>
+</body>
+</html>

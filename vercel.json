@@ -11,6 +11,26 @@
   },
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "peca.errada.heniza.com"
+        }
+      ],
+      "destination": "/localiza.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "processo.pt.heniza.com"
+        }
+      ],
+      "destination": "/localiza.html"
+    },
+    {
       "source": "/api/vehicle-lookup",
       "destination": "/api/misc?r=vehicle-lookup"
     },
