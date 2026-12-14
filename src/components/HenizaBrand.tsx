@@ -321,12 +321,12 @@ export const HENIZA_PRODUCTS: HenizaProduct[] = [
 ];
 
 /**
- * Vitrine pública: OricIA e PredicIA são engrenagens internas do sistema
- * e ficam fora da apresentação pública. O catálogo completo acima continua
- * existindo para uso interno/rotas diretas; só OficIA e GlassIA aparecem.
+ * Vitrine pública: OricIA, PredicIA e GlassIA são engrenagens internas/
+ * projetos privados e ficam fora da apresentação pública. O catálogo
+ * completo acima continua para área privada/rotas diretas; só OficIA aparece.
  */
 export const HENIZA_PUBLIC_PRODUCTS: HenizaProduct[] = HENIZA_PRODUCTS.filter(
-  (product) => product.id === 'oficia' || product.id === 'glassia',
+  (product) => product.id === 'oficia',
 );
 
 export const ProductEmblem: React.FC<{ id: HenizaProductId; size?: number; className?: string }> = ({
@@ -459,6 +459,7 @@ export interface HenizaDaughter {
   description: string;
   color: string;
   url: string;
+  email: string;
 }
 
 export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
@@ -468,9 +469,10 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     label: 'Tech',
     headline: 'Soluções que funcionam',
     description:
-      'Ecossistema TrindIA: OficIA e GlassIA. Inteligência artificial aplicada à manutenção e operações de elite.',
+      'OficIA e tecnologia aplicada à manutenção: diagnóstico, prova da peça e operação da oficina.',
     color: '#00FF66',
     url: 'https://tech.heniza.com',
+    email: 'tech@heniza.com',
   },
   {
     id: 'cult',
@@ -480,25 +482,28 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     description: 'Produtora, gravadora e distribuidora. Música e livros que ficam.',
     color: '#E879F9',
     url: 'https://cult.heniza.com',
+    email: 'cult@heniza.com',
   },
   {
     id: 'art',
     name: 'HENIZA Art',
     label: 'Art',
     headline: 'Expressão que transforma',
-    description: 'Artesanatos e correlatos. Peças com história, técnica e presença.',
+    description: 'Em desenvolvimento. Artesanatos e correlatos, peças com história, técnica e presença.',
     color: '#FB923C',
     url: 'https://art.heniza.com',
+    email: 'art@heniza.com',
   },
   {
     id: 'sante',
     name: 'HENIZA SANTÉ',
     label: 'SANTÉ',
-    headline: 'Tecnologia a serviço da vida',
+    headline: 'Tecnologia em prol da saúde',
     description:
-      'Soluções tecnológicas para a área da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
+      'Em desenvolvimento. Tecnologia em prol da saúde, com precisão, rastreabilidade e decisão baseada em dados.',
     color: '#2DD4BF',
     url: 'https://sante.heniza.com',
+    email: 'sante@heniza.com',
   },
 ];
 

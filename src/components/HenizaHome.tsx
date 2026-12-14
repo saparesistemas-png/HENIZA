@@ -1,6 +1,6 @@
 import React from 'react';
 import { Wrench, BookOpen, Handshake, ArrowRight, Lock, CheckCircle2, Smartphone, QrCode, Camera, ClipboardCheck, ExternalLink, ScanLine } from 'lucide-react';
-import { HENIZA_PUBLIC_PRODUCTS, ProductLogo, TrindIAEmblem } from './HenizaBrand';
+import { HENIZA_PUBLIC_PRODUCTS, ProductLogo } from './HenizaBrand';
 
 interface HenizaHomeProps {
   onNavigate: (view: 'diagnostico' | 'instrucoes' | 'parceiro') => void;
@@ -9,8 +9,8 @@ interface HenizaHomeProps {
 }
 
 export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInstallModal }: HenizaHomeProps) {
-  // O Ecossistema TrindIA vive em tech.heniza.com; nos demais domínios
-  // (heniza.com, oficia.heniza.com) a home só aponta para lá.
+  // A vitrine pública da Tech é o OficIA em tech.heniza.com; nos demais
+  // domínios (heniza.com, oficia.heniza.com) a home só aponta para lá.
   // ?view=tech permite pré-visualizar a versão tech em qualquer domínio.
   const isTechHost =
     typeof window !== 'undefined' &&
@@ -255,21 +255,17 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
       )}
 
       {isTechHost ? (
-      <section aria-label="Ecossistema TrindIA — produtos HENIZA">
-        <div className="flex items-center justify-center gap-3 mb-4 sm:mb-5">
-          <TrindIAEmblem size={40} />
-          <div className="text-left">
-            <h2 className="text-lg sm:text-2xl font-black text-white font-display tracking-tight leading-none">
-              Ecossistema <span className="text-tech-destaque">TrindIA</span>
-              <span className="align-super ml-1 text-[9px] font-mono text-tech-destaque border border-tech-destaque/40 px-1 py-0.5 rounded bg-tech-destaque/10">TM</span>
-            </h2>
-            <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-slate-400 mt-1">
-              Produtos HENIZA TECH • Holding HENIZA
-            </p>
-          </div>
+      <section aria-label="OficIA — produto HENIZA Tech">
+        <div className="text-center mb-4 sm:mb-5">
+          <h2 className="text-lg sm:text-2xl font-black text-white font-display tracking-tight leading-none">
+            Produto <span className="text-tech-destaque">HENIZA Tech</span>
+          </h2>
+          <p className="text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-slate-400 mt-1">
+            tech.heniza.com • tech@heniza.com
+          </p>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5 sm:gap-4 max-w-3xl mx-auto">
+        <div className="grid grid-cols-1 gap-3.5 sm:gap-4 max-w-xl mx-auto">
           {HENIZA_PUBLIC_PRODUCTS.map((product) => (
             <article
               key={product.id}
@@ -298,14 +294,12 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
         href="https://tech.heniza.com"
         className="flex items-center justify-center gap-3 rounded-2xl border-2 border-tech-destaque/40 bg-tech-cartao/80 px-4 py-4 hover:border-tech-destaque transition-all duration-300 hover:shadow-[0_0_30px_rgba(0,255,102,0.3)] group"
       >
-        <TrindIAEmblem size={36} />
         <span className="text-left">
           <span className="block text-base sm:text-lg font-black text-white font-display tracking-tight">
-            Ecossistema <span className="text-tech-destaque">TrindIA</span>
-            <span className="align-super ml-1 text-[9px] font-mono text-tech-destaque border border-tech-destaque/40 px-1 py-0.5 rounded bg-tech-destaque/10">TM</span>
+            HENIZA <span className="text-tech-destaque">Tech</span>
           </span>
           <span className="block text-[10px] sm:text-[11px] font-mono uppercase tracking-widest text-slate-400 mt-0.5">
-            OficIA • GlassIA — em tech.heniza.com
+            OficIA — em tech.heniza.com
           </span>
         </span>
         <ArrowRight className="w-5 h-5 text-tech-destaque group-hover:translate-x-1 transition shrink-0" />
@@ -352,7 +346,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           ========================================================================= */}
       <div className="border border-tech-borda bg-tech-cartao/60 rounded-xl p-4 text-center">
         <p className="text-[11px] text-slate-400 font-mono">
-          Suporte Técnico & Parcerias: <strong className="text-tech-destaque">natanaelmessiasdesouza@gmail.com</strong> • Diagnóstico, orçamento e aprovação sem enrolação.
+          Suporte Técnico & Parcerias: <strong className="text-tech-destaque">tech@heniza.com</strong> • Diagnóstico, orçamento e aprovação sem enrolação.
         </p>
       </div>
 

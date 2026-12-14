@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 import OficIAWorkspace from './components/OficIAWorkspace';
-import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_PUBLIC_PRODUCTS, HENIZA_DAUGHTERS, TrindIAEmblem } from './components/HenizaBrand';
+import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
@@ -130,10 +130,10 @@ function AppMain() {
   useEffect(() => {
     const titles = {
       holding: 'HENIZA Holding — Tech, Cult, Art e SANTÉ',
-      tech: 'HENIZA Tech — Ecossistema TrindIA™',
+      tech: 'HENIZA Tech — OficIA',
       cult: 'HENIZA Cult — Conteúdo que conecta',
-      art: 'HENIZA Art — Expressão que transforma',
-      sante: 'HENIZA SANTÉ — Tecnologia a serviço da vida',
+      art: 'HENIZA Art — Expressão que transforma, em desenvolvimento',
+      sante: 'HENIZA SANTÉ — Tecnologia em prol da saúde',
       oficia: 'OficIA — Oficina por setores',
     } as const;
     document.title =
@@ -141,10 +141,10 @@ function AppMain() {
     // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
     const descriptions = {
       holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e SANTÉ.',
-      tech: 'HENIZA Tech — Ecossistema TrindIA: OficIA e GlassIA.',
-      cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza.',
-      art: 'HENIZA Art — artesanatos e correlatos. Peças com história, técnica e presença.',
-      sante: 'HENIZA SANTÉ — tecnologia a serviço da vida, em estruturação.',
+      tech: 'HENIZA Tech — OficIA: diagnóstico, prova da peça e operação da oficina. tech@heniza.com',
+      cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza. cult@heniza.com',
+      art: 'HENIZA Art — em desenvolvimento. Artesanatos e correlatos. art@heniza.com',
+      sante: 'HENIZA SANTÉ — tecnologia em prol da saúde, em desenvolvimento. sante@heniza.com',
       oficia: 'OficIA — recepção, triagem, diagnóstico, orçamento, execução e entrega, cada setor com seu login.',
     } as const;
     const setMeta = (selector: string, value: string) =>
@@ -860,7 +860,7 @@ function AppMain() {
           </div>
           <div className="text-right text-xs">
             <span className="font-bold">Data de Emissão:</span> {new Date().toLocaleDateString('pt-BR')}
-            <div className="text-[10px] text-gray-600 mt-1 font-mono">Autenticação: TRINDIA-{Date.now().toString().slice(-6)}</div>
+            <div className="text-[10px] text-gray-600 mt-1 font-mono">Autenticação: OFICIA-{Date.now().toString().slice(-6)}</div>
           </div>
         </div>
         <p className="text-xs text-gray-600">Documento homologado para comprovação técnica, garantia de peças e frotas de locadoras.</p>
@@ -890,31 +890,19 @@ function AppMain() {
           </div>
 
           <div className="flex flex-col sm:flex-row items-center gap-4 text-center md:text-right">
-            {(hostView === 'tech' || hostView === 'oficia') ? (
-              <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
-                <TrindIAEmblem size={22} />
-                <span>Ecossistema TrindIA™</span>
-                {HENIZA_PUBLIC_PRODUCTS.map((product) => (
-                  <span key={product.id} className="font-bold" style={{ color: product.color }}>
-                    {product.name}
-                  </span>
-                ))}
-              </span>
-            ) : (
-              <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
-                <span>HENIZA Holding</span>
-                {HENIZA_DAUGHTERS.map((daughter) => (
-                  <a key={daughter.id} href={daughter.url} className="font-bold hover:underline" style={{ color: daughter.color }}>
-                    {daughter.label}
-                  </a>
-                ))}
-              </span>
-            )}
-            <a 
-              href="mailto:natanaelmessiasdesouza@gmail.com" 
+            <span className="font-mono text-xs inline-flex items-center gap-2 flex-wrap justify-center">
+              <span>HENIZA Holding</span>
+              {HENIZA_DAUGHTERS.map((daughter) => (
+                <a key={daughter.id} href={daughter.url} className="font-bold hover:underline" style={{ color: daughter.color }}>
+                  {daughter.label}
+                </a>
+              ))}
+            </span>
+            <a
+              href={`mailto:${hostView === 'holding' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}`}
               className="text-tech-destaque font-mono font-bold hover:underline transition flex items-center gap-1"
             >
-              natanaelmessiasdesouza@gmail.com
+              {hostView === 'holding' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}
             </a>
           </div>
         </div>

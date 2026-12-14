@@ -51,6 +51,7 @@ export function HoldingHome() {
             >
               {d.id === 'art' ? 'Art' : d.id}.heniza.com <ArrowRight className="w-3.5 h-3.5" />
             </span>
+            <span className="mt-1 block text-[11px] font-mono text-slate-400">{d.email}</span>
           </a>
         ))}
       </section>
@@ -84,26 +85,26 @@ const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections:
     cta: 'Falar com a Cult',
   },
   art: {
-    lead: 'Artesanatos e correlatos. Peças com história, técnica e presença.',
+    lead: 'Em desenvolvimento. Artesanatos e correlatos. Peças com história, técnica e presença.',
     sections: [
       {
         title: 'O que oferecemos',
         body: 'Selecionamos e desenvolvemos objetos artesanais e correlatos com rigor de qualidade. Cada peça carrega intenção, matéria e tempo.',
       },
-      { title: 'Em breve', body: 'Catálogo e coleções em construção.' },
+      { title: 'Em desenvolvimento', body: 'A HENIZA Art está em desenvolvimento. Catálogo e coleções serão anunciados quando estiverem prontos.' },
     ],
     cta: 'Falar com a Art',
   },
   sante: {
-    lead: 'Soluções tecnológicas para a área da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
+    lead: 'Tecnologia em prol da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
     sections: [
       {
-        title: 'A visão',
-        body: 'Aplicamos a mesma inteligência que transformou a manutenção automotiva ao ecossistema de saúde: clareza de informação, redução de assimetria e suporte à decisão clínica e operacional.',
+        title: 'Tecnologia em prol da saúde',
+        body: 'A SANTÉ nasce para colocar tecnologia a favor de quem cuida e de quem é cuidado: clareza de informação, rastreabilidade e suporte à decisão, sem prometer o que ainda não foi entregue.',
       },
       {
-        title: 'Em estruturação',
-        body: 'A vertical SANTÉ da HENIZA está em fase de estruturação. Produtos e pilotos serão anunciados em breve.',
+        title: 'Em desenvolvimento',
+        body: 'A HENIZA SANTÉ está em desenvolvimento. Produtos e pilotos serão anunciados quando estiverem prontos para uso real.',
       },
     ],
     cta: 'Falar com a SANTÉ',
@@ -143,11 +144,11 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
       {id === 'cult' && <CultCatalog color={daughter.color} />}
 
       <a
-        href="mailto:contato@heniza.com"
+        href={`mailto:${daughter.email}`}
         className="inline-flex items-center gap-2 rounded-xl px-5 py-3 text-sm font-black text-black transition hover:opacity-90"
         style={{ backgroundColor: daughter.color, boxShadow: `0 0 24px ${daughter.color}66` }}
       >
-        <Mail className="w-4 h-4" /> {page.cta}
+        <Mail className="w-4 h-4" /> {page.cta} — {daughter.email}
       </a>
     </div>
   );
