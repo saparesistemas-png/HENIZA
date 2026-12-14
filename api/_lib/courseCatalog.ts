@@ -9,12 +9,16 @@ import { isPostgresEnabled, query } from './pg.js';
 import { ensurePlatformSchema } from './platformStore.js';
 import type { EscolaProgressItem } from './escolaProgressStore.js';
 import { LESSON_DEEP, type LessonDeep } from './courseDeep.js';
+import { schematicsForLesson, type CourseSchematic } from './courseSchematics.js';
+
+export type { CourseSchematic };
 
 export type { LessonDeep };
 
 export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
-  readingMinutes?: number; practiceMinutes?: number };
+  readingMinutes?: number; practiceMinutes?: number;
+  schematics?: CourseSchematic[]; schematicMinutes?: number };
 export type CourseModule = { title: string; lessons: CourseLesson[] };
 export type FreeCourse = {
   id: string; title: string; system: string; objective: string; audience: string;
@@ -235,6 +239,7 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
  * Carga horária honesta, calculada do conteúdo real:
  * leitura (palavras do texto ÷ 110 palavras/min de estudo, arredondado
  * para cima em blocos de 5) + prática guiada de cada lição
+ * + estudo de cada esquema interativo (8 min, uma vez por curso)
  * + avaliação de seção (10 min cada) + prova final (15 min).
  * Nada de minuto inventado: seção curta mostra tempo curto.
  */
@@ -256,14 +261,23 @@ export const lessonReadingMinutes = (l: CourseLesson): number => {
 };
 
 export const enrichCourse = (c: FreeCourse): FreeCourse => {
+  const countedSchematics = new Set<string>();
   const modules = c.modules.map((m) => ({
     ...m,
     lessons: m.lessons.map((l) => {
       const deep = LESSON_DEEP[l.id];
       const readingMinutes = lessonReadingMinutes(l);
       const practiceMinutes = deep?.practiceMinutes ?? 0;
-      return { ...l, ...(LESSON_EXTRA[l.id] || {}), deep,
-        readingMinutes, practiceMinutes, minutes: readingMinutes + practiceMinutes };
+      const schematics = schematicsForLesson(l.id);
+      // Esquema repetido no mesmo curso (revisão) não conta carga de novo.
+      const schematicMinutes = schematics.reduce((sum, sc) => {
+        if (countedSchematics.has(sc.id)) return sum;
+        countedSchematics.add(sc.id);
+        return sum + sc.minutes;
+      }, 0);
+      return { ...l, ...(LESSON_EXTRA[l.id] || {}), deep, schematics, schematicMinutes,
+        readingMinutes, practiceMinutes,
+        minutes: readingMinutes + practiceMinutes + schematicMinutes };
     }),
   }));
   const totalMinutes = modules.reduce((sum, m) =>

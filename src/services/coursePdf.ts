@@ -3,7 +3,7 @@
  * do curso e certificado OFICIA HENIZA imprimível.
  * Ilustrações vetoriais próprias (diagramas das cenas do AVA).
  */
-import type { CourseCertificate, FreeCourse } from './platform';
+import type { CourseCertificate, CourseSchematic, FreeCourse } from './platform';
 import { COURSE_SCENES, sceneForCourse } from '../components/courseScenes';
 
 const enc = (s: string): Uint8Array => {
@@ -121,6 +121,79 @@ export const formatHoursPdf = (h: number) =>
 const DARK = '0.03 0.05 0.04';
 const WHITE = '1 1 1';
 
+
+const EDGE_RGB: Record<string, string> = {
+  power: '1 0.42 0.34', ground: '0.1 0.95 0.45', signal: '0.98 0.75 0.14',
+  fluid: '0.22 0.74 0.97', mech: '0.65 0.55 0.98',
+};
+
+/** Página de esquema (elétrico/mecânico) + legenda numerada, na apostila. */
+function schematicPages(schematic: CourseSchematic): Page[] {
+  const pages: Page[] = [];
+  const p = new Page();
+  p.rect(0, 0, 595, 842, DARK);
+  p.rect(0, 0, 595, 10, GREEN);
+  p.y = 58;
+  p.para(schematic.title, 48, 44, 17, 22, true, WHITE); p.y += 4;
+  p.para(schematic.subtitle, 48, 74, 11, 15, false, '0.8 0.85 0.8');
+  const boxX = 48; const boxY = Math.max(p.y + 10, 150); const boxW = 499; const boxH = 310;
+  p.rect(boxX, boxY, boxW, boxH, '0.04 0.07 0.06', GREEN);
+  const X = (x: number) => boxX + (x / 1000) * boxW;
+  const Y = (y: number) => boxY + (y / 620) * boxH;
+  const byId = new Map(schematic.nodes.map((nd) => [nd.id, nd]));
+  for (const ed of schematic.edges) {
+    const a = byId.get(ed.from); const b = byId.get(ed.to);
+    if (!a || !b) continue;
+    p.line(X(a.x), Y(a.y), X(b.x), Y(b.y), EDGE_RGB[ed.kind] || '0.6 0.65 0.6', 1.8);
+    p.circle(X(b.x), Y(b.y), 3, EDGE_RGB[ed.kind] || '0.6 0.65 0.6');
+  }
+  schematic.nodes.forEach((nd, i) => {
+    const cx = X(nd.x); const cy = Y(nd.y); const w = 92; const h = 48;
+    p.rect(cx - w / 2, cy - h / 2, w, h, '0.05 0.1 0.07', GREEN);
+    const lines = wrap(nd.label, 17).slice(0, 3);
+    lines.forEach((line, li) => {
+      const width = line.length * 7.5 * 0.55;
+      p.text(line, cx - width / 2, cy + 3 + li * 10 - (lines.length - 1) * 5, 7.5, true, WHITE);
+    });
+    p.circle(cx - w / 2, cy - h / 2, 9, GREEN);
+    p.text(String(i + 1), cx - w / 2 - (i >= 9 ? 5 : 2.5), cy - h / 2 + 3.5, 8, true, DARK);
+  });
+  p.y = boxY + boxH + 30;
+  p.para('Toque nos numeros na versao interativa do AVA (universidade.heniza.com) para destacar o caminho de cada componente.', 48, 74, 10, 14, false, '0.8 0.85 0.8');
+  p.y += 6;
+  for (const [symbol, meaning] of schematic.symbols) {
+    if (p.y > 730) break;
+    p.para(`${symbol}: ${meaning}`, 48, 76, 9.5, 12.5, false, '0.85 0.9 0.85');
+  }
+  p.y += 4;
+  if (p.y < 760) p.para(`Atencao: ${schematic.note}`, 48, 74, 9.5, 13, true, '0.98 0.8 0.4');
+  pages.push(p);
+  // Legenda numerada com ponto de medicao
+  let legend = new Page(); legend.y = 64;
+  legend.text(`${schematic.title} - legenda`, 48, legend.y, 15, true); legend.y += 32;
+  const flowLegend = (need = 70) => {
+    if (legend.y > 842 - 70 - need) {
+      pages.push(legend);
+      legend = new Page(); legend.y = 64;
+      legend.text(`${schematic.title} - legenda (continuacao)`, 48, legend.y, 14, true);
+      legend.y += 32;
+    }
+  };
+  schematic.nodes.forEach((nd, i) => {
+    flowLegend(96);
+    legend.para(`${i + 1}. ${nd.label} - ${nd.fn}`, 48, 76, 10.5, 13, true);
+    if (nd.measure) {
+      legend.para(`Onde medir: ${nd.measure.where}. Esperado: ${nd.measure.expected}.`, 64, 74, 9.5, 12);
+      legend.para(`Alto: ${nd.measure.high} Baixo: ${nd.measure.low} Zero: ${nd.measure.zero}`, 64, 74, 9.5, 12);
+      legend.para(`Proximo passo: ${nd.measure.next}`, 64, 74, 9.5, 12, true, '0 0.45 0.2');
+    }
+    legend.para(`Teste/sintoma: ${nd.check} Dica: ${nd.tip}`, 64, 74, 9.5, 12);
+    legend.y += 5;
+  });
+  pages.push(legend);
+  return pages;
+}
+
 export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uint8Array {
   const art: PdfArt | undefined = artBytes ? { bytes: artBytes, width: 1280, height: 800 } : undefined;
   const pages: Page[] = [];
@@ -156,7 +229,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pre-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para('Especificacao de modelo se confere sempre no manual do veiculo.', 48, 72, 11, 16);
-  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
+  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada + estudo dos esquemas interativos, 8 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Diagrama ilustrado
   if (scene) {
@@ -187,6 +260,17 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     });
     pages.push(legend);
   }
+  // Esquemas mecânicos/elétricos do curso (uma página por esquema)
+  const seenSchematics = new Set<string>();
+  for (const mod of course.modules) {
+    for (const lesson of mod.lessons) {
+      for (const schematic of lesson.schematics || []) {
+        if (seenSchematics.has(schematic.id)) continue;
+        seenSchematics.add(schematic.id);
+        pages.push(...schematicPages(schematic));
+      }
+    }
+  }
   // Lições
   course.modules.forEach((mod, mi) => {
     const head = new Page(); head.y = 90;
@@ -214,7 +298,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
         p.y = y0 + lines.length * 14 + 24;
       };
       para(lesson.title, true);
-      p.text(`${lesson.minutes} min (leitura ${lesson.readingMinutes ?? '-'} + prática ${lesson.practiceMinutes ?? '-'}) - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
+      p.text(`${lesson.minutes} min (leitura ${lesson.readingMinutes ?? '-'} + prática ${lesson.practiceMinutes ?? '-'}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''}) - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
       for (const b of lesson.body) para(b);
       const d = lesson.deep;
       if (d) {
@@ -240,6 +324,10 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
         head2('Glossário rápido');
         for (const [term, meaning] of d.glossary) para(`${term}: ${meaning}`);
         box(`RESUMO DE 1 MINUTO: ${d.summary}`, '0.88 0.98 0.9', GREEN, '0.05 0.3 0.12');
+      }
+      for (const schematic of lesson.schematics || []) {
+        box(`ESQUEMA INTERATIVO: ${schematic.title}. Estude a pagina do esquema nesta apostila e toque nos pontos no AVA: cada numero mostra onde medir, valor esperado e proximo passo. ${schematic.note}`,
+          '0.9 0.96 1', '0.22 0.74 0.97', '0.05 0.3 0.5');
       }
       if (lesson.difficulty) box(`Dificuldade comum: ${lesson.difficulty}`, '1 0.96 0.85', '0.9 0.7 0.2', '0.45 0.3 0.05');
       if (lesson.tip) box(`Dica de bancada: ${lesson.tip}`, '0.9 1 0.93', GREEN, '0 0.4 0.18');

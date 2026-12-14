@@ -29,6 +29,7 @@ import {
   type FreeCourse,
 } from '../services/platform';
 import { ApostilaButton, CertificateActions, ExamPanel, InteractiveDiagram } from './CourseExperience';
+import { SchematicDiagram } from './CourseSchematic';
 import { fieldCls } from './WorkshopFormFields';
 
 /**
@@ -711,7 +712,8 @@ export default function EscolaAVA() {
                   <h3 className="text-base font-black text-white">Cursos livres</h3>
                   <p className="text-xs leading-relaxed text-slate-400">
                     Curso livre de qualificação profissional — apostila ilustrada em PDF, diagrama
-                    interativo das peças, avaliação em cada seção com nota mínima 60 para avançar
+                    interativo das peças, esquemas mecânicos e elétricos interativos com pontos de
+                    medição, avaliação em cada seção com nota mínima 60 para avançar
                     e prova final que libera o certificado OFICIA HENIZA imprimível. Não é diploma
                     técnico nem reconhecimento do MEC.
                     {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>
@@ -830,13 +832,18 @@ export default function EscolaAVA() {
                                             <span className="text-sm font-bold text-white">{done ? '✓ ' : locked ? '🔒 ' : ''}{lesson.title}</span>
                                             <span className="shrink-0 text-xs text-slate-400">
                                               {lesson.minutes} min{lesson.readingMinutes !== undefined && lesson.practiceMinutes !== undefined
-                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes})` : ''}
+                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''})` : ''}
                                             </span>
                                           </button>
                                           {lOpen && (
                                             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                                               {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
                                               <DeepLesson lesson={lesson} />
+                                              {(lesson.schematics || []).map((schematic) => (
+                                                <div key={schematic.id}>
+                                                  <SchematicDiagram schematic={schematic} />
+                                                </div>
+                                              ))}
                                               {lesson.difficulty && (
                                                 <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-amber-200">
                                                   <strong>Dificuldade comum:</strong> {lesson.difficulty}

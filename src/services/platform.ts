@@ -318,9 +318,16 @@ export interface LessonDeep {
   tools: string[]; caseStudy: string; practice: string; practiceMinutes: number;
   summary: string; glossary: [string, string][];
 }
+export interface SchematicMeasure { where: string; expected: string; high: string; low: string; zero: string; next: string }
+export interface SchematicNode { id: string; label: string; x: number; y: number; glyph: string;
+  fn: string; check: string; tip: string; measure?: SchematicMeasure }
+export interface CourseSchematic { id: string; kind: 'eletrico' | 'mecanico'; title: string; subtitle: string;
+  minutes: number; note: string; symbols: [string, string][];
+  nodes: SchematicNode[]; edges: { from: string; to: string; kind: string; label?: string }[] }
 export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
-  readingMinutes?: number; practiceMinutes?: number }
+  readingMinutes?: number; practiceMinutes?: number;
+  schematics?: CourseSchematic[]; schematicMinutes?: number }
 export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
   score: number; passed: boolean; createdAt: string }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }
