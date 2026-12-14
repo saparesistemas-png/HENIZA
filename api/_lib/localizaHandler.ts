@@ -143,6 +143,21 @@ export async function localizaHandler(req: VercelRequest, res: VercelResponse) {
       return res.status(201).json({ user: { id, email, name, role } });
     }
 
+    if (action === 'bootstrap-wipe' && req.method === 'POST') {
+      // Temporário: limpeza da base de teste, protegido pelo código de
+      // primeiro acesso. Remover após o uso.
+      const bootstrap = process.env.LOCALIZA_BOOTSTRAP_CODE || '';
+      const code = String(body.code || '');
+      if (!bootstrap || code.length !== bootstrap.length ||
+          !timingSafeEqual(Buffer.from(code), Buffer.from(bootstrap)))
+        return res.status(403).json({ error: 'Código inválido.' });
+      await pool.query('DELETE FROM localiza_sessions');
+      await pool.query('DELETE FROM localiza_records');
+      await pool.query('DELETE FROM localiza_invites');
+      await pool.query('DELETE FROM localiza_users');
+      return res.status(200).json({ ok: true });
+    }
+
     if (action === 'login' && req.method === 'POST') {
       if (rateLimited(req, 'login', 10)) return res.status(429).json({ error: 'Muitas tentativas. Aguarde 15 minutos.' });
       const email = String(body.email || '').trim().toLowerCase();
