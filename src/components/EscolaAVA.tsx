@@ -602,7 +602,7 @@ export default function EscolaAVA() {
               Oficina suspensa ou usuário desativado não entra.
             </p>
             <p className="mt-4 rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 text-center text-xs leading-relaxed text-slate-300">
-              Cursos livres de qualificação profissional, com certificado de conclusão —
+              Curso livre completo de qualificação profissional, da recepção à entrega, com certificado de conclusão —
               não é diploma técnico nem reconhecimento do MEC. Usuário de oficina da rede
               entra com o login acima. Mecânico de fora: peça acesso à HENIZA (em breve,
               venda avulsa via Pix com código de acesso).{' '}
@@ -677,9 +677,9 @@ export default function EscolaAVA() {
 
               {courses.length > 0 && (
                 <div className="mt-5">
-                  <h3 className="text-base font-black text-white">Cursos livres</h3>
+                  <h3 className="text-base font-black text-white">Curso completo</h3>
                   <p className="text-xs leading-relaxed text-slate-400">
-                    Curso livre de qualificação profissional — apostila ilustrada em PDF, diagrama
+                    Um curso só, da recepção à entrega, com administração, finanças e gestão — apostila ilustrada em PDF, diagrama
                     interativo das peças, esquemas mecânicos e elétricos interativos com pontos de
                     medição, avaliação em cada seção com nota mínima 60 para avançar
                     e prova final que libera o certificado OFICIA HENIZA imprimível. Não é diploma
@@ -705,7 +705,7 @@ export default function EscolaAVA() {
                       ))}
                     </div>
                   )}
-                  <div className="mt-3 grid gap-3 lg:grid-cols-2">
+                  <div className="mt-3 grid gap-3">
                     {courses.map((course) => {
                       const ids = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
                       const doneIds = ids.filter((id) => progressByLesson.get(id)?.completedAt).length;
@@ -731,6 +731,7 @@ export default function EscolaAVA() {
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
                             <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)}</span>
                           </div>
+                          {course.subtitle && <p className="mt-1 text-sm font-bold text-tech-destaque">{course.subtitle}</p>}
                           <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
                           <p className="mt-1 text-xs text-slate-400">
                             Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga calculada do conteúdo (leitura + prática guiada + avaliações)

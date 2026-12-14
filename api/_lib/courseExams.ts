@@ -7,6 +7,7 @@
  */
 import { isPostgresEnabled, query } from './pg.js';
 import { ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
+import { NEW_SECTION_EXAMS, NEW_FINAL_EXAM } from './courseExamsCompleto.js';
 
 export const PASS_SCORE = 60;
 
@@ -341,7 +342,38 @@ export const FINAL_EXAMS: Record<string, ExamQuestion[]> = {
   ],
 };
 
+/**
+ * Curso completo único (diagnostico-automotivo-essencial): cada seção
+ * reaproveita a prova do curso independente antigo correspondente,
+ * para a nota já tirada continuar valendo no módulo novo.
+ * Índice = ordem dos módulos em COMPLETE_COURSE (courseCatalog.ts).
+ */
+export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
+const COMPLETE_SECTION_SOURCES: (string)[] = [
+  'recepcao-atendimento-video:0', // 0 Recepção e atendimento
+  'triagem',                       // 1 Triagem e diagnóstico (novo)
+  'eletrica-injecao-scanner:0',    // 2 Elétrica base
+  'eletrica-injecao-scanner:1',    // 3 Scanner e injeção
+  'freios:0',                      // 4 Freios diagnóstico
+  'freios:1',                      // 5 Freios serviço
+  'suspensao-direcao:0',           // 6 Suspensão encontrar
+  'suspensao-direcao:1',           // 7 Suspensão troca
+  'motor-cambio',                  // 8 Motor e câmbio (novo)
+  'prova-peca-confianca:0',        // 9 Prova da peça
+  'prova-peca-confianca:1',        // 10 Aprovação do cliente
+  'execucao',                      // 11 Execução e logística reversa (novo)
+  'eletrica-injecao-scanner:2',    // 12 Entrega e fechar o caso
+  'recepcao-atendimento-video:1',  // 13 Vídeo e marketing
+  'gestao',                        // 14 Administração, finanças e gestão (novo)
+];
+
 export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0): ExamQuestion[] {
+  if (courseId === COMPLETE_COURSE_ID) {
+    if (kind === 'final') return NEW_FINAL_EXAM;
+    const source = COMPLETE_SECTION_SOURCES[sectionIndex];
+    if (!source) return [];
+    return NEW_SECTION_EXAMS[source] || SECTION_EXAMS[source] || [];
+  }
   return kind === 'final'
     ? (FINAL_EXAMS[courseId] || [])
     : (SECTION_EXAMS[`${courseId}:${sectionIndex}`] || []);
@@ -458,8 +490,21 @@ export async function examAggregate(workshopId: string | null) {
     finalsPassed: rows.filter((a) => a.kind === 'final' && a.passed).length };
 }
 
+/**
+ * Mapeia tentativas dos cursos independentes antigos para o curso
+ * completo: nota de seção antiga vale no módulo correspondente.
+ * Tentativas novas já nascem com o id do curso completo.
+ */
+export function normalizeAttempts(attempts: ExamAttempt[]): ExamAttempt[] {
+  return attempts.map((a) => {
+    if (a.courseId === COMPLETE_COURSE_ID || a.kind !== 'section') return a;
+    const idx = COMPLETE_SECTION_SOURCES.indexOf(`${a.courseId}:${a.sectionIndex}`);
+    return idx >= 0 ? { ...a, courseId: COMPLETE_COURSE_ID, sectionIndex: idx } : a;
+  });
+}
+
 export const sectionPassed = (attempts: ExamAttempt[], courseId: string, sectionIndex: number) =>
-  attempts.some((a) => a.courseId === courseId && a.kind === 'section'
+  normalizeAttempts(attempts).some((a) => a.courseId === courseId && a.kind === 'section'
     && a.sectionIndex === sectionIndex && a.passed);
 export const finalPassed = (attempts: ExamAttempt[], courseId: string) =>
   attempts.some((a) => a.courseId === courseId && a.kind === 'final' && a.passed);

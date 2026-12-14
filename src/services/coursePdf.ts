@@ -210,7 +210,13 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   cover.y = 212;
   for (const line of wrap(course.title, 30)) { cover.center(line, cover.y, 30, true, WHITE); cover.y += 38; }
   cover.center(course.system, cover.y + 6, 14, true, '0.2 1 0.5');
-  cover.y += 42;
+  cover.y += 30;
+  if (course.subtitle) {
+    for (const line of wrap(course.subtitle, 58).slice(0, 2)) {
+      cover.center(line, cover.y, 11, false, '0.82 0.87 0.82'); cover.y += 15;
+    }
+  }
+  cover.y += 12;
   if (art) {
     cover.rect(44, cover.y - 4, 507, 320, '0.02 0.04 0.03', GREEN);
     cover.image(48, cover.y, 499, 312);
@@ -225,15 +231,24 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   cover.center('Não é diploma técnico nem reconhecimento do MEC.', 766, 10, false, '0.8 0.85 0.8');
   cover.center('universidade.heniza.com', 798, 12, true, '0.2 1 0.5');
   pages.push(cover);
-  // Sumário
-  const toc = new Page(); toc.y = 70;
+  // Sumário (paginado: curso completo tem muitas seções)
+  let toc = new Page(); toc.y = 70;
   toc.text('Sumário', 48, toc.y, 20, true); toc.y += 36;
+  const tocFlow = (need: number) => {
+    if (toc.y > 842 - 80 - need) {
+      pages.push(toc);
+      toc = new Page(); toc.y = 70;
+      toc.text('Sumário (continuação)', 48, toc.y, 16, true); toc.y += 34;
+    }
+  };
   course.modules.forEach((mod, mi) => {
+    tocFlow(60 + mod.lessons.length * 15);
     toc.para(`Seção ${mi + 1} - ${mod.title}`, 48, 70, 13, 18, true, '0 0.45 0.2');
     mod.lessons.forEach((l) => toc.para(`- ${l.title} (${l.minutes} min)`, 64, 72, 11, 15));
     toc.para(`Avaliação da seção ${mi + 1} (10 min): nota mínima 60 para avançar.`, 64, 72, 11, 18, true);
     toc.y += 8;
   });
+  tocFlow(110);
   toc.para('Avaliação final (15 min): 10 questões, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);

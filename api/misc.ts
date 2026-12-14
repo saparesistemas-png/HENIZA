@@ -33,7 +33,7 @@ import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
-import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
+import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, normalizeAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 
 /**
@@ -352,7 +352,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       const allAttempts = await listAttempts(session.email);
       const finalSet = new Set(courses.filter((c) => finalPassed(allAttempts, c.id)).map((c) => c.id));
       return res.status(200).json({ ok: true, ...grade, review, attempt,
-        examAttempts: allAttempts,
+        examAttempts: normalizeAttempts(allAttempts),
         courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
         message: grade.passed
           ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado OFICIA HENIZA liberado para imprimir.`
@@ -425,7 +425,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
   const courses = await listCourses(session.platformAdmin);
-  const examAttempts = await listAttempts(session.email);
+  const examAttempts = normalizeAttempts(await listAttempts(session.email));
   const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));
   const isGestor = normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
   return res.status(200).json({
@@ -434,7 +434,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     examAttempts,
     passScore: PASS_SCORE,
     courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
-    courseNote: 'Cursos livres de qualificação profissional: certificado de conclusão após prova final aprovada (nota mínima 60), não é diploma técnico nem reconhecimento do MEC.',
+    courseNote: 'Curso livre completo de qualificação profissional, da recepção à entrega: certificado de conclusão após prova final aprovada (nota mínima 60), não é diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),
           exams: await examAggregate(session.platformAdmin ? null : session.workshopId) } } : {}),

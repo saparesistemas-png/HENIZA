@@ -84,7 +84,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
 };
 
 export const sceneForCourse = (courseId: string): string =>
-  courseId.startsWith('eletrica') ? 'motor'
+  courseId.startsWith('eletrica') || courseId.startsWith('diagnostico') ? 'motor'
   : courseId.startsWith('freios') ? 'freio'
   : courseId.startsWith('suspensao') ? 'suspensao'
   : courseId.startsWith('prova') ? 'bancada'

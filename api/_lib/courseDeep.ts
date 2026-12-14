@@ -7,6 +7,7 @@
 import { DEEP_ELETRICA_FREIOS } from './deepEletricaFreios.js';
 import { DEEP_SUSPENSAO_PROVA } from './deepSuspensaoProva.js';
 import { DEEP_RECEPCAO } from './deepRecepcao.js';
+import { DEEP_CURSO_COMPLETO } from './deepCursoCompleto.js';
 
 export type LessonDeep = {
   symptoms: [string, string][];
@@ -27,6 +28,7 @@ const ALL: Record<string, LessonDeep> = {
   ...DEEP_ELETRICA_FREIOS,
   ...DEEP_SUSPENSAO_PROVA,
   ...DEEP_RECEPCAO,
+  ...DEEP_CURSO_COMPLETO,
 };
 
 /** Chaveada pelo id completo da lição (`curso:eletrica-1`). */

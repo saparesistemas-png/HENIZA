@@ -21,14 +21,20 @@ export type CourseLesson = { id: string; title: string; minutes: number; body: s
   schematics?: CourseSchematic[]; schematicMinutes?: number };
 export type CourseModule = { title: string; lessons: CourseLesson[] };
 export type FreeCourse = {
-  id: string; title: string; system: string; objective: string; audience: string;
+  id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
   hours: number; totalMinutes?: number; prerequisite: string; published: boolean; modules: CourseModule[];
 };
 
 const L = (id: string, title: string, minutes: number, body: string[], checklist: string[]): CourseLesson =>
   ({ id: `curso:${id}`, title, minutes, body, checklist });
 
-export const FREE_COURSES: FreeCourse[] = [
+/**
+ * Cursos independentes antigos: fora da vitrine desde a reestruturação
+ * em curso completo único. As lições são reaproveitadas pelos mesmos
+ * IDs (progresso do aluno preservado) e os certificados já emitidos
+ * continuam verificáveis. Nada é apagado.
+ */
+export const LEGACY_COURSES: FreeCourse[] = [
   {
     id: 'eletrica-injecao-scanner', title: 'Diagnóstico Automotivo Essencial',
     system: 'Elétrica e injeção', hours: 12, published: true,
@@ -202,8 +208,108 @@ export const FREE_COURSES: FreeCourse[] = [
   },
 ];
 
+export const FREE_COURSES: FreeCourse[] = LEGACY_COURSES;
+
+const legacyLesson = (id: string): CourseLesson => {
+  for (const c of LEGACY_COURSES) for (const m of c.modules)
+    for (const l of m.lessons) if (l.id === `curso:${id}`) return l;
+  throw new Error(`Lição antiga não encontrada: ${id}`);
+};
+const legacyModule = (courseId: string, index: number, title?: string): CourseModule => {
+  const mod = LEGACY_COURSES.find((c) => c.id === courseId)?.modules[index];
+  if (!mod) throw new Error(`Módulo antigo não encontrado: ${courseId}:${index}`);
+  return { title: title || mod.title, lessons: mod.lessons };
+};
+
+/**
+ * UM curso completo só, da recepção à entrega, com administração,
+ * finanças e gestão — decisão do Natanael (2026-12-13). Módulos na
+ * ordem da operação da oficina. Lições antigas entram pelos mesmos
+ * IDs; notas de seção antigas são mapeadas em courseExams.ts.
+ */
+export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
+export const COMPLETE_COURSE: FreeCourse = {
+  id: COMPLETE_COURSE_ID, title: 'Diagnóstico Automotivo Essencial',
+  subtitle: 'Curso completo da oficina: da recepção à entrega, com administração, finanças e gestão',
+  system: 'Oficina completa', hours: 0, published: true,
+  objective: 'Formar quem recebe, diagnostica com prova, executa, entrega e ainda entende o dinheiro da oficina: um curso só, na ordem real do serviço, sem trocar peça no palpite.',
+  audience: 'Mecânico, eletricista, recepção, balcão e gestor de oficina',
+  prerequisite: 'Nenhum para começar; noção de multímetro ajuda nos módulos de elétrica',
+  modules: [
+    legacyModule('recepcao-atendimento-video', 0, 'Recepção e atendimento: entrada que protege'),
+    { title: 'Triagem e diagnóstico: do relato ao plano de teste', lessons: [
+      L('triagem-1', 'Triagem: do relato ao plano de teste', 60,
+        ['Triagem é transformar o relato do cliente em plano de teste: sintoma, condição em que aparece, o que já foi trocado e qual teste prova a causa sem desmontar o carro inteiro.',
+         'Quem tria bem economiza bancada: separa o que é segurança (freio, direção), o que imobiliza o carro e o que pode agendar.'],
+        ['Relato com condição do defeito', 'Plano de teste escrito antes de desmontar', 'Prioridade definida: segurança, imobilizado ou agendável']),
+      L('triagem-2', 'Prioridade, prazo e orçamento de diagnóstico', 60,
+        ['Diagnóstico também é serviço: tempo de teste se orça, se aprova e se registra. Prometer prazo sem triagem é o caminho do atraso e da discussão.',
+         'Orçamento de diagnóstico claro diz o que será testado, quanto custa o teste e o que acontece com esse valor se o serviço for aprovado.'],
+        ['Prazo prometido só depois da triagem', 'Valor do diagnóstico combinado antes', 'Cliente sabe o próximo passo e quando recebe resposta']),
+    ]},
+    legacyModule('eletrica-injecao-scanner', 0, 'Elétrica: base que decide diagnóstico'),
+    legacyModule('eletrica-injecao-scanner', 1, 'Scanner e injeção com método'),
+    legacyModule('freios', 0, 'Freios: diagnóstico do sistema'),
+    legacyModule('freios', 1, 'Freios: serviço bem feito e prova'),
+    legacyModule('suspensao-direcao', 0, 'Suspensão e direção: encontrar o defeito'),
+    legacyModule('suspensao-direcao', 1, 'Suspensão e direção: troca e entrega'),
+    { title: 'Motor e câmbio: noções essenciais sem condenar no palpite', lessons: [
+      L('motor-1', 'Motor: compressão, vazamento, ruído e fumaça', 90,
+        ['Motor se diagnostica antes de abrir: compressão e vazamento de cilindro, cor da fumaça, ruído localizado e histórico de óleo e temperatura contam onde está o problema.',
+         'Retífica sem teste é a troca sem necessidade mais cara da oficina. Meça, compare cilindros e registre antes de orçar abertura.'],
+        ['Compressão medida e comparada entre cilindros', 'Fumaça e ruído descritos com condição', 'Decisão de abrir só com prova registrada']),
+      L('motor-2', 'Motor: lubrificação, arrefecimento e sincronismo', 90,
+        ['Pressão de óleo, temperatura e ponto de sincronismo decidem a vida do motor. Luz de óleo e fervura não são detalhe: são parada obrigatória de diagnóstico.',
+         'Correia e sincronismo seguem o procedimento e o prazo do manual do modelo; dente fora do ponto imita defeito de injeção.'],
+        ['Pressão de óleo medida, não só a luz', 'Sistema de arrefecimento testado sob pressão', 'Sincronismo conferido pelo procedimento do manual']),
+      L('cambio-1', 'Câmbio manual e embreagem', 60,
+        ['Embreagem patinando, pedal duro, marcha arranhando e ruído em neutro apontam caminhos diferentes: disco, platô, atuador, sincronizado ou rolamento.',
+         'Teste simples separa embreagem de câmbio antes de baixar a caixa: comportamento em marcha alta sob carga e ruído com pedal apertado ou solto.'],
+        ['Sintoma separado: embreagem ou caixa', 'Teste registrado antes de baixar o câmbio']),
+      L('cambio-2', 'Câmbio automático e CVT: fluido, pressão e solenoides', 90,
+        ['Automático se diagnostica por fluido, código de falha, pressão e adaptação antes de condenar a caixa. Fluido errado ou vencido imita defeito interno.',
+         'Troca de fluido segue especificação e procedimento do manual; solenoide e chicote se testam antes de abrir o câmbio.'],
+        ['Fluido conferido: tipo, nível e estado', 'Códigos e adaptações lidos no scanner', 'Caixa só condenada com teste registrado']),
+    ]},
+    legacyModule('prova-peca-confianca', 0, 'Prova da peça: condenar só com prova'),
+    legacyModule('prova-peca-confianca', 1, 'Aprovação do cliente sem desconfiança'),
+    { title: 'Execução e logística reversa: serviço e destino da peça velha', lessons: [
+      L('exec-1', 'Execução por setores e controle de qualidade', 60,
+        ['Serviço aprovado anda por setores: cada etapa acionada pela anterior, com responsável, prazo e conferência. Carro parado sem dono é atraso anunciado.',
+         'Qualidade se confere antes da entrega: torque, nível, teste de rua, luzes do painel e o que foi prometido no orçamento.'],
+        ['Cada carro com setor e responsável visíveis', 'Conferência final registrada antes da entrega']),
+      L('exec-2', 'Logística reversa: destino e crédito da peça velha', 60,
+        ['Peça velha tem destino certo por tipo: bateria, pneu, óleo, casco remanufaturável, catalisador, eletrônico e sucata não vão para o lixo comum.',
+         'Casco com crédito confirmado abate do cliente com transparência; coleta registrada com comprovante fecha o ciclo da prova da peça.'],
+        ['Peça velha classificada e na fila de coleta', 'Fornecedor/coletor escolhido pelo tipo', 'Baixa com comprovante e crédito confirmado']),
+    ]},
+    { title: 'Entrega, pós-venda e fechar o caso', lessons: [
+      legacyLesson('eletrica-5'), legacyLesson('eletrica-6'),
+      L('entrega-1', 'Entrega, garantia e pós-venda', 60,
+        ['Entrega é conferência com o cliente: o que foi feito, peça velha ou destino dela, garantia combinada e o que observar nos primeiros dias.',
+         'Pós-venda simples traz o cliente de volta: mensagem de conferência, retorno registrado e revisão lembrada na hora certa.'],
+        ['Entrega conferida item a item', 'Garantia explicada e registrada', 'Pós-venda agendado']),
+    ]},
+    legacyModule('recepcao-atendimento-video', 1, 'Vídeo e marketing: prova que vende'),
+    { title: 'Administração, finanças e gestão da oficina', lessons: [
+      L('gestao-1', 'Precificação: mão de obra, peça e margem', 90,
+        ['Preço de serviço nasce de custo: hora da oficina, tempo do serviço, peça, imposto e margem. Preço copiado do vizinho pode vender prejuízo com agenda cheia.',
+         'Margem se calcula sobre o preço de venda, não sobre o custo — confundir os dois é o erro que quebra oficina movimentada.'],
+        ['Hora da oficina calculada', 'Margem aplicada sobre o preço', 'Orçamento separa peça e mão de obra']),
+      L('gestao-2', 'Fluxo de caixa, custo fixo e ponto de equilíbrio', 90,
+        ['Oficina quebra por caixa, não por falta de serviço: peça comprada à vista e cliente pagando depois apertam o mês mesmo com pátio cheio.',
+         'Ponto de equilíbrio é quanto a oficina precisa faturar para pagar custo fixo e variável; abaixo dele, cada dia aberto perde dinheiro.'],
+        ['Custo fixo mensal somado', 'Ponto de equilíbrio calculado', 'Entradas e saídas previstas por semana']),
+      L('gestao-3', 'Estoque, indicadores, equipe e marketing', 90,
+        ['Estoque parado é dinheiro dormindo: peça de giro alto fica, peça rara se pede com prazo combinado. Garantia e retorno medidos mostram onde o processo falha.',
+         'Equipe se forma com método e placar: prova da peça, retorno, prazo cumprido e vídeo do serviço provado trazendo cliente que já confia.'],
+        ['Estoque mínimo das peças de giro definido', 'Indicadores revisados com a equipe', 'Retorno de garantia registrado e tratado']),
+    ]},
+  ],
+};
+
 export const courseLessonIds = (c: FreeCourse) => c.modules.flatMap((m) => m.lessons.map((l) => l.id));
-export const allCourseLessonIds = () => new Set(FREE_COURSES.flatMap(courseLessonIds));
+export const allCourseLessonIds = () => new Set(courseLessonIds(COMPLETE_COURSE));
 
 /** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
 export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; scene: string }> = {
@@ -233,6 +339,18 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
   'curso:recep-3': { scene: 'recepcao', difficulty: 'Gravar placa/rosto sem consentimento.', tip: 'Consentimento registrado antes da câmera.' },
   'curso:recep-4': { scene: 'recepcao', difficulty: 'Vídeo longo sem mostrar a prova.', tip: 'Multímetro, folga ou pastilha no fim: prova na tela.' },
   'curso:recep-5': { scene: 'recepcao', difficulty: 'Legenda com placa ou dado do cliente.', tip: 'Modelo, defeito e cidade vendem sem expor ninguém.' },
+  'curso:triagem-1': { scene: 'recepcao', difficulty: 'Desmontar antes de ter plano de teste.', tip: 'Sintoma, condição e teste que prova: escreva os três antes da chave.' },
+  'curso:triagem-2': { scene: 'recepcao', difficulty: 'Prometer prazo e preço sem triagem.', tip: 'Diagnóstico orçado e aprovado evita discussão depois.' },
+  'curso:motor-1': { scene: 'motor', difficulty: 'Orçar retífica sem medir compressão.', tip: 'Compare cilindros entre si antes de abrir o motor.' },
+  'curso:motor-2': { scene: 'motor', difficulty: 'Rodar com luz de óleo ou fervendo.', tip: 'Pressão de óleo se mede com manômetro, não pela luz.' },
+  'curso:cambio-1': { scene: 'bancada', difficulty: 'Baixar a caixa sem separar embreagem de câmbio.', tip: 'Teste sob carga em marcha alta denuncia embreagem patinando.' },
+  'curso:cambio-2': { scene: 'bancada', difficulty: 'Condenar automático sem olhar fluido e códigos.', tip: 'Fluido errado imita defeito interno: confira especificação no manual.' },
+  'curso:exec-1': { scene: 'bancada', difficulty: 'Carro parado sem setor nem responsável.', tip: 'Pátio visível por setor: quem está com o carro, desde quando.' },
+  'curso:exec-2': { scene: 'bancada', difficulty: 'Peça velha no lixo comum ou sem baixa.', tip: 'Classifique na retirada e dê baixa com comprovante da coleta.' },
+  'curso:entrega-1': { scene: 'recepcao', difficulty: 'Entregar sem conferir nem explicar garantia.', tip: 'Entrega item a item com a peça velha ou o destino dela.' },
+  'curso:gestao-1': { scene: 'bancada', difficulty: 'Copiar preço do vizinho sem conhecer o custo.', tip: 'Margem é sobre o preço de venda, não sobre o custo.' },
+  'curso:gestao-2': { scene: 'bancada', difficulty: 'Pátio cheio e caixa vazio no fim do mês.', tip: 'Some o custo fixo e calcule o ponto de equilíbrio.' },
+  'curso:gestao-3': { scene: 'bancada', difficulty: 'Estoque parado e retorno escondido.', tip: 'Indicador revisado com a equipe vira treinamento, não bronca.' },
 };
 
 /**
@@ -331,16 +449,17 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
     const r = await query(`SELECT course_id, patch FROM heniza_course_overrides`);
     if (r) overrides = Object.fromEntries(r.rows.map((row: any) => [row.course_id, row.patch]));
   }
-  return FREE_COURSES
-    .map((c) => {
-      const { hours: _ignoredHours, ...override } = overrides[c.id] || {};
-      return enrichCourse({ ...c, ...override, id: c.id, modules: c.modules });
-    })
-    .filter((c) => includeHidden || c.published);
+  // Vitrine: UM curso completo só. Cursos independentes antigos
+  // ficam fora da lista (dados preservados, certificados verificáveis).
+  const override = overrides[COMPLETE_COURSE_ID] || {};
+  const { hours: _ignoredHours, ...cleanOverride } = override;
+  const complete = enrichCourse({ ...COMPLETE_COURSE, ...cleanOverride,
+    id: COMPLETE_COURSE_ID, modules: COMPLETE_COURSE.modules });
+  return includeHidden || complete.published ? [complete] : [];
 }
 
 export async function updateCourse(courseId: string, patch: Partial<FreeCourse>): Promise<FreeCourse | null> {
-  if (!FREE_COURSES.some((c) => c.id === courseId)) return null;
+  if (courseId !== COMPLETE_COURSE_ID) return null;
   const clean: Partial<FreeCourse> = {};
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
@@ -367,11 +486,11 @@ export async function issueCertificates(
   const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
   const courses = await listCourses(true);
   const certs: CourseCertificate[] = [];
-  // Certificado já emitido só aparece com a prova final aprovada.
-  // Legado emitido antes dessa regra (só por concluir aulas) fica
-  // fora da tela até o aluno aprovar na final; a verificação pública
-  // do código antigo continua respondendo, sem apagar o registro.
-  const finalOk = (courseId: string) => !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
+  // Certificado do curso completo só aparece com a prova final aprovada.
+  // Certificados dos cursos independentes antigos são histórico válido:
+  // continuam exibidos e verificáveis, sem apagar registro nenhum.
+  const finalOk = (courseId: string) => courseId !== COMPLETE_COURSE_ID
+    || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   if (await ensureSchema()) {
     const r = await query(
       `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE email=$1`,

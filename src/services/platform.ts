@@ -332,7 +332,7 @@ export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sect
   score: number; passed: boolean; createdAt: string }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }
 export interface FreeCourse {
-  id: string; title: string; system: string; objective: string; audience: string;
+  id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
   hours: number; totalMinutes?: number; prerequisite: string; published: boolean;
   modules: { title: string; lessons: FreeCourseLesson[] }[];
 }

@@ -779,6 +779,8 @@ export const LESSON_SCHEMATICS: Record<string, string[]> = {
   'curso:susp-1': ['suspensao-direcao'],
   'curso:susp-4': ['suspensao-direcao'],
   'curso:prova-2': ['carga'],
+  'curso:motor-2': ['lubrificacao', 'arrefecimento', 'correia-acessorios'],
+  'curso:exec-2': ['carga'],
 };
 
 export const schematicsForLesson = (lessonId: string): CourseSchematic[] =>
