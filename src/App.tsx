@@ -70,7 +70,7 @@ function AppMain() {
   const [lang, setLang] = useState<SelectedLang>('pt');
 
   // Estrutura HENIZA: Holding é a página principal (heniza.com);
-  // Tech, Cult, Art e Santé são filhas, cada uma no seu subdomínio.
+  // Tech, Cult, Art e SANTÉ são filhas, cada uma no seu subdomínio.
   // portal.heniza.com é a base operacional (projeto separado, com login).
   // ?view=holding|tech|cult|art|sante permite pré-visualizar em qualquer domínio.
   const hostView: 'holding' | 'tech' | 'cult' | 'art' | 'sante' | 'oficia' = (() => {
@@ -129,22 +129,22 @@ function AppMain() {
 
   useEffect(() => {
     const titles = {
-      holding: 'HENIZA Holding — Tech, Cult, Art e Santé',
+      holding: 'HENIZA Holding — Tech, Cult, Art e SANTÉ',
       tech: 'HENIZA Tech — Ecossistema TrindIA™',
       cult: 'HENIZA Cult — Conteúdo que conecta',
       art: 'HENIZA Art — Expressão que transforma',
-      sante: 'HENIZA Santé — Tecnologia a serviço da vida',
+      sante: 'HENIZA SANTÉ — Tecnologia a serviço da vida',
       oficia: 'OficIA — Oficina por setores',
     } as const;
     document.title =
       routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView];
     // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
     const descriptions = {
-      holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e Santé.',
+      holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e SANTÉ.',
       tech: 'HENIZA Tech — Ecossistema TrindIA: OficIA e GlassIA.',
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza.',
       art: 'HENIZA Art — artesanatos e correlatos. Peças com história, técnica e presença.',
-      sante: 'HENIZA Santé — tecnologia a serviço da vida, em estruturação.',
+      sante: 'HENIZA SANTÉ — tecnologia a serviço da vida, em estruturação.',
       oficia: 'OficIA — recepção, triagem, diagnóstico, orçamento, execução e entrega, cada setor com seu login.',
     } as const;
     const setMeta = (selector: string, value: string) =>
@@ -482,7 +482,7 @@ function AppMain() {
                   <HenizaWordmark size="sm" />
                 </div>
                 <span className="text-[9px] sm:text-[10px] font-black tracking-widest text-tech-destaque uppercase bg-tech-destaque/15 px-1.5 py-0.5 rounded border border-tech-destaque/30 shadow-[0_0_8px_rgba(0,255,102,0.2)]">
-                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'OFICIA' : hostView.toUpperCase()}
+                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'OFICIA' : hostView === 'sante' ? 'SANTÉ' : hostView.toUpperCase()}
                 </span>
                 {hostView !== 'holding' && (
                   <span className="text-[9px] text-tech-secundario font-semibold font-mono hidden lg:inline">
@@ -875,7 +875,7 @@ function AppMain() {
               <div className="flex items-center gap-1.5">
                 <HenizaWordmark size="sm" />
                 <span className="text-[9px] font-bold text-tech-destaque bg-tech-destaque/10 px-1.5 py-0.5 rounded border border-tech-destaque/30">
-                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'OFICIA' : hostView.toUpperCase()}
+                  {hostView === 'holding' ? 'HOLDING' : hostView === 'oficia' ? 'OFICIA' : hostView === 'sante' ? 'SANTÉ' : hostView.toUpperCase()}
                 </span>
                 {hostView !== 'holding' && (
                   <span className="text-[9px] text-slate-400 font-mono">

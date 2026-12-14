@@ -4,7 +4,7 @@ import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from '
 
 /**
  * HENIZA Holding — página principal (heniza.com).
- * Apresenta as filhas Tech, Cult, Art e Santé, cada uma no seu subdomínio,
+ * Apresenta as filhas Tech, Cult, Art e SANTÉ, cada uma no seu subdomínio,
  * e o portal operacional (portal.heniza.com, bloqueado por login).
  */
 export function HoldingHome() {
@@ -21,7 +21,7 @@ export function HoldingHome() {
         </h1>
         <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
           A HENIZA Holding é a empresa parceira da tecnologia, da cultura e da arte.
-          Dentro dela vivem as filhas Tech, Cult, Art e Santé — cada uma com a sua
+          Dentro dela vivem as filhas Tech, Cult, Art e SANTÉ — cada uma com a sua
           porta, o seu logo e a sua cor.
         </p>
       </section>
@@ -103,14 +103,14 @@ const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections:
       },
       {
         title: 'Em estruturação',
-        body: 'A vertical Santé da HENIZA está em fase de estruturação. Produtos e pilotos serão anunciados em breve.',
+        body: 'A vertical SANTÉ da HENIZA está em fase de estruturação. Produtos e pilotos serão anunciados em breve.',
       },
     ],
-    cta: 'Falar com a Santé',
+    cta: 'Falar com a SANTÉ',
   },
 };
 
-/** Página de uma filha (Cult, Art ou Santé) no seu subdomínio. */
+/** Página de uma filha (Cult, Art ou SANTÉ) no seu subdomínio. */
 export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
   const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id)!;
   const page = DAUGHTER_PAGES[id];

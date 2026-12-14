@@ -445,7 +445,7 @@ export const TrindIAEmblem: React.FC<{ size?: number; className?: string }> = ({
 );
 
 /**
- * HENIZA Holding e suas filhas: Tech, Cult, Art e Santé.
+ * HENIZA Holding e suas filhas: Tech, Cult, Art e SANTÉ.
  * A Holding é a página principal (heniza.com); cada filha vive no
  * seu subdomínio (tech./cult./art.heniza.com), com logo e cor próprios.
  */
@@ -492,8 +492,8 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
   },
   {
     id: 'sante',
-    name: 'HENIZA Santé',
-    label: 'Santé',
+    name: 'HENIZA SANTÉ',
+    label: 'SANTÉ',
     headline: 'Tecnologia a serviço da vida',
     description:
       'Soluções tecnológicas para a área da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
