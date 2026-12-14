@@ -1,6 +1,7 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.js';
 import { ocrHandler } from './_lib/ocrHandler.js';
+import { getOpenLaborStatus } from './_lib/publicTechnicalApis.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
@@ -591,6 +592,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       aiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
       aiStatus: process.env.GEMINI_API_KEY ? 'configured-unverified' : 'not-configured',
       model: 'gemini-3.5-flash-lite',
+      openLabor: await getOpenLaborStatus(),
     });
   }
 
@@ -604,7 +606,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).json({
       ok: true,
       app: APP_SYSTEM_META,
-      health: { geminiKeyConfigured: hasGemini, openLabor: hasOlp, timestamp: new Date().toISOString() },
+      health: { geminiKeyConfigured: hasGemini, openLabor: await getOpenLaborStatus(), timestamp: new Date().toISOString() },
       capabilities: {
         liveObd: true,
         faultEngine: true,
