@@ -33,6 +33,15 @@ export type NetworkSearchResult = {
     severity: string;
     problemName: string;
   };
+  openLabor?: {
+    configured: boolean;
+    dailyLimit: number;
+    usedToday: number;
+    remainingToday: number;
+    quotaExhausted: boolean;
+    cacheHits: number;
+    reserveUsed: boolean;
+  };
 };
 
 type SearchInput = {
@@ -220,6 +229,7 @@ export async function searchTechnicalNetwork(
     torqueSpecs: publicBundle.torqueSpecs,
     laborTimes: publicBundle.laborTimes,
     temperature: publicBundle.temperature,
+    openLabor: publicBundle.openLabor,
   };
 }
 
@@ -240,6 +250,7 @@ export function mergeNetworkIntoDiagnosis(
   };
 
   if (network.torqueSpecs?.length) out.torqueSpecs = network.torqueSpecs;
+  if (network.openLabor) out.openLabor = network.openLabor;
   if (network.laborTimes?.length) {
     out.laborTimes = network.laborTimes;
     const existing = (diagnosis.budgetItems as any[]) || [];
