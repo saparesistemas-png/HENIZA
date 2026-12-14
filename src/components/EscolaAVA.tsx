@@ -779,7 +779,6 @@ export default function EscolaAVA() {
                           </div>
                           {open && token && (
                             <div className="mt-4 space-y-4">
-                              <InteractiveDiagram courseId={course.id} />
                               {course.modules.map((mod, mi) => {
                                 const locked = mi > 0 && !sectionOk(mi - 1);
                                 const modDone = mod.lessons.every((l) => progressByLesson.get(l.id)?.completedAt);
@@ -801,12 +800,13 @@ export default function EscolaAVA() {
                                             <span className="text-sm font-bold text-white">{done ? '✓ ' : locked ? '🔒 ' : ''}{lesson.title}</span>
                                             <span className="shrink-0 text-xs text-slate-400">
                                               {lesson.minutes} min{lesson.readingMinutes !== undefined && lesson.practiceMinutes !== undefined
-                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''})` : ''}
+                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''}${lesson.sceneMinutes ? ` + cena 3D ${lesson.sceneMinutes}` : ''})` : ''}
                                             </span>
                                           </button>
                                           {lOpen && (
                                             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                                               {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
+                                              {lesson.scene && <InteractiveDiagram sceneId={lesson.scene} />}
                                               <DeepLesson lesson={lesson} />
                                               {(lesson.schematics || []).map((schematic) => (
                                                 <div key={schematic.id}>

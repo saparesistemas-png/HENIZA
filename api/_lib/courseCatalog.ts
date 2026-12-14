@@ -18,7 +18,7 @@ export type { LessonDeep };
 export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
   readingMinutes?: number; practiceMinutes?: number;
-  schematics?: CourseSchematic[]; schematicMinutes?: number };
+  schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number };
 export type CourseModule = { title: string; lessons: CourseLesson[] };
 export type FreeCourse = {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
@@ -315,8 +315,8 @@ export const allCourseLessonIds = () => new Set(courseLessonIds(COMPLETE_COURSE)
 export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; scene: string }> = {
   'curso:eletrica-1': { scene: 'motor', difficulty: 'Medir só na bateria e achar que está tudo bem; a queda mora no caminho.', tip: 'Ponta no borne, não no terminal solto: borne sujo também é resistência.' },
   'curso:eletrica-2': { scene: 'motor', difficulty: 'Conector que parece encaixado mas está com pino recuado.', tip: 'Puxe fio a fio com leveza: fio que sai denuncia o pino.' },
-  'curso:eletrica-3': { scene: 'motor', difficulty: 'Apagar o código antes de salvar freeze frame e condição.', tip: 'Foto da tela do scanner antes de qualquer apagamento.' },
-  'curso:eletrica-4': { scene: 'motor', difficulty: 'Condenar sensor sem conferir alimentação e massa dele.', tip: 'Sem 5V/12V e massa bons, nenhum sensor trabalha direito.' },
+  'curso:eletrica-3': { scene: 'scanner', difficulty: 'Apagar o código antes de salvar freeze frame e condição.', tip: 'Foto da tela do scanner antes de qualquer apagamento.' },
+  'curso:eletrica-4': { scene: 'scanner', difficulty: 'Condenar sensor sem conferir alimentação e massa dele.', tip: 'Sem 5V/12V e massa bons, nenhum sensor trabalha direito.' },
   'curso:eletrica-5': { scene: 'motor', difficulty: 'Pular o barato por pressa e orçar a peça cara.', tip: 'Checklist de causas baratas leva minutos e salva o orçamento.' },
   'curso:eletrica-6': { scene: 'motor', difficulty: 'Fechar caso sem registrar a causa real.', tip: 'Trinta segundos de registro viram lição para a rede inteira.' },
   'curso:freios-1': { scene: 'freio', difficulty: 'Trocar pastilha sem medir disco e sem foto.', tip: 'Paquímetro na foto, ao lado da pastilha: prova visual imediata.' },
@@ -336,21 +336,21 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
   'curso:prova-5': { scene: 'bancada', difficulty: 'Esconder retorno e perder o aprendizado.', tip: 'Placar honesto é argumento de venda.' },
   'curso:recep-1': { scene: 'recepcao', difficulty: 'Entrada sem foto vira discussão de avaria.', tip: 'Fotos guiadas sempre na mesma ordem: frente, trás, lados, painel.' },
   'curso:recep-2': { scene: 'recepcao', difficulty: 'Relato vago que a triagem não consegue usar.', tip: 'Pergunte: quando acontece, desde quando, o que já trocou?' },
-  'curso:recep-3': { scene: 'recepcao', difficulty: 'Gravar placa/rosto sem consentimento.', tip: 'Consentimento registrado antes da câmera.' },
-  'curso:recep-4': { scene: 'recepcao', difficulty: 'Vídeo longo sem mostrar a prova.', tip: 'Multímetro, folga ou pastilha no fim: prova na tela.' },
-  'curso:recep-5': { scene: 'recepcao', difficulty: 'Legenda com placa ou dado do cliente.', tip: 'Modelo, defeito e cidade vendem sem expor ninguém.' },
-  'curso:triagem-1': { scene: 'recepcao', difficulty: 'Desmontar antes de ter plano de teste.', tip: 'Sintoma, condição e teste que prova: escreva os três antes da chave.' },
-  'curso:triagem-2': { scene: 'recepcao', difficulty: 'Prometer prazo e preço sem triagem.', tip: 'Diagnóstico orçado e aprovado evita discussão depois.' },
-  'curso:motor-1': { scene: 'motor', difficulty: 'Orçar retífica sem medir compressão.', tip: 'Compare cilindros entre si antes de abrir o motor.' },
-  'curso:motor-2': { scene: 'motor', difficulty: 'Rodar com luz de óleo ou fervendo.', tip: 'Pressão de óleo se mede com manômetro, não pela luz.' },
-  'curso:cambio-1': { scene: 'bancada', difficulty: 'Baixar a caixa sem separar embreagem de câmbio.', tip: 'Teste sob carga em marcha alta denuncia embreagem patinando.' },
-  'curso:cambio-2': { scene: 'bancada', difficulty: 'Condenar automático sem olhar fluido e códigos.', tip: 'Fluido errado imita defeito interno: confira especificação no manual.' },
-  'curso:exec-1': { scene: 'bancada', difficulty: 'Carro parado sem setor nem responsável.', tip: 'Pátio visível por setor: quem está com o carro, desde quando.' },
-  'curso:exec-2': { scene: 'bancada', difficulty: 'Peça velha no lixo comum ou sem baixa.', tip: 'Classifique na retirada e dê baixa com comprovante da coleta.' },
-  'curso:entrega-1': { scene: 'recepcao', difficulty: 'Entregar sem conferir nem explicar garantia.', tip: 'Entrega item a item com a peça velha ou o destino dela.' },
-  'curso:gestao-1': { scene: 'bancada', difficulty: 'Copiar preço do vizinho sem conhecer o custo.', tip: 'Margem é sobre o preço de venda, não sobre o custo.' },
-  'curso:gestao-2': { scene: 'bancada', difficulty: 'Pátio cheio e caixa vazio no fim do mês.', tip: 'Some o custo fixo e calcule o ponto de equilíbrio.' },
-  'curso:gestao-3': { scene: 'bancada', difficulty: 'Estoque parado e retorno escondido.', tip: 'Indicador revisado com a equipe vira treinamento, não bronca.' },
+  'curso:recep-3': { scene: 'video', difficulty: 'Gravar placa/rosto sem consentimento.', tip: 'Consentimento registrado antes da câmera.' },
+  'curso:recep-4': { scene: 'video', difficulty: 'Vídeo longo sem mostrar a prova.', tip: 'Multímetro, folga ou pastilha no fim: prova na tela.' },
+  'curso:recep-5': { scene: 'video', difficulty: 'Legenda com placa ou dado do cliente.', tip: 'Modelo, defeito e cidade vendem sem expor ninguém.' },
+  'curso:triagem-1': { scene: 'triagem', difficulty: 'Desmontar antes de ter plano de teste.', tip: 'Sintoma, condição e teste que prova: escreva os três antes da chave.' },
+  'curso:triagem-2': { scene: 'triagem', difficulty: 'Prometer prazo e preço sem triagem.', tip: 'Diagnóstico orçado e aprovado evita discussão depois.' },
+  'curso:motor-1': { scene: 'motor-interno', difficulty: 'Orçar retífica sem medir compressão.', tip: 'Compare cilindros entre si antes de abrir o motor.' },
+  'curso:motor-2': { scene: 'motor-interno', difficulty: 'Rodar com luz de óleo ou fervendo.', tip: 'Pressão de óleo se mede com manômetro, não pela luz.' },
+  'curso:cambio-1': { scene: 'cambio', difficulty: 'Baixar a caixa sem separar embreagem de câmbio.', tip: 'Teste sob carga em marcha alta denuncia embreagem patinando.' },
+  'curso:cambio-2': { scene: 'cambio', difficulty: 'Condenar automático sem olhar fluido e códigos.', tip: 'Fluido errado imita defeito interno: confira especificação no manual.' },
+  'curso:exec-1': { scene: 'execucao', difficulty: 'Carro parado sem setor nem responsável.', tip: 'Pátio visível por setor: quem está com o carro, desde quando.' },
+  'curso:exec-2': { scene: 'execucao', difficulty: 'Peça velha no lixo comum ou sem baixa.', tip: 'Classifique na retirada e dê baixa com comprovante da coleta.' },
+  'curso:entrega-1': { scene: 'entrega', difficulty: 'Entregar sem conferir nem explicar garantia.', tip: 'Entrega item a item com a peça velha ou o destino dela.' },
+  'curso:gestao-1': { scene: 'gestao', difficulty: 'Copiar preço do vizinho sem conhecer o custo.', tip: 'Margem é sobre o preço de venda, não sobre o custo.' },
+  'curso:gestao-2': { scene: 'gestao', difficulty: 'Pátio cheio e caixa vazio no fim do mês.', tip: 'Some o custo fixo e calcule o ponto de equilíbrio.' },
+  'curso:gestao-3': { scene: 'gestao', difficulty: 'Estoque parado e retorno escondido.', tip: 'Indicador revisado com a equipe vira treinamento, não bronca.' },
 };
 
 /**
@@ -358,10 +358,12 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
  * leitura (palavras do texto ÷ 110 palavras/min de estudo, arredondado
  * para cima em blocos de 5) + prática guiada de cada lição
  * + estudo de cada esquema interativo (8 min, uma vez por curso)
+ * + estudo de cada cena ilustrada 3D (5 min, uma vez por curso)
  * + avaliação de seção (10 min cada) + prova final (15 min).
  * Nada de minuto inventado: seção curta mostra tempo curto.
  */
 export const SECTION_EXAM_MINUTES = 10;
+export const SCENE_STUDY_MINUTES = 5;
 export const FINAL_EXAM_MINUTES = 15;
 const countWords = (texts: string[]) =>
   texts.join(' ').split(/\s+/).filter(Boolean).length;
@@ -380,6 +382,7 @@ export const lessonReadingMinutes = (l: CourseLesson): number => {
 
 export const enrichCourse = (c: FreeCourse): FreeCourse => {
   const countedSchematics = new Set<string>();
+  const countedScenes = new Set<string>();
   const modules = c.modules.map((m) => ({
     ...m,
     lessons: m.lessons.map((l) => {
@@ -393,9 +396,13 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
         countedSchematics.add(sc.id);
         return sum + sc.minutes;
       }, 0);
-      return { ...l, ...(LESSON_EXTRA[l.id] || {}), deep, schematics, schematicMinutes,
+      const extra: { difficulty?: string; tip?: string; scene?: string } = LESSON_EXTRA[l.id] || {};
+      // Cena ilustrada repetida no mesmo curso (revisão) não conta de novo.
+      const sceneMinutes = extra.scene && !countedScenes.has(extra.scene)
+        ? (countedScenes.add(extra.scene), SCENE_STUDY_MINUTES) : 0;
+      return { ...l, ...extra, deep, schematics, schematicMinutes, sceneMinutes,
         readingMinutes, practiceMinutes,
-        minutes: readingMinutes + practiceMinutes + schematicMinutes };
+        minutes: readingMinutes + practiceMinutes + schematicMinutes + sceneMinutes };
     }),
   }));
   const totalMinutes = modules.reduce((sum, m) =>

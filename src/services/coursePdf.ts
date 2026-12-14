@@ -18,28 +18,29 @@ const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replac
 
 export type PdfArt = { bytes: Uint8Array; width: number; height: number };
 
-function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt): Uint8Array {
+function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt | PdfArt[]): Uint8Array {
+  const arts: PdfArt[] = !art ? [] : Array.isArray(art) ? art : [art];
   const objects: Uint8Array[] = [];
   const add = (body: string | Uint8Array) =>
     objects.push(typeof body === 'string' ? enc(body) : body);
-  // 1 catálogo, 2 páginas, 3/4 fontes, 5 arte (se houver), depois página+conteúdo
-  const base = art ? 6 : 5;
+  // 1 catálogo, 2 páginas, 3/4 fontes, 5.. artes, depois página+conteúdo
+  const base = 5 + arts.length;
   const pageIds = pages.map((_, i) => base + i * 2);
   add('<< /Type /Catalog /Pages 2 0 R >>');
   add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
-  if (art) {
-    const head = enc(`<< /Type /XObject /Subtype /Image /Width ${art.width} /Height ${art.height} ` +
-      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${art.bytes.length} >>\nstream\n`);
+  for (const a of arts) {
+    const head = enc(`<< /Type /XObject /Subtype /Image /Width ${a.width} /Height ${a.height} ` +
+      `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${a.bytes.length} >>\nstream\n`);
     const tail = enc('\nendstream');
-    const body = new Uint8Array(head.length + art.bytes.length + tail.length);
-    body.set(head); body.set(art.bytes, head.length); body.set(tail, head.length + art.bytes.length);
+    const body = new Uint8Array(head.length + a.bytes.length + tail.length);
+    body.set(head); body.set(a.bytes, head.length); body.set(tail, head.length + a.bytes.length);
     add(body);
   }
   pages.forEach((ops, i) => {
     add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${art ? ' /XObject << /Im1 5 0 R >>' : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${arts.length ? ` /XObject << ${arts.map((_, ai) => `/Im${ai + 1} ${5 + ai} 0 R`).join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
     const tail = enc('\nendstream');
@@ -107,8 +108,8 @@ class Page {
       `${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy} c ${cx - r} ${cy - k} ${cx - k} ${cy - r} ${cx} ${cy - r} c ` +
       `${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy} c f`);
   }
-  image(x: number, yTop: number, w: number, h: number) {
-    this.ops.push(`q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im1 Do Q`);
+  image(x: number, yTop: number, w: number, h: number, idx = 0) {
+    this.ops.push(`q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im${idx + 1} Do Q`);
   }
   para(s: string, x: number, maxChars: number, size = 11, leading = 15, bold = false, rgb = '0.15 0.17 0.15') {
     for (const line of wrap(s, maxChars)) { this.text(line, x, this.y, size, bold, rgb); this.y += leading; }
@@ -194,10 +195,20 @@ function schematicPages(schematic: CourseSchematic): Page[] {
   return pages;
 }
 
-export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uint8Array {
-  const art: PdfArt | undefined = artBytes ? { bytes: artBytes, width: 1280, height: 800 } : undefined;
+export function buildApostilaPdf(
+  course: FreeCourse, artInput?: Uint8Array | Record<string, Uint8Array>
+): Uint8Array {
+  const artMap: Record<string, Uint8Array> = !artInput ? {}
+    : artInput instanceof Uint8Array ? { [sceneForCourse(course.id)]: artInput } : artInput;
+  const sceneIds = [...new Set(course.modules.flatMap((m) =>
+    m.lessons.map((l) => l.scene).filter(Boolean) as string[]))];
+  if (!sceneIds.includes('motor')) sceneIds.unshift('motor');
+  const artIndex = new Map<string, number>();
+  const arts: PdfArt[] = [];
+  for (const id of sceneIds) {
+    if (artMap[id]) { artIndex.set(id, arts.length); arts.push({ bytes: artMap[id], width: 1280, height: 800 }); }
+  }
   const pages: Page[] = [];
-  const scene = COURSE_SCENES[sceneForCourse(course.id)];
   // Capa
   const cover = new Page();
   cover.rect(0, 0, 595, 842, DARK);
@@ -217,9 +228,9 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     }
   }
   cover.y += 12;
-  if (art) {
+  if (artIndex.has('motor')) {
     cover.rect(44, cover.y - 4, 507, 320, '0.02 0.04 0.03', GREEN);
-    cover.image(48, cover.y, 499, 312);
+    cover.image(48, cover.y, 499, 312, artIndex.get('motor'));
     cover.y += 336;
   }
   cover.y = Math.max(cover.y, 640);
@@ -253,15 +264,19 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
-  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada + estudo dos esquemas interativos, 8 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
+  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada + estudo dos esquemas interativos, 8 min cada, e das cenas ilustradas 3D, 5 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
   pages.push(toc);
-  // Diagrama ilustrado
-  if (scene) {
+  // Cenas ilustradas 3D: uma página por cena, na seção da lição
+  const scenePages = (sceneId: string): Page[] => {
+    const scene = COURSE_SCENES[sceneId];
+    if (!scene) return [];
+    const out: Page[] = [];
     const d = new Page(); d.y = 64;
-    d.text('Diagrama ilustrado - peças e locais', 48, d.y, 18, true); d.y += 26;
+    d.text('Lição ilustrada em 3D - peças, locais e etapas', 48, d.y, 18, true); d.y += 26;
     d.para(scene.title, 48, 72, 12, 16, true, '0 0.45 0.2');
+    d.para('Render ilustrativo gerado para a HENIZA: identifica sistema, peça e etapa; especificação do modelo se confere no manual. Toque nos pontos na versão interativa do AVA.', 48, 74, 10, 13.5);
     const boxY = d.y + 6; const boxW = 460; const boxH = 288; const boxX = 48 + (499 - boxW) / 2;
-    if (art) d.image(boxX, boxY, boxW, boxH);
+    if (artIndex.has(sceneId)) d.image(boxX, boxY, boxW, boxH, artIndex.get(sceneId));
     else d.rect(boxX, boxY, boxW, boxH, '0.05 0.08 0.06', GREEN);
     scene.parts.forEach((part, i) => {
       const x = boxX + (part.x / 100) * boxW;
@@ -274,16 +289,17 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     let legend = d;
     scene.parts.forEach((part, i) => {
       if (legend.y > 716) {
-        pages.push(legend);
+        out.push(legend);
         legend = new Page(); legend.y = 64;
-        legend.text('Diagrama ilustrado - legenda (continuação)', 48, legend.y, 16, true); legend.y += 34;
+        legend.text('Lição ilustrada em 3D - legenda (continuação)', 48, legend.y, 16, true); legend.y += 34;
       }
       legend.para(`${i + 1}. ${part.name} - ${part.where}. ${part.fn}.`, 48, 76, 10, 12.5, true);
       legend.para(`Dificuldade: ${part.difficulty} Dica: ${part.tip}`, 64, 74, 9.5, 12);
       legend.y += 3;
     });
-    pages.push(legend);
-  }
+    out.push(legend);
+    return out;
+  };
   // Esquemas mecânicos/elétricos do curso (uma página por esquema)
   const seenSchematics = new Set<string>();
   for (const mod of course.modules) {
@@ -303,6 +319,9 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     head.para(mod.title, 48, 44, 22, 28, true);
     head.para('Ao fim desta seção: avaliação com nota mínima 60 para avançar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
     pages.push(head);
+    for (const sceneId of [...new Set(mod.lessons.map((l) => l.scene).filter(Boolean) as string[])]) {
+      pages.push(...scenePages(sceneId));
+    }
     for (const lesson of mod.lessons) {
       let p = new Page(); p.y = 64;
       const flow = (need = 60) => {
@@ -322,7 +341,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
         p.y = y0 + lines.length * 14 + 24;
       };
       para(lesson.title, true);
-      p.text(`${lesson.minutes} min (leitura ${lesson.readingMinutes ?? '-'} + prática ${lesson.practiceMinutes ?? '-'}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''}) - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
+      p.text(`${lesson.minutes} min (leitura ${lesson.readingMinutes ?? '-'} + prática ${lesson.practiceMinutes ?? '-'}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''}${lesson.sceneMinutes ? ` + cena 3D ${lesson.sceneMinutes}` : ''}) - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
       for (const b of lesson.body) para(b);
       const d = lesson.deep;
       if (d) {
@@ -376,7 +395,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     p.text(`Universidade OficIA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
   });
-  return buildPdf(595, 842, pages.map((p) => p.ops), art);
+  return buildPdf(595, 842, pages.map((p) => p.ops), arts);
 }
 
 export function buildCertificatePdf(cert: CourseCertificate, studentName: string): Uint8Array {

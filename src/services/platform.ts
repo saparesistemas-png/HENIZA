@@ -327,7 +327,7 @@ export interface CourseSchematic { id: string; kind: 'eletrico' | 'mecanico'; ti
 export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
   readingMinutes?: number; practiceMinutes?: number;
-  schematics?: CourseSchematic[]; schematicMinutes?: number }
+  schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number }
 export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
   score: number; passed: boolean; createdAt: string }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }

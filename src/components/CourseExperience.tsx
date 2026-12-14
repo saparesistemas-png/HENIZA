@@ -13,8 +13,8 @@ import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/
  * de seção/final com nota mínima 60 e certificado imprimível.
  */
 
-export function InteractiveDiagram({ courseId }: { courseId: string }) {
-  const scene = COURSE_SCENES[sceneForCourse(courseId)];
+export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; sceneId?: string }) {
+  const scene = COURSE_SCENES[sceneId || sceneForCourse(courseId || '')];
   const [selected, setSelected] = useState(0);
   const [zoom, setZoom] = useState(1);
   if (!scene) return null;
@@ -211,19 +211,22 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
       onClick={async () => {
         setBusy(true);
         try {
-          const scene = COURSE_SCENES[sceneForCourse(course.id)];
-          let art: Uint8Array | undefined;
-          if (scene) {
+          // Todas as cenas ilustradas do curso entram na apostila.
+          const sceneIds = [...new Set(course.modules.flatMap((m) =>
+            m.lessons.map((l) => l.scene).filter(Boolean) as string[]))];
+          if (!sceneIds.includes('motor')) sceneIds.unshift('motor');
+          const arts: Record<string, Uint8Array> = {};
+          for (const id of sceneIds) {
+            const scene = COURSE_SCENES[id];
+            if (!scene) continue;
             try {
-              if (scene.image.endsWith('.jpg')) {
-                const r = await fetch(scene.image);
-                if (r.ok) art = new Uint8Array(await r.arrayBuffer());
-              } else {
-                art = await rasterizeSvg(scene.image);
-              }
-            } catch { art = undefined; }
+              const bytes = scene.image.endsWith('.jpg')
+                ? new Uint8Array(await (await fetch(scene.image)).arrayBuffer())
+                : await rasterizeSvg(scene.image);
+              if (bytes) arts[id] = bytes;
+            } catch { /* cena sem arte: apostila segue com legenda */ }
           }
-          downloadPdf(buildApostilaPdf(course, art), `apostila-${course.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`);
+          downloadPdf(buildApostilaPdf(course, arts), `apostila-${course.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`);
         } finally { setBusy(false); }
       }}
       className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque disabled:opacity-50">
