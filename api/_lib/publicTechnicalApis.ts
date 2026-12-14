@@ -298,7 +298,7 @@ function reserveLaborTimes(job?: string): { rows: LaborTimeRow[]; hits: PublicHi
     snippet: 'Tempo padrão da tabela própria HENIZA, usado porque a cota do Open Labor acabou ou a fonte falhou.',
     kind: 'labor' as const,
   }));
-  return { rows, hits, fromCache, quotaExhausted, reserveUsed: false };
+  return { rows, hits };
 }
 
 export async function decodeVinNhtsa(vin: string) {
