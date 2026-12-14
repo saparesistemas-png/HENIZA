@@ -30,7 +30,7 @@ const L = (id: string, title: string, minutes: number, body: string[], checklist
 
 export const FREE_COURSES: FreeCourse[] = [
   {
-    id: 'eletrica-injecao-scanner', title: 'Elétrica, injeção e diagnóstico com scanner',
+    id: 'eletrica-injecao-scanner', title: 'Diagnóstico Automotivo Essencial',
     system: 'Elétrica e injeção', hours: 12, published: true,
     objective: 'Ler código de falha sem trocar peça no palpite: medir alimentação, massa e sinal antes de condenar componente.',
     audience: 'Mecânico e eletricista de oficina, ajudante em evolução',

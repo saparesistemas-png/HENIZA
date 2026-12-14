@@ -8,7 +8,7 @@ import { COURSE_SCENES, sceneForCourse } from '../components/courseScenes';
 
 const enc = (s: string): Uint8Array => {
   const clean = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—|–/g, '-')
-    .replace(/•/g, '-').replace(/×/g, 'x').replace(/≥/g, '>=').replace(/✓/g, 'ok')
+    .replace(/•/g, '-').replace(/→/g, '->').replace(/×/g, 'x').replace(/≥/g, '>=').replace(/✓/g, 'ok')
     .replace(/[^\x00-\xFF]/g, '?');
   const out = new Uint8Array(clean.length);
   for (let i = 0; i < clean.length; i++) out[i] = clean.charCodeAt(i) & 0xff;
@@ -159,23 +159,23 @@ function schematicPages(schematic: CourseSchematic): Page[] {
     p.text(String(i + 1), cx - w / 2 - (i >= 9 ? 5 : 2.5), cy - h / 2 + 3.5, 8, true, DARK);
   });
   p.y = boxY + boxH + 30;
-  p.para('Toque nos numeros na versao interativa do AVA (universidade.heniza.com) para destacar o caminho de cada componente.', 48, 74, 10, 14, false, '0.8 0.85 0.8');
+  p.para('Toque nos números na versão interativa do AVA (universidade.heniza.com) para destacar o caminho de cada componente.', 48, 74, 10, 14, false, '0.8 0.85 0.8');
   p.y += 6;
   for (const [symbol, meaning] of schematic.symbols) {
     if (p.y > 730) break;
     p.para(`${symbol}: ${meaning}`, 48, 76, 9.5, 12.5, false, '0.85 0.9 0.85');
   }
   p.y += 4;
-  if (p.y < 760) p.para(`Atencao: ${schematic.note}`, 48, 74, 9.5, 13, true, '0.98 0.8 0.4');
+  if (p.y < 760) p.para(`Atenção: ${schematic.note}`, 48, 74, 9.5, 13, true, '0.98 0.8 0.4');
   pages.push(p);
-  // Legenda numerada com ponto de medicao
+  // Legenda numerada com ponto de medição
   let legend = new Page(); legend.y = 64;
   legend.text(`${schematic.title} - legenda`, 48, legend.y, 15, true); legend.y += 32;
   const flowLegend = (need = 70) => {
     if (legend.y > 842 - 70 - need) {
       pages.push(legend);
       legend = new Page(); legend.y = 64;
-      legend.text(`${schematic.title} - legenda (continuacao)`, 48, legend.y, 14, true);
+      legend.text(`${schematic.title} - legenda (continuação)`, 48, legend.y, 14, true);
       legend.y += 32;
     }
   };
@@ -185,7 +185,7 @@ function schematicPages(schematic: CourseSchematic): Page[] {
     if (nd.measure) {
       legend.para(`Onde medir: ${nd.measure.where}. Esperado: ${nd.measure.expected}.`, 64, 74, 9.5, 12);
       legend.para(`Alto: ${nd.measure.high} Baixo: ${nd.measure.low} Zero: ${nd.measure.zero}`, 64, 74, 9.5, 12);
-      legend.para(`Proximo passo: ${nd.measure.next}`, 64, 74, 9.5, 12, true, '0 0.45 0.2');
+      legend.para(`Próximo passo: ${nd.measure.next}`, 64, 74, 9.5, 12, true, '0 0.45 0.2');
     }
     legend.para(`Teste/sintoma: ${nd.check} Dica: ${nd.tip}`, 64, 74, 9.5, 12);
     legend.y += 5;
@@ -201,20 +201,29 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   // Capa
   const cover = new Page();
   cover.rect(0, 0, 595, 842, DARK);
-  cover.rect(0, 0, 595, 10, GREEN);
-  cover.center('HENIZA', 150, 30, true, WHITE);
-  cover.center('Universidade OficIA', 190, 16, true, '0.2 1 0.5');
-  cover.y = 252;
-  for (const line of wrap(course.title, 34)) { cover.center(line, cover.y, 24, true, WHITE); cover.y += 32; }
-  cover.center(`Apostila ilustrada - curso livre de ${formatHoursPdf(course.hours)} (leitura + prática + avaliações)`, cover.y + 16, 13, false, '0.8 0.85 0.8');
-  cover.y += 48;
-  if (art) { cover.image(48, cover.y, 499, 312); cover.rect(48, cover.y + 310, 499, 3, GREEN); cover.y += 340; }
-  else cover.y += 42;
-  if (!art) cover.para(course.objective, 90, 62, 12, 17, false, '0.85 0.9 0.85');
-  cover.center('Curso livre de qualificação profissional.', 700, 11, true, '0.2 1 0.5');
-  cover.center('Certificado de conclusão apos prova final aprovada (nota mínima 60).', 722, 10, false, '0.8 0.85 0.8');
-  cover.center('Não é diploma tecnico nem reconhecimento do MEC.', 742, 10, false, '0.8 0.85 0.8');
-  cover.center('universidade.heniza.com', 790, 11, true, WHITE);
+  cover.rect(0, 0, 595, 12, GREEN);
+  cover.rect(0, 830, 595, 12, GREEN);
+  cover.center('H E N I Z A', 92, 30, true, WHITE);
+  cover.center('UNIVERSIDADE OFICIA', 124, 13, true, '0.2 1 0.5');
+  cover.line(198, 142, 397, 142, GREEN, 2);
+  cover.center('CURSO LIVRE DE QUALIFICAÇÃO PROFISSIONAL', 168, 10, true, '0.8 0.85 0.8');
+  cover.y = 212;
+  for (const line of wrap(course.title, 30)) { cover.center(line, cover.y, 30, true, WHITE); cover.y += 38; }
+  cover.center(course.system, cover.y + 6, 14, true, '0.2 1 0.5');
+  cover.y += 42;
+  if (art) {
+    cover.rect(44, cover.y - 4, 507, 320, '0.02 0.04 0.03', GREEN);
+    cover.image(48, cover.y, 499, 312);
+    cover.y += 336;
+  }
+  cover.y = Math.max(cover.y, 640);
+  const lessonsTotal = course.modules.reduce((n, m) => n + m.lessons.length, 0);
+  cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, cover.y, 12, true, WHITE);
+  cover.y += 26;
+  for (const line of wrap(course.objective, 72).slice(0, 2)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
+  cover.center('Certificado OFICIA HENIZA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
+  cover.center('Não é diploma técnico nem reconhecimento do MEC.', 766, 10, false, '0.8 0.85 0.8');
+  cover.center('universidade.heniza.com', 798, 12, true, '0.2 1 0.5');
   pages.push(cover);
   // Sumário
   const toc = new Page(); toc.y = 70;
@@ -222,13 +231,13 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   course.modules.forEach((mod, mi) => {
     toc.para(`Seção ${mi + 1} - ${mod.title}`, 48, 70, 13, 18, true, '0 0.45 0.2');
     mod.lessons.forEach((l) => toc.para(`- ${l.title} (${l.minutes} min)`, 64, 72, 11, 15));
-    toc.para(`Avaliação da seção ${mi + 1} (10 min): nota mínima 60 para avancar.`, 64, 72, 11, 18, true);
+    toc.para(`Avaliação da seção ${mi + 1} (10 min): nota mínima 60 para avançar.`, 64, 72, 11, 18, true);
     toc.y += 8;
   });
-  toc.para('Avaliação final (15 min): 10 questoes, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
+  toc.para('Avaliação final (15 min): 10 questões, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
   toc.y += 10;
-  toc.para(`Para quem: ${course.audience}. Pre-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
-  toc.para('Especificacao de modelo se confere sempre no manual do veiculo.', 48, 72, 11, 16);
+  toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
+  toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
   toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada + estudo dos esquemas interativos, 8 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Diagrama ilustrado
@@ -277,7 +286,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     head.rect(0, 0, 595, 10, GREEN);
     head.text(`Seção ${mi + 1}`, 48, head.y, 14, true, '0 0.45 0.2'); head.y += 34;
     head.para(mod.title, 48, 44, 22, 28, true);
-    head.para('Ao fim desta seção: avaliacao com nota mínima 60 para avancar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
+    head.para('Ao fim desta seção: avaliação com nota mínima 60 para avançar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
     pages.push(head);
     for (const lesson of mod.lessons) {
       let p = new Page(); p.y = 64;
@@ -326,7 +335,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
         box(`RESUMO DE 1 MINUTO: ${d.summary}`, '0.88 0.98 0.9', GREEN, '0.05 0.3 0.12');
       }
       for (const schematic of lesson.schematics || []) {
-        box(`ESQUEMA INTERATIVO: ${schematic.title}. Estude a pagina do esquema nesta apostila e toque nos pontos no AVA: cada numero mostra onde medir, valor esperado e proximo passo. ${schematic.note}`,
+        box(`ESQUEMA INTERATIVO: ${schematic.title}. Estude a página do esquema nesta apostila e toque nos pontos no AVA: cada numero mostra onde medir, valor esperado e próximo passo. ${schematic.note}`,
           '0.9 0.96 1', '0.22 0.74 0.97', '0.05 0.3 0.5');
       }
       if (lesson.difficulty) box(`Dificuldade comum: ${lesson.difficulty}`, '1 0.96 0.85', '0.9 0.7 0.2', '0.45 0.3 0.05');
@@ -341,15 +350,15 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   });
   const end = new Page(); end.y = 90;
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
-  end.para('Concluidas as aulas e aprovadas todas as secoes (nota mínima 60 em cada), a prova final de 10 questoes libera, com nota mínima 60, o certificado OFICIA HENIZA imprimível com codigo verificável em universidade.heniza.com.', 48, 74, 12, 18);
+  end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado OFICIA HENIZA imprimível com código verificável em universidade.heniza.com.', 48, 74, 12, 18);
   end.y += 12;
-  end.para('Curso livre de qualificação profissional: certificado de conclusão, nao e diploma tecnico nem reconhecimento do MEC.', 48, 74, 11, 16, true);
+  end.para('Curso livre de qualificação profissional: certificado de conclusão, não é diploma tecnico nem reconhecimento do MEC.', 48, 74, 11, 16, true);
   pages.push(end);
   // Rodapé e numeração (menos capa)
   pages.forEach((p, i) => {
     if (i === 0) return;
     p.line(48, 806, 547, 806);
-    p.text('Universidade OficIA - HENIZA', 48, 824, 9, false, '0.45 0.5 0.45');
+    p.text(`Universidade OficIA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
   });
   return buildPdf(595, 842, pages.map((p) => p.ops), art);

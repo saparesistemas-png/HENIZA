@@ -223,7 +223,7 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
               }
             } catch { art = undefined; }
           }
-          downloadPdf(buildApostilaPdf(course, art), `apostila-${course.id}.pdf`);
+          downloadPdf(buildApostilaPdf(course, art), `apostila-${course.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`);
         } finally { setBusy(false); }
       }}
       className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque disabled:opacity-50">
