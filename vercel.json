@@ -106,5 +106,29 @@
       "source": "/(.*)",
       "destination": "/index.html"
     }
+  ],
+  "redirects": [
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "peca.errada.heniza.com"
+        }
+      ],
+      "destination": "/localiza.html",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "processo.pt.heniza.com"
+        }
+      ],
+      "destination": "/localiza.html",
+      "permanent": false
+    }
   ]
 }
