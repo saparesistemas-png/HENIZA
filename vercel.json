@@ -11,26 +11,6 @@
   },
   "rewrites": [
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "peca.errada.heniza.com"
-        }
-      ],
-      "destination": "/localiza.html"
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "processo.pt.heniza.com"
-        }
-      ],
-      "destination": "/localiza.html"
-    },
-    {
       "source": "/api/localiza",
       "destination": "/api/misc?r=localiza"
     },
@@ -101,6 +81,26 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "peca.errada.heniza.com"
+        }
+      ],
+      "destination": "/localiza.html"
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "processo.pt.heniza.com"
+        }
+      ],
+      "destination": "/localiza.html"
     },
     {
       "source": "/(.*)",

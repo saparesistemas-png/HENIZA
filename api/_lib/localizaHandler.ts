@@ -83,7 +83,7 @@ async function sessionUser(req: VercelRequest): Promise<User | null> {
 
 function setSessionCookie(res: VercelResponse, token: string) {
   res.setHeader('Set-Cookie',
-    `localiza_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${SESSION_DAYS * 86400}`);
+    `localiza_session=${token}; HttpOnly; Secure; SameSite=Lax; Path=/; Domain=.heniza.com; Max-Age=${SESSION_DAYS * 86400}`);
 }
 
 function validPhoto(v: unknown): boolean {
@@ -161,12 +161,23 @@ export async function localizaHandler(req: VercelRequest, res: VercelResponse) {
     if (action === 'logout' && req.method === 'POST') {
       const match = (req.headers.cookie || '').match(/localiza_session=([A-Za-z0-9_-]+)/);
       if (match) await pool.query('DELETE FROM localiza_sessions WHERE token_hash=$1', [sha256(match[1])]);
-      res.setHeader('Set-Cookie', 'localiza_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=0');
+      res.setHeader('Set-Cookie', 'localiza_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Domain=.heniza.com; Max-Age=0');
       return res.status(200).json({ ok: true });
     }
 
     const user = await sessionUser(req);
     if (!user) return res.status(401).json({ error: 'Faça login para continuar.' });
+
+    if (action === 'delete-account' && req.method === 'POST') {
+      const { rows } = await pool.query('SELECT pass_hash FROM localiza_users WHERE id=$1', [user.id]);
+      if (!rows[0] || !verifyPassword(String(body.password || ''), rows[0].pass_hash))
+        return res.status(401).json({ error: 'Senha inválida.' });
+      await pool.query('DELETE FROM localiza_sessions WHERE user_id=$1', [user.id]);
+      await pool.query('DELETE FROM localiza_records WHERE user_id=$1', [user.id]);
+      await pool.query('DELETE FROM localiza_users WHERE id=$1', [user.id]);
+      res.setHeader('Set-Cookie', 'localiza_session=; HttpOnly; Secure; SameSite=Lax; Path=/; Domain=.heniza.com; Max-Age=0');
+      return res.status(200).json({ ok: true });
+    }
 
     if (action === 'invite' && req.method === 'POST') {
       if (user.role !== 'admin') return res.status(403).json({ error: 'Só o administrador gera convites.' });
