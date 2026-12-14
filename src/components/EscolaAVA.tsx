@@ -69,6 +69,88 @@ function clearAvaSession() {
   }
 }
 
+export const formatHours = (h: number) =>
+  `${String(Math.round(h * 10) / 10).replace('.', ',').replace(',0', '')}h`;
+
+/** Conteúdo aprofundado da lição: quadros curtos de bancada. */
+function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons'][number] }) {
+  const d = lesson.deep;
+  if (!d) return null;
+  const head = 'text-xs font-black uppercase tracking-wide text-tech-destaque';
+  return (
+    <div className="space-y-4">
+      <div>
+        <p className={head}>🗣️ O cliente diz → o que significa</p>
+        <div className="mt-1.5 overflow-hidden rounded-lg border border-tech-borda">
+          {d.symptoms.map(([client, tech], i) => (
+            <div key={i} className="grid gap-1 border-b border-tech-borda/60 p-2.5 last:border-0 sm:grid-cols-2">
+              <span className="text-slate-200">“{client}”</span>
+              <span className="text-slate-400">→ {tech}</span>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div>
+        <p className={head}>🔍 Causas prováveis — barata primeiro</p>
+        <ol className="mt-1.5 list-decimal space-y-1 pl-5">
+          {d.causes.map((c, i) => <li key={i}>{c}</li>)}
+        </ol>
+        <p className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 p-2.5 text-red-200">
+          <strong>🚫 Não troque de cara:</strong> {d.dontSwap}
+        </p>
+      </div>
+      <div>
+        <p className={head}>🧪 Teste passo a passo: sintoma → teste → decisão</p>
+        <div className="mt-1.5 space-y-2">
+          {d.tests.map(([test, expected, decision], i) => (
+            <div key={i} className="rounded-lg border border-tech-borda bg-tech-fundo/50 p-2.5">
+              <p><strong className="text-white">{i + 1}. Teste:</strong> {test}</p>
+              <p className="mt-1"><strong className="text-tech-destaque">Esperado:</strong> {expected}</p>
+              <p className="mt-1"><strong className="text-amber-200">Se não bater:</strong> {decision}</p>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <div>
+          <p className={head}>⚠️ Erros comuns e retrabalho</p>
+          <ul className="mt-1.5 space-y-1">
+            {d.mistakes.map((m, i) => <li key={i} className="flex gap-2"><span className="text-amber-300">•</span>{m}</li>)}
+          </ul>
+        </div>
+        <div>
+          <p className={head}>🧰 Ferramentas</p>
+          <ul className="mt-1.5 space-y-1">
+            {d.tools.map((t, i) => <li key={i} className="flex gap-2"><span className="text-tech-destaque">•</span>{t}</li>)}
+          </ul>
+        </div>
+      </div>
+      <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 text-amber-100">
+        <strong>🦺 Segurança:</strong> {d.safety.join(' ')}
+      </p>
+      <p className="rounded-lg border border-tech-borda bg-tech-fundo/50 p-2.5">
+        <strong className="text-white">🔧 Caso de bancada:</strong> {d.caseStudy}
+      </p>
+      <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5">
+        <strong className="text-tech-destaque">✋ Prática guiada ({d.practiceMinutes} min):</strong> {d.practice}
+      </p>
+      <div>
+        <p className={head}>📖 Glossário rápido</p>
+        <dl className="mt-1.5 space-y-1">
+          {d.glossary.map(([term, meaning], i) => (
+            <div key={i} className="flex flex-wrap gap-x-2">
+              <dt className="font-bold text-white">{term}:</dt><dd className="text-slate-400">{meaning}</dd>
+            </div>
+          ))}
+        </dl>
+      </div>
+      <p className="rounded-lg bg-tech-destaque/15 p-3 font-bold text-white">
+        ⏱️ Resumo de 1 minuto: {d.summary}
+      </p>
+    </div>
+  );
+}
+
 function normalizeText(value: string): string {
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
 }
@@ -275,7 +357,7 @@ export default function EscolaAVA() {
     fetch(`/api/certificado?code=${encodeURIComponent(verifyCode)}`)
       .then((r) => r.json())
       .then((j) => setVerifyResult(j?.ok
-        ? `Certificado válido: ${j.certificate.name} concluiu “${j.certificate.courseTitle}” (${j.certificate.hours}h) em ${new Date(j.certificate.issuedAt).toLocaleDateString('pt-BR')}. Código ${j.certificate.code}. Curso livre de qualificação profissional — certificado de conclusão, não é diploma técnico.`
+        ? `Certificado válido: ${j.certificate.name} concluiu “${j.certificate.courseTitle}” (${formatHours(j.certificate.hours)}) em ${new Date(j.certificate.issuedAt).toLocaleDateString('pt-BR')}. Código ${j.certificate.code}. Curso livre de qualificação profissional — certificado de conclusão, não é diploma técnico.`
         : 'Certificado não encontrado. Confira o código.'))
       .catch(() => setVerifyResult('Não deu para conferir agora. Tente de novo.'));
   }, [verifyCode]);
@@ -641,7 +723,7 @@ export default function EscolaAVA() {
                         <div key={cert.code} className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5 text-sm">
                           <p className="font-black text-white">🏆 {cert.courseTitle}</p>
                           <p className="text-xs leading-relaxed text-slate-300">
-                            {cert.hours}h · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
+                            {formatHours(cert.hours)} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
                             <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
                           </p>
                           <a className="text-xs font-bold text-tech-destaque hover:underline"
@@ -677,11 +759,11 @@ export default function EscolaAVA() {
                         <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
-                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{course.hours}h</span>
+                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)}</span>
                           </div>
                           <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
                           <p className="mt-1 text-xs text-slate-400">
-                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas
+                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga calculada do conteúdo (leitura + prática guiada + avaliações)
                             {!course.published && ' · OCULTO (admin)'}
                           </p>
                           <div className="mt-2 h-2 overflow-hidden rounded-full bg-tech-cartao">
@@ -714,9 +796,9 @@ export default function EscolaAVA() {
                               <button type="button" onClick={async () => {
                                   if (!token) return;
                                   const title = window.prompt('Título do curso', course.title); if (!title) return;
-                                  const hours = Number(window.prompt('Carga horária (h)', String(course.hours)) || course.hours);
+                                  // Carga horária é calculada do conteúdo (leitura + prática + avaliações), não editável.
                                   const objective = window.prompt('Descrição/objetivo', course.objective) || course.objective;
-                                  const r = await adminUpdateCourse(token, course.id, { title, hours, objective });
+                                  const r = await adminUpdateCourse(token, course.id, { title, objective });
                                   if (r.ok && Array.isArray(r.data.courses)) setCourses(r.data.courses as FreeCourse[]);
                                 }}
                                 className="inline-flex min-h-[44px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200">
@@ -746,11 +828,15 @@ export default function EscolaAVA() {
                                           <button type="button" onClick={() => setOpenLesson(lOpen ? '' : lesson.id)}
                                             className="flex w-full items-center justify-between gap-2 text-left">
                                             <span className="text-sm font-bold text-white">{done ? '✓ ' : locked ? '🔒 ' : ''}{lesson.title}</span>
-                                            <span className="shrink-0 text-xs text-slate-400">{lesson.minutes} min</span>
+                                            <span className="shrink-0 text-xs text-slate-400">
+                                              {lesson.minutes} min{lesson.readingMinutes !== undefined && lesson.practiceMinutes !== undefined
+                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes})` : ''}
+                                            </span>
                                           </button>
                                           {lOpen && (
                                             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                                               {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
+                                              <DeepLesson lesson={lesson} />
                                               {lesson.difficulty && (
                                                 <p className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-amber-200">
                                                   <strong>Dificuldade comum:</strong> {lesson.difficulty}

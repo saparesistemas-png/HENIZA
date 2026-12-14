@@ -1,0 +1,35 @@
+/**
+ * Conteúdo aprofundado das lições da Universidade OficIA.
+ * O que falta nas apostilas tradicionais, em quadros curtos de bancada:
+ * sintoma do cliente, causas baratas primeiro, teste passo a passo,
+ * erros, segurança, ferramentas, caso, prática, resumo e glossário.
+ */
+import { DEEP_ELETRICA_FREIOS } from './deepEletricaFreios.js';
+import { DEEP_SUSPENSAO_PROVA } from './deepSuspensaoProva.js';
+import { DEEP_RECEPCAO } from './deepRecepcao.js';
+
+export type LessonDeep = {
+  symptoms: [string, string][];
+  causes: string[];
+  dontSwap: string;
+  tests: [string, string, string][];
+  mistakes: string[];
+  safety: string[];
+  tools: string[];
+  caseStudy: string;
+  practice: string;
+  practiceMinutes: number;
+  summary: string;
+  glossary: [string, string][];
+};
+
+const ALL: Record<string, LessonDeep> = {
+  ...DEEP_ELETRICA_FREIOS,
+  ...DEEP_SUSPENSAO_PROVA,
+  ...DEEP_RECEPCAO,
+};
+
+/** Chaveada pelo id completo da lição (`curso:eletrica-1`). */
+export const LESSON_DEEP: Record<string, LessonDeep> = Object.fromEntries(
+  Object.entries(ALL).map(([id, deep]) => [`curso:${id}`, deep])
+);

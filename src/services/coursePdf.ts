@@ -116,6 +116,8 @@ class Page {
 }
 
 const GREEN = '0 0.75 0.3';
+export const formatHoursPdf = (h: number) =>
+  `${String(Math.round(h * 10) / 10).replace('.', ',').replace(',0', '')}h`;
 const DARK = '0.03 0.05 0.04';
 const WHITE = '1 1 1';
 
@@ -131,7 +133,7 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   cover.center('Universidade OficIA', 190, 16, true, '0.2 1 0.5');
   cover.y = 252;
   for (const line of wrap(course.title, 34)) { cover.center(line, cover.y, 24, true, WHITE); cover.y += 32; }
-  cover.center(`Apostila ilustrada - curso livre de ${course.hours}h`, cover.y + 16, 13, false, '0.8 0.85 0.8');
+  cover.center(`Apostila ilustrada - curso livre de ${formatHoursPdf(course.hours)} (leitura + prática + avaliações)`, cover.y + 16, 13, false, '0.8 0.85 0.8');
   cover.y += 48;
   if (art) { cover.image(48, cover.y, 499, 312); cover.rect(48, cover.y + 310, 499, 3, GREEN); cover.y += 340; }
   else cover.y += 42;
@@ -147,13 +149,14 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
   course.modules.forEach((mod, mi) => {
     toc.para(`Seção ${mi + 1} - ${mod.title}`, 48, 70, 13, 18, true, '0 0.45 0.2');
     mod.lessons.forEach((l) => toc.para(`- ${l.title} (${l.minutes} min)`, 64, 72, 11, 15));
-    toc.para(`Avaliação da seção ${mi + 1}: nota mínima 60 para avancar.`, 64, 72, 11, 18, true);
+    toc.para(`Avaliação da seção ${mi + 1} (10 min): nota mínima 60 para avancar.`, 64, 72, 11, 18, true);
     toc.y += 8;
   });
-  toc.para('Avaliação final: 10 questoes, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
+  toc.para('Avaliação final (15 min): 10 questoes, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pre-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para('Especificacao de modelo se confere sempre no manual do veiculo.', 48, 72, 11, 16);
+  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Diagrama ilustrado
   if (scene) {
@@ -193,28 +196,58 @@ export function buildApostilaPdf(course: FreeCourse, artBytes?: Uint8Array): Uin
     head.para('Ao fim desta seção: avaliacao com nota mínima 60 para avancar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
     pages.push(head);
     for (const lesson of mod.lessons) {
-      const p = new Page(); p.y = 64;
-      p.text(lesson.title, 48, p.y, 16, true); p.y += 22;
-      p.text(`${lesson.minutes} min - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
-      for (const para of lesson.body) { p.para(para, 48, 78, 11.5, 17); p.y += 8; }
-      if (lesson.difficulty) {
-        p.rect(48, p.y - 14, 499, 52, '1 0.96 0.85', '0.9 0.7 0.2');
+      let p = new Page(); p.y = 64;
+      const flow = (need = 60) => {
+        if (p.y > 842 - 70 - need) { pages.push(p); p = new Page(); p.y = 64; }
+      };
+      const head2 = (t: string) => { flow(44); p.y += 6; p.text(t, 48, p.y, 12.5, true, '0 0.45 0.2'); p.y += 19; };
+      const para = (t: string, bold = false, rgb?: string) => {
+        for (const line of wrap(t, 78)) { flow(20); p.text(line, 48, p.y, 11, bold, rgb); p.y += 15.5; }
+        p.y += 4;
+      };
+      const box = (t: string, fill: string, stroke: string, rgb: string) => {
+        const lines = wrap(t, 72);
+        flow(lines.length * 14 + 26);
+        p.rect(48, p.y - 14, 499, lines.length * 14 + 20, fill, stroke);
         const y0 = p.y; p.y += 2;
-        p.para(`Dificuldade comum: ${lesson.difficulty}`, 60, 74, 10.5, 14, true, '0.45 0.3 0.05');
-        p.y = y0 + 52;
+        for (const line of lines) { p.text(line, 60, p.y, 10.5, true, rgb); p.y += 14; }
+        p.y = y0 + lines.length * 14 + 24;
+      };
+      para(lesson.title, true);
+      p.text(`${lesson.minutes} min (leitura ${lesson.readingMinutes ?? '-'} + prática ${lesson.practiceMinutes ?? '-'}) - Seção ${mi + 1}: ${mod.title}`, 48, p.y, 10, false, '0.4 0.45 0.4'); p.y += 28;
+      for (const b of lesson.body) para(b);
+      const d = lesson.deep;
+      if (d) {
+        head2('O cliente diz -> o que significa');
+        for (const [client, tech] of d.symptoms) para(`"${client}" -> ${tech}`);
+        head2('Causas prováveis - barata primeiro');
+        d.causes.forEach((c, i) => para(`${i + 1}. ${c}`));
+        box(`NÃO TROQUE DE CARA: ${d.dontSwap}`, '1 0.92 0.92', '0.85 0.3 0.3', '0.55 0.1 0.1');
+        head2('Teste passo a passo: sintoma -> teste -> decisão');
+        d.tests.forEach(([test, expected, decision], i) => {
+          para(`${i + 1}. Teste: ${test}`, true);
+          para(`   Esperado: ${expected}`);
+          para(`   Se não bater: ${decision}`);
+        });
+        head2('Erros comuns e retrabalho');
+        for (const m of d.mistakes) para(`- ${m}`);
+        head2('Ferramentas');
+        for (const t of d.tools) para(`- ${t}`);
+        box(`SEGURANÇA: ${d.safety.join(' ')}`, '1 0.96 0.85', '0.9 0.7 0.2', '0.45 0.3 0.05');
+        head2('Caso de bancada');
+        para(d.caseStudy);
+        box(`PRÁTICA GUIADA (${d.practiceMinutes} min): ${d.practice}`, '0.9 1 0.93', GREEN, '0 0.4 0.18');
+        head2('Glossário rápido');
+        for (const [term, meaning] of d.glossary) para(`${term}: ${meaning}`);
+        box(`RESUMO DE 1 MINUTO: ${d.summary}`, '0.88 0.98 0.9', GREEN, '0.05 0.3 0.12');
       }
-      if (lesson.tip) {
-        p.rect(48, p.y - 14, 499, 52, '0.9 1 0.93', GREEN);
-        const y0 = p.y; p.y += 2;
-        p.para(`Dica de bancada: ${lesson.tip}`, 60, 74, 10.5, 14, true, '0 0.4 0.18');
-        p.y = y0 + 52;
-      }
-      p.y += 6;
-      p.text('Checklist da lição', 48, p.y, 12, true, '0 0.45 0.2'); p.y += 20;
-      for (const item of lesson.checklist) p.para(`[ ] ${item}`, 56, 76, 11, 16);
-      p.y += 14;
-      p.text('Anotações', 48, p.y, 12, true, '0 0.45 0.2'); p.y += 18;
-      for (let i = 0; i < 5 && p.y < 790; i++) { p.line(48, p.y, 547, p.y); p.y += 26; }
+      if (lesson.difficulty) box(`Dificuldade comum: ${lesson.difficulty}`, '1 0.96 0.85', '0.9 0.7 0.2', '0.45 0.3 0.05');
+      if (lesson.tip) box(`Dica de bancada: ${lesson.tip}`, '0.9 1 0.93', GREEN, '0 0.4 0.18');
+      head2('Checklist da lição');
+      for (const item of lesson.checklist) para(`[ ] ${item}`);
+      flow(120);
+      head2('Anotações');
+      for (let i = 0; i < 4 && p.y < 780; i++) { p.line(48, p.y, 547, p.y); p.y += 26; }
       pages.push(p);
     }
   });
@@ -247,7 +280,7 @@ export function buildCertificatePdf(cert: CourseCertificate, studentName: string
   p.center('concluiu o curso livre de qualificação profissional', 304, 13, false, '0.35 0.4 0.35');
   let y = 340;
   for (const line of wrap(cert.courseTitle, 52)) { p.center(line, y, 19, true, DARK); y += 26; }
-  p.center(`Carga horária: ${cert.hours}h  -  Data: ${new Date(cert.issuedAt).toLocaleDateString('pt-BR')}`, y + 14, 13);
+  p.center(`Carga horária: ${formatHoursPdf(cert.hours)}  -  Data: ${new Date(cert.issuedAt).toLocaleDateString('pt-BR')}`, y + 14, 13);
   p.center(`Codigo de verificação: ${cert.code}`, y + 44, 13, true, '0 0.4 0.18');
   p.center(`Confira em universidade.heniza.com/?certificado=${cert.code}`, y + 68, 11, false, '0.35 0.4 0.35');
   p.center('Curso livre de qualificação profissional - certificado de conclusão.', 512, 10, false, '0.45 0.5 0.45');

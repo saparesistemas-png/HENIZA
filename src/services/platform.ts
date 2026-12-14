@@ -312,14 +312,21 @@ export interface EscolaTrack {
   cases: number;
 }
 
+export interface LessonDeep {
+  symptoms: [string, string][]; causes: string[]; dontSwap: string;
+  tests: [string, string, string][]; mistakes: string[]; safety: string[];
+  tools: string[]; caseStudy: string; practice: string; practiceMinutes: number;
+  summary: string; glossary: [string, string][];
+}
 export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[];
-  difficulty?: string; tip?: string; scene?: string }
+  difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
+  readingMinutes?: number; practiceMinutes?: number }
 export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
   score: number; passed: boolean; createdAt: string }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }
 export interface FreeCourse {
   id: string; title: string; system: string; objective: string; audience: string;
-  hours: number; prerequisite: string; published: boolean;
+  hours: number; totalMinutes?: number; prerequisite: string; published: boolean;
   modules: { title: string; lessons: FreeCourseLesson[] }[];
 }
 export interface CourseCertificate {

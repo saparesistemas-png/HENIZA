@@ -8,13 +8,17 @@ import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
 import { ensurePlatformSchema } from './platformStore.js';
 import type { EscolaProgressItem } from './escolaProgressStore.js';
+import { LESSON_DEEP, type LessonDeep } from './courseDeep.js';
+
+export type { LessonDeep };
 
 export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[];
-  difficulty?: string; tip?: string; scene?: string };
+  difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
+  readingMinutes?: number; practiceMinutes?: number };
 export type CourseModule = { title: string; lessons: CourseLesson[] };
 export type FreeCourse = {
   id: string; title: string; system: string; objective: string; audience: string;
-  hours: number; prerequisite: string; published: boolean; modules: CourseModule[];
+  hours: number; totalMinutes?: number; prerequisite: string; published: boolean; modules: CourseModule[];
 };
 
 const L = (id: string, title: string, minutes: number, body: string[], checklist: string[]): CourseLesson =>
@@ -227,13 +231,46 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
   'curso:recep-5': { scene: 'recepcao', difficulty: 'Legenda com placa ou dado do cliente.', tip: 'Modelo, defeito e cidade vendem sem expor ninguém.' },
 };
 
-export const enrichCourse = (c: FreeCourse): FreeCourse => ({
-  ...c,
-  modules: c.modules.map((m) => ({
+/**
+ * Carga horária honesta, calculada do conteúdo real:
+ * leitura (palavras do texto ÷ 110 palavras/min de estudo, arredondado
+ * para cima em blocos de 5) + prática guiada de cada lição
+ * + avaliação de seção (10 min cada) + prova final (15 min).
+ * Nada de minuto inventado: seção curta mostra tempo curto.
+ */
+export const SECTION_EXAM_MINUTES = 10;
+export const FINAL_EXAM_MINUTES = 15;
+const countWords = (texts: string[]) =>
+  texts.join(' ').split(/\s+/).filter(Boolean).length;
+export const lessonReadingMinutes = (l: CourseLesson): number => {
+  const d = LESSON_DEEP[l.id];
+  const words = countWords([
+    l.title, ...l.body, ...l.checklist,
+    ...(d ? [
+      ...d.symptoms.flat(), ...d.causes, d.dontSwap, ...d.tests.flat(),
+      ...d.mistakes, ...d.safety, ...d.tools, d.caseStudy, d.practice,
+      d.summary, ...d.glossary.flat(),
+    ] : []),
+  ]);
+  return Math.max(5, Math.ceil(words / 110 / 5) * 5);
+};
+
+export const enrichCourse = (c: FreeCourse): FreeCourse => {
+  const modules = c.modules.map((m) => ({
     ...m,
-    lessons: m.lessons.map((l) => ({ ...l, ...(LESSON_EXTRA[l.id] || {}) })),
-  })),
-});
+    lessons: m.lessons.map((l) => {
+      const deep = LESSON_DEEP[l.id];
+      const readingMinutes = lessonReadingMinutes(l);
+      const practiceMinutes = deep?.practiceMinutes ?? 0;
+      return { ...l, ...(LESSON_EXTRA[l.id] || {}), deep,
+        readingMinutes, practiceMinutes, minutes: readingMinutes + practiceMinutes };
+    }),
+  }));
+  const totalMinutes = modules.reduce((sum, m) =>
+    sum + m.lessons.reduce((s2, l) => s2 + l.minutes, 0), 0)
+    + modules.length * SECTION_EXAM_MINUTES + FINAL_EXAM_MINUTES;
+  return { ...c, modules, totalMinutes, hours: Math.round(totalMinutes / 6) / 10 };
+};
 
 // --- Admin overrides (publicar/ocultar, título/carga/descrição) + certificados ---
 declare global {
@@ -255,11 +292,18 @@ async function ensureSchema(): Promise<boolean> {
   if (!isPostgresEnabled()) return false;
   if (global.__henizaCourseSchema) return true;
   const r = await query(`
+    DO $$ BEGIN
+      IF EXISTS (SELECT 1 FROM information_schema.columns
+        WHERE table_name = 'heniza_course_certificates' AND column_name = 'hours'
+          AND data_type = 'integer') THEN
+        ALTER TABLE heniza_course_certificates ALTER COLUMN hours TYPE NUMERIC(5,1);
+      END IF;
+    END $$;
     CREATE TABLE IF NOT EXISTS heniza_course_overrides (
       course_id TEXT PRIMARY KEY, patch JSONB NOT NULL, updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
     CREATE TABLE IF NOT EXISTS heniza_course_certificates (
       code TEXT PRIMARY KEY, email TEXT NOT NULL, name TEXT NOT NULL,
-      course_id TEXT NOT NULL, course_title TEXT NOT NULL, hours INT NOT NULL,
+      course_id TEXT NOT NULL, course_title TEXT NOT NULL, hours NUMERIC(5,1) NOT NULL,
       workshop_id TEXT NOT NULL, issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (email, course_id));
   `);
@@ -274,7 +318,10 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
     if (r) overrides = Object.fromEntries(r.rows.map((row: any) => [row.course_id, row.patch]));
   }
   return FREE_COURSES
-    .map((c) => enrichCourse({ ...c, ...(overrides[c.id] || {}), id: c.id, modules: c.modules }))
+    .map((c) => {
+      const { hours: _ignoredHours, ...override } = overrides[c.id] || {};
+      return enrichCourse({ ...c, ...override, id: c.id, modules: c.modules });
+    })
     .filter((c) => includeHidden || c.published);
 }
 
@@ -284,7 +331,7 @@ export async function updateCourse(courseId: string, patch: Partial<FreeCourse>)
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
   if (typeof patch.objective === 'string' && patch.objective.trim()) clean.objective = patch.objective.trim().slice(0, 500);
-  if (Number.isFinite(patch.hours) && Number(patch.hours) >= 1 && Number(patch.hours) <= 200) clean.hours = Number(patch.hours);
+  // Carga horária é calculada do conteúdo; não aceita edição manual.
   if (await ensureSchema()) {
     await query(
       `INSERT INTO heniza_course_overrides (course_id, patch) VALUES ($1,$2)
@@ -312,7 +359,7 @@ export async function issueCertificates(
       `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE email=$1`,
       [email.toLowerCase()]);
     if (r) for (const p of r.rows as any[]) certs.push({ code: p.code, email: email.toLowerCase(),
-      name: p.name, courseId: p.course_id, courseTitle: p.course_title, hours: p.hours,
+      name: p.name, courseId: p.course_id, courseTitle: p.course_title, hours: Number(p.hours),
       issuedAt: new Date(p.issued_at).toISOString(), workshopId });
   } else {
     for (const c of global.__henizaCourseCerts ?? [])
@@ -342,7 +389,7 @@ export async function issueCertificates(
            WHERE email=$1 AND course_id=$2`, [cert.email, course.id]);
         if (prev?.rows[0]) { const p: any = prev.rows[0];
           certs.push({ ...cert, code: p.code, name: p.name, courseTitle: p.course_title,
-            hours: p.hours, issuedAt: new Date(p.issued_at).toISOString() }); continue; }
+            hours: Number(p.hours), issuedAt: new Date(p.issued_at).toISOString() }); continue; }
       }
     } else {
       global.__henizaCourseCerts ??= [];
@@ -363,7 +410,7 @@ export async function verifyCertificate(code: string) {
     const r = await query(
       `SELECT code,name,course_title,hours,issued_at FROM heniza_course_certificates WHERE code=$1`, [clean]);
     if (r?.rows[0]) { const p: any = r.rows[0];
-      return { code: p.code, name: p.name, courseTitle: p.course_title, hours: p.hours,
+      return { code: p.code, name: p.name, courseTitle: p.course_title, hours: Number(p.hours),
         issuedAt: new Date(p.issued_at).toISOString() }; }
     if (r) return null;
   }
