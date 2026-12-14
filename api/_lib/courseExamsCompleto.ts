@@ -112,6 +112,31 @@ export const NEW_SECTION_EXAMS: Record<string, ExamQuestion[]> = {
       ['Copiar o preço da oficina vizinha', 'Cobrar só o valor da peça', 'Passar o preço de cabeça, na hora'],
       'Preço certo cobre custo de peça, tempo de trabalho e margem para a oficina viver.'),
   ],
+  // Seção Entrega/fechar o caso do curso completo. A chave mantém o
+  // nome antigo para a nota já tirada continuar mapeada; as questões
+  // são das lições que ficaram (eletrica-5 duplicava prova-2 e saiu).
+  'eletrica-injecao-scanner:2': [
+    q('n31', 'eletrica-6', 'Ao fechar o caso, o registro mais importante é qual?',
+      'A causa confirmada e o que realmente resolveu',
+      ['A primeira suspeita', 'O código apagado', 'A peça mais cara trocada'],
+      'É a causa real que alimenta a memória e as lições.'),
+    q('n32', 'eletrica-6', 'Se o carro voltar com o mesmo defeito, o que fazer no sistema?',
+      'Marcar o retorno para pesar no próximo diagnóstico',
+      ['Esconder para não manchar o placar', 'Trocar outra peça sem testar', 'Cobrar de novo sem registrar'],
+      'Retorno registrado mostra onde o método falhou.'),
+    q('n33', 'entrega-1', 'Na entrega, o cliente deve conferir o quê com a oficina?',
+      'O que foi feito, a peça velha ou o destino dela e a garantia combinada',
+      ['Só o valor final', 'A cor do carro lavado', 'Nada, entrega rápida é melhor'],
+      'Entrega conferida item a item evita discussão depois.'),
+    q('n34', 'entrega-1', 'Garantia bem explicada na entrega inclui o quê?',
+      'O que está coberto, por quanto tempo e o que observar nos primeiros dias',
+      ['Promessa de que nunca mais quebra', 'Só a palavra do balcão', 'Desconto na próxima troca de óleo'],
+      'Garantia clara e registrada é parte da confiança.'),
+    q('n35', 'entrega-1', 'Pós-venda simples que traz o cliente de volta é qual?',
+      'Mensagem de conferência, retorno registrado e revisão lembrada na hora certa',
+      ['Ligar cobrando serviço novo toda semana', 'Esperar o cliente lembrar sozinho', 'Só postar nas redes sociais'],
+      'Pós-venda registrado fecha o ciclo e gera a próxima visita.'),
+  ],
 };
 
 /** Prova final do curso completo: 10 questões, nota mínima 60. */

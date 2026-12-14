@@ -100,7 +100,7 @@ export const LEGACY_COURSES: FreeCourse[] = [
           ['Ar no sistema deixa pedal esponjoso. Sangria segue a ordem e o método do manual; em sistemas ABS, alguns procedimentos pedem atuação pelo scanner.',
            'Termine com teste de pedal e de rua em local seguro, registrando o resultado.'],
           ['Sangria conforme manual', 'Teste de pedal e rua registrado']),
-        L('freios-5', 'Prova e peça velha', 60,
+        L('freios-5', 'Prova do freio: medição antiga × nova', 60,
           ['Pastilha e disco velhos etiquetados, foto e destino registrado: devolvidos ao cliente ou descarte correto pela logística reversa.',
            'Mostre a medição antiga × nova no link do cliente — é isso que transforma troca em confiança.'],
           ['Peça velha etiquetada e fotografada', 'Destino registrado']),
@@ -284,7 +284,10 @@ export const COMPLETE_COURSE: FreeCourse = {
         ['Peça velha classificada e na fila de coleta', 'Fornecedor/coletor escolhido pelo tipo', 'Baixa com comprovante e crédito confirmado']),
     ]},
     { title: 'Entrega, pós-venda e fechar o caso', lessons: [
-      legacyLesson('eletrica-5'), legacyLesson('eletrica-6'),
+      // eletrica-5 ('Causas baratas primeiro') saiu daqui: duplicava
+      // prova-2, na seção Prova da peça. Progresso antigo é mapeado
+      // para prova-2 em escolaProgressStore.
+      legacyLesson('eletrica-6'),
       L('entrega-1', 'Entrega, garantia e pós-venda', 60,
         ['Entrega é conferência com o cliente: o que foi feito, peça velha ou destino dela, garantia combinada e o que observar nos primeiros dias.',
          'Pós-venda simples traz o cliente de volta: mensagem de conferência, retorno registrado e revisão lembrada na hora certa.'],
@@ -383,28 +386,40 @@ export const lessonReadingMinutes = (l: CourseLesson): number => {
 export const enrichCourse = (c: FreeCourse): FreeCourse => {
   const countedSchematics = new Set<string>();
   const countedScenes = new Set<string>();
-  const modules = c.modules.map((m) => ({
+  const modules = c.modules.map((m) => {
+    // Cena ilustrada: uma vez por seção (na primeira lição dela),
+    // exibida no topo da seção — não repetida em cada lição.
+    const moduleScenes = new Set<string>();
+    return {
     ...m,
     lessons: m.lessons.map((l) => {
       const deep = LESSON_DEEP[l.id];
       const readingMinutes = lessonReadingMinutes(l);
       const practiceMinutes = deep?.practiceMinutes ?? 0;
-      const schematics = schematicsForLesson(l.id);
-      // Esquema repetido no mesmo curso (revisão) não conta carga de novo.
+      // Esquema já exibido em lição anterior do curso não se repete:
+      // cada esquema aparece uma vez, na primeira lição que o usa.
+      const schematics = schematicsForLesson(l.id)
+        .filter((sc) => !countedSchematics.has(sc.id));
       const schematicMinutes = schematics.reduce((sum, sc) => {
-        if (countedSchematics.has(sc.id)) return sum;
         countedSchematics.add(sc.id);
         return sum + sc.minutes;
       }, 0);
       const extra: { difficulty?: string; tip?: string; scene?: string } = LESSON_EXTRA[l.id] || {};
-      // Cena ilustrada repetida no mesmo curso (revisão) não conta de novo.
-      const sceneMinutes = extra.scene && !countedScenes.has(extra.scene)
-        ? (countedScenes.add(extra.scene), SCENE_STUDY_MINUTES) : 0;
-      return { ...l, ...extra, deep, schematics, schematicMinutes, sceneMinutes,
+      // Cena 3D da seção aparece uma vez, na primeira lição dela —
+      // repetir a mesma imagem em toda lição fazia parecer lição
+      // duplicada. Carga da cena também conta uma vez por curso.
+      const scene = extra.scene && !moduleScenes.has(extra.scene) ? extra.scene : undefined;
+      if (scene) moduleScenes.add(scene);
+      // Carga da cena conta uma vez por curso, mesmo se ela ilustra
+      // duas seções do mesmo sistema.
+      const sceneMinutes = scene && !countedScenes.has(scene)
+        ? (countedScenes.add(scene), SCENE_STUDY_MINUTES) : 0;
+      return { ...l, ...extra, scene, deep, schematics, schematicMinutes, sceneMinutes,
         readingMinutes, practiceMinutes,
         minutes: readingMinutes + practiceMinutes + schematicMinutes + sceneMinutes };
     }),
-  }));
+    };
+  });
   const totalMinutes = modules.reduce((sum, m) =>
     sum + m.lessons.reduce((s2, l) => s2 + l.minutes, 0), 0)
     + modules.length * SECTION_EXAM_MINUTES + FINAL_EXAM_MINUTES;

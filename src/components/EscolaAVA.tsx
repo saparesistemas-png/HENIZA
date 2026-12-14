@@ -789,6 +789,24 @@ export default function EscolaAVA() {
                                     {locked && ' · 🔒 aprove na seção anterior (nota ≥ 60) para avançar'}
                                     {sectionOk(mi) && ' · ✓ aprovada'}
                                   </p>
+                                  {(() => {
+                                    // Cena 3D é da seção e aparece uma vez só,
+                                    // no topo — não repetida em cada lição.
+                                    const sceneIds = [...new Set(mod.lessons
+                                      .map((l) => l.scene).filter(Boolean) as string[])];
+                                    return sceneIds.length ? (
+                                      <div className="mt-2 space-y-2">
+                                        <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">
+                                          Cena ilustrada da seção — toque nos pontos
+                                        </p>
+                                        {sceneIds.map((sceneId) => (
+                                          <div key={sceneId}>
+                                            <InteractiveDiagram sceneId={sceneId} />
+                                          </div>
+                                        ))}
+                                      </div>
+                                    ) : null;
+                                  })()}
                                   <div className="mt-2 space-y-2">
                                     {mod.lessons.map((lesson) => {
                                       const done = Boolean(progressByLesson.get(lesson.id)?.completedAt);
@@ -806,7 +824,6 @@ export default function EscolaAVA() {
                                           {lOpen && (
                                             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                                               {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
-                                              {lesson.scene && <InteractiveDiagram sceneId={lesson.scene} />}
                                               <DeepLesson lesson={lesson} />
                                               {(lesson.schematics || []).map((schematic) => (
                                                 <div key={schematic.id}>

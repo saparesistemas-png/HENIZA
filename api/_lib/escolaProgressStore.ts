@@ -62,6 +62,26 @@ function fromDb(r: Record<string, unknown>): StoredProgress {
   };
 }
 
+/**
+ * Lição removida por duplicação: 'curso:eletrica-5' (Causas baratas
+ * primeiro) duplicava 'curso:prova-2'. Quem concluiu a antiga não
+ * perde progresso: a conclusão vale para a lição que ficou.
+ */
+const LESSON_ALIASES: Record<string, string> = {
+  'curso:eletrica-5': 'curso:prova-2',
+};
+
+function withAliases(items: EscolaProgressItem[]): EscolaProgressItem[] {
+  const out = [...items];
+  for (const item of items) {
+    const alias = LESSON_ALIASES[item.lessonId];
+    if (alias && item.completedAt && !out.some((p) => p.lessonId === alias && p.completedAt)) {
+      out.push({ ...item, lessonId: alias });
+    }
+  }
+  return out;
+}
+
 export async function listEscolaProgress(email: string): Promise<EscolaProgressItem[]> {
   const e = cleanEmail(email);
   if (!e) return [];
@@ -71,15 +91,15 @@ export async function listEscolaProgress(email: string): Promise<EscolaProgressI
       [e]
     );
     if (r) {
-      return r.rows.map((row) => {
+      return withAliases(r.rows.map((row) => {
         const { email: _e, workshopId: _w, ...item } = fromDb(row as Record<string, unknown>);
         return item;
-      });
+      }));
     }
   }
-  return mem()
+  return withAliases(mem()
     .filter((p) => p.email === e)
-    .map(({ email: _e, workshopId: _w, ...item }) => item);
+    .map(({ email: _e, workshopId: _w, ...item }) => item));
 }
 
 async function upsert(
