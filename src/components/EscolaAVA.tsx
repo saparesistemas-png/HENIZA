@@ -1,7 +1,6 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   AlertTriangle,
-  Award,
   BookOpen,
   CheckCircle2,
   GraduationCap,
@@ -18,7 +17,6 @@ import {
   adminUpdateCourse,
   fetchEscola,
   formatProofAccuracy,
-  type EscolaCertificate,
   type EscolaLesson,
   type EscolaProgressItem,
   type EscolaStats,
@@ -337,7 +335,6 @@ export default function EscolaAVA() {
   const [stats, setStats] = useState<EscolaStats | undefined>(undefined);
   const [student, setStudent] = useState<EscolaStudent | undefined>(undefined);
   const [progress, setProgress] = useState<EscolaProgressItem[]>([]);
-  const [certificates, setCertificates] = useState<EscolaCertificate[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [query, setQuery] = useState('');
@@ -369,7 +366,7 @@ export default function EscolaAVA() {
     setAvaUser(null);
     setLessons([]);
     setProgress([]);
-    setCertificates([]);
+    setCourseCerts([]);
     setStudent(undefined);
     if (message) setLoginError(message);
   }, []);
@@ -393,7 +390,6 @@ export default function EscolaAVA() {
       if (result.data.stats) setStats(result.data.stats);
       if (result.data.student) setStudent(result.data.student);
       if (result.data.progress) setProgress(result.data.progress);
-      if (result.data.certificates) setCertificates(result.data.certificates);
       if (result.data.courses) setCourses(result.data.courses);
       if (result.data.courseCertificates) setCourseCerts(result.data.courseCertificates);
       if (result.data.examAttempts) setExamAttempts(result.data.examAttempts);
@@ -459,9 +455,6 @@ export default function EscolaAVA() {
       return;
     }
     if (Array.isArray(result.data.progress)) setProgress(result.data.progress as EscolaProgressItem[]);
-    if (Array.isArray(result.data.certificates)) {
-      setCertificates(result.data.certificates as EscolaCertificate[]);
-    }
     if (Array.isArray(result.data.courseCertificates)) {
       setCourseCerts(result.data.courseCertificates as CourseCertificate[]);
     }
@@ -682,31 +675,6 @@ export default function EscolaAVA() {
                 </div>
               )}
 
-              {certificates.length > 0 && (
-                <div className="mt-4 grid gap-2 sm:grid-cols-2">
-                  {certificates.map((cert) => (
-                    <div
-                      key={cert.system}
-                      className="flex items-start gap-3 rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5"
-                    >
-                      <Award className="mt-0.5 h-6 w-6 shrink-0 text-tech-destaque" />
-                      <div className="text-sm">
-                        <p className="font-black text-white">Trilha {cert.label} concluída</p>
-                        <p className="text-xs leading-relaxed text-slate-300">
-                          {cert.lessons} lições ·{' '}
-                          {new Date(cert.completedAt).toLocaleDateString('pt-BR')} · registro interno{' '}
-                          <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
-                        </p>
-                        <p className="text-[11px] text-slate-400">
-                          Certificado interno HENIZA de conclusão — sem validade oficial externa.
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              )}
-
-
               {courses.length > 0 && (
                 <div className="mt-5">
                   <h3 className="text-base font-black text-white">Cursos livres</h3>
@@ -723,7 +691,7 @@ export default function EscolaAVA() {
                     <div className="mt-3 grid gap-2 sm:grid-cols-2">
                       {courseCerts.map((cert) => (
                         <div key={cert.code} className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5 text-sm">
-                          <p className="font-black text-white">🏆 {cert.courseTitle}</p>
+                          <p className="font-black text-white">🏆 Certificado do curso concluído — {cert.courseTitle}</p>
                           <p className="text-xs leading-relaxed text-slate-300">
                             {formatHours(cert.hours)} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
                             <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>

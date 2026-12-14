@@ -367,17 +367,21 @@ export async function issueCertificates(
   const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
   const courses = await listCourses(true);
   const certs: CourseCertificate[] = [];
-  // Certificado já emitido continua valendo e aparecendo.
+  // Certificado já emitido só aparece com a prova final aprovada.
+  // Legado emitido antes dessa regra (só por concluir aulas) fica
+  // fora da tela até o aluno aprovar na final; a verificação pública
+  // do código antigo continua respondendo, sem apagar o registro.
+  const finalOk = (courseId: string) => !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   if (await ensureSchema()) {
     const r = await query(
       `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE email=$1`,
       [email.toLowerCase()]);
-    if (r) for (const p of r.rows as any[]) certs.push({ code: p.code, email: email.toLowerCase(),
+    if (r) for (const p of r.rows as any[]) if (finalOk(p.course_id)) certs.push({ code: p.code, email: email.toLowerCase(),
       name: p.name, courseId: p.course_id, courseTitle: p.course_title, hours: Number(p.hours),
       issuedAt: new Date(p.issued_at).toISOString(), workshopId });
   } else {
     for (const c of global.__henizaCourseCerts ?? [])
-      if (c.email === email.toLowerCase()) certs.push(c);
+      if (c.email === email.toLowerCase() && finalOk(c.courseId)) certs.push(c);
   }
   for (const course of courses) {
     if (certs.some((c) => c.courseId === course.id)) continue;

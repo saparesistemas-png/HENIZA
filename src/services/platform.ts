@@ -352,7 +352,6 @@ export interface EscolaData {
   tracks?: EscolaTrack[];
   student?: EscolaStudent;
   progress?: EscolaProgressItem[];
-  certificates?: EscolaCertificate[];
   note?: string;
 }
 
@@ -373,13 +372,6 @@ export interface EscolaProgressItem {
   updatedAt?: string;
 }
 
-export interface EscolaCertificate {
-  system: string;
-  label: string;
-  lessons: number;
-  completedAt: string;
-  code: string;
-}
 
 function pickString(obj: Record<string, unknown>, keys: string[]): string | undefined {
   for (const key of keys) {
@@ -568,7 +560,6 @@ export async function fetchEscola(
       tracks: normalizeTracks(json.tracks ?? json.trilhas),
       student: json.student && typeof json.student === 'object' ? json.student : undefined,
       progress: Array.isArray(json.progress) ? json.progress : undefined,
-      certificates: Array.isArray(json.certificates) ? json.certificates : undefined,
       note: typeof json.note === 'string' ? json.note : undefined,
       courses: Array.isArray(json.courses) ? json.courses : undefined,
       courseCertificates: Array.isArray(json.courseCertificates) ? json.courseCertificates : undefined,

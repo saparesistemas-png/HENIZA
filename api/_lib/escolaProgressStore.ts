@@ -1,13 +1,11 @@
 /**
  * Progresso do aluno na Universidade OficIA (AVA em universidade.heniza.com).
- * Por usuário (e-mail do login da oficina): lição concluída, quiz e
- * certificado interno de trilha. Não é diploma oficial — é registro
- * interno HENIZA de conclusão, com código de conferência.
+ * Por usuário (e-mail do login da oficina): lição concluída e quiz.
+ * Certificado NÃO nasce aqui: só existe um por curso, após a prova
+ * final aprovada (ver issueCertificates em courseCatalog.ts).
  */
-import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
 import { ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
-import type { Lesson } from './platformKnowledgeStore.js';
 
 export type EscolaProgressItem = {
   lessonId: string;
@@ -142,58 +140,6 @@ export function completeLesson(email: string, workshopId: string, lessonId: stri
 
 export function recordQuiz(email: string, workshopId: string, lessonId: string, correct: boolean) {
   return upsert(email, workshopId, lessonId, { quizCorrect: correct });
-}
-
-export type EscolaCertificate = {
-  system: string;
-  label: string;
-  lessons: number;
-  completedAt: string;
-  /** Código interno de conferência (não é diploma oficial). */
-  code: string;
-};
-
-/**
- * Certificado interno por trilha: todas as lições atuais da trilha
- * concluídas pelo aluno. Código derivado de aluno+trilha+data, só
- * para conferência interna no AVA/portal.
- */
-export function certificatesFor(
-  email: string,
-  lessons: Lesson[],
-  progress: EscolaProgressItem[]
-): EscolaCertificate[] {
-  const done = new Map(
-    progress.filter((p) => p.completedAt).map((p) => [p.lessonId, p.completedAt as string])
-  );
-  const bySystem = new Map<string, Lesson[]>();
-  for (const lesson of lessons) {
-    const list = bySystem.get(lesson.system) || [];
-    list.push(lesson);
-    bySystem.set(lesson.system, list);
-  }
-  const certs: EscolaCertificate[] = [];
-  for (const [system, trackLessons] of bySystem) {
-    if (!trackLessons.length || !trackLessons.every((l) => done.has(l.id))) continue;
-    const completedAt = trackLessons
-      .map((l) => done.get(l.id) as string)
-      .sort()
-      .slice(-1)[0];
-    const code = crypto
-      .createHash('sha256')
-      .update(`heniza-escola-v1:${cleanEmail(email)}:${system}:${completedAt}`)
-      .digest('hex')
-      .slice(0, 12)
-      .toUpperCase();
-    certs.push({
-      system,
-      label: trackLessons[0].systemLabel,
-      lessons: trackLessons.length,
-      completedAt,
-      code: `AVA-${code}`,
-    });
-  }
-  return certs.sort((a, b) => a.label.localeCompare(b.label));
 }
 
 /** Agregado para gestor (só a oficina dele) / HENIZA admin (rede). */

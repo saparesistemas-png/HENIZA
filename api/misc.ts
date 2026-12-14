@@ -31,7 +31,7 @@ import {
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
-import { certificatesFor, completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
+import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
@@ -292,7 +292,8 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
  * Login é o mesmo usuário da oficina (e-mail/senha), sessão própria
  * do AVA no navegador dele. requireWorkshopSession recusa oficina
  * suspensa e usuário desativado; teste e ativa entram.
- * GET: lições + trilhas + progresso/certificados do aluno.
+ * GET: lições + trilhas + progresso do aluno e certificado do curso
+ * (só após prova final aprovada; seção aprovada não gera certificado).
  * POST: concluir lição e responder quiz (correção no servidor).
  */
 async function escolaHandler(req: VercelRequest, res: VercelResponse) {
@@ -392,7 +393,6 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         ok: true,
         item,
         progress,
-        certificates: certificatesFor(session.email, lessons, progress),
       });
     }
     // Quiz: "qual causa mais se confirmou?" — gabarito fica no servidor.
@@ -421,8 +421,6 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     system: String(req.query?.system || ''),
   });
   const progress = await listEscolaProgress(session.email);
-  // Certificado olha a base inteira, não o resultado da busca.
-  const allLessons = req.query?.q || req.query?.system ? (await listLessons({})).lessons : lessons;
   const knowledge = session.platformAdmin
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
@@ -451,7 +449,6 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       platformAdmin: session.platformAdmin,
     },
     progress,
-    certificates: certificatesFor(session.email, allLessons, progress),
     // Sem casos reais suficientes a lista vem vazia — nada é inventado.
     note: lessons.length
       ? 'Lições de casos reais anonimizados da rede OficIA (mínimo de 3 casos parecidos por lição).'
