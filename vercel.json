@@ -31,6 +31,10 @@
       "destination": "/localiza.html"
     },
     {
+      "source": "/api/localiza",
+      "destination": "/api/misc?r=localiza"
+    },
+    {
       "source": "/api/vehicle-lookup",
       "destination": "/api/misc?r=vehicle-lookup"
     },
