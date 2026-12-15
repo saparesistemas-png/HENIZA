@@ -40,7 +40,7 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
   }
   pages.forEach((ops, i) => {
     add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >>${arts.length ? ` /XObject << ${arts.map((_, ai) => `/Im${ai + 1} ${5 + ai} 0 R`).join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${arts.length ? ` /XObject << ${arts.map((_, ai) => `/Im${ai + 1} ${5 + ai} 0 R`).join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
     const tail = enc('\nendstream');
@@ -110,6 +110,57 @@ class Page {
   }
   image(x: number, yTop: number, w: number, h: number, idx = 0) {
     this.ops.push(`q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im${idx + 1} Do Q`);
+  }
+
+  alpha(gs: string) { this.ops.push(`/${gs} gs`); }
+  polygon(points: Array<[number, number]>, fill: string, stroke?: string, width = 1.2) {
+    const pts = points.map(([x, y]) => `${x} ${this.Y(y)}`);
+    this.ops.push(`${fill} rg ${pts[0]} m ${pts.slice(1).map((pt) => `${pt} l`).join(' ')} h f`);
+    if (stroke) this.ops.push(`${stroke} RG ${width} w ${pts[0]} m ${pts.slice(1).map((pt) => `${pt} l`).join(' ')} h S`);
+  }
+  /** H tridimensional extrudado com ramos de conexão translúcidos. */
+  branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false) {
+    const neon = faint ? '0.25 0.8 0.45' : '0.12 1 0.45';
+    const deep = faint ? '0.35 0.65 0.45' : '0.02 0.35 0.18';
+    const face = faint ? '0.45 0.85 0.58' : '0.03 0.16 0.09';
+    const branches: Array<[[number, number], [number, number], [number, number]]> = [
+      [[-0.42, -0.42], [-0.95, -0.78], [-1.45, -0.72]],
+      [[-0.42, 0], [-1.02, -0.08], [-1.5, 0.22]],
+      [[-0.42, 0.45], [-0.92, 0.82], [-1.38, 0.76]],
+      [[0.42, -0.42], [0.95, -0.82], [1.48, -0.68]],
+      [[0.42, 0], [1.04, 0.04], [1.52, -0.2]],
+      [[0.42, 0.45], [0.9, 0.84], [1.4, 0.72]],
+      [[0, -0.12], [-0.18, -0.9], [0.28, -1.28]],
+      [[0, 0.12], [0.2, 0.92], [-0.24, 1.3]],
+    ];
+    this.alpha(gs);
+    for (const [[x1, y1], [x2, y2], [x3, y3]] of branches) {
+      this.line(cx + x1 * scale, cy + y1 * scale, cx + x2 * scale, cy + y2 * scale, neon, Math.max(1, scale * 0.018));
+      this.line(cx + x2 * scale, cy + y2 * scale, cx + x3 * scale, cy + y3 * scale, neon, Math.max(0.8, scale * 0.013));
+      this.circle(cx + x2 * scale, cy + y2 * scale, Math.max(2.5, scale * 0.045), neon);
+      this.circle(cx + x3 * scale, cy + y3 * scale, Math.max(2, scale * 0.035), neon);
+      this.circle(cx + x3 * scale, cy + y3 * scale, Math.max(0.9, scale * 0.016), faint ? '0.9 1 0.93' : DARK);
+    }
+    const shape: Array<[number, number]> = [
+      [-0.46, -0.58], [-0.18, -0.58], [-0.18, -0.13], [0.18, -0.13], [0.18, -0.58],
+      [0.46, -0.58], [0.46, 0.58], [0.18, 0.58], [0.18, 0.13], [-0.18, 0.13],
+      [-0.18, 0.58], [-0.46, 0.58],
+    ];
+    const at = (dx: number, dy: number): Array<[number, number]> =>
+      shape.map(([x, y]) => [cx + (x + dx) * scale, cy + (y + dy) * scale]);
+    // extrusão: camadas deslocadas para cima/direita, translúcidas
+    this.alpha(faint ? 'GS35' : 'GS55');
+    this.polygon(at(0.16, -0.13), deep, neon, Math.max(1, scale * 0.012));
+    this.alpha(faint ? 'GS55' : 'GS80');
+    this.polygon(at(0.08, -0.065), deep, neon, Math.max(1, scale * 0.012));
+    this.alpha(gs);
+    this.polygon(at(0, 0), face, neon, Math.max(1.4, scale * 0.02));
+    // brilho interno nas hastes
+    this.alpha(faint ? 'GS35' : 'GS55');
+    this.line(cx - 0.36 * scale, cy - 0.48 * scale, cx - 0.36 * scale, cy + 0.48 * scale, neon, Math.max(1, scale * 0.025));
+    this.line(cx + 0.36 * scale, cy - 0.48 * scale, cx + 0.36 * scale, cy + 0.48 * scale, neon, Math.max(1, scale * 0.025));
+    this.line(cx - 0.14 * scale, cy, cx + 0.14 * scale, cy, neon, Math.max(1, scale * 0.025));
+    this.alpha('GS100');
   }
   para(s: string, x: number, maxChars: number, size = 11, leading = 15, bold = false, rgb = '0.15 0.17 0.15') {
     for (const line of wrap(s, maxChars)) { this.text(line, x, this.y, size, bold, rgb); this.y += leading; }
@@ -209,35 +260,30 @@ export function buildApostilaPdf(
     if (artMap[id]) { artIndex.set(id, arts.length); arts.push({ bytes: artMap[id], width: 1280, height: 800 }); }
   }
   const pages: Page[] = [];
-  // Capa
+  // Capa: H grande com ramos de conexão em 3D translúcido
   const cover = new Page();
   cover.rect(0, 0, 595, 842, DARK);
   cover.rect(0, 0, 595, 12, GREEN);
   cover.rect(0, 830, 595, 12, GREEN);
-  cover.center('H E N I Z A', 92, 30, true, WHITE);
-  cover.center('UNIVERSIDADE OFICIA', 124, 13, true, '0.2 1 0.5');
-  cover.line(198, 142, 397, 142, GREEN, 2);
-  cover.center('CURSO LIVRE DE QUALIFICAÇÃO PROFISSIONAL', 168, 10, true, '0.8 0.85 0.8');
-  cover.y = 212;
-  for (const line of wrap(course.title, 30)) { cover.center(line, cover.y, 30, true, WHITE); cover.y += 38; }
-  cover.center(course.system, cover.y + 6, 14, true, '0.2 1 0.5');
-  cover.y += 30;
+  cover.branchH(92, 112, 42, 'GS18');
+  cover.branchH(505, 726, 46, 'GS18');
+  cover.center('H E N I Z A', 76, 25, true, WHITE);
+  cover.center('UNIVERSIDADE OFICIA', 104, 13, true, '0.2 1 0.5');
+  cover.line(218, 120, 377, 120, GREEN, 2);
+  cover.branchH(297, 292, 118, 'GS100');
+  cover.center('CURSO LIVRE DE QUALIFICAÇÃO PROFISSIONAL', 478, 10, true, '0.8 0.85 0.8');
+  cover.y = 522;
+  for (const line of wrap(course.title, 27)) { cover.center(line, cover.y, 31, true, WHITE); cover.y += 39; }
   if (course.subtitle) {
-    for (const line of wrap(course.subtitle, 58).slice(0, 2)) {
-      cover.center(line, cover.y, 11, false, '0.82 0.87 0.82'); cover.y += 15;
+    cover.y += 2;
+    for (const line of wrap(course.subtitle, 52).slice(0, 2)) {
+      cover.center(line, cover.y, 14, true, '0.2 1 0.5'); cover.y += 20;
     }
   }
-  cover.y += 12;
-  if (artIndex.has('motor')) {
-    cover.rect(44, cover.y - 4, 507, 320, '0.02 0.04 0.03', GREEN);
-    cover.image(48, cover.y, 499, 312, artIndex.get('motor'));
-    cover.y += 336;
-  }
-  cover.y = Math.max(cover.y, 640);
   const lessonsTotal = course.modules.reduce((n, m) => n + m.lessons.length, 0);
-  cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, cover.y, 12, true, WHITE);
-  cover.y += 26;
-  for (const line of wrap(course.objective, 72).slice(0, 2)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
+  cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 648, 12, true, WHITE);
+  cover.y = 672;
+  for (const line of wrap(course.objective, 74).slice(0, 3)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
   cover.center('Certificado OFICIA HENIZA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
   cover.center('Não é diploma técnico nem reconhecimento do MEC.', 766, 10, false, '0.8 0.85 0.8');
   cover.center('universidade.heniza.com', 798, 12, true, '0.2 1 0.5');
@@ -391,6 +437,12 @@ export function buildApostilaPdf(
   // Rodapé e numeração (menos capa)
   pages.forEach((p, i) => {
     if (i === 0) return;
+    // Marca d'água: ramos e H's 3D transparentes, atrás do conteúdo
+    const wm = new Page();
+    wm.branchH(492, 118, 58, 'GS08', true);
+    wm.branchH(88, 716, 48, 'GS05', true);
+    wm.branchH(520, 650, 34, 'GS05', true);
+    p.ops.unshift(...wm.ops);
     p.line(48, 806, 547, 806);
     p.text(`Universidade OficIA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
@@ -403,6 +455,9 @@ export function buildCertificatePdf(cert: CourseCertificate, studentName: string
   p.rect(0, 0, 842, 595, '0.98 0.99 0.98');
   p.rect(24, 24, 794, 547, '1 1 1', GREEN);
   p.ops.push(`${GREEN} RG 3 w 36 ${595 - 559} 770 523 re S`);
+  p.branchH(421, 300, 150, 'GS05', true);
+  p.branchH(92, 96, 34, 'GS35', true);
+  p.branchH(752, 500, 34, 'GS35', true);
   p.center('HENIZA', 92, 26, true, DARK);
   p.center('Universidade OficIA', 122, 14, true, '0 0.5 0.22');
   p.center('CERTIFICADO OFICIA HENIZA', 182, 30, true, DARK);

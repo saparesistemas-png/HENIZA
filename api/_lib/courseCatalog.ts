@@ -229,8 +229,8 @@ const legacyModule = (courseId: string, index: number, title?: string): CourseMo
  */
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
 export const COMPLETE_COURSE: FreeCourse = {
-  id: COMPLETE_COURSE_ID, title: 'Diagnóstico Automotivo Essencial',
-  subtitle: 'Curso completo da oficina: da recepção à entrega, com administração, finanças e gestão',
+  id: COMPLETE_COURSE_ID, title: 'OficIA - da recepção à entrega',
+  subtitle: '(um curso completo para sua empresa mecânica)',
   system: 'Oficina completa', hours: 0, published: true,
   objective: 'Formar quem recebe, diagnostica com prova, executa, entrega e ainda entende o dinheiro da oficina: um curso só, na ordem real do serviço, sem trocar peça no palpite.',
   audience: 'Mecânico, eletricista, recepção, balcão e gestor de oficina',
@@ -474,7 +474,9 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
   // Vitrine: UM curso completo só. Cursos independentes antigos
   // ficam fora da lista (dados preservados, certificados verificáveis).
   const override = overrides[COMPLETE_COURSE_ID] || {};
-  const { hours: _ignoredHours, ...cleanOverride } = override;
+  const { hours: _ignoredHours, title: overrideTitle, ...restOverride } = override;
+  const cleanOverride = overrideTitle && overrideTitle !== 'Diagnóstico Automotivo Essencial'
+    ? { ...restOverride, title: overrideTitle } : restOverride;
   const complete = enrichCourse({ ...COMPLETE_COURSE, ...cleanOverride,
     id: COMPLETE_COURSE_ID, modules: COMPLETE_COURSE.modules });
   return includeHidden || complete.published ? [complete] : [];
@@ -518,7 +520,8 @@ export async function issueCertificates(
       `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE email=$1`,
       [email.toLowerCase()]);
     if (r) for (const p of r.rows as any[]) if (finalOk(p.course_id)) certs.push({ code: p.code, email: email.toLowerCase(),
-      name: p.name, courseId: p.course_id, courseTitle: p.course_title, hours: Number(p.hours),
+      name: p.name, courseId: p.course_id,
+      courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours),
       issuedAt: new Date(p.issued_at).toISOString(), workshopId });
   } else {
     for (const c of global.__henizaCourseCerts ?? [])
@@ -547,7 +550,7 @@ export async function issueCertificates(
           `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates
            WHERE email=$1 AND course_id=$2`, [cert.email, course.id]);
         if (prev?.rows[0]) { const p: any = prev.rows[0];
-          certs.push({ ...cert, code: p.code, name: p.name, courseTitle: p.course_title,
+          certs.push({ ...cert, code: p.code, name: p.name, courseTitle: COMPLETE_COURSE.title,
             hours: Number(p.hours), issuedAt: new Date(p.issued_at).toISOString() }); continue; }
       }
     } else {
@@ -567,13 +570,14 @@ export async function verifyCertificate(code: string) {
   if (!/^UNI-[A-F0-9]{12}$/.test(clean)) return null;
   if (await ensureSchema()) {
     const r = await query(
-      `SELECT code,name,course_title,hours,issued_at FROM heniza_course_certificates WHERE code=$1`, [clean]);
+      `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE code=$1`, [clean]);
     if (r?.rows[0]) { const p: any = r.rows[0];
-      return { code: p.code, name: p.name, courseTitle: p.course_title, hours: Number(p.hours),
+      return { code: p.code, name: p.name,
+        courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours),
         issuedAt: new Date(p.issued_at).toISOString() }; }
     if (r) return null;
   }
   const found = (global.__henizaCourseCerts ?? []).find((c) => c.code === clean);
-  return found ? { code: found.code, name: found.name, courseTitle: found.courseTitle,
+  return found ? { code: found.code, name: found.name, courseTitle: found.courseId === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : found.courseTitle,
     hours: found.hours, issuedAt: found.issuedAt } : null;
 }
