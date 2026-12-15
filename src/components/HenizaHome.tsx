@@ -168,11 +168,11 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
       </div>
 
       {/* =========================================================================
-          PILOTO CARAGUATATUBA — PROVA EM OPERAÇÃO (SÓ NA PORTA TECH)
+          OFICIA EM OPERAÇÃO (SÓ NA PORTA TECH)
           ========================================================================= */}
       {isTechHost && (
         <section
-          aria-label="Piloto Caraguatatuba em operação"
+          aria-label="OficIA em operação"
           className="relative rounded-2xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-4 sm:p-6 overflow-hidden"
         >
           <div className="absolute top-0 inset-x-0 h-1 bg-tech-destaque shadow-[0_0_10px_#00FF66]" />
@@ -183,10 +183,10 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
                 Em operação
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight mt-2.5">
-                Piloto Caraguatatuba <span className="text-tech-destaque">em operação</span>
+                OficIA <span className="text-tech-destaque">em operação</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-2xl">
-                Já roda em oficina de verdade: entra código ou foto do scanner e sai causa provável, teste de confirmação, custo e decisão de aprovação.
+                Já roda em oficina de verdade: entra código ou foto do scanner e sai causa provável, teste de confirmação, prova da peça, custo e decisão de aprovação — da recepção à entrega, com setores, link do cliente e Pix.
               </p>
             </div>
             <a
@@ -217,9 +217,9 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             </div>
             <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3.5">
               <ClipboardCheck className="w-5 h-5 text-tech-destaque" />
-              <h3 className="text-sm font-black text-white font-display mt-2">Aprovação com teto de R$ 800</h3>
+              <h3 className="text-sm font-black text-white font-display mt-2">Aprovação com teto da oficina</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
-                Até R$ 800, aprova na hora. Passou do teto, vai para conferência antes de mexer no carro.
+                Cada oficina define seu teto (padrão R$ 800): até ele, aprova na hora. Passou do teto, vai para conferência do gestor antes de mexer no carro.
               </p>
             </div>
           </div>
@@ -233,7 +233,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-left">
             <article className="rounded-xl border border-tech-destaque/25 bg-tech-destaque/5 p-3.5">
               <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-tech-destaque border border-tech-destaque/30 bg-tech-destaque/10 px-1.5 py-0.5 rounded">
-                Exemplo real do piloto
+                Exemplo real
               </span>
               <h3 className="text-sm font-black text-white font-display mt-2">P0562 — Chevrolet Onix Plus</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
@@ -242,12 +242,12 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             </article>
             <article className="rounded-xl border border-tech-destaque/25 bg-tech-destaque/5 p-3.5">
               <span className="text-[9px] font-mono font-bold uppercase tracking-widest text-tech-destaque border border-tech-destaque/30 bg-tech-destaque/10 px-1.5 py-0.5 rounded">
-                Exemplo real do piloto
+                Exemplo real
               </span>
               <h3 className="text-sm font-black text-white font-display mt-2">P0300 — Volkswagen Gol</h3>
               <p className="text-xs text-slate-400 mt-1 leading-relaxed">
                 Falha de ignição no motor EA211 (bobinas/velas/carbonização), serviço de R$ 650
-                aprovado dentro do teto de R$ 800.
+                dentro do teto de aprovação da oficina.
               </p>
             </article>
           </div>

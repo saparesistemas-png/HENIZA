@@ -43,6 +43,7 @@ export default function ClientTrustPanel(props: Props) {
   const [whatsapp, setWhatsapp] = useState('');
   const [email, setEmail] = useState('');
   const [deadline, setDeadline] = useState('');
+  const [approvalCeiling, setApprovalCeiling] = useState(800);
 
   useEffect(() => {
     try {
@@ -50,6 +51,7 @@ export default function ClientTrustPanel(props: Props) {
       if (cfg.pixKey) setPixKey(cfg.pixKey);
       if (cfg.whatsapp) setWhatsapp(cfg.whatsapp);
       if (cfg.email) setEmail(cfg.email);
+      if (Number(cfg.approvalCeiling) > 0) setApprovalCeiling(Number(cfg.approvalCeiling));
     } catch { /* padrão */ }
   }, []);
 
@@ -60,7 +62,7 @@ export default function ClientTrustPanel(props: Props) {
 
   const saveCfg = (next: Record<string, string>) => {
     try {
-      const cfg = { pixKey, whatsapp, email, ...next };
+      const cfg = { pixKey, whatsapp, email, approvalCeiling: String(approvalCeiling), ...next };
       localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
     } catch { /* */ }
   };
@@ -152,6 +154,20 @@ export default function ClientTrustPanel(props: Props) {
             <span>E-mail p/ comprovante (opcional)</span>
             <input className={inputCls} value={email} onChange={(e) => { setEmail(e.target.value); saveCfg({ email: e.target.value }); }} />
           </label>
+
+          <label className="block text-xs text-slate-400 space-y-1">
+            <span>Teto de aprovação da oficina (R$) — até esse valor, aprova na hora; passou, confere com o gestor antes de mexer</span>
+            <input className={inputCls} type="number" min="0" step="50" value={approvalCeiling} onChange={(e) => { const v = Number(e.target.value) || 0; setApprovalCeiling(v); saveCfg({ approvalCeiling: String(v) }); }} />
+          </label>
+          {budgetTotal != null && budgetTotal > 0 && (
+            <p className={budgetTotal <= approvalCeiling
+              ? 'text-[11px] font-bold text-emerald-300 border border-emerald-500/30 bg-emerald-500/10 rounded-lg px-3 py-2'
+              : 'text-[11px] font-bold text-amber-300 border border-amber-500/30 bg-amber-500/10 rounded-lg px-3 py-2'}>
+              {budgetTotal <= approvalCeiling
+                ? `Total de R$ ${budgetTotal.toFixed(2)} dentro do teto de R$ ${approvalCeiling.toFixed(2)} — aprova na hora, sem travar no balcão.`
+                : `Total de R$ ${budgetTotal.toFixed(2)} acima do teto de R$ ${approvalCeiling.toFixed(2)} — conferência do gestor antes de mexer no carro.`}
+            </p>
+          )}
 
           {props.partsProof && props.partsProof.length > 0 && (
             <p className="text-[11px] text-slate-400">
