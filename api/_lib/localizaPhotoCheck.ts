@@ -106,7 +106,8 @@ Responda SOMENTE JSON válido, sem texto fora dele:
 
 type GenAIClient = {
   models: {
-    generateContent: (args: Record<string, unknown>) => Promise<{ text?: string }>;
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    generateContent: (args: any) => Promise<{ text?: string }>;
   };
 };
 

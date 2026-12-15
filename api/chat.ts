@@ -2,14 +2,15 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { getGenAIClient, withTimeout, extractJson, GEMINI_MODELS } from './_lib/gemini.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { getApprovedKnowledge, formatKnowledgeForPrompt } from './_lib/knowledge.js';
+import { opinautosReference, opinautosPromptNote } from './_lib/opinautos.js';
 
 export const config = { maxDuration: 60 };
 
-function promptFor(mode: 'chat' | 'synthesis', message: string, domain: string, knowledgeContext: string) {
+function promptFor(mode: 'chat' | 'synthesis', message: string, domain: string, knowledgeContext: string, referenceNote = '') {
   if (mode === 'synthesis') {
-    return `Você é o OricIA, especialista técnico da HENIZA. Analise o problema abaixo no domínio ${domain}. Retorne SOMENTE JSON válido com: problem (string), probabilities (array de 3 objetos {name:string,val:number}, somando 100), steps (array de strings), summary (string), warnings (array de strings). Não invente certeza: sinalize quando for necessária medição ou manual do fabricante. Em sistemas elétricos de alta tensão, não forneça procedimentos passo a passo de serviço, abertura de baterias, bypass, desativação de proteções ou reset de segurança; encaminhe a profissional certificado e ao manual oficial. Base interna aprovada: ${knowledgeContext}. Problema: ${message}`;
+    return `Você é o OricIA, especialista técnico da HENIZA. Analise o problema abaixo no domínio ${domain}. Retorne SOMENTE JSON válido com: problem (string), probabilities (array de 3 objetos {name:string,val:number}, somando 100), steps (array de strings), summary (string), warnings (array de strings). Não invente certeza: sinalize quando for necessária medição ou manual do fabricante. Em sistemas elétricos de alta tensão, não forneça procedimentos passo a passo de serviço, abertura de baterias, bypass, desativação de proteções ou reset de segurança; encaminhe a profissional certificado e ao manual oficial. Base interna aprovada: ${knowledgeContext}.${referenceNote} Problema: ${message}`;
   }
-  return `Você é o OricIA, um consultor técnico claro e seguro da HENIZA. Responda em português, em Markdown, para esta pergunta do domínio ${domain}: ${message}. Estruture com diagnóstico provável, verificações práticas e alertas de segurança. Considere a base interna aprovada abaixo quando pertinente. Diferencie fatos documentados de hipóteses. Não alegue ter pesquisado a internet em tempo real e não invente valores específicos sem contexto. Em sistemas elétricos de alta tensão, não forneça procedimentos passo a passo de serviço, abertura de baterias, bypass, desativação de proteções ou reset de segurança; encaminhe a profissional certificado e ao manual oficial. Base interna aprovada: ${knowledgeContext}`;
+  return `Você é o OricIA, um consultor técnico claro e seguro da HENIZA. Responda em português, em Markdown, para esta pergunta do domínio ${domain}: ${message}. Estruture com diagnóstico provável, verificações práticas e alertas de segurança. Considere a base interna aprovada abaixo quando pertinente. Diferencie fatos documentados de hipóteses. Não alegue ter pesquisado a internet em tempo real e não invente valores específicos sem contexto. Em sistemas elétricos de alta tensão, não forneça procedimentos passo a passo de serviço, abertura de baterias, bypass, desativação de proteções ou reset de segurança; encaminhe a profissional certificado e ao manual oficial. Base interna aprovada: ${knowledgeContext}${referenceNote} Se a referência manual acima existir, termine indicando a página para conferir o dado do modelo, sem afirmar que leu o conteúdo dela.`;
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -35,6 +36,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       ? await getApprovedKnowledge(String(make || ''), String(model || ''))
       : [];
     const knowledgeContext = formatKnowledgeForPrompt(approvedKnowledge);
+    const opinautos = String(domain) === 'automotivo'
+      ? opinautosReference({ description: message.trim(), make: String(make || ''), model: String(model || '') })
+      : null;
+    const referenceNote = opinautosPromptNote(opinautos);
     let text = '';
     let modelUsed = '';
     let lastError: unknown = null;
@@ -42,7 +47,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       try {
         const response = await withTimeout(ai.models.generateContent({
           model,
-          contents: promptFor(mode, message.trim(), String(domain), knowledgeContext),
+          contents: promptFor(mode, message.trim(), String(domain), knowledgeContext, referenceNote),
           config: mode === 'synthesis' ? { responseMimeType: 'application/json' } : undefined,
         }), 45_000);
         text = response.text?.trim() || '';
@@ -64,7 +69,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         ai: true,
         model: modelUsed,
         knowledgeCount: approvedKnowledge.length,
-        sources: approvedKnowledge.map((entry) => ({ title: entry.title, url: entry.source_url })),
+        sources: [...(opinautos ? [{ title: opinautos.title, url: opinautos.url }] : []), ...approvedKnowledge.map((entry) => ({ title: entry.title, url: entry.source_url }))],
       },
     });
   } catch (error) {
