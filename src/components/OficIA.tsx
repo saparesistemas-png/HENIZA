@@ -4,6 +4,7 @@ import {
 } from 'lucide-react';
 import { SelectedLang } from '../data';
 import { BRAZIL_AUTOMAKERS } from '../automakersData';
+import { ALL_VEHICLE_BRANDS } from '../vehicleBrands';
 import MultimodalMediaCapture from './MultimodalMediaCapture';
 import DiagnosisResultFlow from './DiagnosisResultFlow';
 import ObdLivePanel from './ObdLivePanel';
@@ -68,6 +69,7 @@ export default function OficIA({
   const [odometerKm, setOdometerKm] = useState('');
   const [selectedMakerId, setSelectedMakerId] = useState('');
   const [selectedModelName, setSelectedModelName] = useState('');
+  const [customMake, setCustomMake] = useState('');
   const [isEvAlternativeMode, setIsEvAlternativeMode] = useState(false);
   const [symptomQuery, setSymptomQuery] = useState('');
   const [attachedImage, setAttachedImage] = useState<string | null>(null);
@@ -105,7 +107,7 @@ export default function OficIA({
     () => BRAZIL_AUTOMAKERS.find((m) => m.id === selectedMakerId) || null,
     [selectedMakerId]
   );
-  const makeName = currentMaker?.name || vehicleLookup.data?.make || '';
+  const makeName = currentMaker?.name || customMake || vehicleLookup.data?.make || '';
   const modelName = selectedModelName || (!currentMaker ? vehicleLookup.data?.model : '') || '';
 
   // Consulta por placa só no botão (confirma a placa antes de gastar cota);
@@ -157,8 +159,12 @@ export default function OficIA({
     onVehicleContextChange?.({ plate, chassis, make: makeName, model: modelName });
   }, [plate, chassis, makeName, modelName, onVehicleContextChange]);
 
-  const handleMakerChange = (makerId: string) => {
-    setSelectedMakerId(makerId);
+  const handleMakerChange = (value: string) => {
+    const maker = BRAZIL_AUTOMAKERS.find(
+      (m) => m.name.toLowerCase() === value.trim().toLowerCase()
+    );
+    setSelectedMakerId(maker ? maker.id : '');
+    setCustomMake(maker ? '' : value);
     setSelectedModelName('');
     setIsEvAlternativeMode(false);
   };
@@ -422,38 +428,31 @@ export default function OficIA({
             />
           </label>
           <label className="text-xs text-slate-400 space-y-1">
-            <span>Montadora</span>
-            <select
-              value={selectedMakerId}
+            <span>Marca — todas as marcas, digite para buscar</span>
+            <input
+              value={currentMaker?.name || customMake}
               onChange={(e) => handleMakerChange(e.target.value)}
+              list="oficia-marcas"
+              placeholder="Ex.: Fiat, Toyota, BYD… ou qualquer outra"
               className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
-            >
-              <option value="">Selecione a montadora</option>
-              {BRAZIL_AUTOMAKERS.map((m) => (
-                <option key={m.id} value={m.id}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+            />
+            <datalist id="oficia-marcas">
+              {ALL_VEHICLE_BRANDS.map((b) => (<option key={b} value={b} />))}
+              {BRAZIL_AUTOMAKERS.map((m) => (<option key={m.id} value={m.name} />))}
+            </datalist>
           </label>
           <label className="text-xs text-slate-400 space-y-1 sm:col-span-2">
-            <span>Modelo</span>
-            <select
+            <span>Modelo — qualquer modelo, digite livre</span>
+            <input
               value={selectedModelName}
               onChange={(e) => handleModelChange(e.target.value)}
-              disabled={!currentMaker && !vehicleLookup.data?.model}
-              className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white disabled:opacity-50"
-            >
-              <option value="">Selecione o modelo</option>
-              {selectedModelName && !(currentMaker?.models || []).some((m) => m.name === selectedModelName) && (
-                <option value={selectedModelName}>{selectedModelName} · consulta</option>
-              )}
-              {(currentMaker?.models || []).map((m) => (
-                <option key={m.name} value={m.name}>
-                  {m.name}
-                </option>
-              ))}
-            </select>
+              list="oficia-modelos"
+              placeholder="Ex.: Onix Plus 1.0 Turbo 2022"
+              className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
+            />
+            <datalist id="oficia-modelos">
+              {(currentMaker?.models || []).map((m) => (<option key={m.name} value={m.name} />))}
+            </datalist>
           </label>
         </div>
 

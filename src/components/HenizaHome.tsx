@@ -225,9 +225,8 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           </div>
 
           <p className="text-[11px] sm:text-xs text-slate-400 font-mono leading-relaxed mt-4 text-left">
-            <strong className="text-tech-destaque uppercase tracking-wider">16 marcas atendidas:</strong>{' '}
-            BYD, GWM, Fiat, Volkswagen, Chevrolet, Hyundai, Toyota, Renault, Volvo,
-            Peugeot &amp; Citroën, Jeep, Nissan, Honda, Caoa Chery, Ford e JAC Motors.
+            <strong className="text-tech-destaque uppercase tracking-wider">Todas as marcas:</strong>{' '}
+            qualquer carro, picape ou van leve vendido no Brasil — Fiat, Volkswagen, Chevrolet, Toyota, Hyundai, Renault, Jeep, Nissan, Honda, Ford, BYD, GWM, Caoa Chery e todas as outras, sem lista fechada.
           </p>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mt-4 text-left">

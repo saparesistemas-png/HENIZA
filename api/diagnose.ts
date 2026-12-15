@@ -258,6 +258,7 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, pl
     'customerMessage: texto curto de WhatsApp para o cliente aprovar — cumprimento simples, o que achamos, o que vamos fazer, custo estimado, prazo e pergunta de aprovação. Sem código DTC cru sem explicação, sem promessa absoluta.',
     'rentalMessage: texto curto e objetivo para locadora/frota — placa se houver, código, causa provável, serviço, custo, prazo e pedido de aprovação.',
     'Não invente TSB, campanha, recall, especificação ou citação. Só cite referência se ela estiver nas evidências abaixo; sem referência, não cite.',
+    'Marca/modelo: atenda qualquer marca vendida no Brasil, sem lista fechada. Use conhecimento específico da marca quando tiver certeza; para as demais, diagnóstico geral forte por sistema (alimentação, ignição, arrefecimento, freio, suspensão) e "conferir no manual deste modelo" onde o valor depender do modelo.',
     'SEGURANÇA: não descreva procedimentos passo a passo para sistemas de alta tensão, abertura de baterias, bypass de módulos, desativação de intertravamentos ou reset de segurança. Nesses casos, recomende interromper a intervenção e encaminhar a técnico certificado, conforme manual oficial do fabricante.',
     'Se o campo resetProcedure envolver sistema elétrico de alta tensão, retorne somente orientação para procurar técnico certificado; não forneça sequência operacional.',
     '',
