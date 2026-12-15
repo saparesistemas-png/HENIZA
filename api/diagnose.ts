@@ -37,7 +37,23 @@ type LiveObdReading = {
   ok?: boolean;
 };
 
+type OficCase = {
+  vehicleLabel?: string;
+  make?: string;
+  model?: string;
+  year?: string;
+  plate?: string;
+  symptom?: string;
+  codes?: string[];
+  evidence?: string[];
+  missing?: string[];
+  nextQuestion?: string;
+  searchText?: string;
+};
+
 type Payload = {
+  ofic?: boolean;
+  oficCase?: OficCase;
   description?: string;
   image?: string;
   audio?: string;
@@ -203,11 +219,26 @@ function parseBody(body: unknown): { ok: true; payload: Payload } | { ok: false;
     : undefined;
 
   if (!(description || image || audio || video || chassis || (liveObd && liveObd.length))) {
-    return { ok: false, message: 'Informe descricao, OBD ao vivo, imagem, audio, video ou chassi.' };
+    return { ok: false, message: 'Manda uma foto, vídeo, áudio ou escreve o que o carro apresenta.' };
+  }
+  const ofic = Boolean(b.ofic);
+  if (ofic) {
+    const media = [image, audio, video].filter(Boolean) as string[];
+    const invalid = media.some(
+      (item) => !/^data:(?:image|audio|video)\/[\w.+-]+;base64,[A-Za-z0-9+/=\s]+$/.test(item)
+    );
+    if (invalid) return { ok: false, message: 'Arquivo inválido. Manda foto, vídeo ou áudio.' };
+    if (media.reduce((sum, item) => sum + item.length, 0) > 4_100_000) {
+      return {
+        ok: false,
+        message: 'Arquivo grande demais. Grava vídeo até 45 segundos ou áudio até 1 minuto.',
+      };
+    }
   }
   return {
     ok: true,
     payload: {
+      ofic,
       description,
       image,
       audio,
@@ -246,7 +277,9 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, pl
     p.video ? 'vídeo anexado (sintoma em movimento, painel ou componente)' : '',
   ].filter(Boolean);
   return [
-    'Você é o consultor técnico da oficina. Pense como mecânico experiente de balcão e bancada, não como robô.',
+    p.ofic
+      ? 'Você é o OFIC, agente de diagnóstico da oficina. O mecânico mandou do jeito dele — foto, vídeo, áudio ou texto. Organize tudo, busque o que importa nas referências e traga o diagnóstico pronto para ele analisar e aprovar. Não peça formulário de recepção.'
+      : 'Você é o consultor técnico da oficina. Pense como mecânico experiente de balcão e bancada, não como robô.',
     'Escreva em português claro, frases curtas, palavras que mecânico e cliente entendem. Nada de jargão de tecnologia.',
     'Cruze TODAS as evidências: relato, código DTC, OBD ao vivo, histórico/memória do veículo citado no relato, foto, áudio e vídeo. Se uma evidência contradisser outra, diga isso em uncertainty.',
     'Foto de scanner/painel: leia código, luzes e valores visíveis antes de concluir. Áudio: descreva o ruído ouvido (batida, assobio, falha, partida pesada) e ligue ao sintoma. Vídeo: use o que se vê/ouve. Se a evidência estiver ilegível, peça outra em uncertainty em vez de inventar.',
@@ -270,6 +303,12 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, pl
     '- Odômetro: ' + (p.odometerKm != null ? p.odometerKm + ' km' : 'N/I'),
     '- Relato e histórico: "' + (p.description || '') + '"',
     '- Evidências anexadas: ' + (evidencias.length ? evidencias.join('; ') : 'nenhuma'),
+    p.oficCase
+      ? '- Caso organizado pelo OFIC: ' + JSON.stringify(p.oficCase)
+      : '',
+    p.ofic
+      ? 'Se faltar dado essencial, diagnostique com o que tem, declare a falta em oficCase.missing e faça no máximo UMA pergunta simples em nextQuestion. Não trave esperando resposta.'
+      : '',
     formatLiveObd(p.liveObd) || '- OBD ao vivo: não informado',
     formatFaultsForPrompt(faults) || '- Alertas da leitura: sem eventos',
     formatPreventiveForPrompt(prev),
@@ -289,7 +328,8 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, pl
     'customerMessage, rentalMessage,',
     'resetProcedure, correctiveChecklist[] (ordem de trabalho na bancada),',
     'preventiveChecklist[], budgetItems[{item,category,estimatedCost}],',
-    'codeType, codeTypeLabel, originExplanation, supplierCategory, source.',
+    'codeType, codeTypeLabel, originExplanation, supplierCategory, source,',
+    'oficCase{vehicleLabel,make,model,year,plate,symptom,codes[],evidence[],missing[],nextQuestion}, nextQuestion.',
   ].join('\n');
 }
 
@@ -383,6 +423,79 @@ function localFallback(p: Payload): Record<string, unknown> {
   };
 }
 
+function mediaParts(payload: Payload): any[] {
+  const parts: any[] = [];
+  for (const media of [payload.image, payload.audio, payload.video]) {
+    if (!media || media.indexOf('data:') !== 0) continue;
+    const m = media.match(/^data:((?:image|audio|video)\/[\w.+-]+);base64,(.+)$/);
+    if (m && m[2].length <= 4_100_000) {
+      parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
+    }
+  }
+  return parts;
+}
+
+async function extractOficCase(payload: Payload, apiKey: string): Promise<OficCase | null> {
+  try {
+    const { GoogleGenAI } = await import('@google/genai');
+    const ai = new GoogleGenAI({ apiKey });
+    const prompt = [
+      'Você é o OFIC organizando o que o mecânico mandou para diagnóstico.',
+      'Leia o texto e a mídia anexada. Transcreva o essencial do áudio/vídeo, leia foto de scanner/painel/peça e extraia só o que estiver evidente. Não invente placa, modelo, código ou sintoma.',
+      'Se não der para identificar algo, deixe vazio e liste em missing. Faça no máximo uma pergunta simples em nextQuestion, só se ela mudar o diagnóstico.',
+      'searchText: frase curta para buscar aprendizado técnico, com veículo, código e sintoma quando conhecidos.',
+      'Texto do mecânico: "' + (payload.description || '') + '"',
+      'Retorne SOMENTE JSON: {vehicleLabel,make,model,year,plate,symptom,codes[],evidence[],missing[],nextQuestion,searchText}.',
+    ].join('\n');
+    const parts: any[] = [{ text: prompt }, ...mediaParts(payload)];
+    for (const model of GEMINI_MODELS) {
+      try {
+        const response: any = await withTimeout(
+          ai.models.generateContent({
+            model,
+            contents: [{ role: 'user', parts }],
+            config: { responseMimeType: 'application/json', temperature: 0.1 },
+          }),
+          25_000
+        );
+        const text =
+          response.text ||
+          response.candidates?.[0]?.content?.parts?.map((part: any) => part.text || '').join('') ||
+          '';
+        const parsed = text ? extractJson(text) : null;
+        if (parsed) return parsed as OficCase;
+      } catch (err: any) {
+        console.error('[diagnose] ofic extract', model, err?.message || err);
+      }
+    }
+  } catch (err: any) {
+    console.error('[diagnose] ofic extract', err?.message || err);
+  }
+  return null;
+}
+
+function fallbackOficCase(payload: Payload): OficCase {
+  const text = payload.description || '';
+  const codes = Array.from(text.matchAll(/\b([PCBU]\d{4})\b/gi)).map((m) => m[1].toUpperCase());
+  const plate = text.match(/\b[A-Z]{3}[0-9][A-Z0-9][0-9]{2}\b/i)?.[0]?.toUpperCase() || payload.plate || '';
+  return {
+    vehicleLabel: [payload.make, payload.model].filter(Boolean).join(' '),
+    make: payload.make || '',
+    model: payload.model || '',
+    plate,
+    symptom: text.slice(0, 240),
+    codes: Array.from(new Set(codes)),
+    evidence: [
+      payload.image ? 'foto enviada' : '',
+      payload.video ? 'vídeo enviado' : '',
+      payload.audio ? 'áudio enviado' : '',
+      text ? 'texto do mecânico' : '',
+    ].filter(Boolean),
+    missing: payload.make || payload.model ? [] : ['marca/modelo/ano do carro'],
+    nextQuestion: payload.make || payload.model ? '' : 'Qual é o carro e o ano?',
+  };
+}
+
 async function callGemini(
   payload: Payload,
   apiKey: string,
@@ -393,15 +506,10 @@ async function callGemini(
   try {
     const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({ apiKey });
-    const parts: any[] = [{ text: buildPrompt(payload, networkSummary, memory, platformMemory) }];
-    for (const media of [payload.image, payload.audio, payload.video]) {
-      if (!media || media.indexOf('data:') !== 0) continue;
-      const m = media.match(/^data:((?:image|audio|video)\/[\w.+-]+);base64,(.+)$/);
-      // Limite prático por evidência (~6 MB em base64) para não estourar a requisição.
-      if (m && m[2].length <= 8_000_000) {
-        parts.push({ inlineData: { mimeType: m[1], data: m[2] } });
-      }
-    }
+    const parts: any[] = [
+      { text: buildPrompt(payload, networkSummary, memory, platformMemory) },
+      ...mediaParts(payload),
+    ];
     for (const model of GEMINI_MODELS) {
       try {
         const response: any = await withTimeout(
@@ -449,6 +557,29 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     const payload = validation.payload;
     const apiKey = process.env.GEMINI_API_KEY;
+    if (payload.ofic && apiKey) {
+      const organized = await extractOficCase(payload, apiKey);
+      if (organized) {
+        payload.oficCase = organized;
+        payload.make = payload.make || String(organized.make || '');
+        payload.model = payload.model || [organized.model, organized.year].filter(Boolean).join(' ');
+        payload.plate = payload.plate || String(organized.plate || '');
+        const organizedText = [
+          organized.searchText,
+          organized.symptom,
+          Array.isArray(organized.codes) ? organized.codes.join(' ') : '',
+          Array.isArray(organized.evidence) ? organized.evidence.join('; ') : '',
+        ]
+          .filter(Boolean)
+          .join('\n');
+        if (organizedText && !payload.description?.includes(organizedText)) {
+          payload.description = [payload.description, 'Caso organizado pelo OFIC: ' + organizedText]
+            .filter(Boolean)
+            .join('\n');
+        }
+      }
+    }
+    if (payload.ofic && !payload.oficCase) payload.oficCase = fallbackOficCase(payload);
     // 1º memória privada da oficina; 2º base anonimizada da plataforma
     // (só expõe agregado com 3+ casos parecidos, rotulado "rede OficIA").
     const shopMemory = await shopMemoryFor(session.workshopId, {
@@ -502,7 +633,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             attachPreventive(
               payload,
               Object.assign({}, parsed, {
-                source: 'OficIA — diagnóstico da oficina',
+                source: payload.ofic ? 'OFIC — diagnóstico para aprovar' : 'OficIA — diagnóstico da oficina',
+                oficCase: (parsed as any).oficCase || payload.oficCase,
+                nextQuestion: (parsed as any).nextQuestion || payload.oficCase?.nextQuestion || '',
                 shopMemory,
                 platformMemory,
                 liveObd: payload.liveObd,
@@ -518,6 +651,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           meta: {
             source: 'gemini+network',
             ai: true,
+            ofic: Boolean(payload.ofic),
+            organized: Boolean(payload.oficCase),
             model: modelUsed,
             hasOpenLaborKey: hasOlp,
             liveObdCount: payload.liveObd?.length || 0,
@@ -534,6 +669,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         attachPreventive(
           payload,
           Object.assign({}, localFallback(payload), {
+            oficCase: payload.oficCase,
+            nextQuestion: payload.oficCase?.nextQuestion || '',
             shopMemory,
             platformMemory,
             liveObd: payload.liveObd,
@@ -549,6 +686,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       meta: {
         source: network.hits?.length ? 'fallback+public' : 'fallback',
         ai: false,
+        ofic: Boolean(payload.ofic),
+        organized: Boolean(payload.oficCase),
         hasOpenLaborKey: hasOlp,
         liveObdCount: payload.liveObd?.length || 0,
         faultCount: faultEvents.length,
