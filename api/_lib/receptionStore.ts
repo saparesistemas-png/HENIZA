@@ -17,6 +17,7 @@ export type Reception = {
   vehicleLabel: string;
   clientName: string;
   clientWhatsapp?: string;
+  clientCpf?: string;
   odometerKm?: number;
   fuelLevel?: string;
   complaint?: string;
@@ -72,6 +73,7 @@ function rowFromDb(r: Record<string, unknown>): Reception {
     vehicleLabel: String(r.vehicle_label || ''),
     clientName: String(r.client_name || ''),
     clientWhatsapp: r.client_whatsapp ? String(r.client_whatsapp) : undefined,
+    clientCpf: r.client_cpf ? String(r.client_cpf) : undefined,
     odometerKm: r.odometer_km != null ? Number(r.odometer_km) : undefined,
     fuelLevel: r.fuel_level ? String(r.fuel_level) : undefined,
     complaint: r.complaint ? String(r.complaint) : undefined,
@@ -104,6 +106,7 @@ export async function ensureReceptionSchema(): Promise<boolean> {
       vehicle_label TEXT NOT NULL DEFAULT '',
       client_name TEXT NOT NULL DEFAULT '',
       client_whatsapp TEXT,
+      client_cpf TEXT,
       odometer_km DOUBLE PRECISION,
       fuel_level TEXT,
       complaint TEXT,
@@ -123,6 +126,7 @@ export async function ensureReceptionSchema(): Promise<boolean> {
       accepted_ua TEXT,
       workshop_id TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}'
     );
+    ALTER TABLE heniza_receptions ADD COLUMN IF NOT EXISTS client_cpf TEXT;
     CREATE INDEX IF NOT EXISTS idx_heniza_receptions_token ON heniza_receptions (token);
     CREATE INDEX IF NOT EXISTS idx_heniza_receptions_plate ON heniza_receptions (plate);
     CREATE INDEX IF NOT EXISTS idx_heniza_receptions_created ON heniza_receptions (created_at DESC);
@@ -151,19 +155,19 @@ export async function createReception(
     await ensureReceptionSchema();
     const res = await query(
       `INSERT INTO heniza_receptions (
-        id, token, os_code, plate, vehicle_label, client_name, client_whatsapp,
+        id, token, os_code, plate, vehicle_label, client_name, client_whatsapp, client_cpf,
         odometer_km, fuel_level, complaint, items_left, items_left_note,
         test_drive_authorized, condition_tags, damage_note, photos, workshop,
         created_by, created_at, expires_at, workshop_id
-      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11::jsonb,$12,$13,$14::jsonb,$15,$16::jsonb,$17,$18,$19,$20,$21)
+      ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13,$14,$15::jsonb,$16,$17::jsonb,$18,$19,$20,$21,$22)
       RETURNING *`,
       [
         row.id, row.token, row.osCode, row.plate, row.vehicleLabel, row.clientName,
-        row.clientWhatsapp || null, row.odometerKm ?? null, row.fuelLevel || null,
+        row.clientWhatsapp || null, row.clientCpf || null, row.odometerKm ?? null, row.fuelLevel || null,
         row.complaint || null, JSON.stringify(row.itemsLeft || []), row.itemsLeftNote || null,
         row.testDriveAuthorized, JSON.stringify(row.conditionTags || []), row.damageNote || null,
         JSON.stringify(row.photos || []), row.workshop || null, row.createdBy || null,
-        row.createdAt, row.expiresAt,
+        row.createdAt, row.expiresAt, workshopId,
       ]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
@@ -212,16 +216,27 @@ export async function acceptReception(
 }
 
 /** Resumo sem fotos (lista/histórico leve). */
-export function receptionSummary(row: Reception) {
-  const { photos, token, ...rest } = row;
-  return { ...rest, photoCount: photos.length };
+export function maskCpf(cpf?: string): string | undefined {
+  const d = String(cpf || '').replace(/\D/g, '');
+  if (d.length !== 11) return undefined;
+  return `***.${d.slice(3, 6)}.${d.slice(6, 9)}-**`;
 }
 
-export async function listReceptions(workshopId: string, limit = 30, plate?: string) {
+export function receptionSummary(row: Reception) {
+  const { photos, token, clientCpf, ...rest } = row;
+  return { ...rest, clientCpfMasked: maskCpf(clientCpf), photoCount: photos.length };
+}
+
+export async function listReceptions(workshopId: string, limit = 30, plate?: string, cpf?: string) {
   const wid = requireWorkshopId(workshopId);
   if (isPostgresEnabled()) {
     await ensureReceptionSchema();
-    const res = plate
+    const res = cpf
+      ? await query(
+          `SELECT * FROM heniza_receptions WHERE workshop_id = $1 AND client_cpf = $2 ORDER BY created_at DESC LIMIT $3`,
+          [wid, cpf, limit]
+        )
+      : plate
       ? await query(
           `SELECT * FROM heniza_receptions WHERE workshop_id = $1 AND plate = $2 ORDER BY created_at DESC LIMIT $3`,
           [wid, plate, limit]
@@ -235,6 +250,7 @@ export async function listReceptions(workshopId: string, limit = 30, plate?: str
   return Array.from(byId().values())
     .filter((r) => (r.workshopId || DEFAULT_WORKSHOP_ID) === wid)
     .filter((r) => !plate || r.plate === plate)
+    .filter((r) => !cpf || r.clientCpf === cpf)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
     .slice(0, limit)
     .map(receptionSummary);

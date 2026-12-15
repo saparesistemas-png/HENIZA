@@ -26,6 +26,25 @@ const ITEMS = ['Documentos', 'Estepe', 'Macaco', 'Chave de roda', 'Triângulo', 
 const CONDITION = ['Sem avaria aparente', 'Riscos', 'Amassados', 'Vidro trincado', 'Pneu gasto', 'Luz acesa no painel'];
 const DRAFT_KEY = 'oficia_recepcao_rascunho_v1';
 
+// CPF: só validação local e busca no cadastro da própria oficina.
+// Não consulta base de terceiros nem expõe CPF em link do cliente.
+function cpfDigits(v: string) { return v.replace(/\D/g, '').slice(0, 11); }
+function formatCpf(v: string) {
+  const d = cpfDigits(v);
+  return d.replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+}
+function isValidCpf(v: string) {
+  const d = cpfDigits(v);
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const check = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const rest = (sum * 10) % 11;
+    return (rest === 10 ? 0 : rest) === Number(d[len]);
+  };
+  return check(9) && check(10);
+}
+
 async function compressImage(file: File): Promise<string> {
   const bitmap = await createImageBitmap(file).catch(() => null);
   if (!bitmap) {
@@ -53,6 +72,8 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
   const [localPlate, setLocalPlate] = useState(plate || '');
   const [clientName, setClientName] = useState('');
   const [clientWhatsapp, setClientWhatsapp] = useState('');
+  const [clientCpf, setClientCpf] = useState('');
+  const [cpfMsg, setCpfMsg] = useState('');
   const [vehicleText, setVehicleText] = useState('');
   const [km, setKm] = useState(odometerKm ? String(odometerKm) : '');
   const [fuel, setFuel] = useState('');
@@ -226,10 +247,28 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
     } catch { /* histórico é bônus */ }
   };
 
+  const searchByCpf = async () => {
+    if (!isValidCpf(clientCpf)) { setCpfMsg('CPF inválido — confere os dígitos.'); return; }
+    setBusy('cpf-busca');
+    try {
+      const res = await fetch(`/api/reception?cpf=${cpfDigits(clientCpf)}`, { headers: authHeaders() });
+      const json = await res.json().catch(() => null);
+      const item = json?.items?.[0];
+      if (!res.ok || !item) { setCpfMsg('Cliente ainda não cadastrado nesta oficina — preenche nome e WhatsApp.'); return; }
+      if (item.clientName) setClientName(item.clientName);
+      if (item.clientWhatsapp) setClientWhatsapp(item.clientWhatsapp);
+      if (item.plate) { setLocalPlate(item.plate); onApply({ plate: item.plate }); void loadHistory(item.plate); }
+      if (item.vehicleLabel) setVehicleText(item.vehicleLabel);
+      setCpfMsg(`Cliente encontrado no cadastro da oficina (${item.clientCpfMasked || 'CPF mascarado'}) — confere nome, carro e placa.`);
+    } catch { setCpfMsg('Sem conexão para buscar no cadastro. Preenche na mão.'); }
+    finally { setBusy(''); }
+  };
+
   const submit = async () => {
     const cleanPlate = localPlate.replace(/[^A-Z0-9]/gi, '').toUpperCase();
     if (cleanPlate.length !== 7) { setSuccessToast('Placa completa primeiro (7 caracteres) — digita ou fotografa.'); return; }
     if (!clientName.trim()) { setSuccessToast('Nome do cliente para fechar a entrada.'); return; }
+    if (clientCpf && !isValidCpf(clientCpf)) { setSuccessToast('CPF inválido — confere os dígitos ou deixa em branco.'); return; }
     setBusy('submit');
     try {
       const photoList = PHOTO_SLOTS
@@ -244,6 +283,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
           vehicleLabel: vehicleText.trim() || vehicleLabel || 'Veículo',
           clientName: clientName.trim(),
           clientWhatsapp: clientWhatsapp.replace(/\D/g, '') || undefined,
+          clientCpf: clientCpf ? cpfDigits(clientCpf) : undefined,
           odometerKm: km ? Number(km) : undefined,
           fuelLevel: fuel || undefined,
           complaint: complaint.trim() || undefined,
@@ -424,6 +464,20 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
                   <input value={clientName} onChange={(e) => setClientName(e.target.value)} placeholder="Nome do cliente" autoComplete="name" className={inputCls} />
                   <input value={clientWhatsapp} onChange={(e) => setClientWhatsapp(e.target.value)} placeholder="WhatsApp (DDD + número)" inputMode="tel" autoComplete="tel" className={inputCls} />
                 </div>
+                <div className="flex gap-2 mt-2">
+                  <input value={clientCpf} onChange={(e) => { setClientCpf(formatCpf(e.target.value)); setCpfMsg(''); }}
+                    placeholder="CPF do cliente (opcional, só p/ nota)" inputMode="numeric" autoComplete="off" className={inputCls} />
+                  <button type="button" disabled={busy === 'cpf-busca' || cpfDigits(clientCpf).length !== 11} onClick={() => void searchByCpf()}
+                    className="shrink-0 px-4 rounded-xl border border-tech-borda text-slate-200 text-sm font-bold disabled:opacity-50">
+                    {busy === 'cpf-busca' ? 'Buscando…' : 'Buscar no cadastro'}
+                  </button>
+                </div>
+                {clientCpf && cpfDigits(clientCpf).length === 11 && (
+                  <p className={`text-[11px] mt-1 ${isValidCpf(clientCpf) ? 'text-emerald-300' : 'text-rose-300'}`}>
+                    {isValidCpf(clientCpf) ? 'CPF válido ✓ — fica mascarado na tela e fora do link do cliente.' : 'CPF inválido — confere os dígitos.'}
+                  </p>
+                )}
+                {cpfMsg && <p className="text-[11px] text-slate-300 mt-1">{cpfMsg}</p>}
                 <input value={vehicleText} onChange={(e) => { setVehicleText(e.target.value); if (plateSource) setPlateSource('digitado/editado na oficina'); }} placeholder="Carro: marca, modelo e ano — Buscar dados preenche, você confere" className={`${inputCls} mt-2`} />
               </div>
 
@@ -511,7 +565,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
                 className="w-full py-4 rounded-xl bg-tech-destaque text-tech-fundo text-base font-black disabled:opacity-50">
                 {busy === 'submit' ? 'Registrando entrada…' : 'Registrar entrada e gerar resumo pro cliente'}
               </button>
-              <p className="text-[10px] text-slate-500">Só placa e nome são obrigatórios. Rascunho fica guardado neste aparelho se fechar no meio. CPF só depois, se precisar de nota.</p>
+              <p className="text-[10px] text-slate-500">Só placa e nome são obrigatórios. Rascunho fica guardado neste aparelho se fechar no meio. CPF é opcional, só para nota, e não vai no link do cliente.</p>
             </>
           )}
         </div>

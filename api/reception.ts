@@ -9,6 +9,7 @@ import {
   acceptReception,
   listReceptions,
   healthReception,
+  maskCpf,
   type Reception,
 } from './_lib/receptionStore.js';
 import { getWorkshop, requireWorkshopSession } from './_lib/platformStore.js';
@@ -116,6 +117,18 @@ function invalidPage(): string {
     <p class="muted">O link pode ter vencido ou sido copiado incompleto. Peça um link novo para a oficina pelo WhatsApp que te enviou este.</p>`);
 }
 
+export function isValidCpf(value: string): boolean {
+  const d = String(value || '').replace(/\D/g, '');
+  if (d.length !== 11 || /^(\d)\1{10}$/.test(d)) return false;
+  const check = (len: number) => {
+    let sum = 0;
+    for (let i = 0; i < len; i++) sum += Number(d[i]) * (len + 1 - i);
+    const rest = (sum * 10) % 11;
+    return (rest === 10 ? 0 : rest) === Number(d[len]);
+  };
+  return check(9) && check(10);
+}
+
 const cleanList = (v: unknown, max = 20): string[] =>
   Array.isArray(v) ? v.map((i) => String(i).slice(0, 60)).filter(Boolean).slice(0, max) : [];
 
@@ -144,7 +157,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const session = await requireWorkshopSession(req, res);
     if (!session) return;
     const plate = String(req.query.plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
-    const items = await listReceptions(session.workshopId, 30, plate || undefined);
+    const cpf = String(req.query.cpf || '').replace(/\D/g, '');
+    if (cpf && !isValidCpf(cpf)) return res.status(400).json({ ok: false, error: 'CPF inválido — confere os dígitos.' });
+    const items = await listReceptions(session.workshopId, 30, plate || undefined, cpf || undefined);
     return res.status(200).json({ ok: true, items, mode: isPostgresEnabled() ? 'postgres' : 'memory' });
   }
 
@@ -174,6 +189,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (!session) return;
       const plate = String(body.plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
       if (plate.length < 7) return res.status(400).json({ ok: false, error: 'Informe a placa completa (7 caracteres).' });
+      const clientCpf = body.clientCpf ? String(body.clientCpf).replace(/\D/g, '') : '';
+      if (clientCpf && !isValidCpf(clientCpf)) return res.status(400).json({ ok: false, error: 'CPF inválido — confere os dígitos ou deixa em branco.' });
       const clientName = String(body.clientName || '').trim().slice(0, 120);
       if (!clientName) return res.status(400).json({ ok: false, error: 'Informe o nome do cliente.' });
       const photos = Array.isArray(body.photos)
@@ -194,6 +211,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         vehicleLabel: String(body.vehicleLabel || 'Veículo').slice(0, 140),
         clientName,
         clientWhatsapp: body.clientWhatsapp ? String(body.clientWhatsapp).replace(/\D/g, '').slice(0, 15) : undefined,
+        clientCpf: clientCpf || undefined,
         odometerKm: body.odometerKm != null && body.odometerKm !== '' ? Number(body.odometerKm) : undefined,
         fuelLevel: body.fuelLevel ? String(body.fuelLevel).slice(0, 30) : undefined,
         complaint: body.complaint ? String(body.complaint).slice(0, 1200) : undefined,
@@ -206,10 +224,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         workshop: session.workshopName,
         createdBy: session.name,
       });
-      const { token, ...safe } = row;
+      const { token, clientCpf: _cpf, ...safe } = row;
       return res.status(200).json({
         ok: true,
-        item: { ...safe, photoCount: row.photos.length },
+        item: { ...safe, clientCpfMasked: maskCpf(row.clientCpf), photoCount: row.photos.length },
         url: `${base}/api/reception?token=${row.token}`,
         storage: isPostgresEnabled() ? 'postgres' : 'memory',
       });
