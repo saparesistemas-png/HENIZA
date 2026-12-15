@@ -21,6 +21,7 @@ import ReverseLogisticsPanel from './ReverseLogisticsPanel';
 import SuppliersPanel from './SuppliersPanel';
 import VideoModePanel from './VideoModePanel';
 import SectorBoard, { normalizeSector, SECTOR_LABELS } from './SectorBoard';
+import OficIAAssistant from './OficIAAssistant';
 import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
@@ -47,6 +48,8 @@ interface OficIAProps {
   onVehicleContextChange?: (context: { plate: string; chassis: string; make: string; model: string }) => void;
   authSector?: string;
   authIsAdmin?: boolean;
+  platformAdmin?: boolean;
+  onOpenPanel?: () => void;
 }
 
 export default function OficIA({
@@ -60,6 +63,8 @@ export default function OficIA({
   onVehicleContextChange,
   authSector,
   authIsAdmin,
+  platformAdmin,
+  onOpenPanel,
 }: OficIAProps) {
   const mySector = normalizeSector(authSector, authIsAdmin);
   const [viewSector, setViewSector] = useState<string>(mySector);
@@ -700,6 +705,17 @@ export default function OficIA({
           <SuppliersPanel setSuccessToast={setSuccessToast} />
         </>
       )}
+
+      <OficIAAssistant
+        sector={mySector}
+        viewSector={viewSector}
+        platformAdmin={platformAdmin}
+        onGoSector={(s) => {
+          setViewSector(s);
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }}
+        onOpenPanel={onOpenPanel}
+      />
     </div>
   );
 }

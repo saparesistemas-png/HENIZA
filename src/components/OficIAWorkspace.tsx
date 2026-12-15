@@ -134,7 +134,12 @@ export default function OficIAWorkspace({
       </nav>)}
 
       <div className={activeTab === 'oficia' ? '' : 'hidden'}>
-        <OficIA {...props} onVehicleContextChange={setVehicle} />
+        <OficIA
+          {...props}
+          onVehicleContextChange={setVehicle}
+          platformAdmin={platformAdmin}
+          onOpenPanel={showPanelAccess ? () => { setPanelMounted(true); setPanelOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); } : undefined}
+        />
       </div>
       <div className={activeTab === 'oricIA' ? '' : 'hidden'}>
         <OricIAConsole lang={props.lang} setSuccessToast={props.setSuccessToast} vehicle={vehicle} />

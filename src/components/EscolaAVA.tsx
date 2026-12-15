@@ -29,6 +29,7 @@ import {
 import { ApostilaButton, CertificateActions, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { SchematicDiagram } from './CourseSchematic';
 import { fieldCls } from './WorkshopFormFields';
+import OficIAAssistant from './OficIAAssistant';
 
 /**
  * Universidade OficIA — AVA fora do OficIA (universidade.heniza.com).
@@ -1049,6 +1050,7 @@ export default function EscolaAVA() {
           </>
         )}
       </main>
+      {token && <OficIAAssistant sector="universidade" viewSector="universidade" token={token} />}
     </div>
   );
 }

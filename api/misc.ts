@@ -37,6 +37,7 @@ import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from 
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, normalizeAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
+import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -460,6 +461,82 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
 }
 
 
+// ---------------------------------------------------------------------------
+// Assistente OficIA (/api/assistant -> misc?r=assistant): dúvida do sistema.
+// Base local curada primeiro; Gemini grátis só para pergunta aberta do
+// sistema, fundamentado na base e com trava de escopo. Só logado.
+// ---------------------------------------------------------------------------
+async function assistantHandler(req: VercelRequest, res: VercelResponse) {
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const session = await requireAiSession(req, res, 40);
+  if (!session) return;
+  const body = parseBody(req);
+  const rawQuestion = String(body.question || '').trim().slice(0, 600);
+  if (rawQuestion.length < 2) {
+    return res.status(400).json({ ok: false, error: 'Escreva a dúvida do sistema.' });
+  }
+  // Nunca mandar placa/CPF/e-mail para o motor: mascara antes de tudo.
+  const question = rawQuestion
+    .replace(/\b[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}\b/g, '[placa]')
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[cpf]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]');
+  const viewSector = (ASSISTANT_SECTORS as readonly string[]).includes(String(body.viewSector || ''))
+    ? String(body.viewSector)
+    : normalizeRole(session.sector || session.role, session.isAdmin);
+  const role = session.platformAdmin ? 'plataforma (HENIZA administradora)' : normalizeRole(session.sector || session.role, session.isAdmin);
+
+  const local = findAssistantAnswer(question);
+  if (local) {
+    return res.status(200).json({ ok: true, answer: local.answer, shortcut: local.shortcut || null, source: 'base-oficial' });
+  }
+  if (!looksLikeSystemQuestion(question)) {
+    return res.status(200).json({ ok: true, answer: ASSISTANT_OUT_OF_SCOPE, shortcut: null, source: 'escopo' });
+  }
+
+  const ai = getGenAIClient();
+  if (!ai) {
+    return res.status(200).json({
+      ok: true,
+      answer: 'Não achei essa dúvida na base oficial e o motor de respostas está indisponível agora. Tente uma das perguntas rápidas ou reformule com o nome da tela/setor (ex.: "link do cliente", "prova da peça").',
+      shortcut: null,
+      source: 'fallback',
+    });
+  }
+  const prompt =
+    'Você é o Assistente OficIA, o assistente oficial que tira dúvidas de USO do sistema OficIA e da Universidade OficIA. ' +
+    'Responda em português, linguagem de oficina, curto e em passo a passo dizendo onde clicar. ' +
+    'Use SOMENTE a base oficial abaixo; se a dúvida não estiver nela, diga que não sabe e sugira a pergunta rápida mais próxima — nunca invente função, tela, botão, preço ou prazo. ' +
+    'Você não executa ação, não aprova orçamento, não acessa dados de oficina/cliente/placa/CPF e não faz diagnóstico de carro (isso é na tela de Diagnóstico). ' +
+    'Se a pergunta fugir do uso do sistema, recuse em uma frase e volte ao balcão. ' +
+    `Quem pergunta: papel ${role}, tela/setor atual ${viewSector}. ` +
+    `Base oficial:\n${assistantKbSummary()}\n\nDúvida: ${question}`;
+  let text = '';
+  for (const model of GEMINI_MODELS) {
+    try {
+      const response = await withTimeout(
+        ai.models.generateContent({ model, contents: prompt }),
+        30_000
+      );
+      text = response.text?.trim() || '';
+      if (text) break;
+    } catch (err) {
+      console.error('[assistant] model', model, err instanceof Error ? err.message : err);
+    }
+  }
+  if (!text) {
+    return res.status(200).json({
+      ok: true,
+      answer: 'Não consegui responder agora. Tente uma das perguntas rápidas — elas saem direto da base oficial do sistema.',
+      shortcut: null,
+      source: 'fallback',
+    });
+  }
+  return res.status(200).json({ ok: true, answer: text.slice(0, 2500), shortcut: null, source: 'gemini-base-oficial' });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
 
@@ -470,6 +547,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'platform') {
     return platformHandler(req, res);
+  }
+
+  if (r === 'assistant') {
+    return assistantHandler(req, res);
   }
 
   if (r === 'certificado') {

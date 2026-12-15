@@ -31,6 +31,10 @@
       "destination": "/api/misc?r=platform"
     },
     {
+      "source": "/api/assistant",
+      "destination": "/api/misc?r=assistant"
+    },
+    {
       "source": "/api/users",
       "destination": "/api/misc?r=users"
     },
