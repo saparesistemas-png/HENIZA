@@ -119,7 +119,7 @@ class Page {
     if (stroke) this.ops.push(`${stroke} RG ${width} w ${pts[0]} m ${pts.slice(1).map((pt) => `${pt} l`).join(' ')} h S`);
   }
   /** H tridimensional extrudado com ramos de conexão translúcidos. */
-  branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false) {
+  branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false, watermark = false) {
     const neon = faint ? '0.25 0.8 0.45' : '0.12 1 0.45';
     const deep = faint ? '0.35 0.65 0.45' : '0.02 0.35 0.18';
     const face = faint ? '0.45 0.85 0.58' : '0.03 0.16 0.09';
@@ -149,14 +149,15 @@ class Page {
     const at = (dx: number, dy: number): Array<[number, number]> =>
       shape.map(([x, y]) => [cx + (x + dx) * scale, cy + (y + dy) * scale]);
     // extrusão: camadas deslocadas para cima/direita, translúcidas
-    this.alpha(faint ? 'GS35' : 'GS55');
+    // Marca d'água: 95% de transparência em todas as camadas (GS05 = 5% opaco)
+    this.alpha(watermark ? gs : faint ? 'GS35' : 'GS55');
     this.polygon(at(0.16, -0.13), deep, neon, Math.max(1, scale * 0.012));
-    this.alpha(faint ? 'GS55' : 'GS80');
+    this.alpha(watermark ? gs : faint ? 'GS55' : 'GS80');
     this.polygon(at(0.08, -0.065), deep, neon, Math.max(1, scale * 0.012));
     this.alpha(gs);
     this.polygon(at(0, 0), face, neon, Math.max(1.4, scale * 0.02));
     // brilho interno nas hastes
-    this.alpha(faint ? 'GS35' : 'GS55');
+    this.alpha(watermark ? gs : faint ? 'GS35' : 'GS55');
     this.line(cx - 0.36 * scale, cy - 0.48 * scale, cx - 0.36 * scale, cy + 0.48 * scale, neon, Math.max(1, scale * 0.025));
     this.line(cx + 0.36 * scale, cy - 0.48 * scale, cx + 0.36 * scale, cy + 0.48 * scale, neon, Math.max(1, scale * 0.025));
     this.line(cx - 0.14 * scale, cy, cx + 0.14 * scale, cy, neon, Math.max(1, scale * 0.025));
@@ -265,6 +266,8 @@ export function buildApostilaPdf(
   cover.rect(0, 0, 595, 842, DARK);
   cover.rect(0, 0, 595, 12, GREEN);
   cover.rect(0, 830, 595, 12, GREEN);
+  // H gigante de fundo, ramos até as bordas, bem translúcido
+  cover.branchH(297, 421, 400, 'GS05', true, true);
   cover.branchH(92, 112, 42, 'GS18');
   cover.branchH(505, 726, 46, 'GS18');
   cover.center('H E N I Z A', 76, 25, true, WHITE);
@@ -437,12 +440,14 @@ export function buildApostilaPdf(
   // Rodapé e numeração (menos capa)
   pages.forEach((p, i) => {
     if (i === 0) return;
-    // Marca d'água: ramos e H's 3D transparentes, atrás do conteúdo
+    // Marca d'água: H gigante cobrindo a folha toda, ramos até as bordas,
+    // 95% de transparência (GS05), atrás do conteúdo
     const wm = new Page();
-    wm.branchH(492, 118, 58, 'GS08', true);
-    wm.branchH(88, 716, 48, 'GS05', true);
-    wm.branchH(520, 650, 34, 'GS05', true);
-    p.ops.unshift(...wm.ops);
+    wm.branchH(297, 421, 460, 'GS05', true, true);
+    // Páginas escuras (esquema): marca depois do fundo, antes do conteúdo
+    const darkBg = p.ops[0]?.includes(`${DARK} rg 0 0 595 842 re f`);
+    if (darkBg) p.ops.splice(2, 0, ...wm.ops);
+    else p.ops.unshift(...wm.ops);
     p.line(48, 806, 547, 806);
     p.text(`Universidade OficIA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
@@ -455,7 +460,8 @@ export function buildCertificatePdf(cert: CourseCertificate, studentName: string
   p.rect(0, 0, 842, 595, '0.98 0.99 0.98');
   p.rect(24, 24, 794, 547, '1 1 1', GREEN);
   p.ops.push(`${GREEN} RG 3 w 36 ${595 - 559} 770 523 re S`);
-  p.branchH(421, 300, 150, 'GS05', true);
+  // H gigante cobrindo a folha, 95% de transparência
+  p.branchH(421, 297, 340, 'GS05', true, true);
   p.branchH(92, 96, 34, 'GS35', true);
   p.branchH(752, 500, 34, 'GS35', true);
   p.center('HENIZA', 92, 26, true, DARK);
