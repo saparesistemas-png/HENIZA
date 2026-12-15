@@ -21,7 +21,9 @@ button.small{padding:7px 10px;font-size:13px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px}
 .stat b{font-size:26px;display:block}.stat span{color:var(--mut);font-size:13px}
 .photo{border:1px dashed #a9b8aa;border-radius:12px;padding:10px;margin-top:6px}
-.photo img{max-width:100%;border-radius:8px;display:block;margin-top:8px}
+.photo img{max-width:100%;max-height:320px;border-radius:8px;display:block;margin-top:8px}
+.photoBtn{min-height:48px;touch-action:manipulation}
+.file-hidden{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;pointer-events:none}
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumbs figure{margin:0;width:110px}.thumbs img{width:110px;height:82px;object-fit:cover;border-radius:8px}
 .thumbs figcaption{font-size:11px;color:var(--mut)}
@@ -62,7 +64,7 @@ h2{margin:4px 0 10px;font-size:17px}.hidden{display:none}
     <div class="card">
       <h2 id="formTitle"></h2>
       <form id="form"></form>
-      <p class="err" id="formErr"></p>
+      <p class="err" id="formErr"></p><p class="ok" id="formOk"></p>
       <div class="row">
         <button id="saveBtn" type="button">Salvar registro</button>
         <button class="sec" id="clearBtn" type="button">Limpar</button>
@@ -114,7 +116,7 @@ document.getElementById('subtitle').textContent = MODULE === 'pt'
 document.getElementById('formTitle').textContent = MODULE === 'pt' ? 'Novo processo de PT' : 'Nova ocorrência';
 document.title = document.getElementById('title').textContent;
 
-let user = null, records = [], editingId = null, photos = {}, authMode = 'login', hasUsers = true;
+let user = null, records = [], editingId = null, photos = {}, authMode = 'login', hasUsers = true, pendingPhotos = 0;
 const $ = id => document.getElementById(id);
 async function api(action, opts = {}) {
   const r = await fetch('/api/localiza?action=' + action, {
@@ -150,32 +152,58 @@ function buildForm() {
     const d = document.createElement('div'); d.className='photo';
     d.innerHTML = `<b>${esc(label)}</b>
       <div class="row" style="margin-top:8px">
-        <label style="flex:1;margin:0"><button type="button" class="sec" style="width:100%">Tirar foto</button>
-        <input type="file" accept="image/*" capture="environment" class="hidden" data-photo="${key}"></label>
-        <label style="flex:1;margin:0"><button type="button" class="sec" style="width:100%">Galeria</button>
-        <input type="file" accept="image/*" class="hidden" data-photo="${key}"></label>
-      </div><div id="prev_${key}"></div>`;
+        <button type="button" class="sec photoBtn" data-photo-btn="${key}" data-mode="camera">Tirar foto</button>
+        <button type="button" class="sec photoBtn" data-photo-btn="${key}" data-mode="gallery">Galeria</button>
+      </div>
+      <input type="file" accept="image/*" capture="environment" class="file-hidden" id="file_camera_${key}" data-photo="${key}">
+      <input type="file" accept="image/*" class="file-hidden" id="file_gallery_${key}" data-photo="${key}">
+      <div id="prev_${key}"></div>`;
     f.appendChild(d);
   }
-  f.querySelectorAll('input[type=file]').forEach(inp => inp.addEventListener('change', () => {
-    const file = inp.files[0]; if (!file) return;
-    compress(file).then(dataUrl => { photos[inp.dataset.photo] = dataUrl; renderPreviews(); })
-      .catch(()=>{ $('formErr').textContent='Não consegui ler essa foto.'; });
+  f.querySelectorAll('[data-photo-btn]').forEach(btn => btn.addEventListener('click', () => {
+    const inp = $('file_' + btn.dataset.mode + '_' + btn.dataset.photoBtn);
+    if (inp) inp.click();
+  }));
+  f.querySelectorAll('input[type=file]').forEach(inp => inp.addEventListener('change', async () => {
+    const file = inp.files && inp.files[0];
+    inp.value = '';
+    if (!file) return;
+    pendingPhotos++; $('formErr').textContent = ''; $('formOk').textContent = 'Carregando foto...';
+    try {
+      photos[inp.dataset.photo] = await compress(file);
+      renderPreviews();
+      $('formOk').textContent = 'Foto adicionada. Toque em Salvar registro para guardar.';
+    } catch (e) {
+      $('formOk').textContent = '';
+      $('formErr').textContent = 'Não consegui ler essa foto. Tente tirar outra ou escolher da galeria.';
+    } finally { pendingPhotos--; }
   }));
 }
 function compress(file) {
   return new Promise((resolve,reject)=>{
+    const url = URL.createObjectURL(file);
     const img = new Image();
     img.onload = () => {
-      const scale = Math.min(1, 1280 / Math.max(img.width, img.height));
-      const c = document.createElement('canvas');
-      c.width = Math.round(img.width*scale); c.height = Math.round(img.height*scale);
-      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
-      URL.revokeObjectURL(img.src);
-      resolve(c.toDataURL('image/jpeg', 0.72));
+      try {
+        let maxSide = 1280, quality = 0.72, dataUrl = '';
+        for (let attempt = 0; attempt < 6; attempt++) {
+          const scale = Math.min(1, maxSide / Math.max(img.width, img.height));
+          const c = document.createElement('canvas');
+          c.width = Math.max(1, Math.round(img.width*scale));
+          c.height = Math.max(1, Math.round(img.height*scale));
+          const ctx = c.getContext('2d');
+          ctx.fillStyle = '#fff'; ctx.fillRect(0,0,c.width,c.height);
+          ctx.drawImage(img,0,0,c.width,c.height);
+          dataUrl = c.toDataURL('image/jpeg', quality);
+          if (dataUrl.length <= 320000) break;
+          if (quality > 0.5) quality -= 0.11; else maxSide = Math.round(maxSide * 0.8);
+        }
+        URL.revokeObjectURL(url);
+        resolve(dataUrl);
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
     };
-    img.onerror = reject;
-    img.src = URL.createObjectURL(file);
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('imagem ilegível')); };
+    img.src = url;
   });
 }
 function renderPreviews() {
@@ -186,17 +214,21 @@ function renderPreviews() {
   }
   document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete photos[b.dataset.del];renderPreviews();});
 }
-function clearForm(){ editingId=null; photos={}; buildForm(); $('formErr').textContent='';
+function clearForm(){ editingId=null; photos={}; buildForm(); $('formErr').textContent=''; $('formOk').textContent='';
   $('formTitle').textContent = MODULE==='pt' ? 'Novo processo de PT' : 'Nova ocorrência'; }
 $('clearBtn').onclick = clearForm;
 
 $('saveBtn').onclick = async () => {
+  if (pendingPhotos > 0) { $('formErr').textContent = 'Aguarde a foto terminar de carregar.'; return; }
   const data = { photos };
   for (const [key] of FIELDS) data[key] = $('f_'+key).value;
+  $('saveBtn').disabled = true; $('saveBtn').textContent = 'Salvando...';
   try {
     await api('records', { method:'POST', body:{ id: editingId || undefined, module: MODULE, data } });
     clearForm(); await loadRecords();
+    $('formOk').textContent = 'Registro salvo com as fotos.';
   } catch(e){ $('formErr').textContent = e.message; }
+  finally { $('saveBtn').disabled = false; $('saveBtn').textContent = 'Salvar registro'; }
 };
 
 function recordTitle(r){
