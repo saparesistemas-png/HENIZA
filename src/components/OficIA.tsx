@@ -22,6 +22,7 @@ import SuppliersPanel from './SuppliersPanel';
 import VideoModePanel from './VideoModePanel';
 import SectorBoard, { normalizeSector, SECTOR_LABELS } from './SectorBoard';
 import OficIAAssistant from './OficIAAssistant';
+import OficSimpleDiagnosis from './OficSimpleDiagnosis';
 import { freshCheapChecks, partsFromBudget, type CheapCheck, type PartProofItem } from '../services/partProof';
 import {
   recordDiagnosisEvent,
@@ -68,6 +69,7 @@ export default function OficIA({
 }: OficIAProps) {
   const mySector = normalizeSector(authSector, authIsAdmin);
   const [viewSector, setViewSector] = useState<string>(mySector);
+  const [showTools, setShowTools] = useState(false);
   const show = (...sectors: string[]) => viewSector === 'gestor' || sectors.includes(viewSector);
   const [plate, setPlate] = useState('');
   const [chassis, setChassis] = useState('');
@@ -336,8 +338,26 @@ export default function OficIA({
     }
   };
 
+  if (!showTools) {
+    return (
+      <OficSimpleDiagnosis
+        isOffline={isOffline}
+        setSuccessToast={setSuccessToast}
+        onOpenTools={() => setShowTools(true)}
+        onVehicleContextChange={onVehicleContextChange}
+      />
+    );
+  }
+
   return (
     <div className="space-y-4 sm:space-y-6 animate-fadeIn max-w-5xl mx-auto px-1 sm:px-0">
+      <button
+        type="button"
+        onClick={() => setShowTools(false)}
+        className="rounded-xl border border-tech-destaque/40 bg-tech-cartao px-4 py-3 text-sm font-black text-tech-destaque"
+      >
+        ← Voltar para o OFIC
+      </button>
       <div className="bg-tech-cartao border border-tech-borda rounded-xl p-4 sm:p-5 shadow-lg">
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-3">
