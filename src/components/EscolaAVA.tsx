@@ -30,6 +30,7 @@ import { ApostilaButton, CertificateActions, ExamPanel, InteractiveDiagram } fro
 import { SchematicDiagram } from './CourseSchematic';
 import { fieldCls } from './WorkshopFormFields';
 import OficIAAssistant from './OficIAAssistant';
+import HenizaConnectedBackground from './HenizaConnectedBackground';
 
 /**
  * Universidade OficIA — AVA fora do OficIA (universidade.heniza.com).
@@ -504,7 +505,9 @@ export default function EscolaAVA() {
   const displayWorkshop = student?.workshopName || avaUser?.workshopName;
 
   return (
-    <div className="min-h-screen bg-tech-fundo font-sans text-tech-texto">
+    <div className="relative isolate min-h-screen bg-tech-fundo font-sans text-tech-texto">
+      {/* H conectado a 95% de transparência no fundo da Universidade. */}
+      <HenizaConnectedBackground />
       <div className="h-1 bg-gradient-to-r from-tech-destaque via-slate-300 to-tech-destaque shadow-[0_0_12px_#00FF66]" />
       <header className="sticky top-0 z-30 border-b border-tech-borda bg-tech-cartao shadow-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-3 py-3 sm:px-4">

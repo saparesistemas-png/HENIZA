@@ -32,6 +32,7 @@ import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
 import EscolaAVA from './components/EscolaAVA';
+import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
 import { ModuleTab, MODULE_LABELS, MODULE_TITLES, modulePath, moduleTabFromPath } from './moduleRoutes';
@@ -436,8 +437,11 @@ function AppMain() {
   };
 
   return (
-    <div id="main-app-container" className="min-h-screen bg-tech-fundo text-tech-texto font-sans print:bg-white print:text-black">
-      
+    <div id="main-app-container" className="relative isolate min-h-screen bg-tech-fundo text-tech-texto font-sans print:bg-white print:text-black">
+      {/* H conectado a 95% de transparência no fundo da plataforma
+          (OficIA e área logada); vitrine pública fica limpa. */}
+      {(hostView === 'oficia' || activeView === 'diagnostico') && <HenizaConnectedBackground />}
+
       {/* GLOBAL TOAST NOTIFICATION */}
       {successToast && (
         <div id="success-toast" className="fixed bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 max-w-md animate-slideUp bg-tech-cartao border border-tech-destaque/40 text-tech-texto rounded-xl shadow-2xl p-4 flex items-center justify-between pointer-events-auto">
