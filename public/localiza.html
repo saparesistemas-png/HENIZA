@@ -28,6 +28,11 @@ button.small{padding:7px 10px;font-size:13px}
 .thumbs figure{margin:0;width:110px}.thumbs img{width:110px;height:82px;object-fit:cover;border-radius:8px}
 .thumbs figcaption{font-size:11px;color:var(--mut)}
 .err{color:var(--bad);font-weight:600}.ok{color:var(--green);font-weight:600}
+.check{border-radius:10px;padding:10px;margin-top:8px;font-size:14px}
+.check-ok{background:#e9f4e4;border:1px solid #b9d6a8}
+.check-warn{background:#fdf0e2;border:1px solid #eec27f}
+.check-unknown{background:#eef1ee;border:1px solid var(--line);color:var(--mut)}
+.check .row{margin-top:8px}
 .mut{color:var(--mut);font-size:13px}.badge{background:var(--lime);border-radius:99px;padding:2px 9px;font-size:12px;font-weight:700}
 h2{margin:4px 0 10px;font-size:17px}.hidden{display:none}
 .rec h3{margin:0 0 4px;font-size:16px}
@@ -116,7 +121,7 @@ document.getElementById('subtitle').textContent = MODULE === 'pt'
 document.getElementById('formTitle').textContent = MODULE === 'pt' ? 'Novo processo de PT' : 'Nova ocorrência';
 document.title = document.getElementById('title').textContent;
 
-let user = null, records = [], editingId = null, photos = {}, authMode = 'login', hasUsers = true, pendingPhotos = 0;
+let user = null, records = [], editingId = null, photos = {}, photoChecks = {}, authMode = 'login', hasUsers = true, pendingPhotos = 0;
 const $ = id => document.getElementById(id);
 async function api(action, opts = {}) {
   const r = await fetch('/api/localiza?action=' + action, {
@@ -171,7 +176,10 @@ function buildForm() {
     pendingPhotos++; $('formErr').textContent = ''; $('formOk').textContent = 'Carregando foto...';
     try {
       photos[inp.dataset.photo] = await compress(file);
+      delete photoChecks[inp.dataset.photo];
       renderPreviews();
+      $('formOk').textContent = 'Foto adicionada. Conferindo com IA...';
+      await checkPhoto(inp.dataset.photo);
       $('formOk').textContent = 'Foto adicionada. Toque em Salvar registro para guardar.';
     } catch (e) {
       $('formOk').textContent = '';
@@ -206,21 +214,74 @@ function compress(file) {
     img.src = url;
   });
 }
+async function checkPhoto(key) {
+  if (!photos[key]) return;
+  const label = (PHOTOS.find(([k]) => k === key) || [])[1] || key;
+  photoChecks[key] = { status: 'conferindo', motivo: 'Conferindo foto com IA...' };
+  renderPreviews();
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 35000);
+    const r = await fetch('/api/localiza?action=check-photo', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ module: MODULE, field: key, fieldLabel: label, photo: photos[key] }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+    const data = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(data.error || 'conferência falhou');
+    photoChecks[key] = {
+      status: data.status || 'nao-conferida',
+      motivo: data.motivo || '',
+      checkedAt: new Date().toISOString(),
+      keptWithWarning: false
+    };
+  } catch (e) {
+    photoChecks[key] = { status: 'nao-conferida',
+      motivo: 'Não consegui conferir agora. Você pode salvar assim mesmo.',
+      checkedAt: new Date().toISOString(), keptWithWarning: false };
+  }
+  renderPreviews();
+}
+function checkHtml(key) {
+  const c = photoChecks[key];
+  if (!photos[key]) return '';
+  if (!c) return `<div class="check check-unknown">Foto ainda não conferida.
+    <div class="row"><button type="button" class="sec small" data-check="${key}">Conferir com IA</button></div></div>`;
+  if (c.status === 'conferindo') return `<div class="check check-unknown">Conferindo foto com IA...</div>`;
+  if (c.status === 'aprovada') return `<div class="check check-ok"><b>✓ Foto conferida</b> — ${esc(c.motivo)}</div>`;
+  if (c.status === 'refazer' && !c.keptWithWarning) return `<div class="check check-warn">
+    <b>⚠ Melhor refazer:</b> ${esc(c.motivo)}
+    <div class="row">
+      <button type="button" class="sec small" data-retake="${key}">Tirar outra</button>
+      <button type="button" class="sec small" data-keep="${key}">Manter mesmo assim</button>
+    </div></div>`;
+  if (c.status === 'refazer') return `<div class="check check-warn"><b>⚠ Mantida com aviso:</b> ${esc(c.motivo)}</div>`;
+  return `<div class="check check-unknown">${esc(c.motivo || 'Não consegui conferir agora. Você pode salvar assim mesmo.')}</div>`;
+}
 function renderPreviews() {
   for (const [key] of PHOTOS) {
     const el = $('prev_'+key); if (!el) continue;
     el.innerHTML = photos[key]
-      ? `<img src="${photos[key]}" alt=""><button type="button" class="danger small" data-del="${key}" style="margin-top:6px">Remover foto</button>` : '';
+      ? `<img src="${photos[key]}" alt="">${checkHtml(key)}<button type="button" class="danger small" data-del="${key}" style="margin-top:6px">Remover foto</button>` : '';
   }
-  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{delete photos[b.dataset.del];renderPreviews();});
+  document.querySelectorAll('[data-del]').forEach(b=>b.onclick=()=>{
+    delete photos[b.dataset.del]; delete photoChecks[b.dataset.del]; renderPreviews();});
+  document.querySelectorAll('[data-keep]').forEach(b=>b.onclick=()=>{
+    if (photoChecks[b.dataset.keep]) photoChecks[b.dataset.keep].keptWithWarning = true;
+    renderPreviews();});
+  document.querySelectorAll('[data-retake]').forEach(b=>b.onclick=()=>{
+    const inp = $('file_camera_' + b.dataset.retake); if (inp) inp.click();});
+  document.querySelectorAll('[data-check]').forEach(b=>b.onclick=async()=>{
+    pendingPhotos++; try { await checkPhoto(b.dataset.check); } finally { pendingPhotos--; }});
 }
-function clearForm(){ editingId=null; photos={}; buildForm(); $('formErr').textContent=''; $('formOk').textContent='';
+function clearForm(){ editingId=null; photos={}; photoChecks={}; buildForm(); $('formErr').textContent=''; $('formOk').textContent='';
   $('formTitle').textContent = MODULE==='pt' ? 'Novo processo de PT' : 'Nova ocorrência'; }
 $('clearBtn').onclick = clearForm;
 
 $('saveBtn').onclick = async () => {
   if (pendingPhotos > 0) { $('formErr').textContent = 'Aguarde a foto terminar de carregar.'; return; }
-  const data = { photos };
+  const data = { photos, photoChecks };
   for (const [key] of FIELDS) data[key] = $('f_'+key).value;
   $('saveBtn').disabled = true; $('saveBtn').textContent = 'Salvando...';
   try {
@@ -262,7 +323,9 @@ function renderList(){
     const d=r.data, div=document.createElement('div'); div.className='card rec';
     const lines=FIELDS.filter(([k])=>d[k]).map(([k,label])=>`<div><b>${esc(label)}:</b> ${esc(d[k])}</div>`).join('');
     const thumbs=PHOTOS.filter(([k])=>d.photos&&d.photos[k])
-      .map(([k,label])=>`<figure><a href="${d.photos[k]}" target="_blank"><img src="${d.photos[k]}" alt="${esc(label)}"></a><figcaption>${esc(label)}</figcaption></figure>`).join('');
+      .map(([k,label])=>{const c=d.photoChecks&&d.photoChecks[k];
+        const seal=c&&c.status==='aprovada'?' ✓ conferida':c&&c.status==='refazer'?' ⚠ com aviso':'';
+        return `<figure><a href="${d.photos[k]}" target="_blank"><img src="${d.photos[k]}" alt="${esc(label)}"></a><figcaption>${esc(label)}${seal}</figcaption></figure>`;}).join('');
     div.innerHTML=`<h3>${esc(recordTitle(r))} <span class="badge">${photoCount(r)}/${PHOTOS.length} fotos</span></h3>
       <p class="mut">Registrado por ${esc(r.user_name)} em ${new Date(r.created_at).toLocaleString('pt-BR')}</p>
       ${lines}<div class="thumbs">${thumbs}</div>
@@ -274,7 +337,7 @@ function renderList(){
   }
   document.querySelectorAll('[data-edit]').forEach(b=>b.onclick=()=>{
     const r=records.find(x=>x.id===b.dataset.edit); if(!r)return;
-    editingId=r.id; photos={...(r.data.photos||{})}; buildForm();
+    editingId=r.id; photos={...(r.data.photos||{})}; photoChecks={...(r.data.photoChecks||{})}; buildForm();
     for(const [key] of FIELDS) if(r.data[key]!==undefined) $('f_'+key).value=r.data[key];
     renderPreviews(); $('formTitle').textContent='Editando registro';
     window.scrollTo({top:0,behavior:'smooth'});

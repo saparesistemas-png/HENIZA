@@ -8,6 +8,8 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { randomBytes, scryptSync, timingSafeEqual, createHash } from 'node:crypto';
 import { getPool } from './pg.js';
+import { GEMINI_MODELS, getGenAIClient, withTimeout } from './gemini.js';
+import { checkPhotoWithAi, photoExpectation } from './localizaPhotoCheck.js';
 
 const MAX_PHOTO_BYTES = 900_000;
 const SESSION_DAYS = 30;
@@ -167,6 +169,27 @@ export async function localizaHandler(req: VercelRequest, res: VercelResponse) {
 
     const user = await sessionUser(req);
     if (!user) return res.status(401).json({ error: 'Faça login para continuar.' });
+
+    if (action === 'check-photo' && req.method === 'POST') {
+      // Conferência com IA: exige login, não guarda a foto e nunca trava o
+      // registro — falha da IA volta como "nao-conferida" e a pessoa salva.
+      if (rateLimited(req, `check-photo:${user.id}`, 90))
+        return res.status(200).json({ ok: true, checked: false, status: 'nao-conferida',
+          motivo: 'Muitas conferências seguidas. Você pode salvar assim mesmo.' });
+      const moduleName = String(body.module || '');
+      const field = String(body.field || '');
+      const fieldLabel = String(body.fieldLabel || field).slice(0, 80);
+      const photo = body.photo;
+      if (!photoExpectation(moduleName, field) || typeof photo !== 'string' || !photo || !validPhoto(photo))
+        return res.status(400).json({ error: 'Foto ou campo inválido para conferência.' });
+      const ai = getGenAIClient();
+      if (!ai)
+        return res.status(200).json({ ok: true, checked: false, status: 'nao-conferida',
+          motivo: 'Não consegui conferir agora. Você pode salvar assim mesmo.' });
+      const result = await checkPhotoWithAi(ai, GEMINI_MODELS, withTimeout,
+        moduleName, field, fieldLabel, photo);
+      return res.status(200).json({ ok: true, ...result });
+    }
 
     if (action === 'delete-account' && req.method === 'POST') {
       const { rows } = await pool.query('SELECT pass_hash FROM localiza_users WHERE id=$1', [user.id]);
