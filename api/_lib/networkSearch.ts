@@ -3,6 +3,7 @@
  */
 
 import { gatherPublicTechnicalData } from './publicTechnicalApis.js';
+import { opinautosReference, opinautosPromptNote } from './opinautos.js';
 
 export type NetworkHit = {
   title: string;
@@ -70,7 +71,7 @@ function buildQueries(input: SearchInput): string[] {
   ].filter(Boolean);
 }
 
-export function curatedTechnicalPortals(make?: string): NetworkHit[] {
+export function curatedTechnicalPortals(make?: string, model?: string, description?: string): NetworkHit[] {
   const m = (make || '').toLowerCase();
   const hits: NetworkHit[] = [
     {
@@ -86,6 +87,8 @@ export function curatedTechnicalPortals(make?: string): NetworkHit[] {
       kind: 'web',
     },
   ];
+  const opinautos = opinautosReference({ description, make, model });
+  if (opinautos) hits.unshift(opinautos);
   if (/volkswagen|vw|audi|seat|skoda|cupra/.test(m)) {
     hits.push({
       title: 'VW Group erWin (RMI)',
@@ -171,7 +174,7 @@ export async function searchTechnicalNetwork(
   apiKey?: string
 ): Promise<NetworkSearchResult> {
   const queries = buildQueries(input);
-  const curated = curatedTechnicalPortals(input.make);
+  const curated = curatedTechnicalPortals(input.make, input.model, input.description);
 
   let publicBundle: Awaited<ReturnType<typeof gatherPublicTechnicalData>>;
   try {
@@ -207,12 +210,13 @@ export async function searchTechnicalNetwork(
     }
   }
 
-  const summary = [publicBlock, groundedText ? '\n---\nBusca web:\n' + groundedText : '']
+  const opinautos = opinautosReference(input);
+  const summary = [publicBlock, groundedText ? '\n---\nBusca web:\n' + groundedText : '', opinautosPromptNote(opinautos)]
     .filter(Boolean)
     .join('\n')
     .trim();
 
-  const hits = [...publicHits, ...groundedHits, ...curated].slice(0, 20);
+  const hits = [...curated.filter((h) => h.kind === 'referencia-manual'), ...publicHits, ...groundedHits, ...curated.filter((h) => h.kind !== 'referencia-manual')].slice(0, 20);
   const sources = Array.from(
     new Set([
       ...(publicBundle.sources || []),

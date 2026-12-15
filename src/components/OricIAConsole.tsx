@@ -100,7 +100,7 @@ export default function OricIAConsole({ lang, setSuccessToast, vehicle }: Props)
           <div className="whitespace-pre-wrap break-words pt-4 text-sm leading-7 text-slate-200">{answer}</div>
           {sources.length > 0 && (
             <div className="mt-4 border-t border-tech-borda pt-3">
-              <h4 className="mb-2 text-xs font-bold text-slate-300">Fontes internas utilizadas</h4>
+              <h4 className="mb-2 text-xs font-bold text-slate-300">Fontes e referências para conferir</h4>
               <ul className="space-y-1">
                 {sources.map((source, index) => (
                   <li key={index} className="text-xs text-slate-400">
