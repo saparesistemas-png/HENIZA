@@ -10,16 +10,18 @@ import { ensurePlatformSchema } from './platformStore.js';
 import type { EscolaProgressItem } from './escolaProgressStore.js';
 import { LESSON_DEEP, type LessonDeep } from './courseDeep.js';
 import { schematicsForLesson, type CourseSchematic } from './courseSchematics.js';
+import { SECTION_INTROS, type SectionIntro } from './courseIntros.js';
 
 export type { CourseSchematic };
 
 export type { LessonDeep };
+export type { SectionIntro };
 
 export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
   readingMinutes?: number; practiceMinutes?: number;
   schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number };
-export type CourseModule = { title: string; lessons: CourseLesson[] };
+export type CourseModule = { title: string; intro?: SectionIntro; introMinutes?: number; lessons: CourseLesson[] };
 export type FreeCourse = {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
   hours: number; totalMinutes?: number; prerequisite: string; published: boolean; modules: CourseModule[];
@@ -311,6 +313,9 @@ export const COMPLETE_COURSE: FreeCourse = {
   ],
 };
 
+// Perspectiva de aprendizado na abertura de cada seção (AVA + apostila).
+COMPLETE_COURSE.modules = COMPLETE_COURSE.modules.map((m, i) => ({ ...m, intro: SECTION_INTROS[i] }));
+
 export const courseLessonIds = (c: FreeCourse) => c.modules.flatMap((m) => m.lessons.map((l) => l.id));
 export const allCourseLessonIds = () => new Set(courseLessonIds(COMPLETE_COURSE));
 
@@ -359,7 +364,8 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
 /**
  * Carga horária honesta, calculada do conteúdo real:
  * leitura (palavras do texto ÷ 110 palavras/min de estudo, arredondado
- * para cima em blocos de 5) + prática guiada de cada lição
+ * para cima em blocos de 5) + introdução de cada seção (leitura da
+ * perspectiva de aprendizado) + prática guiada de cada lição
  * + estudo de cada esquema interativo (8 min, uma vez por curso)
  * + estudo de cada cena ilustrada 3D (5 min, uma vez por curso)
  * + avaliação de seção (10 min cada) + prova final (15 min).
@@ -390,8 +396,11 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
     // Cena ilustrada: uma vez por seção (na primeira lição dela),
     // exibida no topo da seção — não repetida em cada lição.
     const moduleScenes = new Set<string>();
+    const introMinutes = m.intro ? Math.ceil(countWords([
+      m.intro.perspectiva, ...m.intro.competencias, m.intro.importancia,
+      m.intro.fluxo, m.intro.erroEvita, m.intro.comoSaber]) / 110) : 0;
     return {
-    ...m,
+    ...m, introMinutes,
     lessons: m.lessons.map((l) => {
       const deep = LESSON_DEEP[l.id];
       const readingMinutes = lessonReadingMinutes(l);
@@ -421,7 +430,7 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
     };
   });
   const totalMinutes = modules.reduce((sum, m) =>
-    sum + m.lessons.reduce((s2, l) => s2 + l.minutes, 0), 0)
+    sum + (m.introMinutes || 0) + m.lessons.reduce((s2, l) => s2 + l.minutes, 0), 0)
     + modules.length * SECTION_EXAM_MINUTES + FINAL_EXAM_MINUTES;
   return { ...c, modules, totalMinutes, hours: Math.round(totalMinutes / 6) / 10 };
 };

@@ -331,10 +331,14 @@ export interface FreeCourseLesson { id: string; title: string; minutes: number; 
 export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
   score: number; passed: boolean; createdAt: string }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }
+export interface SectionIntro {
+  perspectiva: string; competencias: string[]; importancia: string;
+  fluxo: string; erroEvita: string; comoSaber: string;
+}
 export interface FreeCourse {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
   hours: number; totalMinutes?: number; prerequisite: string; published: boolean;
-  modules: { title: string; lessons: FreeCourseLesson[] }[];
+  modules: { title: string; intro?: SectionIntro; introMinutes?: number; lessons: FreeCourseLesson[] }[];
 }
 export interface CourseCertificate {
   code: string; name: string; courseId: string; courseTitle: string; hours: number; issuedAt: string;

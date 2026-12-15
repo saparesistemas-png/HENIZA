@@ -789,6 +789,24 @@ export default function EscolaAVA() {
                                     {locked && ' · 🔒 aprove na seção anterior (nota ≥ 60) para avançar'}
                                     {sectionOk(mi) && ' · ✓ aprovada'}
                                   </p>
+                                  {mod.intro && (
+                                    <div className="mt-2 rounded-xl border border-tech-destaque/30 bg-tech-destaque/5 p-3.5 text-sm leading-relaxed text-slate-300">
+                                      <p className="text-xs font-black uppercase tracking-wide text-tech-destaque">
+                                        Perspectiva desta seção{mod.introMinutes ? ` · leitura de ${mod.introMinutes} min` : ''}
+                                      </p>
+                                      <p className="mt-1.5">{mod.intro.perspectiva}</p>
+                                      <p className="mt-2.5 text-xs font-black uppercase tracking-wide text-slate-400">Ao final, você vai saber</p>
+                                      <ul className="mt-1 space-y-1">
+                                        {mod.intro.competencias.map((c) => (
+                                          <li key={c} className="flex gap-2"><span className="text-tech-destaque">▸</span>{c}</li>
+                                        ))}
+                                      </ul>
+                                      <p className="mt-2.5"><strong className="text-white">Por que importa:</strong> {mod.intro.importancia}</p>
+                                      <p className="mt-1.5"><strong className="text-white">Na cadeia:</strong> {mod.intro.fluxo}</p>
+                                      <p className="mt-1.5 text-amber-200"><strong>Erro que esta seção evita:</strong> {mod.intro.erroEvita}</p>
+                                      <p className="mt-1.5"><strong className="text-white">Como saber que aprendeu:</strong> {mod.intro.comoSaber}</p>
+                                    </div>
+                                  )}
                                   {(() => {
                                     // Cena 3D é da seção e aparece uma vez só,
                                     // no topo — não repetida em cada lição.

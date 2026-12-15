@@ -18,13 +18,13 @@ const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replac
 
 export type PdfArt = { bytes: Uint8Array; width: number; height: number };
 
-function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt | PdfArt[]): Uint8Array {
+function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt | PdfArt[], sharedOps?: string[]): Uint8Array {
   const arts: PdfArt[] = !art ? [] : Array.isArray(art) ? art : [art];
   const objects: Uint8Array[] = [];
   const add = (body: string | Uint8Array) =>
     objects.push(typeof body === 'string' ? enc(body) : body);
-  // 1 catálogo, 2 páginas, 3/4 fontes, 5.. artes, depois página+conteúdo
-  const base = 5 + arts.length;
+  // 1 catálogo, 2 páginas, 3/4 fontes, 5.. artes, marca compartilhada, página+conteúdo
+  const base = 5 + arts.length + (sharedOps ? 1 : 0);
   const pageIds = pages.map((_, i) => base + i * 2);
   add('<< /Type /Catalog /Pages 2 0 R >>');
   add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
@@ -38,9 +38,24 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
     body.set(head); body.set(a.bytes, head.length); body.set(tail, head.length + a.bytes.length);
     add(body);
   }
+  if (sharedOps) {
+    // Marca d'água tecnológica como Form XObject único, referenciado
+    // em todas as páginas: riqueza visual sem repetir os comandos.
+    const stream = enc(sharedOps.join('\n'));
+    const head = enc(`<< /Type /XObject /Subtype /Form /BBox [0 0 ${pageW} ${pageH}] ` +
+      `/Resources << /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >> >> /Length ${stream.length} >>\nstream\n`);
+    const tail = enc('\nendstream');
+    const body = new Uint8Array(head.length + stream.length + tail.length);
+    body.set(head); body.set(stream, head.length); body.set(tail, head.length + stream.length);
+    add(body);
+  }
+  const xobjects = [
+    ...arts.map((_, ai) => `/Im${ai + 1} ${5 + ai} 0 R`),
+    ...(sharedOps ? [`/Wm ${5 + arts.length} 0 R`] : []),
+  ];
   pages.forEach((ops, i) => {
     add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${arts.length ? ` /XObject << ${arts.map((_, ai) => `/Im${ai + 1} ${5 + ai} 0 R`).join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${xobjects.length ? ` /XObject << ${xobjects.join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
     const tail = enc('\nendstream');
@@ -83,30 +98,32 @@ const wrap = (text: string, maxChars: number): string[] => {
   return lines;
 };
 
+const fmt = (v: number) => Math.round(v * 10) / 10;
 class Page {
   ops: string[] = [];
   y = 56;
   constructor(public w = 595, public h = 842) {}
   private Y(yTop: number) { return this.h - yTop; }
   text(s: string, x: number, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
-    this.ops.push(`${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${x} ${this.Y(yTop)} Td (${esc(s)}) Tj ET`);
+    this.ops.push(`${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
   }
   center(s: string, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
     const width = s.length * size * (bold ? 0.58 : 0.52);
     this.text(s, Math.max(24, (this.w - width) / 2), yTop, size, bold, rgb);
   }
   rect(x: number, yTop: number, w: number, h: number, fill: string, stroke?: string) {
-    this.ops.push(`${fill} rg ${x} ${this.Y(yTop + h)} ${w} ${h} re f`);
-    if (stroke) this.ops.push(`${stroke} RG 1.2 w ${x} ${this.Y(yTop + h)} ${w} ${h} re S`);
+    this.ops.push(`${fill} rg ${fmt(x)} ${fmt(this.Y(yTop + h))} ${fmt(w)} ${fmt(h)} re f`);
+    if (stroke) this.ops.push(`${stroke} RG 1.2 w ${fmt(x)} ${fmt(this.Y(yTop + h))} ${fmt(w)} ${fmt(h)} re S`);
   }
   line(x1: number, y1: number, x2: number, y2: number, rgb = '0.7 0.75 0.7', width = 0.8) {
-    this.ops.push(`${rgb} RG ${width} w ${x1} ${this.Y(y1)} m ${x2} ${this.Y(y2)} l S`);
+    this.ops.push(`${rgb} RG ${fmt(width)} w ${fmt(x1)} ${fmt(this.Y(y1))} m ${fmt(x2)} ${fmt(this.Y(y2))} l S`);
   }
   circle(cx: number, cyTop: number, r: number, fill: string) {
     const cy = this.Y(cyTop); const k = r * 0.5523;
-    this.ops.push(`${fill} rg ${cx + r} ${cy} m ${cx + r} ${cy + k} ${cx + k} ${cy + r} ${cx} ${cy + r} c ` +
-      `${cx - k} ${cy + r} ${cx - r} ${cy + k} ${cx - r} ${cy} c ${cx - r} ${cy - k} ${cx - k} ${cy - r} ${cx} ${cy - r} c ` +
-      `${cx + k} ${cy - r} ${cx + r} ${cy - k} ${cx + r} ${cy} c f`);
+    const f = fmt;
+    this.ops.push(`${fill} rg ${f(cx + r)} ${f(cy)} m ${f(cx + r)} ${f(cy + k)} ${f(cx + k)} ${f(cy + r)} ${f(cx)} ${f(cy + r)} c ` +
+      `${f(cx - k)} ${f(cy + r)} ${f(cx - r)} ${f(cy + k)} ${f(cx - r)} ${f(cy)} c ${f(cx - r)} ${f(cy - k)} ${f(cx - k)} ${f(cy - r)} ${f(cx)} ${f(cy - r)} c ` +
+      `${f(cx + k)} ${f(cy - r)} ${f(cx + r)} ${f(cy - k)} ${f(cx + r)} ${f(cy)} c f`);
   }
   image(x: number, yTop: number, w: number, h: number, idx = 0) {
     this.ops.push(`q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im${idx + 1} Do Q`);
@@ -114,15 +131,24 @@ class Page {
 
   alpha(gs: string) { this.ops.push(`/${gs} gs`); }
   polygon(points: Array<[number, number]>, fill: string, stroke?: string, width = 1.2) {
-    const pts = points.map(([x, y]) => `${x} ${this.Y(y)}`);
+    const pts = points.map(([x, y]) => `${fmt(x)} ${fmt(this.Y(y))}`);
     this.ops.push(`${fill} rg ${pts[0]} m ${pts.slice(1).map((pt) => `${pt} l`).join(' ')} h f`);
-    if (stroke) this.ops.push(`${stroke} RG ${width} w ${pts[0]} m ${pts.slice(1).map((pt) => `${pt} l`).join(' ')} h S`);
+    if (stroke) this.ops.push(`${stroke} RG ${fmt(width)} w ${pts[0]} m ${pts.slice(1).map((pt) => `${pt} l`).join(' ')} h S`);
   }
-  /** H tridimensional extrudado com ramos de conexão translúcidos. */
+  /**
+   * H tecnológico tridimensional: ramos conectivos com malha de rede,
+   * nós brilhando, trilhas de circuito, anéis orbitais com dados e
+   * camadas de profundidade em gradiente neon. Na marca d'água tudo
+   * fica a 95% de transparência (GS05), atrás do conteúdo.
+   */
   branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false, watermark = false) {
     const neon = faint ? '0.25 0.8 0.45' : '0.12 1 0.45';
+    const cyan = faint ? '0.3 0.75 0.85' : '0 0.9 1';
+    const mint = faint ? '0.55 0.95 0.7' : '0.55 1 0.75';
     const deep = faint ? '0.35 0.65 0.45' : '0.02 0.35 0.18';
     const face = faint ? '0.45 0.85 0.58' : '0.03 0.16 0.09';
+    const tech = scale > 80; // detalhes ricos só no H grande (capa/marca/certificado)
+    const detailGs = watermark ? gs : faint ? 'GS35' : 'GS55';
     const branches: Array<[[number, number], [number, number], [number, number]]> = [
       [[-0.42, -0.42], [-0.95, -0.78], [-1.45, -0.72]],
       [[-0.42, 0], [-1.02, -0.08], [-1.5, 0.22]],
@@ -133,13 +159,92 @@ class Page {
       [[0, -0.12], [-0.18, -0.9], [0.28, -1.28]],
       [[0, 0.12], [0.2, 0.92], [-0.24, 1.3]],
     ];
+    const X = (v: number) => cx + v * scale;
+    const Y = (v: number) => cy + v * scale;
+    if (tech) {
+      // Anéis orbitais tracejados com pontos de dados
+      const ring = (rx: number, ry: number, angleDeg: number, rgb: string) => {
+        const a = (angleDeg * Math.PI) / 180;
+        const pt = (t: number): [number, number] => {
+          const ex = Math.cos(t) * rx; const ey = Math.sin(t) * ry;
+          return [X(ex * Math.cos(a) - ey * Math.sin(a)), Y(ex * Math.sin(a) + ey * Math.cos(a))];
+        };
+        this.alpha(detailGs);
+        for (let i = 0; i < 60; i++) {
+          if (i % 4 === 3) continue; // tracejado
+          const [x1, y1] = pt((i / 60) * Math.PI * 2);
+          const [x2, y2] = pt(((i + 1) / 60) * Math.PI * 2);
+          this.line(x1, y1, x2, y2, rgb, Math.max(0.8, scale * 0.008));
+        }
+        this.alpha(gs);
+        for (const t of [0.4, 1.7, 3.1, 4.4, 5.6]) {
+          const [x, y] = pt(t);
+          this.circle(x, y, Math.max(2, scale * 0.02), rgb);
+          this.circle(x, y, Math.max(0.9, scale * 0.009), '0.92 1 0.95');
+        }
+      };
+      ring(1.08, 0.4, -18, cyan);
+      ring(0.98, 0.34, 24, neon);
+      // Malha de rede ligando os nós dos ramos
+      this.alpha(detailGs);
+      const mids = branches.map((b) => b[1]);
+      const ends = branches.map((b) => b[2]);
+      for (let i = 0; i < mids.length; i++) {
+        const [ax, ay] = mids[i]; const [bx, by] = mids[(i + 1) % mids.length];
+        this.line(X(ax), Y(ay), X(bx), Y(by), cyan, Math.max(0.7, scale * 0.007));
+        const [ex, ey] = ends[i];
+        this.line(X(ex), Y(ey), X(bx), Y(by), neon, Math.max(0.6, scale * 0.006));
+      }
+      // Trilhas de circuito ortogonais saindo das hastes, com pads
+      const traces: Array<Array<[number, number]>> = [
+        [[-0.46, -0.3], [-0.78, -0.3], [-0.78, -0.55], [-1.12, -0.55]],
+        [[-0.46, 0.28], [-0.72, 0.28], [-0.72, 0.58], [-1.05, 0.58]],
+        [[0.46, -0.28], [0.76, -0.28], [0.76, -0.58], [1.1, -0.58]],
+        [[0.46, 0.3], [0.7, 0.3], [0.7, 0.6], [1.02, 0.6]],
+        [[-0.32, -0.58], [-0.32, -0.86], [-0.58, -0.86]],
+        [[0.32, 0.58], [0.32, 0.88], [0.6, 0.88]],
+        [[-0.32, 0.58], [-0.32, 0.82], [-0.62, 0.82]],
+        [[0.32, -0.58], [0.32, -0.84], [0.64, -0.84]],
+      ];
+      const traceF = watermark ? 0.5 : 1;
+      const compress = (v: number) => Math.sign(v) * (0.46 + Math.max(0, Math.abs(v) - 0.46) * traceF);
+      traces.forEach((rawTrace, ti) => {
+        const trace = rawTrace.map(([tx, ty]): [number, number] =>
+          [Math.abs(tx) > 0.46 ? compress(tx) : tx, ty]);
+        const rgb = ti % 2 ? cyan : neon;
+        this.alpha(detailGs);
+        for (let i = 0; i + 1 < trace.length; i++) {
+          this.line(X(trace[i][0]), Y(trace[i][1]), X(trace[i + 1][0]), Y(trace[i + 1][1]), rgb, Math.max(0.9, scale * 0.011));
+        }
+        const [px, py] = trace[trace.length - 1];
+        this.alpha(gs);
+        if (ti % 3 === 0) {
+          const r = Math.max(3, scale * 0.026);
+          this.rect(X(px) - r, Y(py) - r, r * 2, r * 2, rgb);
+          this.circle(X(px), Y(py), Math.max(1.2, scale * 0.011), '0.92 1 0.95');
+        } else {
+          this.circle(X(px), Y(py), Math.max(3, scale * 0.028), rgb);
+          this.circle(X(px), Y(py), Math.max(1.4, scale * 0.013), faint ? '0.9 1 0.93' : DARK);
+        }
+      });
+    }
+    // Ramos conectivos com sub-ramos e nós brilhando (halo + núcleo)
     this.alpha(gs);
     for (const [[x1, y1], [x2, y2], [x3, y3]] of branches) {
-      this.line(cx + x1 * scale, cy + y1 * scale, cx + x2 * scale, cy + y2 * scale, neon, Math.max(1, scale * 0.018));
-      this.line(cx + x2 * scale, cy + y2 * scale, cx + x3 * scale, cy + y3 * scale, neon, Math.max(0.8, scale * 0.013));
-      this.circle(cx + x2 * scale, cy + y2 * scale, Math.max(2.5, scale * 0.045), neon);
-      this.circle(cx + x3 * scale, cy + y3 * scale, Math.max(2, scale * 0.035), neon);
-      this.circle(cx + x3 * scale, cy + y3 * scale, Math.max(0.9, scale * 0.016), faint ? '0.9 1 0.93' : DARK);
+      this.line(X(x1), Y(y1), X(x2), Y(y2), neon, Math.max(1, scale * 0.018));
+      this.line(X(x2), Y(y2), X(x3), Y(y3), neon, Math.max(0.8, scale * 0.013));
+      if (tech) {
+        this.alpha(detailGs);
+        const fx = x2 + (x3 - x2) * 0.45; const fy = y2 + (y3 - y2) * 0.45;
+        this.line(X(fx), Y(fy), X(fx + (fy > 0 ? -0.16 : 0.16)), Y(fy + (fy > 0 ? 0.2 : -0.2)), cyan, Math.max(0.7, scale * 0.008));
+        this.circle(X(fx + (fy > 0 ? -0.16 : 0.16)), Y(fy + (fy > 0 ? 0.2 : -0.2)), Math.max(1.8, scale * 0.018), cyan);
+        this.circle(X(x2), Y(y2), Math.max(5, scale * 0.085), mint); // halo do nó
+        this.alpha(gs);
+      }
+      this.circle(X(x2), Y(y2), Math.max(2.5, scale * 0.045), neon);
+      this.circle(X(x2), Y(y2), Math.max(1.2, scale * 0.02), '0.92 1 0.95');
+      this.circle(X(x3), Y(y3), Math.max(2, scale * 0.035), cyan);
+      this.circle(X(x3), Y(y3), Math.max(0.9, scale * 0.016), faint ? '0.9 1 0.93' : DARK);
     }
     const shape: Array<[number, number]> = [
       [-0.46, -0.58], [-0.18, -0.58], [-0.18, -0.13], [0.18, -0.13], [0.18, -0.58],
@@ -147,20 +252,41 @@ class Page {
       [-0.18, 0.58], [-0.46, 0.58],
     ];
     const at = (dx: number, dy: number): Array<[number, number]> =>
-      shape.map(([x, y]) => [cx + (x + dx) * scale, cy + (y + dy) * scale]);
-    // extrusão: camadas deslocadas para cima/direita, translúcidas
+      shape.map(([x, y]) => [X(x + dx), Y(y + dy)]);
+    // Profundidade 3D: camadas extrudadas em gradiente (fundo -> frente)
     // Marca d'água: 95% de transparência em todas as camadas (GS05 = 5% opaco)
-    this.alpha(watermark ? gs : faint ? 'GS35' : 'GS55');
-    this.polygon(at(0.16, -0.13), deep, neon, Math.max(1, scale * 0.012));
-    this.alpha(watermark ? gs : faint ? 'GS55' : 'GS80');
-    this.polygon(at(0.08, -0.065), deep, neon, Math.max(1, scale * 0.012));
+    const layers: Array<[number, number, string, string]> = tech
+      ? [[0.22, -0.18, '0.02 0.22 0.3', watermark ? gs : 'GS35'],
+         [0.16, -0.13, deep, watermark ? gs : faint ? 'GS35' : 'GS55'],
+         [0.1, -0.08, '0.04 0.45 0.3', watermark ? gs : faint ? 'GS55' : 'GS80'],
+         [0.05, -0.04, '0.06 0.6 0.38', watermark ? gs : 'GS80']]
+      : [[0.16, -0.13, deep, watermark ? gs : faint ? 'GS35' : 'GS55'],
+         [0.08, -0.065, deep, watermark ? gs : faint ? 'GS55' : 'GS80']];
+    const depthF = tech ? Math.min(1, 150 / scale) : 1;
+    for (const [dx, dy, fill, layerGs] of layers) {
+      this.alpha(layerGs);
+      this.polygon(at(dx * depthF, dy * depthF), fill, neon, Math.max(1, scale * 0.012));
+    }
     this.alpha(gs);
     this.polygon(at(0, 0), face, neon, Math.max(1.4, scale * 0.02));
-    // brilho interno nas hastes
-    this.alpha(watermark ? gs : faint ? 'GS35' : 'GS55');
-    this.line(cx - 0.36 * scale, cy - 0.48 * scale, cx - 0.36 * scale, cy + 0.48 * scale, neon, Math.max(1, scale * 0.025));
-    this.line(cx + 0.36 * scale, cy - 0.48 * scale, cx + 0.36 * scale, cy + 0.48 * scale, neon, Math.max(1, scale * 0.025));
-    this.line(cx - 0.14 * scale, cy, cx + 0.14 * scale, cy, neon, Math.max(1, scale * 0.025));
+    if (tech) {
+      // Núcleo interno menor e mais claro: gradiente dentro do H
+      const inner = shape.map(([x, y]): [number, number] => [X(x * 0.8), Y(y * 0.86)]);
+      this.alpha(detailGs);
+      this.polygon(inner, mint, cyan, Math.max(0.8, scale * 0.009));
+      // Circuito na barra central do H, com nós nas hastes
+      this.alpha(gs);
+      this.line(X(-0.32), Y(0), X(0.32), Y(0), cyan, Math.max(1, scale * 0.016));
+      for (const nx of [-0.32, 0, 0.32]) {
+        this.circle(X(nx), Y(0), Math.max(2.2, scale * 0.032), cyan);
+        this.circle(X(nx), Y(0), Math.max(1, scale * 0.014), '0.92 1 0.95');
+      }
+    }
+    // Brilho interno nas hastes
+    this.alpha(detailGs);
+    this.line(X(-0.36), Y(-0.48), X(-0.36), Y(0.48), neon, Math.max(1, scale * 0.025));
+    this.line(X(0.36), Y(-0.48), X(0.36), Y(0.48), cyan, Math.max(1, scale * 0.025));
+    this.line(X(-0.14), Y(0), X(0.14), Y(0), neon, Math.max(1, scale * 0.025));
     this.alpha('GS100');
   }
   para(s: string, x: number, maxChars: number, size = 11, leading = 15, bold = false, rgb = '0.15 0.17 0.15') {
@@ -313,7 +439,7 @@ export function buildApostilaPdf(
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
-  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + prática guiada + estudo dos esquemas interativos, 8 min cada, e das cenas ilustradas 3D, 5 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
+  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + introdução de cada seção, 2 min de leitura da perspectiva de aprendizado + prática guiada + estudo dos esquemas interativos, 8 min cada, e das cenas ilustradas 3D, 5 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Cenas ilustradas 3D: uma página por cena, na seção da lição
   const scenePages = (sceneId: string): Page[] => {
@@ -366,8 +492,40 @@ export function buildApostilaPdf(
     head.rect(0, 0, 595, 10, GREEN);
     head.text(`Seção ${mi + 1}`, 48, head.y, 14, true, '0 0.45 0.2'); head.y += 34;
     head.para(mod.title, 48, 44, 22, 28, true);
-    head.para('Ao fim desta seção: avaliação com nota mínima 60 para avançar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
-    pages.push(head);
+    if (mod.intro) {
+      const intro = mod.intro;
+      let page = head;
+      const flowIntro = (need = 60) => {
+        if (page.y > 842 - 80 - need) {
+          pages.push(page);
+          page = new Page(); page.y = 64;
+          page.rect(0, 0, 595, 10, GREEN);
+          page.para(`Seção ${mi + 1} - perspectiva (continuação)`, 48, 70, 13, 18, true, '0 0.45 0.2');
+          page.y += 8;
+        }
+      };
+      const headIntro = (t: string) => { flowIntro(48); page.y += 8; page.text(t, 48, page.y, 12.5, true, '0 0.45 0.2'); page.y += 20; };
+      const paraIntro = (t: string) => { flowIntro(44); page.para(t, 48, 74, 11, 15.5); page.y += 2; };
+      headIntro(`Perspectiva desta seção${mod.introMinutes ? ` (leitura de ${mod.introMinutes} min)` : ''}`);
+      paraIntro(intro.perspectiva);
+      headIntro('Ao final, você vai saber');
+      for (const c of intro.competencias) { flowIntro(36); page.para(`- ${c}`, 64, 72, 11, 15.5); }
+      headIntro('Por que importa');
+      paraIntro(intro.importancia);
+      headIntro('Na cadeia: antes e depois');
+      paraIntro(intro.fluxo);
+      headIntro('Erro que esta seção evita');
+      paraIntro(intro.erroEvita);
+      headIntro('Como saber que aprendeu');
+      paraIntro(intro.comoSaber);
+      page.y += 10;
+      flowIntro(44);
+      page.para('Ao fim desta seção: avaliação com nota mínima 60 para avançar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16, true);
+      pages.push(page);
+    } else {
+      head.para('Ao fim desta seção: avaliação com nota mínima 60 para avançar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
+      pages.push(head);
+    }
     for (const sceneId of [...new Set(mod.lessons.map((l) => l.scene).filter(Boolean) as string[])]) {
       pages.push(...scenePages(sceneId));
     }
@@ -437,22 +595,23 @@ export function buildApostilaPdf(
   end.y += 12;
   end.para('Curso livre de qualificação profissional: certificado de conclusão, não é diploma tecnico nem reconhecimento do MEC.', 48, 74, 11, 16, true);
   pages.push(end);
+  // Marca d'água: H tecnológico gigante cobrindo a folha toda, ramos
+  // até as bordas, 95% de transparência (GS05), atrás do conteúdo.
+  // Vai como XObject compartilhado: um desenho só para o PDF inteiro.
+  const wm = new Page();
+  wm.branchH(297, 421, 460, 'GS05', true, true);
   // Rodapé e numeração (menos capa)
   pages.forEach((p, i) => {
     if (i === 0) return;
-    // Marca d'água: H gigante cobrindo a folha toda, ramos até as bordas,
-    // 95% de transparência (GS05), atrás do conteúdo
-    const wm = new Page();
-    wm.branchH(297, 421, 460, 'GS05', true, true);
     // Páginas escuras (esquema): marca depois do fundo, antes do conteúdo
     const darkBg = p.ops[0]?.includes(`${DARK} rg 0 0 595 842 re f`);
-    if (darkBg) p.ops.splice(2, 0, ...wm.ops);
-    else p.ops.unshift(...wm.ops);
+    if (darkBg) p.ops.splice(2, 0, '/Wm Do');
+    else p.ops.unshift('/Wm Do');
     p.line(48, 806, 547, 806);
     p.text(`Universidade OficIA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
   });
-  return buildPdf(595, 842, pages.map((p) => p.ops), arts);
+  return buildPdf(595, 842, pages.map((p) => p.ops), arts, wm.ops);
 }
 
 export function buildCertificatePdf(cert: CourseCertificate, studentName: string): Uint8Array {
