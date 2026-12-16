@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { ArrowRight, BarChart3, BookOpen, Cpu, Handshake, Play, Smartphone, Wrench } from 'lucide-react';
 import type { ModuleTab } from '../moduleRoutes';
+import QuadroBrancoVideo from './QuadroBrancoVideo';
 
 type Props = {
   isLoggedIn?: boolean;
@@ -133,6 +134,10 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             </div>
           </div>
         </article>
+
+        <div className="mt-6">
+          <QuadroBrancoVideo />
+        </div>
 
         {/* OricIA e PredicIA — módulos da plataforma, estado honesto */}
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
