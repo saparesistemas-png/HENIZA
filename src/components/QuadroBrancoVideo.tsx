@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Play } from 'lucide-react';
 
 /**
- * Animação em quadro branco da passagem do carro pelos setores.
+ * Animação em quadro branco da passagem do carro pelas 7 etapas, com narração.
  * Só carrega no toque (chunk separado), com capa desenhada em CSS.
  */
 export default function QuadroBrancoVideo() {
@@ -31,13 +31,13 @@ export default function QuadroBrancoVideo() {
               A passagem do carro pela oficina
             </span>
             <span className="mt-2 text-xs font-bold uppercase tracking-[0.2em] text-slate-500">
-              Recepção · Oficina · Financeiro · Entrega
+              Recepção · Diagnóstico · Orçamento · Aprovação · Execução · Pagamento · Entrega
             </span>
             <span className="mt-4 flex h-14 w-14 items-center justify-center rounded-full bg-emerald-600 text-white shadow-lg transition group-hover:scale-105">
               <Play className="ml-1 h-6 w-6" fill="currentColor" />
             </span>
             <span className="mt-3 text-xs font-bold text-slate-600">
-              Animação em quadro branco · 42 segundos
+              Animação em quadro branco · 90 segundos · com narração
             </span>
           </span>
         </button>
