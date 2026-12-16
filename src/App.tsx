@@ -23,6 +23,7 @@ import {
 } from 'lucide-react';
 
 import OficIAWorkspace from './components/OficIAWorkspace';
+import { FinanceiroScreen, ReceptionScreen } from './components/SectorScreens';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
@@ -443,7 +444,19 @@ function AppMain() {
 
   const inOficiaContext =
     activeView === 'diagnostico' || (hostView === 'oficia' && activeView === 'home');
+  // Fase 1 — telas por setor: quem não é gestor cai direto na tela do
+  // setor dele e não vê botão dos outros. Gestor/dono mantém o OFIC
+  // limpo com toque longo no logo para a interface completa.
+  const sectorScreen =
+    !authUser || authUser.platformAdmin || authUser.isAdmin || authUser.sector === 'gestor'
+      ? null
+      : authUser.sector === 'recepcao' || authUser.sector === 'entrega'
+        ? 'recepcao'
+        : authUser.sector === 'orcamento'
+          ? 'financeiro'
+          : 'oficina';
   const mechanicMode = inOficiaContext && activeModule === 'oficia' && !fullInterface;
+  const cleanMode = mechanicMode || Boolean(sectorScreen && inOficiaContext);
 
   const cancelLogoLongPress = () => {
     if (logoLongPressTimer.current !== null) {
@@ -452,7 +465,7 @@ function AppMain() {
     }
   };
   const startLogoLongPress = () => {
-    if (!inOficiaContext) return;
+    if (!inOficiaContext || sectorScreen) return;
     cancelLogoLongPress();
     logoLongPressFired.current = false;
     logoLongPressTimer.current = window.setTimeout(() => {
@@ -473,7 +486,7 @@ function AppMain() {
       logoLongPressFired.current = false;
       return;
     }
-    if (mechanicMode) return;
+    if (cleanMode) return;
     goHome();
   };
 
@@ -514,7 +527,7 @@ function AppMain() {
             onPointerCancel={cancelLogoLongPress}
             onContextMenu={(event) => { if (inOficiaContext) event.preventDefault(); }}
             className="flex items-center gap-2 sm:gap-3 cursor-pointer hover:opacity-95 transition min-w-0 select-none [-webkit-touch-callout:none]"
-            title={mechanicMode ? undefined : 'Clique para ir à Tela Inicial'}
+            title={cleanMode ? undefined : 'Clique para ir à Tela Inicial'}
           >
             <div className="relative shrink-0">
               <div className="block sm:hidden">
@@ -548,7 +561,7 @@ function AppMain() {
 
           {/* Quick Settings: Início return button, User Auth Chip, Online/Offline toggle & Language */}
           <div className="flex flex-wrap items-center gap-1 sm:gap-2 justify-end ml-auto min-w-0 max-w-full">
-            {!mechanicMode && activeView !== 'home' && (
+            {!cleanMode && activeView !== 'home' && (
               <button
                 onClick={() => goHome()}
                 className="text-xs font-mono font-bold text-slate-300 hover:text-tech-destaque bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-sm shrink-0"
@@ -564,7 +577,7 @@ function AppMain() {
               <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
                 {/* Admin Management Button (Visible when logged in as Admin) */}
                 {/* Pedidos legados: só plataforma HENIZA (ou admin pré-multi-oficina, sem workshopId) */}
-                {!mechanicMode && (authUser.platformAdmin || (authUser.isAdmin && !authUser.workshopId)) && (
+                {!cleanMode && (authUser.platformAdmin || (authUser.isAdmin && !authUser.workshopId)) && (
                   <button
                     onClick={() => setIsAdminModalOpen(true)}
                     className="relative text-[10px] font-mono font-bold text-amber-300 bg-amber-500/15 hover:bg-amber-500/25 border border-amber-500/40 px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(245,158,11,0.2)] shrink-0"
@@ -583,7 +596,7 @@ function AppMain() {
                 )}
 
                 <div className="flex items-center gap-1 bg-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda shadow-sm shrink-0">
-                  {!mechanicMode && (<>
+                  {!cleanMode && (<>
                   <span className={`w-2 h-2 rounded-full inline-block ${authUser.isAdmin ? 'bg-amber-400 shadow-[0_0_6px_#F59E0B]' : 'bg-tech-destaque shadow-[0_0_6px_#00FF66]'} animate-pulse shrink-0`} />
                   <span className="text-[10px] font-mono text-slate-200 font-bold max-w-[56px] sm:max-w-[110px] md:max-w-[130px] truncate" title={`${authUser.name} (${authUser.role})${authUser.workshopName ? ` · ${authUser.workshopName}` : ''}`}>
                     {authUser.name}
@@ -596,7 +609,7 @@ function AppMain() {
                   >
                     <span className="flex items-center gap-1 text-[10px] font-mono font-bold">
                       <LogOut className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
-                      {mechanicMode && <span>Sair</span>}
+                      {cleanMode && <span>Sair</span>}
                     </span>
                   </button>
                 </div>
@@ -615,7 +628,7 @@ function AppMain() {
             )}
 
             {/* Botão de Instalação Mobile (PWA) */}
-            {!mechanicMode && (<button
+            {!cleanMode && (<button
               onClick={() => setIsInstallModalOpen(true)}
               className="hidden min-[480px]:flex text-[10px] font-mono font-bold text-slate-300 hover:text-tech-destaque bg-tech-fundo hover:bg-tech-cartao px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40 transition items-center gap-1 cursor-pointer shadow-sm shrink-0"
               title="Instalar no Smartphone da Oficina (QR Code & Guia)"
@@ -626,7 +639,7 @@ function AppMain() {
             </button>)}
 
             {/* Status Online/Offline */}
-            {!mechanicMode && (<button 
+            {!cleanMode && (<button 
               onClick={toggleSimulatedNetwork} 
               className={`hidden min-[480px]:flex text-[10px] font-black px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border transition items-center gap-1 cursor-pointer shrink-0 ${
                 isOffline 
@@ -640,7 +653,7 @@ function AppMain() {
             </button>)}
 
             {/* Idiomas */}
-            {!mechanicMode && (<div className="flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[10px] text-tech-secundario font-bold bg-tech-fundo p-0.5 sm:p-1 rounded-lg border border-tech-borda shrink-0">
+            {!cleanMode && (<div className="flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[10px] text-tech-secundario font-bold bg-tech-fundo p-0.5 sm:p-1 rounded-lg border border-tech-borda shrink-0">
               <Languages className="w-3 h-3 text-tech-destaque mr-0.5 hidden md:inline" />
               {(['pt', 'en', 'es'] as const).map(l => (
                 <button
@@ -659,7 +672,7 @@ function AppMain() {
         </div>
 
         {/* Barra de Navegação Rápida entre Módulos quando fora da Home */}
-        {!mechanicMode && activeView !== 'home' && (
+        {!cleanMode && activeView !== 'home' && (
           <div className="bg-tech-fundo/90 border-t border-tech-borda/70 px-3 sm:px-4 md:px-6 py-1.5">
             <div className="max-w-6xl mx-auto flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 text-xs">
               <div className="flex items-center gap-1.5 overflow-x-auto max-w-full no-scrollbar shrink-0">
@@ -774,7 +787,7 @@ function AppMain() {
             </div>
           ) : (
             <div className="space-y-4">
-              {!mechanicMode && (<div className="flex items-center justify-between pb-3 border-b border-tech-borda">
+              {!cleanMode && (<div className="flex items-center justify-between pb-3 border-b border-tech-borda">
                 <button
                   onClick={() => goHome()}
                   className="inline-flex items-center gap-2 text-xs sm:text-sm font-mono font-bold text-slate-300 hover:text-tech-destaque transition cursor-pointer bg-tech-cartao px-3 py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40"
@@ -794,6 +807,11 @@ function AppMain() {
                 </div>
               </div>)}
 
+              {sectorScreen === 'recepcao' ? (
+                <ReceptionScreen setSuccessToast={setSuccessToast} />
+              ) : sectorScreen === 'financeiro' ? (
+                <FinanceiroScreen setSuccessToast={setSuccessToast} />
+              ) : (
               <OficIAWorkspace
                 activeTab={activeModule}
                 onTabChange={handleModuleChange}
@@ -820,6 +838,7 @@ function AppMain() {
                 onWorkshopUpdated={handleWorkshopUpdated}
                 mechanicMode={mechanicMode}
               />
+              )}
             </div>
           )
         )}
@@ -923,7 +942,7 @@ function AppMain() {
       </section>
 
       {/* OFFICIAL HENIZA FOOTER */}
-      {!mechanicMode && (<footer className="bg-tech-cartao text-tech-secundario text-[11px] py-6 border-t border-tech-borda print:hidden mt-12">
+      {!cleanMode && (<footer className="bg-tech-cartao text-tech-secundario text-[11px] py-6 border-t border-tech-borda print:hidden mt-12">
         <div className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 flex flex-col md:flex-row items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <HenizaEmblem size={28} />

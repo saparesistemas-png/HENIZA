@@ -184,6 +184,8 @@ export default function OficSimpleDiagnosis({
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjustText, setAdjustText] = useState('');
   const [recording, setRecording] = useState(false);
+  const [queue, setQueue] = useState<any[]>([]);
+  const [selectedOs, setSelectedOs] = useState<any | null>(null);
   const [recordSeconds, setRecordSeconds] = useState(0);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
@@ -213,6 +215,26 @@ export default function OficSimpleDiagnosis({
       /* rascunho é só ajuda local */
     }
   }, [text]);
+
+  // Fila da Oficina: carros que a Recepção enviou, com o relato junto.
+  const loadQueue = React.useCallback(async () => {
+    try {
+      const res = await fetch('/api/sectors', { headers: authHeaders() });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok) {
+        setQueue(
+          (json.items || []).filter(
+            (os: any) => ['diagnostico', 'execucao', 'triagem'].includes(os.sector) && os.status !== 'entregue'
+          )
+        );
+      }
+    } catch {
+      /* fila é ajuda; o campo único continua funcionando sem ela */
+    }
+  }, []);
+  useEffect(() => {
+    void loadQueue();
+  }, [loadQueue]);
 
   useEffect(() => {
     if (!loading) return;
@@ -471,6 +493,14 @@ export default function OficSimpleDiagnosis({
       });
       const json = await response.json().catch(() => null);
       if (!response.ok || !json?.ok) throw new Error(json?.error || 'sync');
+      if (next === 'approved' && selectedOs?.id) {
+        await fetch('/api/sectors', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify({ action: 'diagnosis-approved', id: selectedOs.id }),
+        }).catch(() => null);
+        void loadQueue();
+      }
       setDecisionSaved(true);
       setSuccessToast(
         next === 'approved'
@@ -486,6 +516,7 @@ export default function OficSimpleDiagnosis({
   };
 
   const newCase = () => {
+    setSelectedOs(null);
     setText('');
     setImage(null);
     setVideo(null);
@@ -510,6 +541,61 @@ export default function OficSimpleDiagnosis({
 
   return (
     <div className="mx-auto max-w-3xl space-y-4 px-1 sm:px-0">
+      {queue.length > 0 && (
+        <section className="rounded-3xl border border-tech-borda bg-tech-cartao p-4 shadow-lg">
+          <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+            Fila da Oficina ({queue.length})
+          </h3>
+          <p className="mt-1 text-xs text-slate-400">
+            Carros que a Recepção enviou. Toca num carro e o relato do cliente já vem junto.
+          </p>
+          <div className="mt-3 space-y-2">
+            {queue.map((os: any) => (
+              <button
+                key={os.id}
+                type="button"
+                onClick={() => {
+                  setSelectedOs(os);
+                  setText(
+                    [
+                      `${os.vehicle || 'Veículo'} placa ${os.plate}.`,
+                      os.symptom ? `Relato do cliente: ${os.symptom}` : '',
+                    ]
+                      .filter(Boolean)
+                      .join(' ')
+                  );
+                  setResult(null);
+                  setDecision('');
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                }}
+                className={`block w-full rounded-2xl border p-3 text-left transition ${
+                  selectedOs?.id === os.id
+                    ? 'border-tech-destaque bg-tech-destaque/10'
+                    : 'border-tech-borda bg-tech-fundo hover:border-tech-destaque/50'
+                }`}
+              >
+                <span className="flex flex-wrap items-center gap-2">
+                  <span className="rounded-md border border-tech-destaque/40 px-2 py-0.5 font-mono text-xs font-black text-white">
+                    {os.plate}
+                  </span>
+                  <span className="text-sm font-bold text-white">{os.vehicle || 'Veículo'}</span>
+                  {os.priority && os.priority !== 'normal' && (
+                    <span className="rounded-full border border-amber-500/40 bg-amber-500/15 px-2 py-0.5 text-[10px] font-black uppercase text-amber-300">
+                      {os.priority}
+                    </span>
+                  )}
+                </span>
+                {os.symptom && <span className="mt-1 block text-xs text-slate-300">“{os.symptom}”</span>}
+              </button>
+            ))}
+          </div>
+          {selectedOs && (
+            <p className="mt-3 text-xs font-bold text-tech-destaque">
+              Diagnosticando o {selectedOs.plate}. Ao aprovar, o carro vai para o Financeiro orçar.
+            </p>
+          )}
+        </section>
+      )}
       <section className="rounded-3xl border border-tech-borda bg-tech-cartao p-4 shadow-lg sm:p-6">
         <div className="flex items-start gap-3">
           <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-tech-destaque/40 bg-tech-fundo text-tech-destaque">

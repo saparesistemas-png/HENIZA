@@ -47,6 +47,7 @@ export type StoredUser = ShopUser & { passwordHash: string; salt: string };
 export type OsHistoryEntry = { at: string; by: string; sector: string; action: string; reason?: string };
 export type OsFlow = {
   id: string; workshopId: string; plate: string; vehicle: string; customer: string; symptom: string;
+  customerPhone?: string; entryPhotos?: string[]; promisedAt?: string;
   priority: 'normal' | 'alta' | 'urgente'; sector: Sector; status: 'na_fila' | 'em_andamento' | 'travado' | 'entregue';
   blockedReason?: string; history: OsHistoryEntry[]; createdAt: string; updatedAt: string;
 };
@@ -58,6 +59,8 @@ declare global {
   var __henizaOsFlow: OsFlow[] | undefined;
   // eslint-disable-next-line no-var
   var __henizaSectorSchema: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __henizaSectorInvites: StoredSectorInvite[] | undefined;
 }
 
 const memUsers = () => (global.__henizaSectorUsers ??= []);
@@ -100,6 +103,15 @@ async function ensureSchema(): Promise<boolean> {
         PRIMARY KEY (workshop_id, id)
       );
       CREATE INDEX IF NOT EXISTS idx_os_flow_sector ON heniza_os_flow (sector, status);
+      ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS customer_phone TEXT;
+      ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS entry_photos JSONB NOT NULL DEFAULT '[]'::jsonb;
+      ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS promised_at TEXT;
+      CREATE TABLE IF NOT EXISTS heniza_sector_invites (
+        id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE,
+        workshop_id TEXT NOT NULL, sector TEXT NOT NULL,
+        created_by TEXT, created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+        expires_at TIMESTAMPTZ NOT NULL, used_at TIMESTAMPTZ, used_by TEXT
+      );
     `);
     if (r) global.__henizaSectorSchema = true;
   }
@@ -285,6 +297,9 @@ function osFromDb(r: Record<string, unknown>): OsFlow {
     workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     plate: String(r.plate), vehicle: String(r.vehicle || ''),
     customer: String(r.customer || ''), symptom: String(r.symptom || ''),
+    customerPhone: r.customer_phone ? String(r.customer_phone) : undefined,
+    entryPhotos: Array.isArray(r.entry_photos) ? (r.entry_photos as string[]).slice(0, 4) : [],
+    promisedAt: r.promised_at ? String(r.promised_at) : undefined,
     priority: (['alta', 'urgente'].includes(String(r.priority)) ? r.priority : 'normal') as OsFlow['priority'],
     sector: (SECTORS as readonly string[]).includes(String(r.sector)) ? (r.sector as Sector) : 'recepcao',
     status: (['em_andamento', 'travado', 'entregue'].includes(String(r.status)) ? r.status : 'na_fila') as OsFlow['status'],
@@ -300,14 +315,16 @@ async function saveOs(os: OsFlow): Promise<OsFlow> {
   if (await ensureSchema()) {
     const r = await query(
       `INSERT INTO heniza_os_flow
-         (id,plate,vehicle,customer,symptom,priority,sector,status,blocked_reason,history,created_at,updated_at,workshop_id)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13)
+         (id,plate,vehicle,customer,symptom,priority,sector,status,blocked_reason,history,created_at,updated_at,workshop_id,customer_phone,entry_photos,promised_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15::jsonb,$16)
        ON CONFLICT (workshop_id, id) DO UPDATE SET
          plate=$2,vehicle=$3,customer=$4,symptom=$5,priority=$6,sector=$7,status=$8,
-         blocked_reason=$9,history=$10::jsonb,updated_at=$12
+         blocked_reason=$9,history=$10::jsonb,updated_at=$12,
+         customer_phone=$14,entry_photos=$15::jsonb,promised_at=$16
        RETURNING *`,
       [os.id, os.plate, os.vehicle, os.customer, os.symptom, os.priority, os.sector, os.status,
-       os.blockedReason || null, JSON.stringify(os.history.slice(-60)), os.createdAt, os.updatedAt, os.workshopId]
+       os.blockedReason || null, JSON.stringify(os.history.slice(-60)), os.createdAt, os.updatedAt, os.workshopId,
+       os.customerPhone || null, JSON.stringify((os.entryPhotos || []).slice(0, 4)), os.promisedAt || null]
     );
     if (r?.rows[0]) return osFromDb(r.rows[0] as Record<string, unknown>);
   }
@@ -343,6 +360,14 @@ async function getOs(workshopId: string, id: string): Promise<OsFlow | null> {
   ) || null;
 }
 
+function cleanEntryPhotos(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map((x) => String(x || ''))
+    .filter((x) => /^data:image\/(jpeg|png|webp);base64,/.test(x) && x.length <= 700_000)
+    .slice(0, 4);
+}
+
 export async function createOs(
   workshopId: string,
   input: Record<string, unknown>,
@@ -355,6 +380,9 @@ export async function createOs(
     id: uid('os'), workshopId: wid, plate,
     vehicle: clean(input.vehicle, 120), customer: clean(input.customer, 120),
     symptom: clean(input.symptom, 500),
+    customerPhone: clean(input.customerPhone, 30) || undefined,
+    entryPhotos: cleanEntryPhotos(input.entryPhotos),
+    promisedAt: clean(input.promisedAt, 40) || undefined,
     priority: (['alta', 'urgente'].includes(String(input.priority)) ? input.priority : 'normal') as OsFlow['priority'],
     sector: 'recepcao', status: 'na_fila',
     history: [{ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entrou na recepção' }],
@@ -380,7 +408,29 @@ export async function moveOs(
   const action = String(input.action || 'next');
   const reason = clean(input.reason, 300);
   const idx = SECTORS.indexOf(os.sector);
-  if (action === 'next') {
+  if (action === 'send-oficina') {
+    // Recepção -> Oficina direto (triagem é passo interno, não tela).
+    if (os.sector !== 'recepcao' && os.sector !== 'triagem') {
+      return { error: 'Este carro já saiu da Recepção.', status: 400 };
+    }
+    os.sector = 'diagnostico'; os.status = 'na_fila'; os.blockedReason = undefined;
+    os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Recepção enviou para a Oficina', reason: reason || undefined });
+  } else if (action === 'diagnosis-approved') {
+    if (os.sector !== 'diagnostico' && os.sector !== 'execucao') {
+      return { error: 'Este carro não está na Oficina.', status: 400 };
+    }
+    os.sector = 'orcamento'; os.status = 'na_fila'; os.blockedReason = undefined;
+    os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Diagnóstico aprovado pelo mecânico — aguardando orçamento', reason: reason || undefined });
+  } else if (action === 'delete') {
+    if (actor.sector !== 'gestor') return { error: 'Só o gestor apaga um carro do pátio.', status: 403 };
+    if (await ensureSchema()) {
+      await query('DELETE FROM heniza_os_flow WHERE workshop_id=$1 AND id=$2', [wid, os.id]);
+    }
+    const list = memOs();
+    const i = list.findIndex((o) => o.id === os.id && (o.workshopId || DEFAULT_WORKSHOP_ID) === wid);
+    if (i >= 0) list.splice(i, 1);
+    return { os, status: 200 };
+  } else if (action === 'next') {
     if (os.sector === 'entrega') { os.status = 'entregue'; os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entregue ao cliente', reason: reason || undefined }); }
     else {
       const from = os.sector; os.sector = SECTORS[idx + 1]; os.status = 'na_fila'; os.blockedReason = undefined;
@@ -404,4 +454,108 @@ export async function moveOs(
     return { error: 'Ação desconhecida.', status: 400 };
   }
   return { os: await saveOs(os), status: 200 };
+}
+
+// ---------------------------------------------------------------------------
+// Convite por setor (Fase 1): gestor gera código de uso único amarrado à
+// oficina + setor; a pessoa cria o próprio login/senha e cai na tela dela.
+// Só o hash do código fica guardado.
+// ---------------------------------------------------------------------------
+export type StoredSectorInvite = {
+  id: string; codeHash: string; workshopId: string; sector: Role;
+  createdBy?: string; createdAt: string; expiresAt: string;
+  usedAt?: string; usedBy?: string;
+};
+const memInvites = () => (global.__henizaSectorInvites ??= []);
+const inviteHash = (code: string) =>
+  crypto.createHash('sha256').update(code.trim().toUpperCase()).digest('hex');
+
+/** Setores convidáveis na v1 (telas humanas: Recepção, Oficina, Financeiro, Gestão). */
+export const INVITABLE_SECTORS: Role[] = ['recepcao', 'diagnostico', 'orcamento', 'gestor'];
+export const SCREEN_LABELS: Record<string, string> = {
+  recepcao: 'Recepção', entrega: 'Recepção', triagem: 'Oficina',
+  diagnostico: 'Oficina', execucao: 'Oficina', orcamento: 'Financeiro', gestor: 'Gestão',
+};
+
+export async function createSectorInvite(
+  workshopId: string,
+  sectorRaw: unknown,
+  createdBy: string
+): Promise<{ code: string; sector: Role; expiresAt: string } | null> {
+  const wid = requireWorkshopId(workshopId);
+  const sector = normalizeRole(sectorRaw);
+  if (!INVITABLE_SECTORS.includes(sector)) return null;
+  const code = `HENIZA-${crypto.randomBytes(4).toString('hex').toUpperCase()}-${crypto.randomBytes(2).toString('hex').toUpperCase()}`;
+  const invite: StoredSectorInvite = {
+    id: uid('inv'), codeHash: inviteHash(code), workshopId: wid, sector,
+    createdBy, createdAt: now(),
+    expiresAt: new Date(Date.now() + 7 * 24 * 3600 * 1000).toISOString(),
+  };
+  if (await ensureSchema()) {
+    const r = await query(
+      `INSERT INTO heniza_sector_invites (id,code_hash,workshop_id,sector,created_by,created_at,expires_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id`,
+      [invite.id, invite.codeHash, invite.workshopId, invite.sector, invite.createdBy || null, invite.createdAt, invite.expiresAt]
+    );
+    if (!r?.rows[0]) return null;
+  } else {
+    memInvites().unshift(invite);
+  }
+  return { code, sector, expiresAt: invite.expiresAt };
+}
+
+export async function redeemSectorInvite(
+  input: Record<string, unknown>
+): Promise<{ user?: ShopUser; error?: string; status: number }> {
+  const code = clean(input.code, 80);
+  const name = clean(input.name, 120);
+  const email = clean(input.email, 160).toLowerCase();
+  const password = String(input.password || '');
+  if (!code || !name || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return { error: 'Informe o código do convite, seu nome e um e-mail válido.', status: 400 };
+  }
+  if (password.length < 8) return { error: 'Senha com no mínimo 8 caracteres.', status: 400 };
+  if (isReservedEmail(email)) return { error: 'Este e-mail é reservado para a administração HENIZA.', status: 409 };
+  const existing = await findShopUser(email).catch(() => null);
+  if (existing) return { error: 'Este e-mail já tem login. Entre com ele ou peça outro convite.', status: 409 };
+
+  const hash = inviteHash(code);
+  let invite: StoredSectorInvite | null = null;
+  if (await ensureSchema()) {
+    const r = await query(
+      `UPDATE heniza_sector_invites SET used_at=NOW(), used_by=$2
+       WHERE code_hash=$1 AND used_at IS NULL AND expires_at > NOW() RETURNING *`,
+      [hash, email]
+    );
+    const row = r?.rows[0] as Record<string, unknown> | undefined;
+    if (row) {
+      invite = {
+        id: String(row.id), codeHash: hash, workshopId: String(row.workshop_id),
+        sector: normalizeRole(row.sector), createdAt: String(row.created_at),
+        expiresAt: String(row.expires_at), usedAt: now(), usedBy: email,
+      };
+    }
+  } else {
+    const found = memInvites().find(
+      (i) => i.codeHash === hash && !i.usedAt && Date.parse(i.expiresAt) > Date.now()
+    );
+    if (found) { found.usedAt = now(); found.usedBy = email; invite = found; }
+  }
+  if (!invite) return { error: 'Convite inválido, vencido ou já usado. Peça um novo para o gestor.', status: 400 };
+
+  const created = await upsertShopUser(
+    invite.workshopId,
+    { name, email, password, sector: invite.sector },
+    { minPassword: 8 }
+  );
+  if (!created.user) {
+    // Devolve o convite para a pessoa tentar de novo.
+    if (await ensureSchema()) {
+      await query('UPDATE heniza_sector_invites SET used_at=NULL, used_by=NULL WHERE id=$1', [invite.id]).catch(() => null);
+    } else {
+      invite.usedAt = undefined; invite.usedBy = undefined;
+    }
+    return { error: created.error || 'Não deu para criar seu login.', status: created.status };
+  }
+  return { user: created.user, status: 200 };
 }

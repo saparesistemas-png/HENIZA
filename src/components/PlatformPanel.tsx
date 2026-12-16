@@ -41,6 +41,7 @@ import {
   type WorkshopStatus,
 } from '../services/platform';
 import { ManagerFields, WorkshopFields, fieldCls, labelCls } from './WorkshopFormFields';
+import { authHeaders } from '../services/onlineSession';
 
 /**
  * Plataforma HENIZA (platformAdmin) × Minha oficina (gestor).
@@ -139,6 +140,9 @@ export default function PlatformPanel({ platformAdmin, onWorkshopUpdated, setSuc
   const [ownForm, setOwnForm] = useState<WorkshopFormData | null>(null);
 
   const [baseStats, setBaseStats] = useState<EscolaStats | undefined>(undefined);
+  // Convite por setor (Fase 1): pessoa cria o login e cai na tela dela.
+  const [teamSector, setTeamSector] = useState('recepcao');
+  const [teamCode, setTeamCode] = useState<{ code: string; screen: string } | null>(null);
   const [statusFilter, setStatusFilter] = useState<'todas' | WorkshopStatus>('todas');
   const [search, setSearch] = useState('');
 
@@ -228,6 +232,25 @@ export default function PlatformPanel({ platformAdmin, onWorkshopUpdated, setSuc
       setSuccessToast('Código de convite copiado. Envie para a oficina.');
     } catch {
       setError('Não deu para copiar automaticamente. Selecione o código e copie na mão.');
+    }
+  };
+
+  const handleTeamInvite = async () => {
+    setBusy('team-invite');
+    setError('');
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ action: 'create-sector-invite', sector: teamSector }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não deu para gerar o convite agora.');
+      setTeamCode({ code: json.invite.code, screen: json.invite.screen });
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Não deu para gerar o convite agora.');
+    } finally {
+      setBusy(null);
     }
   };
 
@@ -370,6 +393,52 @@ export default function PlatformPanel({ platformAdmin, onWorkshopUpdated, setSuc
           {error}
         </div>
       )}
+
+      <div className="mt-5 rounded-2xl border border-tech-destaque/30 bg-tech-destaque/5 p-4">
+        <h4 className="flex items-center gap-2 text-sm font-black text-white">
+          <Users className="h-4 w-4 text-tech-destaque" /> Convidar pessoa da equipe
+        </h4>
+        <p className="mt-1 text-xs leading-relaxed text-slate-400">
+          Escolhe a tela da pessoa e gera o código. Ela abre a OficIA, toca em “Tenho convite”,
+          cria o login dela e cai direto na tela do setor. Código de uso único, vale 7 dias.
+        </p>
+        <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[1fr_auto] sm:items-end">
+          <label className="block">
+            <span className={labelCls}>Tela da pessoa</span>
+            <select value={teamSector} onChange={(e) => setTeamSector(e.target.value)} className={fieldCls}>
+              <option value="recepcao">Recepção</option>
+              <option value="diagnostico">Oficina (mecânico)</option>
+              <option value="orcamento">Financeiro</option>
+              <option value="gestor">Gestão</option>
+            </select>
+          </label>
+          <button type="button" onClick={() => void handleTeamInvite()} disabled={busy === 'team-invite'} className={primaryBtn}>
+            <Ticket className="h-4 w-4" /> Gerar convite
+          </button>
+        </div>
+        {teamCode && (
+          <div className="mt-3 rounded-xl border border-tech-destaque/40 bg-tech-fundo p-3">
+            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+              Código para a tela {teamCode.screen} — aparece só agora, copia e manda para a pessoa
+            </p>
+            <div className="mt-1 flex flex-wrap items-center gap-2">
+              <code className="break-all font-mono text-base font-black text-tech-destaque">{teamCode.code}</code>
+              <button
+                type="button"
+                className={ghostBtn}
+                onClick={() => {
+                  void navigator.clipboard.writeText(teamCode.code).then(
+                    () => setSuccessToast('Código copiado. Manda para a pessoa.'),
+                    () => setError('Não deu para copiar. Copia o código na mão.')
+                  );
+                }}
+              >
+                <Copy className="h-4 w-4" /> Copiar
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
       {loading && !workshops && !ownWorkshop ? (
         <p className="py-8 text-center text-sm text-slate-400">Carregando…</p>

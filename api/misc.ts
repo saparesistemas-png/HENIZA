@@ -7,7 +7,7 @@ import { closeLearningCase, learningStats, markReturned } from './_lib/learningS
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
 import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierStore.js';
 import { saveVideoMeta, videoStats } from './_lib/videoStore.js';
-import { createOs, findShopUser, listOsFlow, listShopUsers, moveOs, normalizeRole, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
+import { SCREEN_LABELS, createOs, createSectorInvite, findShopUser, listOsFlow, listShopUsers, moveOs, normalizeRole, redeemSectorInvite, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
 import { GEMINI_MODELS, getGenAIClient, withTimeout } from './_lib/gemini.js';
 import {
   DEFAULT_WORKSHOP_ID,
@@ -837,6 +837,23 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
   }
 
   if (r === 'sectors' || r === 'users') {
+    // Resgate de convite por setor: público com código de uso único
+    // (rate limit igual ao cadastro de oficina).
+    if (r === 'sectors' && req.method === 'POST') {
+      const peek = parseBody(req);
+      if (String(peek.action || '') === 'redeem-invite') {
+        if (registerRateLimited(req)) {
+          res.setHeader('Retry-After', String(Math.ceil(REGISTER_WINDOW_MS / 1000)));
+          return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
+        }
+        const result = await redeemSectorInvite(peek);
+        if (!result.user) return res.status(result.status).json({ ok: false, error: result.error });
+        return res.status(200).json({
+          ok: true,
+          user: { ...result.user, screen: SCREEN_LABELS[result.user.sector] || result.user.sector },
+        });
+      }
+    }
     // Pátio por setores + equipe: só com login; movimentar é do setor dono ou gestor.
     const session = await requireAiSession(req, res, 600);
     if (!session) return;
@@ -847,6 +864,14 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
       if (req.method === 'GET') return res.status(200).json({ ok: true, items: await listShopUsers(wid) });
       if (req.method === 'POST') {
         const body = (req.body || {}) as Record<string, unknown>;
+        if (String(body.action || '') === 'create-sector-invite') {
+          const invite = await createSectorInvite(wid, body.sector, session.email);
+          if (!invite) return res.status(400).json({ ok: false, error: 'Setor inválido para convite.' });
+          return res.status(200).json({
+            ok: true,
+            invite: { ...invite, screen: SCREEN_LABELS[invite.sector] || invite.sector },
+          });
+        }
         const result = await upsertShopUser(wid, body);
         if (!result.user) {
           return res.status(result.status).json({ ok: false, error: result.error || 'Informe nome, e-mail válido e senha com 6+ caracteres (usuário novo).' });
