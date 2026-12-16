@@ -43,6 +43,10 @@
       "destination": "/api/misc?r=rec"
     },
     {
+      "source": "/api/fin",
+      "destination": "/api/misc?r=fin"
+    },
+    {
       "source": "/api/sectors",
       "destination": "/api/misc?r=sectors"
     },

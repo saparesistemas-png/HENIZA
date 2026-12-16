@@ -2,14 +2,27 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Camera, Car, Loader2, Plus, RefreshCw, Search, Send, X } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 import RecAgent, { type RecOrganized } from './RecAgent';
+import FinAgent, { type FinDraft } from './FinAgent';
 
 /**
- * Telas por setor (Fase 1): Recepção abre o carro com o relato do
- * cliente e fotos de entrada e envia para a Oficina; Financeiro é o
- * esqueleto da fila de orçamentos (Fase 2 monta o orçamento).
+ * Telas por setor: Recepção abre o carro com o relato do cliente e
+ * fotos de entrada e envia para a Oficina; Financeiro (Fase 2) monta
+ * o orçamento do diagnóstico aprovado com o agente FIN, registra
+ * aprovação do cliente, peça, pagamento e vencidos.
  * Cada pessoa só vê a tela do setor dela — quem decide é o login.
  */
 
+export type BudgetItem = { description: string; kind: 'peca' | 'mao_de_obra' | 'outro'; qty: number; unitPrice: number };
+export type OsBudget = {
+  items: BudgetItem[];
+  status: string;
+  dueDate?: string;
+  notes?: string;
+  clientDecision?: { decision: string; by: string; channel: string; at: string; recordedBy: string };
+  payment?: { method: string; amount: number; at: string; recordedBy: string };
+  updatedBy: string;
+  updatedAt: string;
+};
 export type OsItem = {
   id: string;
   plate: string;
@@ -23,6 +36,12 @@ export type OsItem = {
   blockedReason?: string;
   entryPhotos?: string[];
   promisedAt?: string;
+  diagnosis?: {
+    problemName: string; probableParts: string[]; estimatedTime: string;
+    budgetItems: { item: string; category: string; estimatedCost: number }[];
+    approvedBy: string; approvedAt: string;
+  };
+  budget?: OsBudget;
   history: { at: string; by: string; sector: string; action: string; reason?: string }[];
   createdAt: string;
   updatedAt: string;
@@ -465,47 +484,417 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
   );
 }
 
+const brl = (v: number) => `R$ ${v.toFixed(2).replace('.', ',')}`;
+const budgetTotalOf = (os: OsItem) =>
+  (os.budget?.items || []).reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+const isOverdue = (os: OsItem) =>
+  Boolean(
+    os.budget && os.budget.status !== 'pago' && os.budget.dueDate &&
+    Date.parse(os.budget.dueDate) < Date.now() && budgetTotalOf(os) > 0
+  );
+
+const BUDGET_STATUS_LABEL: Record<string, string> = {
+  rascunho: 'Montando orçamento',
+  aguardando_cliente: 'Aguardando cliente aprovar',
+  aprovado: 'Aprovado — na Oficina',
+  recusado: 'Cliente recusou',
+  aguardando_peca: 'Aguardando peça',
+  pronto_pagamento: 'Pronto — aguardando pagamento',
+  pago: 'Pago',
+};
+
 export function FinanceiroScreen({ setSuccessToast }: Props) {
   const [items, setItems] = useState<OsItem[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [openId, setOpenId] = useState('');
+  const [draftItems, setDraftItems] = useState<BudgetItem[]>([]);
+  const [dueDate, setDueDate] = useState('');
+  const [channel, setChannel] = useState('telefone');
+  const [waitingPart, setWaitingPart] = useState(false);
+  const [payMethod, setPayMethod] = useState('Pix');
+  const [payAmount, setPayAmount] = useState('');
 
-  useEffect(() => {
-    void (async () => {
-      try {
-        setItems(await fetchOs());
-      } catch (error) {
-        setSuccessToast(error instanceof Error ? error.message : 'Não consegui carregar os carros.');
-      } finally {
-        setLoading(false);
-      }
-    })();
+  const load = useCallback(async () => {
+    try {
+      setItems(await fetchOs());
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui carregar os carros.');
+    } finally {
+      setLoading(false);
+    }
   }, [setSuccessToast]);
 
-  const queue = items.filter((os) => os.sector === 'orcamento' && os.status !== 'entregue');
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const act = async (body: Record<string, unknown>, okMsg: string) => {
+    setBusy(true);
+    try {
+      setItems(await postOs(body));
+      setSuccessToast(okMsg);
+      return true;
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui salvar agora.');
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const relevant = items.filter(
+    (os) => os.status !== 'entregue' && (os.sector === 'orcamento' || os.budget)
+  );
+  const queues: { title: string; cars: OsItem[] }[] = [
+    {
+      title: 'Montar / enviar orçamento',
+      cars: relevant.filter(
+        (os) => os.sector === 'orcamento' && ['rascunho', 'aguardando_cliente'].includes(os.budget?.status || 'rascunho') && !isOverdue(os)
+      ),
+    },
+    {
+      title: 'Aprovados aguardando peça',
+      cars: relevant.filter((os) => os.budget?.status === 'aguardando_peca'),
+    },
+    {
+      title: 'Prontos aguardando pagamento',
+      cars: relevant.filter((os) => os.budget?.status === 'pronto_pagamento' && !isOverdue(os)),
+    },
+    { title: 'Vencidos', cars: relevant.filter(isOverdue) },
+  ];
+  const aReceber = relevant
+    .filter((os) => os.budget && os.budget.status !== 'pago' && os.budget.status !== 'recusado')
+    .reduce((sum, os) => sum + budgetTotalOf(os), 0);
+  const vencidoTotal = relevant.filter(isOverdue).reduce((sum, os) => sum + budgetTotalOf(os), 0);
+
+  const openEditor = (os: OsItem, preset?: BudgetItem[]) => {
+    setOpenId(os.id);
+    setDraftItems(
+      preset?.length
+        ? preset
+        : os.budget?.items?.length
+          ? os.budget.items
+          : (os.diagnosis?.budgetItems || []).map((x) => ({
+              description: x.item,
+              kind: (/m[aã]o de obra|servi[çc]o|diagn[óo]stico/i.test(x.category) ? 'mao_de_obra' : 'peca') as BudgetItem['kind'],
+              qty: 1,
+              unitPrice: x.estimatedCost || 0,
+            }))
+    );
+    setDueDate(os.budget?.dueDate || '');
+    setPayAmount(budgetTotalOf(os) ? String(budgetTotalOf(os)) : '');
+  };
+
+  const draftTotal = draftItems.reduce((sum, i) => sum + i.qty * i.unitPrice, 0);
+
+  const editor = (os: OsItem) => (
+    <div className="space-y-3 border-t border-tech-borda pt-3">
+      {os.diagnosis?.problemName && (
+        <p className="text-sm text-slate-200">
+          <strong className="text-slate-400">Diagnóstico aprovado:</strong> {os.diagnosis.problemName}
+          {os.diagnosis.estimatedTime ? ` · tempo ${os.diagnosis.estimatedTime}` : ''}
+          {os.diagnosis.approvedBy ? ` · por ${os.diagnosis.approvedBy}` : ''}
+        </p>
+      )}
+      <div className="space-y-2">
+        {draftItems.map((item, i) => (
+          <div key={i} className="grid grid-cols-[1fr_92px_84px_36px] items-end gap-2">
+            <label className={labelCls}>
+              <span>{i === 0 ? 'Item' : ''}</span>
+              <input
+                value={item.description}
+                onChange={(e) => setDraftItems(draftItems.map((x, j) => (j === i ? { ...x, description: e.target.value } : x)))}
+                placeholder="Peça ou serviço"
+                className={inputCls}
+              />
+            </label>
+            <label className={labelCls}>
+              <span>{i === 0 ? 'Tipo' : ''}</span>
+              <select
+                value={item.kind}
+                onChange={(e) => setDraftItems(draftItems.map((x, j) => (j === i ? { ...x, kind: e.target.value as BudgetItem['kind'] } : x)))}
+                className={inputCls}
+              >
+                <option value="peca">Peça</option>
+                <option value="mao_de_obra">Mão de obra</option>
+                <option value="outro">Outro</option>
+              </select>
+            </label>
+            <label className={labelCls}>
+              <span>{i === 0 ? 'Preço R$' : ''}</span>
+              <input
+                value={item.unitPrice || ''}
+                inputMode="decimal"
+                onChange={(e) =>
+                  setDraftItems(draftItems.map((x, j) => (j === i ? { ...x, unitPrice: Number(e.target.value.replace(',', '.')) || 0 } : x)))
+                }
+                placeholder="0,00"
+                className={inputCls}
+              />
+            </label>
+            <button
+              type="button" aria-label="Remover item"
+              onClick={() => setDraftItems(draftItems.filter((_, j) => j !== i))}
+              className="flex min-h-[48px] items-center justify-center rounded-xl border border-tech-borda bg-tech-fundo text-slate-300"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        ))}
+        <button
+          type="button"
+          onClick={() => setDraftItems([...draftItems, { description: '', kind: 'peca', qty: 1, unitPrice: 0 }])}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-tech-destaque/50 bg-tech-fundo px-4 py-2.5 text-sm font-black text-tech-destaque"
+        >
+          <Plus className="h-4 w-4" /> Adicionar item
+        </button>
+      </div>
+      <p className="flex justify-between text-base font-black text-white">
+        <span>Total do orçamento</span><span>{brl(draftTotal)}</span>
+      </p>
+      {draftItems.some((i) => i.description && i.unitPrice <= 0) && (
+        <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+          Tem item sem preço. Confere antes de enviar para o cliente.
+        </p>
+      )}
+      <label className={labelCls}>
+        <span>Vencimento (para cobrar se passar)</span>
+        <input type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} className={inputCls} />
+      </label>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        <button
+          type="button" disabled={busy}
+          onClick={() => void act({ action: 'budget-save', id: os.id, items: draftItems, dueDate }, 'Orçamento salvo.')}
+          className="min-h-[52px] rounded-xl border border-tech-borda bg-tech-fundo px-4 py-3 text-sm font-black text-slate-100 disabled:opacity-50"
+        >
+          Salvar orçamento
+        </button>
+        <button
+          type="button" disabled={busy || draftTotal <= 0}
+          onClick={() =>
+            void act(
+              { action: 'budget-save', id: os.id, items: draftItems, dueDate, markSent: true },
+              'Marcado como enviado. Agora envia a mensagem aprovada do FIN para o cliente.'
+            )
+          }
+          className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+        >
+          <Send className="h-4 w-4" /> Marcar enviado ao cliente
+        </button>
+      </div>
+
+      <div className="space-y-2 rounded-xl bg-tech-fundo p-3">
+        <p className="text-sm font-black text-white">Decisão do cliente</p>
+        {os.budget?.clientDecision ? (
+          <p className="text-sm text-slate-300">
+            {os.budget.clientDecision.decision === 'aprovado' ? 'Aprovado' : 'Recusado'} por{' '}
+            {os.budget.clientDecision.by} via {os.budget.clientDecision.channel} em{' '}
+            {new Date(os.budget.clientDecision.at).toLocaleString('pt-BR')} (registrado por{' '}
+            {os.budget.clientDecision.recordedBy}).
+          </p>
+        ) : (
+          <>
+            <div className="grid grid-cols-2 gap-2">
+              <label className={labelCls}>
+                <span>Como ele respondeu</span>
+                <select value={channel} onChange={(e) => setChannel(e.target.value)} className={inputCls}>
+                  <option value="telefone">Telefone</option>
+                  <option value="WhatsApp">WhatsApp</option>
+                  <option value="presencial">Presencial</option>
+                  <option value="e-mail">E-mail</option>
+                </select>
+              </label>
+              <label className="flex items-end gap-2 pb-3 text-sm font-bold text-slate-200">
+                <input type="checkbox" checked={waitingPart} onChange={(e) => setWaitingPart(e.target.checked)} className="h-5 w-5" />
+                Aguardando peça
+              </label>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button" disabled={busy}
+                onClick={async () => {
+                  const saved = await act({ action: 'budget-save', id: os.id, items: draftItems, dueDate }, 'Orçamento salvo.');
+                  if (saved) {
+                    await act(
+                      { action: 'client-approved', id: os.id, channel, clientName: os.customer, waitingPart },
+                      `Cliente aprovou: ${os.plate} liberado para execução na Oficina.`
+                    );
+                  }
+                }}
+                className="min-h-[52px] rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+              >
+                Cliente aprovou
+              </button>
+              <button
+                type="button" disabled={busy}
+                onClick={async () => {
+                  const saved = await act({ action: 'budget-save', id: os.id, items: draftItems, dueDate }, 'Orçamento salvo.');
+                  if (saved) {
+                    await act(
+                      { action: 'client-refused', id: os.id, channel, clientName: os.customer },
+                      `Cliente recusou: ${os.plate} voltou para a Recepção encerrar ou renegociar.`
+                    );
+                  }
+                }}
+                className="min-h-[52px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-black text-red-300 disabled:opacity-50"
+              >
+                Cliente recusou
+              </button>
+            </div>
+          </>
+        )}
+      </div>
+
+      {os.budget?.status === 'aguardando_peca' && (
+        <button
+          type="button" disabled={busy}
+          onClick={() => void act({ action: 'part-arrived', id: os.id }, `Peça do ${os.plate} chegou: Oficina liberada.`)}
+          className="min-h-[52px] w-full rounded-xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+        >
+          Peça chegou
+        </button>
+      )}
+      {os.budget?.status === 'aprovado' && (
+        <button
+          type="button" disabled={busy}
+          onClick={() => void act({ action: 'waiting-part', id: os.id }, `${os.plate} marcado como aguardando peça.`)}
+          className="min-h-[52px] w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-black text-amber-200 disabled:opacity-50"
+        >
+          Marcar aguardando peça
+        </button>
+      )}
+
+      {os.budget?.status !== 'pago' && budgetTotalOf(os) > 0 && (
+        <div className="space-y-2 rounded-xl bg-tech-fundo p-3">
+          <p className="text-sm font-black text-white">Pagamento</p>
+          <div className="grid grid-cols-2 gap-2">
+            <label className={labelCls}>
+              <span>Forma</span>
+              <select value={payMethod} onChange={(e) => setPayMethod(e.target.value)} className={inputCls}>
+                <option>Pix</option>
+                <option>Cartão</option>
+                <option>Dinheiro</option>
+                <option>Boleto</option>
+                <option>Transferência</option>
+              </select>
+            </label>
+            <label className={labelCls}>
+              <span>Valor R$</span>
+              <input
+                value={payAmount} inputMode="decimal"
+                onChange={(e) => setPayAmount(e.target.value)}
+                placeholder={String(budgetTotalOf(os))}
+                className={inputCls}
+              />
+            </label>
+          </div>
+          <button
+            type="button" disabled={busy}
+            onClick={() =>
+              void act(
+                { action: 'payment-recorded', id: os.id, method: payMethod, amount: Number(payAmount.replace(',', '.')) || budgetTotalOf(os) },
+                `Pagamento do ${os.plate} registrado. Carro liberado para entrega.`
+              )
+            }
+            className="min-h-[52px] w-full rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+          >
+            Registrar pagamento
+          </button>
+          <p className="text-[11px] text-slate-500">
+            Controle interno da oficina: não emite nota fiscal nem movimenta dinheiro.
+          </p>
+        </div>
+      )}
+      {os.budget?.payment && (
+        <p className="text-sm font-bold text-emerald-300">
+          Pago: {brl(os.budget.payment.amount)} via {os.budget.payment.method} em{' '}
+          {new Date(os.budget.payment.at).toLocaleString('pt-BR')} (registrado por {os.budget.payment.recordedBy}).
+        </p>
+      )}
+    </div>
+  );
 
   return (
     <section className="mx-auto max-w-3xl space-y-4 px-1 sm:px-0">
-      <header>
-        <h2 className="text-xl font-black text-white">Financeiro</h2>
-        <p className="text-xs text-slate-400">
-          Carros com diagnóstico aprovado, aguardando orçamento. A montagem do orçamento entra na próxima fase.
-        </p>
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-black text-white">Financeiro</h2>
+          <p className="text-xs text-slate-400">
+            Orçamento do diagnóstico aprovado, aprovação do cliente registrada e dinheiro cobrado sem esquecimento.
+          </p>
+        </div>
+        <button
+          type="button" onClick={() => void load()}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-borda bg-tech-cartao px-3.5 py-2 text-xs font-black text-slate-200"
+        >
+          <RefreshCw className="h-4 w-4" /> Atualizar
+        </button>
       </header>
+
+      <div className="grid grid-cols-2 gap-2">
+        <div className="rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+          <p className="text-xs font-bold text-slate-400">A receber</p>
+          <p className="text-xl font-black text-white">{brl(aReceber)}</p>
+        </div>
+        <div className="rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+          <p className="text-xs font-bold text-slate-400">Vencido</p>
+          <p className={`text-xl font-black ${vencidoTotal > 0 ? 'text-red-300' : 'text-white'}`}>{brl(vencidoTotal)}</p>
+        </div>
+      </div>
+
+      <FinAgent
+        cars={relevant}
+        setSuccessToast={setSuccessToast}
+        onApplyDraft={(osId: string, draft: FinDraft) => {
+          const os = relevant.find((c) => c.id === osId);
+          if (os) openEditor(os, draft.items);
+        }}
+      />
+
       {loading ? (
         <p className="flex items-center gap-2 text-sm text-slate-400">
           <Loader2 className="h-4 w-4 animate-spin" /> Carregando...
         </p>
-      ) : queue.length === 0 ? (
+      ) : relevant.length === 0 ? (
         <p className="rounded-2xl border border-tech-borda bg-tech-cartao p-5 text-center text-sm text-slate-400">
           <Car className="mx-auto mb-2 h-6 w-6 text-slate-500" />
-          Nenhum carro aguardando orçamento agora.
+          Nenhum carro no Financeiro agora. Quando o mecânico aprovar um diagnóstico, o carro cai aqui.
         </p>
       ) : (
-        <div className="space-y-3">
-          {queue.map((os) => (
-            <CarCard key={os.id} os={os} />
-          ))}
-        </div>
+        queues.map(
+          (queue) =>
+            queue.cars.length > 0 && (
+              <div key={queue.title} className="space-y-3">
+                <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+                  {queue.title} ({queue.cars.length})
+                </h3>
+                {queue.cars.map((os) => (
+                  <CarCard key={os.id} os={os}>
+                    <div className="flex flex-wrap items-center gap-2 text-sm">
+                      <span className="font-bold text-slate-300">
+                        {BUDGET_STATUS_LABEL[os.budget?.status || 'rascunho'] || os.budget?.status}
+                      </span>
+                      {budgetTotalOf(os) > 0 && (
+                        <strong className={isOverdue(os) ? 'text-red-300' : 'text-white'}>
+                          {brl(budgetTotalOf(os))}
+                          {os.budget?.dueDate ? ` · vence ${os.budget.dueDate}` : ''}
+                        </strong>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => (openId === os.id ? setOpenId('') : openEditor(os))}
+                        className="ml-auto min-h-[48px] rounded-xl bg-tech-destaque px-4 py-2.5 text-sm font-black text-tech-fundo"
+                      >
+                        {openId === os.id ? 'Fechar' : 'Abrir orçamento'}
+                      </button>
+                    </div>
+                    {openId === os.id && editor(os)}
+                  </CarCard>
+                ))}
+              </div>
+            )
+        )
       )}
     </section>
   );
