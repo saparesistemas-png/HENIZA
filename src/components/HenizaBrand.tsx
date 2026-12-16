@@ -445,11 +445,11 @@ export const TrindIAEmblem: React.FC<{ size?: number; className?: string }> = ({
 );
 
 /**
- * HENIZA Holding e suas filhas: Tech, Cult, Art e SANTÉ.
+ * HENIZA Holding e suas filhas: Tech, Cult, Art, SANTÉ e EDUCA.
  * A Holding é a página principal (heniza.com); cada filha vive no
  * seu subdomínio (tech./cult./art.heniza.com), com logo e cor próprios.
  */
-export type HenizaDaughterId = 'tech' | 'cult' | 'art' | 'sante';
+export type HenizaDaughterId = 'tech' | 'cult' | 'art' | 'sante' | 'educa';
 
 export interface HenizaDaughter {
   id: HenizaDaughterId;
@@ -505,6 +505,17 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     url: 'https://sante.heniza.com',
     email: 'sante@heniza.com',
   },
+  {
+    id: 'educa',
+    name: 'HENIZA EDUCA',
+    label: 'EDUCA',
+    headline: 'Formar gente é o negócio',
+    description:
+      'Forma, treina e certifica no padrão HENIZA — para todas as portas e para quem vem de fora.',
+    color: '#FACC15',
+    url: 'https://educa.heniza.com',
+    email: 'educa@heniza.com',
+  },
 ];
 
 export const DaughterEmblem: React.FC<{ id: HenizaDaughterId; size?: number; className?: string }> = ({
@@ -553,6 +564,17 @@ export const DaughterEmblem: React.FC<{ id: HenizaDaughterId; size?: number; cla
         <circle cx="32" cy="32" r="24" stroke={c} strokeWidth="3" fill="#0C130F" />
         <path d="M16 32h9l4-10 6 20 4-10h9" stroke={c} strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" />
         <circle cx="32" cy="32" r="2.4" fill={c} />
+      </svg>
+    );
+  }
+
+  if (id === 'educa') {
+    // Livro aberto com estrela: formar e certificar
+    return (
+      <svg {...common}>
+        <path d="M10 16c7-3 15-3 22 2 7-5 15-5 22-2v34c-7-3-15-3-22 2-7-5-15-5-22-2V16Z" stroke={c} strokeWidth="3" strokeLinejoin="round" fill="#0C130F" />
+        <path d="M32 18v34" stroke={c} strokeWidth="2.5" />
+        <path d="M32 26l2.2 4.6 5 .7-3.6 3.5.9 5-4.5-2.4-4.5 2.4.9-5-3.6-3.5 5-.7L32 26Z" fill={c} />
       </svg>
     );
   }

@@ -210,6 +210,17 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
       <p className="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
         OficIA · um produto HENIZA TECH
       </p>
+      <p className="mt-3 text-center text-xs text-slate-500">
+        Treinamento da equipe:{' '}
+        <a
+          href="https://educa.heniza.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-bold text-[#FACC15] hover:underline"
+        >
+          HENIZA EDUCA ↗
+        </a>
+      </p>
     </div>
   );
 }

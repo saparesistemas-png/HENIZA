@@ -33,7 +33,7 @@ import OficIAAssistant from './OficIAAssistant';
 import HenizaConnectedBackground from './HenizaConnectedBackground';
 
 /**
- * Universidade OficIA — AVA fora do OficIA (universidade.heniza.com).
+ * HENIZA EDUCA — AVA da filha de formação da Holding (educa.heniza.com).
  * Login próprio do AVA com o mesmo e-mail/senha do usuário da oficina;
  * sessão guardada só neste endereço. Lições nascem de casos reais
  * fechados e anonimizados da rede (mínimo de 3 casos parecidos).
@@ -402,7 +402,7 @@ export default function EscolaAVA() {
   );
 
   useEffect(() => {
-    document.title = 'Universidade OficIA — AVA';
+    document.title = 'HENIZA EDUCA — formar, treinar e certificar';
     if (token) void load('', token);
     // Só na entrada do AVA.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -516,9 +516,9 @@ export default function EscolaAVA() {
               <GraduationCap className="h-6 w-6" />
             </div>
             <div>
-              <h1 className="text-lg font-black leading-tight text-white">Universidade OficIA</h1>
+              <h1 className="text-lg font-black leading-tight text-white">HENIZA EDUCA</h1>
               <p className="text-[11px] font-bold uppercase tracking-widest text-tech-destaque">
-                AVA · universidade.heniza.com
+                filha da HENIZA Holding · educa.heniza.com
               </p>
             </div>
           </div>
@@ -552,7 +552,7 @@ export default function EscolaAVA() {
             <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl border border-tech-destaque/40 bg-tech-destaque/15 text-tech-destaque">
               <Lock className="h-7 w-7" />
             </div>
-            <h2 className="mt-4 text-center text-xl font-black text-white">Entrar na Universidade</h2>
+            <h2 className="mt-4 text-center text-xl font-black text-white">Entrar na EDUCA</h2>
             <p className="mt-2 text-center text-sm leading-relaxed text-slate-300">
               Use o mesmo e-mail e senha do seu usuário da oficina no OficIA. A sessão do AVA é
               separada da operação.
@@ -611,7 +611,7 @@ export default function EscolaAVA() {
               entra com o login acima. Mecânico de fora: peça acesso à HENIZA (em breve,
               venda avulsa via Pix com código de acesso).{' '}
               <a className="font-bold text-tech-destaque hover:underline"
-                 href="mailto:henizacult@gmail.com?subject=Universidade%20OficIA%20%E2%80%94%20quero%20acesso%20a%20curso%20livre">
+                 href="mailto:henizacult@gmail.com?subject=HENIZA%20EDUCA%20%E2%80%94%20quero%20acesso%20a%20curso%20livre">
                 Quero acesso
               </a>
             </p>
@@ -686,7 +686,7 @@ export default function EscolaAVA() {
                     Um curso só, da recepção à entrega, com administração, finanças e gestão — apostila ilustrada em PDF, diagrama
                     interativo das peças, esquemas mecânicos e elétricos interativos com pontos de
                     medição, avaliação em cada seção com nota mínima 60 para avançar
-                    e prova final que libera o certificado OFICIA HENIZA imprimível. Não é diploma
+                    e prova final que libera o certificado HENIZA EDUCA imprimível. Não é diploma
                     técnico nem reconhecimento do MEC.
                     {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>
                     {aggregate.exams && <> · avaliações: <strong className="text-tech-destaque">{aggregate.exams.attempts}</strong> (aprovadas {aggregate.exams.passed}, nota média {aggregate.exams.avgScore}, finais aprovadas {aggregate.exams.finalsPassed})</>}.</>}
@@ -701,7 +701,7 @@ export default function EscolaAVA() {
                             <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
                           </p>
                           <a className="text-xs font-bold text-tech-destaque hover:underline"
-                             href={`https://universidade.heniza.com/?certificado=${cert.code}`}>
+                             href={`https://educa.heniza.com/?certificado=${cert.code}`}>
                             Link público de conferência
                           </a>
                           <CertificateActions cert={cert} studentName={displayName} />
@@ -1048,7 +1048,7 @@ export default function EscolaAVA() {
               <a href="https://oficia.heniza.com" className="font-bold text-tech-destaque hover:underline">
                 ← Voltar ao OficIA
               </a>{' '}
-              · Universidade OficIA, propriedade HENIZA
+              · HENIZA EDUCA, filha da HENIZA Holding
             </p>
           </>
         )}

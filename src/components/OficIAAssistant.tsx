@@ -53,7 +53,7 @@ export default function OficIAAssistant({ sector, viewSector, platformAdmin, tok
       onOpenPanel();
       setOpen(false);
     } else if (action === 'universidade') {
-      window.open('https://universidade.heniza.com', '_blank', 'noopener,noreferrer');
+      window.open('https://educa.heniza.com', '_blank', 'noopener,noreferrer');
     } else if (action === 'oficia') {
       window.open('https://oficia.heniza.com', '_blank', 'noopener,noreferrer');
     }
