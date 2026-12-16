@@ -2,6 +2,7 @@ import React from 'react';
 import { ArrowLeft, ArrowRight, Award, BookOpen, GraduationCap, Users } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
+import { BrandModelLibrary } from './BrandModels';
 
 /**
  * HENIZA EDUCA — filha da Holding dedicada a formar pessoas.
@@ -115,6 +116,9 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
           </p>
           <div className="mt-4">
             <QuadroBrancoVideo />
+          </div>
+          <div className="mt-4 text-left">
+            <BrandModelLibrary />
           </div>
         </section>
 
