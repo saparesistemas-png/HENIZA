@@ -24,6 +24,7 @@ import {
 
 import OficIAWorkspace from './components/OficIAWorkspace';
 import { FinanceiroScreen, ReceptionScreen } from './components/SectorScreens';
+import OficIAHome, { type OficiaScreen } from './components/OficIAHome';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './components/HenizaBrand';
 import HenizaHome from './components/HenizaHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
@@ -125,6 +126,9 @@ function AppMain() {
   // Vista do mecânico é o padrão dentro da OficIA: só o OFI e sair.
   // Interface completa volta com toque longo (1,2s) no logo HENIZA.
   const [fullInterface, setFullInterface] = useState<boolean>(false);
+  // Tela principal da OficIA (setores em botões): gestor cai nela;
+  // quem é de um setor cai direto na tela dele (sectorScreen abaixo).
+  const [oficiaScreen, setOficiaScreen] = useState<OficiaScreen>('home');
   const logoLongPressTimer = useRef<number | null>(null);
   const logoLongPressFired = useRef<boolean>(false);
   const [pendingRequestsCount, setPendingRequestsCount] = useState<number>(() => getPendingCount());
@@ -455,8 +459,10 @@ function AppMain() {
         : authUser.sector === 'orcamento'
           ? 'financeiro'
           : 'oficina';
-  const mechanicMode = inOficiaContext && activeModule === 'oficia' && !fullInterface;
-  const cleanMode = mechanicMode || Boolean(sectorScreen && inOficiaContext);
+  const isManager = !sectorScreen && Boolean(authUser);
+  const currentScreen: OficiaScreen = sectorScreen ?? oficiaScreen;
+  const mechanicMode = inOficiaContext && activeModule === 'oficia' && !fullInterface && currentScreen === 'oficina';
+  const cleanMode = inOficiaContext && !fullInterface && Boolean(authUser);
 
   const cancelLogoLongPress = () => {
     if (logoLongPressTimer.current !== null) {
@@ -475,6 +481,7 @@ function AppMain() {
         if (!next) {
           setActiveModule('oficia');
           setActiveView('diagnostico');
+          setOficiaScreen('home');
         }
         return next;
       });
@@ -807,11 +814,35 @@ function AppMain() {
                 </div>
               </div>)}
 
-              {sectorScreen === 'recepcao' ? (
-                <ReceptionScreen setSuccessToast={setSuccessToast} />
-              ) : sectorScreen === 'financeiro' ? (
-                <FinanceiroScreen setSuccessToast={setSuccessToast} />
-              ) : (
+              {isManager && !fullInterface && currentScreen !== 'home' && (
+                <button
+                  type="button"
+                  onClick={() => setOficiaScreen('home')}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-borda bg-tech-cartao px-4 py-2 text-sm font-black text-slate-200 hover:border-tech-destaque/50"
+                >
+                  <ArrowLeft className="h-4 w-4 text-tech-destaque" /> Setores
+                </button>
+              )}
+              {isManager && !fullInterface && (
+                <div className={currentScreen === 'home' ? '' : 'hidden'}>
+                  <OficIAHome
+                    workshopName={authUser.workshopName || authUser.workshop}
+                    userName={authUser.name}
+                    onOpen={(screen) => { setOficiaScreen(screen); window.scrollTo({ top: 0 }); }}
+                  />
+                </div>
+              )}
+              {(sectorScreen === 'recepcao' || (isManager && !fullInterface)) && (
+                <div className={currentScreen === 'recepcao' ? '' : 'hidden'}>
+                  <ReceptionScreen setSuccessToast={setSuccessToast} />
+                </div>
+              )}
+              {(sectorScreen === 'financeiro' || (isManager && !fullInterface)) && (
+                <div className={currentScreen === 'financeiro' ? '' : 'hidden'}>
+                  <FinanceiroScreen setSuccessToast={setSuccessToast} />
+                </div>
+              )}
+              {(fullInterface || currentScreen === 'oficina') && (
               <OficIAWorkspace
                 activeTab={activeModule}
                 onTabChange={handleModuleChange}
