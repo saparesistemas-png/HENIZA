@@ -197,8 +197,14 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
 
       <div className="overflow-hidden rounded-xl border border-tech-borda bg-[#05070a]">
         <div
-          className="relative w-full touch-none select-none overflow-hidden"
-          style={{ aspectRatio: mode === 'open' ? '4/3' : '1/1', maxHeight: '72vh', cursor: 'grab' }}
+          className="relative mx-auto w-full touch-pan-y select-none overflow-hidden"
+          style={{
+            aspectRatio: mode === 'open' ? '4/3' : '1/1',
+            // Imagem inteira, sem corte: a largura respeita a altura
+            // disponivel em vez de estourar e ser cortada pelo maxHeight.
+            width: mode === 'open' ? 'min(100%, 96dvh)' : 'min(100%, 72dvh)',
+            cursor: 'grab',
+          }}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove}
           onPointerUp={onPointerUp} onPointerCancel={() => { drag.current = null; }}
           aria-label={`${system.label} interativo`}
@@ -211,7 +217,7 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
           {assets && mode === 'open' && (
             <>
               <img src={assets.exploded} alt={`${system.label} aberto, peça a peça`} draggable={false}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                 style={{ transform: `scale(${zoom})` }} />
               {part && (
                 <div className="pointer-events-none absolute rounded-2xl border-[3px] border-emerald-400"
@@ -226,10 +232,10 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
           {assets && mode !== 'open' && frames.length > 0 && (
             <>
               <img src={frames[base]} alt={system.label} draggable={false}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                 style={{ transform: `scale(${zoom}) perspective(900px) rotateX(${tilt}deg)` }} />
               <img src={frames[next]} alt="" draggable={false}
-                className="pointer-events-none absolute inset-0 h-full w-full object-cover"
+                className="pointer-events-none absolute inset-0 h-full w-full object-contain"
                 style={{ opacity: frac, transform: `scale(${zoom}) perspective(900px) rotateX(${tilt}deg)` }} />
             </>
           )}
@@ -246,32 +252,32 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
         </div>
       </div>
 
-      <div className="mt-2.5 flex flex-wrap gap-1.5">
+      <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
         <button type="button"
           onClick={() => go(mode === 'assembled' ? 'open' : mode === 'open' ? 'assembled' : 'open')}
-          className="min-h-[44px] rounded-xl bg-tech-destaque px-4 py-2 text-xs font-black text-tech-fundo">
+          className="min-h-[48px] rounded-xl bg-tech-destaque px-3 py-2 text-[13px] font-black text-tech-fundo">
           {mode === 'assembled' ? system.openLabel : mode === 'open' ? 'Montar de volta' : 'Ver interior aberto'}
         </button>
         <button type="button" disabled={mode === 'assembled'}
           onClick={() => go(mode === 'part' ? 'open' : 'assembled')}
-          className="min-h-[44px] rounded-xl border border-tech-borda px-4 py-2 text-xs font-black text-slate-200 disabled:opacity-40">
+          className="min-h-[48px] rounded-xl border border-tech-borda px-3 py-2 text-[13px] font-black text-slate-200 disabled:opacity-40">
           Voltar
         </button>
         <button type="button" onClick={() => setZoom((z) => Math.min(2.4, +(z + 0.25).toFixed(2)))}
-          className="min-h-[44px] rounded-xl border border-tech-borda px-3.5 py-2 text-xs font-black text-slate-200">Aproximar +</button>
+          className="min-h-[48px] rounded-xl border border-tech-borda px-3 py-2 text-[13px] font-black text-slate-200">Aproximar +</button>
         <button type="button" onClick={() => setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
-          className="min-h-[44px] rounded-xl border border-tech-borda px-3.5 py-2 text-xs font-black text-slate-200">Afastar −</button>
+          className="min-h-[48px] rounded-xl border border-tech-borda px-3 py-2 text-[13px] font-black text-slate-200">Afastar −</button>
       </div>
       <p className="mt-1.5 text-xs text-slate-400">
         {mode === 'open'
           ? 'Toque direto na peça para abrir ela sozinha. Nenhum marcador sobre a imagem.'
-          : 'Arraste para os lados para girar a volta completa, inclusive ver por trás. Toque duplo aproxima.'}
+          : 'Arraste para os lados para girar a volta completa, inclusive ver por trás. Para rolar a lição, arraste para cima ou para baixo. Toque duplo aproxima.'}
       </p>
 
-      <div className="mt-2 flex gap-1.5 overflow-x-auto pb-1" aria-label="Peças">
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Peças">
         {system.parts.map((p) => (
           <button key={p.id} type="button" onClick={() => selectPart(p)} aria-pressed={part?.id === p.id}
-            className={`min-h-[40px] whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-bold ${part?.id === p.id && mode === 'part' ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[44px] rounded-full px-3.5 py-2 text-[13px] font-bold ${part?.id === p.id && mode === 'part' ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
             {p.name}
           </button>
         ))}

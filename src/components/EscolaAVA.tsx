@@ -540,7 +540,7 @@ export default function EscolaAVA() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-6xl px-3 py-5 sm:px-4">
+      <main className="mx-auto max-w-6xl px-2.5 py-5 sm:px-4">
         {verifyCode && (
           <div role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4 text-sm leading-relaxed text-slate-200">
             <strong className="text-tech-destaque">Conferência de certificado:</strong>{' '}
@@ -730,7 +730,7 @@ export default function EscolaAVA() {
                           ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
                       };
                       return (
-                        <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-4">
+                        <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-3 sm:p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
                             <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)}</span>
@@ -819,7 +819,7 @@ export default function EscolaAVA() {
                                     return sceneIds.length ? (
                                       <div className="mt-2 space-y-2">
                                         <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">
-                                          Cena ilustrada da seção — toque nos pontos
+                                          Passo 1 · Veja a imagem da seção e toque nos pontos. Passo 2 · Abra as lições abaixo, uma de cada vez.
                                         </p>
                                         {sceneIds.map((sceneId) => (
                                           <div key={sceneId}>
@@ -834,9 +834,9 @@ export default function EscolaAVA() {
                                       const done = Boolean(progressByLesson.get(lesson.id)?.completedAt);
                                       const lOpen = openLesson === lesson.id;
                                       return (
-                                        <div key={lesson.id} id={`lesson-${lesson.id}`} className="rounded-xl border border-tech-borda bg-tech-cartao p-3.5">
+                                        <div key={lesson.id} id={`lesson-${lesson.id}`} className="rounded-xl border border-tech-borda bg-tech-cartao p-3 sm:p-3.5">
                                           <button type="button" onClick={() => setOpenLesson(lOpen ? '' : lesson.id)}
-                                            className="flex w-full items-center justify-between gap-2 text-left">
+                                            className="flex min-h-[48px] w-full flex-col items-start justify-center gap-0.5 text-left sm:flex-row sm:items-center sm:justify-between sm:gap-2">
                                             <span className="text-sm font-bold text-white">{done ? '✓ ' : locked ? '🔒 ' : ''}{lesson.title}</span>
                                             <span className="shrink-0 text-xs text-slate-400">
                                               {lesson.minutes} min{lesson.readingMinutes !== undefined && lesson.practiceMinutes !== undefined

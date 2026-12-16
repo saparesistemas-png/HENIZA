@@ -147,25 +147,27 @@ export function RealisticViewer({ image, title, parts, selected, onSelect }: {
         <span className="text-[11px] font-semibold text-slate-400">Pinça para zoom · arraste para explorar · toque duplo aproxima</span>
       </div>
       <div
-        className="relative touch-none select-none overflow-hidden rounded-xl border border-tech-borda bg-[#060907]"
+        className={`relative select-none overflow-hidden rounded-xl border border-tech-borda bg-[#060907] ${scale > 1 ? 'touch-none' : 'touch-pan-y'}`}
         onPointerDown={onPointerDown} onPointerMove={onPointerMove}
         onPointerUp={endPointer} onPointerCancel={endPointer}
       >
         <div className="relative" style={{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, transformOrigin: 'center center' }}>
-          <img src={image} alt={title} className="block w-full" draggable={false} loading="lazy" />
+          <img src={image} alt={title} className="block h-auto w-full" draggable={false} loading="lazy" />
           {parts.map((p, i) => (
             <button key={p.name} type="button"
               onClick={(ev) => { ev.stopPropagation(); onSelect(i); }}
               onPointerDown={(ev) => ev.stopPropagation()}
               aria-label={p.name} aria-pressed={i === selected}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-black shadow-lg"
-              style={{
-                left: `${p.x}%`, top: `${p.y}%`,
-                width: i === selected ? 22 : 16, height: i === selected ? 22 : 16,
-                background: i === selected ? 'rgba(0,255,102,.35)' : 'rgba(4,21,10,.35)',
-                border: '2px solid #00FF66',
-                boxShadow: i === selected ? '0 0 0 5px rgba(0,255,102,.25), 0 4px 12px rgba(0,0,0,.5)' : '0 2px 8px rgba(0,0,0,.5)',
-              }} />
+              className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full"
+              style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+              <span aria-hidden="true" className="block rounded-full"
+                style={{
+                  width: i === selected ? 22 : 16, height: i === selected ? 22 : 16,
+                  background: i === selected ? 'rgba(0,255,102,.35)' : 'rgba(4,21,10,.35)',
+                  border: '2px solid #00FF66',
+                  boxShadow: i === selected ? '0 0 0 5px rgba(0,255,102,.25), 0 4px 12px rgba(0,0,0,.5)' : '0 2px 8px rgba(0,0,0,.5)',
+                }} />
+            </button>
           ))}
         </div>
       </div>
@@ -181,7 +183,7 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
   const part = scene?.parts[selected];
 
   return (
-    <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
+    <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
       <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
         Escolha o sistema e mexa na peça: arraste para girar a volta completa, abra e veja o interior peça a peça. A imagem é ilustração gerada representativa
@@ -192,12 +194,12 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
         {SYSTEMS.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === systemId}
             onClick={() => { setSystemId(s.id); setSelected(0); }}
-            className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-black ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[48px] flex-1 basis-[30%] rounded-xl px-2.5 py-2 text-[13px] font-black sm:flex-none sm:px-3.5 ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
             {s.label}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-sm font-black text-white">{system.label}</p>
+      <div className="mt-3" />
       {system.living ? (
         <div className="mt-2" key={systemId}>
           <LivingPartViewer systemId={system.living} />

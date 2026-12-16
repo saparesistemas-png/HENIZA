@@ -22,12 +22,13 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
   const effectiveSceneId = sceneId || sceneForCourse(courseId || '');
   const scene = COURSE_SCENES[effectiveSceneId];
   const [selected, setSelected] = useState(0);
+  const [showLiving, setShowLiving] = useState(false);
   if (!scene) return null;
   const part = scene.parts[selected];
   const system = SCENE_SYSTEM[effectiveSceneId];
   return (
     <div className="space-y-3">
-    <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
+    <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🔩 {scene.title}</p>
       <p className="text-xs text-slate-400">{scene.subtitle}</p>
       <div className="mt-2">
@@ -51,7 +52,13 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
         </div>
       )}
     </div>
-    {system && <BrandModelLibrary initialSystem={system} />}
+    {system && !showLiving && (
+      <button type="button" onClick={() => setShowLiving(true)}
+        className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[#FACC15]/60 bg-[#FACC15]/10 px-4 py-3 text-sm font-black text-[#FACC15]">
+        🧩 Abrir a peça viva — girar, abrir e ver o interior
+      </button>
+    )}
+    {system && showLiving && <BrandModelLibrary initialSystem={system} />}
     </div>
   );
 }
