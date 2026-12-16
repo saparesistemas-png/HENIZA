@@ -5,6 +5,7 @@ import {
   type CourseCertificate, type ExamAttempt, type ExamQuestionPublic, type FreeCourse,
 } from '../services/platform';
 import { COURSE_SCENES, sceneForCourse } from './courseScenes';
+import { Lesson3D, lesson3DKind } from './Lesson3D';
 import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/coursePdf';
 
 /**
@@ -14,13 +15,33 @@ import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/
  */
 
 export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; sceneId?: string }) {
-  const scene = COURSE_SCENES[sceneId || sceneForCourse(courseId || '')];
+  const effectiveSceneId = sceneId || sceneForCourse(courseId || '');
+  const scene = COURSE_SCENES[effectiveSceneId];
+  const kind3d = lesson3DKind(effectiveSceneId);
   const [selected, setSelected] = useState(0);
   const [zoom, setZoom] = useState(1);
+  const [mode, setMode] = useState<'3d' | 'arte'>(kind3d ? '3d' : 'arte');
   if (!scene) return null;
   const part = scene.parts[selected];
+  const show3d = !!kind3d && mode === '3d';
   return (
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
+      {kind3d && (
+        <div className="mb-2 flex gap-1.5" role="tablist" aria-label="Forma de ver o conjunto">
+          <button type="button" role="tab" aria-selected={show3d} onClick={() => setMode('3d')}
+            className={`min-h-[42px] rounded-lg px-3 py-1.5 text-xs font-black ${show3d ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+            🧊 3D interativo
+          </button>
+          <button type="button" role="tab" aria-selected={!show3d} onClick={() => setMode('arte')}
+            className={`min-h-[42px] rounded-lg px-3 py-1.5 text-xs font-black ${!show3d ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+            Ilustração
+          </button>
+        </div>
+      )}
+      {show3d && kind3d ? (
+        <Lesson3D kind={kind3d} selected={selected} onSelect={setSelected} />
+      ) : (
+      <>
       <p className="text-sm font-black text-white">🔩 {scene.title}</p>
       <p className="text-xs text-slate-400">{scene.subtitle}</p>
       <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Zoom da ilustração">
@@ -55,6 +76,8 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
           ))}
         </div>
       </div>
+      </>
+      )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {scene.parts.map((p, i) => (
           <button key={p.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}
