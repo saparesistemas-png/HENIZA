@@ -110,7 +110,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
         <section aria-label="Material de aula" className="mt-10">
           <h2 className="text-center text-xl font-black text-white font-display">Material de aula</h2>
           <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-slate-400">
-            Em quadro branco: como o carro passa pela Recepção, Oficina e Financeiro,
+            Em quadro branco, com narração: como o carro passa pelas 7 etapas da oficina,
             com Equipe e Gestão acompanhando, até a entrega ao cliente.
           </p>
           <div className="mt-4">
