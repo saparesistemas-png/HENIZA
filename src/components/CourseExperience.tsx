@@ -1,11 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Download, Lock, Printer, RotateCcw, Trophy, XCircle } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Download, Lock, Printer, Trophy, XCircle } from 'lucide-react';
 import {
   startCourseExam, submitCourseExam,
   type CourseCertificate, type ExamAttempt, type ExamQuestionPublic, type FreeCourse,
 } from '../services/platform';
 import { COURSE_SCENES, sceneForCourse } from './courseScenes';
-import { Lesson3D, lesson3DKind } from './Lesson3D';
+import { BrandModelLibrary, RealisticViewer, type SystemId } from './BrandModels';
 import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/coursePdf';
 
 /**
@@ -14,70 +14,26 @@ import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/
  * de seção/final com nota mínima 60 e certificado imprimível.
  */
 
+const SCENE_SYSTEM: Record<string, SystemId> = {
+  freio: 'freio', suspensao: 'suspensao', 'motor-interno': 'motor', cambio: 'cambio-manual',
+};
+
 export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; sceneId?: string }) {
   const effectiveSceneId = sceneId || sceneForCourse(courseId || '');
   const scene = COURSE_SCENES[effectiveSceneId];
-  const kind3d = lesson3DKind(effectiveSceneId);
   const [selected, setSelected] = useState(0);
-  const [zoom, setZoom] = useState(1);
-  const [mode, setMode] = useState<'3d' | 'arte'>(kind3d ? '3d' : 'arte');
   if (!scene) return null;
   const part = scene.parts[selected];
-  const show3d = !!kind3d && mode === '3d';
+  const system = SCENE_SYSTEM[effectiveSceneId];
   return (
+    <div className="space-y-3">
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
-      {kind3d && (
-        <div className="mb-2 flex gap-1.5" role="tablist" aria-label="Forma de ver o conjunto">
-          <button type="button" role="tab" aria-selected={show3d} onClick={() => setMode('3d')}
-            className={`min-h-[42px] rounded-lg px-3 py-1.5 text-xs font-black ${show3d ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
-            🧊 3D interativo
-          </button>
-          <button type="button" role="tab" aria-selected={!show3d} onClick={() => setMode('arte')}
-            className={`min-h-[42px] rounded-lg px-3 py-1.5 text-xs font-black ${!show3d ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
-            Ilustração
-          </button>
-        </div>
-      )}
-      {show3d && kind3d ? (
-        <Lesson3D kind={kind3d} selected={selected} onSelect={setSelected} />
-      ) : (
-      <>
       <p className="text-sm font-black text-white">🔩 {scene.title}</p>
       <p className="text-xs text-slate-400">{scene.subtitle}</p>
-      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Zoom da ilustração">
-        <button type="button" onClick={() => setZoom((z) => Math.min(2.2, +(z + 0.3).toFixed(1)))}
-          className="min-h-[40px] rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Aproximar +</button>
-        <button type="button" onClick={() => setZoom((z) => Math.max(1, +(z - 0.3).toFixed(1)))}
-          className="min-h-[40px] rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Afastar −</button>
-        <button type="button" onClick={() => setZoom(1)}
-          className="inline-flex min-h-[40px] items-center gap-1 rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">
-          <RotateCcw className="h-3.5 w-3.5" /> Recentrar
-        </button>
+      <div className="mt-2">
+        <RealisticViewer image={scene.image} title={scene.title}
+          parts={scene.parts} selected={selected} onSelect={setSelected} />
       </div>
-      <div className="relative mt-2 overflow-auto rounded-xl border border-tech-borda bg-[#060907]"
-        style={{ maxHeight: zoom > 1 ? 520 : undefined }}>
-        <div className="relative" style={{ width: `${zoom * 100}%` }}>
-          <img src={scene.image} alt={scene.title} className="block w-full" draggable={false} />
-          {scene.parts.map((p, i) => (
-            <button key={p.name} type="button" onClick={() => setSelected(i)}
-              aria-label={`${i + 1}. ${p.name}`} aria-pressed={i === selected}
-              className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-black shadow-lg transition-transform"
-              style={{
-                left: `${p.x}%`, top: `${p.y}%`,
-                width: i === selected ? 38 : 32, height: i === selected ? 38 : 32,
-                fontSize: 14,
-                background: i === selected ? '#00FF66' : 'rgba(4,21,10,.88)',
-                color: i === selected ? '#04150a' : '#00FF66',
-                border: '2px solid #00FF66',
-                boxShadow: i === selected ? '0 0 0 6px rgba(0,255,102,.28), 0 6px 18px rgba(0,0,0,.6)' : '0 4px 14px rgba(0,0,0,.65)',
-              }}>
-              {i + 1}
-            </button>
-          ))}
-        </div>
-      </div>
-      </>
-      )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {scene.parts.map((p, i) => (
           <button key={p.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}
@@ -94,6 +50,8 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
           <p className="mt-1 text-tech-destaque"><strong>Dica de bancada:</strong> {part.tip}.</p>
         </div>
       )}
+    </div>
+    {system && <BrandModelLibrary initialSystem={system} />}
     </div>
   );
 }
