@@ -530,6 +530,15 @@ export async function listLessons(input: { q?: string; system?: string } = {}): 
     .filter(([, group]) => group.length >= MIN_AGGREGATE_CASES)
     .map(([key, group]) => lessonFromGroup(key, group))
     .sort((a, b) => b.cases - a.cases);
+  // Título repetido (dois grupos gerando a mesma lição) aparece uma
+  // vez só, a de mais casos — nada de lição duplicada na lista.
+  const seenLessonTitles = new Set<string>();
+  lessons = lessons.filter((l) => {
+    const key = norm(l.title);
+    if (seenLessonTitles.has(key)) return false;
+    seenLessonTitles.add(key);
+    return true;
+  });
 
   const systemFilter = clean(input.system, 40).toLowerCase();
   if (systemFilter && PLATFORM_SYSTEMS.includes(systemFilter as PlatformSystem)) {

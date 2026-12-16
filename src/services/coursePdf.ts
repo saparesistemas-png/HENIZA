@@ -486,7 +486,9 @@ export function buildApostilaPdf(
       }
     }
   }
-  // Lições
+  // Lições (cena ilustrada uma vez por apostila: a mesma cena em
+  // duas seções gerava página de lição duplicada no PDF)
+  const seenScenePages = new Set<string>();
   course.modules.forEach((mod, mi) => {
     const head = new Page(); head.y = 90;
     head.rect(0, 0, 595, 10, GREEN);
@@ -527,6 +529,8 @@ export function buildApostilaPdf(
       pages.push(head);
     }
     for (const sceneId of [...new Set(mod.lessons.map((l) => l.scene).filter(Boolean) as string[])]) {
+      if (seenScenePages.has(sceneId)) continue;
+      seenScenePages.add(sceneId);
       pages.push(...scenePages(sceneId));
     }
     for (const lesson of mod.lessons) {

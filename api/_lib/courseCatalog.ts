@@ -392,16 +392,20 @@ export const lessonReadingMinutes = (l: CourseLesson): number => {
 export const enrichCourse = (c: FreeCourse): FreeCourse => {
   const countedSchematics = new Set<string>();
   const countedScenes = new Set<string>();
+  // Lição repetida (mesmo ID em duas seções) aparece uma vez só, na
+  // primeira seção — duplicidade na lista foi relatada pelo aluno.
+  const seenLessonIds = new Set<string>();
   const modules = c.modules.map((m) => {
-    // Cena ilustrada: uma vez por seção (na primeira lição dela),
-    // exibida no topo da seção — não repetida em cada lição.
-    const moduleScenes = new Set<string>();
     const introMinutes = m.intro ? Math.ceil(countWords([
       m.intro.perspectiva, ...m.intro.competencias, m.intro.importancia,
       m.intro.fluxo, m.intro.erroEvita, m.intro.comoSaber]) / 110) : 0;
     return {
     ...m, introMinutes,
-    lessons: m.lessons.map((l) => {
+    lessons: m.lessons.filter((l) => {
+      if (seenLessonIds.has(l.id)) return false;
+      seenLessonIds.add(l.id);
+      return true;
+    }).map((l) => {
       const deep = LESSON_DEEP[l.id];
       const readingMinutes = lessonReadingMinutes(l);
       const practiceMinutes = deep?.practiceMinutes ?? 0;
@@ -414,15 +418,13 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
         return sum + sc.minutes;
       }, 0);
       const extra: { difficulty?: string; tip?: string; scene?: string } = LESSON_EXTRA[l.id] || {};
-      // Cena 3D da seção aparece uma vez, na primeira lição dela —
-      // repetir a mesma imagem em toda lição fazia parecer lição
-      // duplicada. Carga da cena também conta uma vez por curso.
-      const scene = extra.scene && !moduleScenes.has(extra.scene) ? extra.scene : undefined;
-      if (scene) moduleScenes.add(scene);
-      // Carga da cena conta uma vez por curso, mesmo se ela ilustra
-      // duas seções do mesmo sistema.
-      const sceneMinutes = scene && !countedScenes.has(scene)
-        ? (countedScenes.add(scene), SCENE_STUDY_MINUTES) : 0;
+      // Cena ilustrada aparece uma vez por CURSO, na primeira seção
+      // que a usa — repetir a mesma cena na seção seguinte (freio,
+      // suspensão, bancada e motor apareciam duas vezes) fazia
+      // parecer lição duplicada no AVA e na apostila.
+      const scene = extra.scene && !countedScenes.has(extra.scene) ? extra.scene : undefined;
+      if (scene) countedScenes.add(scene);
+      const sceneMinutes = scene ? SCENE_STUDY_MINUTES : 0;
       return { ...l, ...extra, scene, deep, schematics, schematicMinutes, sceneMinutes,
         readingMinutes, practiceMinutes,
         minutes: readingMinutes + practiceMinutes + schematicMinutes + sceneMinutes };
