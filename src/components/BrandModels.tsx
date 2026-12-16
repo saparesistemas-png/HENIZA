@@ -1,6 +1,7 @@
 import React, { useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { COURSE_SCENES, type ScenePart } from './courseScenes';
+import { LivingPartViewer, type LivingSystemId } from './LivingPart';
 
 /**
  * Biblioteca interativa por sistema da HENIZA EDUCA.
@@ -14,14 +15,15 @@ import { COURSE_SCENES, type ScenePart } from './courseScenes';
  * inventada: torque, medida e fluido são sempre os do manual.
  */
 
-export type SystemId = 'freio' | 'motor' | 'cambio-manual' | 'cambio-automatico' | 'suspensao';
+export type SystemId = 'alternador' | 'freio' | 'motor' | 'cambio-manual' | 'cambio-automatico' | 'suspensao';
 
-const SYSTEMS: { id: SystemId; label: string; scene: string }[] = [
-  { id: 'freio', label: 'Freio', scene: 'freio' },
-  { id: 'motor', label: 'Motor', scene: 'motor-interno' },
-  { id: 'cambio-manual', label: 'Câmbio manual', scene: 'cambio' },
-  { id: 'cambio-automatico', label: 'Câmbio automático', scene: 'cambio' },
-  { id: 'suspensao', label: 'Suspensão', scene: 'suspensao' },
+const SYSTEMS: { id: SystemId; label: string; scene?: string; living?: LivingSystemId; emBreve?: boolean }[] = [
+  { id: 'alternador', label: 'Alternador', living: 'alternador' },
+  { id: 'freio', label: 'Freio', scene: 'freio', living: 'freio' },
+  { id: 'motor', label: 'Motor', scene: 'motor-interno', living: 'motor' },
+  { id: 'cambio-manual', label: 'Câmbio manual', scene: 'cambio', living: 'cambio-manual' },
+  { id: 'cambio-automatico', label: 'Câmbio automático', emBreve: true },
+  { id: 'suspensao', label: 'Suspensão', scene: 'suspensao', living: 'suspensao' },
 ];
 
 type Brand = {
@@ -34,6 +36,7 @@ const BRANDS: Brand[] = [
     id: 'volkswagen', label: 'Volkswagen',
     models: 'Gol/Voyage 1.0 MPI · Polo/Virtus 1.0 TSI',
     notes: {
+      alternador: 'Alternador com polia livre em muitas versões: confira o travamento num sentido só e a tensão de carga com consumidores ligados antes de condenar.',
       freio: 'Nos populares da marca, confira se o disco é ventilado ou sólido e o tipo de pastilha pelo código da peça — muda por versão e ano. Sensor de desgaste, quando existe, volta ligado.',
       motor: 'MPI aspirado e TSI turbo são mundos diferentes: no TSI, pressão de combustível e turbo entram no diagnóstico; no MPI, o básico bem medido resolve a maioria.',
       'cambio-manual': 'Caixa manual com embreagem por atuador hidráulico nas versões recentes: pedal e atuador entram no teste antes de baixar a caixa.',
@@ -45,6 +48,7 @@ const BRANDS: Brand[] = [
     id: 'fiat', label: 'Fiat',
     models: 'Mobi/Argo 1.0 Firefly · Strada/Toro',
     notes: {
+      alternador: 'Nos Firefly, alternador e correia de acessórios se avaliam juntos: ruído de rolamento e polia livre imitam defeito de carga.',
       freio: 'Firefly popular usa disco na frente e tambor atrás em muitas versões: não orce o eixo traseiro sem olhar o que o carro realmente tem.',
       motor: 'Firefly 1.0/1.3 é corrente de sincronismo e três ou quatro cilindros conforme a versão: identifique o motor antes de qualquer orçamento.',
       'cambio-manual': 'Manual com comando por cabos: folga e regulagem do comando imitam defeito interno — confira cabos e articulação primeiro.',
@@ -56,6 +60,7 @@ const BRANDS: Brand[] = [
     id: 'hyundai', label: 'Hyundai',
     models: 'HB20 1.0 · Creta 1.0 TGDI',
     notes: {
+      alternador: 'HB20/Creta: luz da bateria e tensão oscilando pedem teste de diodos e regulador antes de trocar o alternador inteiro.',
       freio: 'HB20 e Creta têm conjuntos diferentes por versão: pastilha e disco se confirmam pelo código, e o sensor ABS volta limpo e bem fixado.',
       motor: 'HB20 1.0 aspirado e Creta TGDI turbo pedem diagnósticos diferentes: no TGDI, injeção direta e turbo entram na conversa.',
       'cambio-manual': 'Manual do HB20: embreagem e comando se testam antes de baixar; ruído em neutro com pedal solto/apertado separa rolamento de engrenagem.',
@@ -67,6 +72,7 @@ const BRANDS: Brand[] = [
     id: 'chevrolet', label: 'Chevrolet',
     models: 'Onix 1.0 · Tracker 1.0 Turbo',
     notes: {
+      alternador: 'Onix/Tracker: carga comandada pela central em parte da linha — tensão variando pode ser estratégia, confira pelo scanner e manual.',
       freio: 'Onix novo mudou conjunto por geração: confirme ano/versão e código da pastilha; disco se mede, não se chuta.',
       motor: 'Onix/Tracker 1.0 aspirado e turbo com correia banhada a óleo em parte da linha: óleo e prazo do manual são item de sobrevivência do motor.',
       'cambio-manual': 'Manual de seis marchas em parte da linha: óleo correto e comando conferidos antes de abrir a caixa.',
@@ -151,18 +157,15 @@ export function RealisticViewer({ image, title, parts, selected, onSelect }: {
             <button key={p.name} type="button"
               onClick={(ev) => { ev.stopPropagation(); onSelect(i); }}
               onPointerDown={(ev) => ev.stopPropagation()}
-              aria-label={`${i + 1}. ${p.name}`} aria-pressed={i === selected}
+              aria-label={p.name} aria-pressed={i === selected}
               className="absolute flex -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full font-black shadow-lg"
               style={{
                 left: `${p.x}%`, top: `${p.y}%`,
-                width: i === selected ? 38 : 32, height: i === selected ? 38 : 32, fontSize: 14,
-                background: i === selected ? '#00FF66' : 'rgba(4,21,10,.88)',
-                color: i === selected ? '#04150a' : '#00FF66',
+                width: i === selected ? 22 : 16, height: i === selected ? 22 : 16,
+                background: i === selected ? 'rgba(0,255,102,.35)' : 'rgba(4,21,10,.35)',
                 border: '2px solid #00FF66',
-                boxShadow: i === selected ? '0 0 0 6px rgba(0,255,102,.28), 0 6px 18px rgba(0,0,0,.6)' : '0 4px 14px rgba(0,0,0,.65)',
-              }}>
-              {i + 1}
-            </button>
+                boxShadow: i === selected ? '0 0 0 5px rgba(0,255,102,.25), 0 4px 12px rgba(0,0,0,.5)' : '0 2px 8px rgba(0,0,0,.5)',
+              }} />
           ))}
         </div>
       </div>
@@ -174,14 +177,14 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
   const [systemId, setSystemId] = useState<SystemId>(initialSystem);
   const [selected, setSelected] = useState(0);
   const system = SYSTEMS.find((s) => s.id === systemId) || SYSTEMS[0];
-  const scene = COURSE_SCENES[system.scene];
+  const scene = system.scene ? COURSE_SCENES[system.scene] : undefined;
   const part = scene?.parts[selected];
 
   return (
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
       <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
       <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-        Escolha o sistema e mexa na imagem. Ela é a cena realista do sistema, representativa
+        Escolha o sistema e mexa na peça: arraste para girar a volta completa, abra e veja o interior peça a peça. A imagem é ilustração gerada representativa
         do conjunto — não é foto da peça exata de nenhum modelo. Torque, medida e fluido
         são sempre os do manual do veículo.
       </p>
@@ -195,21 +198,36 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
         ))}
       </div>
       <p className="mt-3 text-sm font-black text-white">{system.label}</p>
-      {scene && (
+      {system.living ? (
+        <div className="mt-2" key={systemId}>
+          <LivingPartViewer systemId={system.living} />
+        </div>
+      ) : system.emBreve ? (
+        <div className="mt-2 rounded-xl border border-tech-borda bg-tech-fundo/40 p-4 text-sm leading-relaxed text-slate-300" key={systemId}>
+          <p className="font-black text-white">Peça viva do câmbio automático: em breve</p>
+          <p className="mt-1">
+            Ainda não há vistas consistentes deste conjunto para girar e abrir peça a peça
+            sem fingir imagem. Enquanto isso, valem as observações de bancada por marca
+            abaixo — e o câmbio manual, ao lado, já está vivo.
+          </p>
+        </div>
+      ) : scene && (
         <div className="mt-2" key={systemId}>
           <RealisticViewer image={scene.image} title={system.label}
             parts={scene.parts} selected={selected} onSelect={setSelected} />
         </div>
       )}
+      {!system.living && !system.emBreve && (
       <div className="mt-2 flex flex-wrap gap-1.5">
         {scene?.parts.map((p, i) => (
           <button key={p.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}
             className={`min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold ${i === selected ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-300'}`}>
-            {i + 1}. {p.name}
+            {p.name}
           </button>
         ))}
       </div>
-      {part && (
+      )}
+      {!system.living && !system.emBreve && part && (
         <div className="mt-3 rounded-xl border border-tech-destaque/40 bg-tech-destaque/5 p-3.5 text-sm leading-relaxed text-slate-200">
           <p className="font-black text-white">{part.name} <span className="font-bold text-tech-destaque">· {part.where}</span></p>
           <p className="mt-1"><strong>Função:</strong> {part.fn}.</p>
