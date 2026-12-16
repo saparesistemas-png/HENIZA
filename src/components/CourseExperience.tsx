@@ -15,7 +15,7 @@ import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/
  */
 
 const SCENE_SYSTEM: Record<string, SystemId> = {
-  freio: 'freio', suspensao: 'suspensao', 'motor-interno': 'motor', cambio: 'cambio-manual',
+  freio: 'freio', suspensao: 'suspensao', motor: 'motor', 'motor-interno': 'motor', cambio: 'cambio-manual',
 };
 
 export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; sceneId?: string }) {
@@ -38,7 +38,7 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
         {scene.parts.map((p, i) => (
           <button key={p.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}
             className={`min-h-[40px] rounded-full px-3 py-1.5 text-xs font-bold ${i === selected ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-300'}`}>
-            {i + 1}. {p.name}
+            {p.name}
           </button>
         ))}
       </div>
