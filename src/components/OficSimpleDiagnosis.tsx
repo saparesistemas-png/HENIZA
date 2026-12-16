@@ -497,7 +497,16 @@ export default function OficSimpleDiagnosis({
         await fetch('/api/sectors', {
           method: 'POST',
           headers: authHeaders(),
-          body: JSON.stringify({ action: 'diagnosis-approved', id: selectedOs.id }),
+          body: JSON.stringify({
+            action: 'diagnosis-approved',
+            id: selectedOs.id,
+            diagnosis: {
+              problemName: result.problemName || '',
+              probableParts: result.probableParts || [],
+              estimatedTime: result.estimatedTime || '',
+              budgetItems: result.budgetItems || [],
+            },
+          }),
         }).catch(() => null);
         void loadQueue();
       }
@@ -551,8 +560,8 @@ export default function OficSimpleDiagnosis({
           </p>
           <div className="mt-3 space-y-2">
             {queue.map((os: any) => (
+              <div key={os.id}>
               <button
-                key={os.id}
                 type="button"
                 onClick={() => {
                   setSelectedOs(os);
@@ -586,7 +595,30 @@ export default function OficSimpleDiagnosis({
                   )}
                 </span>
                 {os.symptom && <span className="mt-1 block text-xs text-slate-300">“{os.symptom}”</span>}
+                {os.sector === 'execucao' && (
+                  <span className="mt-1 block text-xs font-bold text-emerald-300">Orçamento aprovado pelo cliente — execução liberada.</span>
+                )}
               </button>
+              {os.sector === 'execucao' && (
+                <button
+                  type="button"
+                  onClick={async () => {
+                    const res = await fetch('/api/sectors', {
+                      method: 'POST', headers: authHeaders(),
+                      body: JSON.stringify({ action: 'execution-ready', id: os.id }),
+                    }).catch(() => null);
+                    if (res?.ok) {
+                      setSuccessToast(`Carro ${os.plate} pronto. Foi para o Financeiro/Recepção.`);
+                      if (selectedOs?.id === os.id) setSelectedOs(null);
+                      void loadQueue();
+                    } else setSuccessToast('Não consegui marcar pronto agora.');
+                  }}
+                  className="mt-2 min-h-[52px] w-full rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-black text-tech-fundo"
+                >
+                  Terminei este carro
+                </button>
+              )}
+              </div>
             ))}
           </div>
           {selectedOs && (
