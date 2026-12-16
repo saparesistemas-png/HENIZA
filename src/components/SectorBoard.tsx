@@ -8,15 +8,15 @@ export const SECTOR_LABELS: Record<string, string> = {
   recepcao: 'Recepção', triagem: 'Triagem', diagnostico: 'Diagnóstico',
   orcamento: 'Orçamento', execucao: 'Execução', entrega: 'Entrega / Pós', gestor: 'Gestor',
 };
-const NEXT_LABEL: Record<string, string> = {
-  recepcao: 'Passar para Triagem', triagem: 'Passar para Diagnóstico',
-  diagnostico: 'Passar para Orçamento', orcamento: 'Passar para Execução',
-  execucao: 'Passar para Entrega', entrega: 'Entregar ao cliente',
+export const STAGES = ['recepcao','diagnostico','orcamento','aprovacao','execucao','pagamento','entrega'] as const;
+export const STAGE_LABELS: Record<string, string> = {
+  recepcao: 'Recepção', diagnostico: 'Diagnóstico', orcamento: 'Orçamento',
+  aprovacao: 'Aprovação do cliente', execucao: 'Execução', pagamento: 'Pagamento', entrega: 'Entrega',
 };
 
 type OsItem = {
   id: string; plate: string; vehicle: string; customer: string; symptom: string;
-  priority: string; sector: Sector; status: string; blockedReason?: string;
+  priority: string; sector: Sector; stage?: string; status: string; blockedReason?: string;
   history: { at: string; by: string; sector: string; action: string; reason?: string }[];
   updatedAt: string;
 };
@@ -87,15 +87,15 @@ export default function SectorBoard({
     setSuccessToast('Usuário salvo. Ele entra com e-mail e senha próprios.');
   };
 
-  const visible = items.filter((o) => filter === 'todos' ? o.status !== 'entregue' : o.sector === filter && o.status !== 'entregue');
-  const count = (s: string) => items.filter((o) => o.sector === s && o.status !== 'entregue').length;
+  const visible = items.filter((o) => filter === 'todos' ? o.status !== 'entregue' : (o.stage || o.sector) === filter && o.status !== 'entregue');
+  const count = (s: string) => items.filter((o) => (o.stage || o.sector) === s && o.status !== 'entregue').length;
   const inputCls = 'w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2.5 text-sm text-white';
 
   return (
     <section className="bg-tech-cartao border border-tech-borda rounded-2xl p-4 sm:p-5 space-y-4">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="text-sm font-black text-white flex items-center gap-2">
-          <Car className="w-4 h-4 text-tech-destaque" /> Pátio por setores
+          <Car className="w-4 h-4 text-tech-destaque" /> Pátio por etapas
           <span className="text-[10px] font-mono text-slate-400">você: {SECTOR_LABELS[mySector] || mySector}</span>
         </h3>
         {mySector === 'gestor' && (
@@ -111,14 +111,14 @@ export default function SectorBoard({
             Pátio inteiro
           </button>
         )}
-        {SECTORS.map((s, i) => (
+        {STAGES.map((s, i) => (
           <button key={s} type="button" onClick={() => setFilter(s)}
             className={`shrink-0 rounded-lg px-3 py-2 text-xs font-black ${filter === s ? 'bg-tech-destaque text-tech-fundo' : 'bg-tech-fundo text-slate-300 border border-tech-borda'} ${s === mySector ? 'ring-1 ring-tech-destaque' : ''}`}>
-            {i + 1}. {SECTOR_LABELS[s]} ({count(s)})
+            {i + 1}. {STAGE_LABELS[s]} ({count(s)})
           </button>
         ))}
       </div>
-      <p className="text-[11px] text-slate-400">Cada setor só movimenta o carro que está com ele. O próximo setor recebe na fila dele.</p>
+      <p className="text-[11px] text-slate-400">Etapas na ordem: Recepção → Diagnóstico → Orçamento → Aprovação do cliente → Execução → Pagamento → Entrega. Nenhuma etapa se pula sem registro.</p>
 
       {(mySector === 'recepcao' || mySector === 'gestor') && (
         <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 space-y-2">
@@ -144,18 +144,24 @@ export default function SectorBoard({
               <button type="button" onClick={() => onSelectCar?.(os)} className="w-full text-left">
                 <span className="flex items-center justify-between gap-2 flex-wrap">
                   <strong className="text-white text-sm">{os.plate} {os.vehicle && <span className="text-slate-300 font-semibold">· {os.vehicle}</span>}</strong>
-                  <span className="text-[10px] font-mono text-tech-destaque">{SECTOR_LABELS[os.sector]}{os.status === 'travado' ? ' · TRAVADO' : os.status === 'em_andamento' ? ' · em andamento' : ' · na fila'}</span>
+                  <span className="text-[10px] font-mono text-tech-destaque">{STAGE_LABELS[os.stage || ''] || SECTOR_LABELS[os.sector]}{os.status === 'travado' ? ' · TRAVADO' : os.status === 'em_andamento' ? ' · em andamento' : ' · na fila'}</span>
                 </span>
                 {(os.customer || os.symptom) && <span className="block text-xs text-slate-400 mt-0.5">{[os.customer, os.symptom].filter(Boolean).join(' — ')}</span>}
                 {os.blockedReason && <span className="block text-xs text-red-300 mt-0.5">Travado: {os.blockedReason}</span>}
               </button>
               {mine ? (
                 <div className="flex gap-2 flex-wrap">
-                  <button type="button" onClick={() => post({ id: os.id, action: 'next' }, 'Carro passou para o próximo setor.')}
-                    className="flex-1 min-w-[160px] py-2.5 rounded-xl bg-tech-destaque text-tech-fundo text-sm font-black flex items-center justify-center gap-1">
-                    {NEXT_LABEL[os.sector]} <ArrowRight className="w-4 h-4" />
-                  </button>
-                  {os.sector !== 'recepcao' && (
+                  {os.stage === 'entrega' ? (
+                    <button type="button" onClick={() => post({ id: os.id, action: 'next' }, 'Carro entregue ao cliente.')}
+                      className="flex-1 min-w-[160px] py-2.5 rounded-xl bg-tech-destaque text-tech-fundo text-sm font-black flex items-center justify-center gap-1">
+                      Entregar ao cliente <ArrowRight className="w-4 h-4" />
+                    </button>
+                  ) : (
+                    <p className="flex-1 min-w-[160px] text-[11px] text-slate-400">
+                      Etapa {STAGE_LABELS[os.stage || ''] || ''}: conclui pela ação da etapa na tela do setor, com registro.
+                    </p>
+                  )}
+                  {os.stage !== 'recepcao' && (
                     <button type="button" onClick={() => { const r = window.prompt('Motivo da devolução:'); if (r) void post({ id: os.id, action: 'back', reason: r }, 'Carro devolvido com motivo.'); }}
                       className="py-2.5 px-3 rounded-xl border border-tech-borda text-slate-300 text-xs font-bold flex items-center gap-1">
                       <ArrowLeft className="w-3.5 h-3.5" /> Devolver

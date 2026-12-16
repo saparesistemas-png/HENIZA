@@ -90,8 +90,9 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                 O gestor comercial do TrindIA é flexível e muda de nome conforme
                 a operação. Aqui ele se chama OficIA porque a operação é a
                 oficina: Recepção, Oficina e Financeiro, cada setor com sua tela
-                e seu agente especialista — REC, OFI e FIN — e o carro andando
-                da recepção à entrega. Em outra área, outro nome, mesma função.
+                e seu agente especialista — REC, OFI e FIN — e o carro passando por
+                diagnóstico, orçamento, aprovação do cliente, execução e
+                pagamento até a entrega, sem pular etapa. Em outra área, outro nome, mesma função.
               </p>
               <button
                 type="button"
@@ -239,8 +240,8 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               Recursos limitados e limite claro: sem IA — os agentes OFI,
               REC e FIN não entram — e sem diagnóstico. O que ela entrega é
               organização: as telas dos setores, Recepção, Oficina e
-              Financeiro, cada pessoa na sua tela, e o carro andando da
-              recepção à entrega.
+              Financeiro, cada pessoa na sua tela, e o carro passando por
+              orçamento, aprovação do cliente, execução e pagamento até a entrega.
             </p>
           </article>
 

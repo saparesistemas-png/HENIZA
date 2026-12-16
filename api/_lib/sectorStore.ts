@@ -1,7 +1,10 @@
 /**
  * Setores da oficina + usuários por setor (isolados por oficina).
- * Cadeia: recepção → triagem → diagnóstico → orçamento → execução → entrega.
- * Cada setor só movimenta o carro que está com ele; gestor vê e move tudo.
+ * Setor ≠ etapa. Etapas do carro, na ordem, nenhuma pulável sem registro:
+ * Recepção abre → Diagnóstico (Oficina/OFI) → Orçamento (Financeiro/FIN) →
+ * Aprovação do cliente → Execução (Oficina) → Pagamento (Financeiro) →
+ * Entrega (Recepção). Equipe/PES e Gestão/GES acompanham.
+ * Cada carro tem uma etapa atual e um setor dono por vez.
  * Senha com scrypt + salt. Persistência Postgres, memória como reserva.
  * E-mail de usuário é único na plataforma inteira (login sem escolher oficina).
  */
@@ -60,11 +63,38 @@ export type OsBudget = {
 };
 export const budgetTotal = (b?: OsBudget | null) =>
   Math.round(((b?.items || []).reduce((sum, i) => sum + i.qty * i.unitPrice, 0)) * 100) / 100;
+export const STAGES = ['recepcao','diagnostico','orcamento','aprovacao','execucao','pagamento','entrega','entregue'] as const;
+export type Stage = (typeof STAGES)[number];
+export const STAGE_LABELS: Record<Stage,string> = {
+  recepcao:'Recepção', diagnostico:'Diagnóstico', orcamento:'Orçamento',
+  aprovacao:'Aprovação do cliente', execucao:'Execução', pagamento:'Pagamento',
+  entrega:'Entrega', entregue:'Entregue',
+};
+/** Setor dono de cada etapa (campo sector legado, mantido em sincronia). */
+export const STAGE_SECTOR: Record<Stage,Sector> = {
+  recepcao:'recepcao', diagnostico:'diagnostico', orcamento:'orcamento',
+  aprovacao:'orcamento', execucao:'execucao', pagamento:'orcamento',
+  entrega:'entrega', entregue:'entrega',
+};
+/** Migração segura: deriva a etapa de registros antigos (sector + orçamento). */
+export function deriveStage(sector: string, status: string, budget?: OsBudget): Stage {
+  if (status === 'entregue') return 'entregue';
+  if (sector === 'entrega') return 'entrega';
+  if (sector === 'execucao') return 'execucao';
+  if (sector === 'orcamento') {
+    if (budget?.status === 'pronto_pagamento') return 'pagamento';
+    if (budget?.status === 'aguardando_cliente') return 'aprovacao';
+    if (budget?.status === 'pago') return 'entrega';
+    return 'orcamento';
+  }
+  if (sector === 'diagnostico' || sector === 'triagem') return 'diagnostico';
+  return 'recepcao';
+}
 export type OsFlow = {
   id: string; workshopId: string; plate: string; vehicle: string; customer: string; symptom: string;
   customerPhone?: string; entryPhotos?: string[]; promisedAt?: string;
   diagnosis?: OsDiagnosis; budget?: OsBudget;
-  priority: 'normal' | 'alta' | 'urgente'; sector: Sector; status: 'na_fila' | 'em_andamento' | 'travado' | 'entregue';
+  priority: 'normal' | 'alta' | 'urgente'; sector: Sector; stage: Stage; status: 'na_fila' | 'em_andamento' | 'travado' | 'entregue';
   blockedReason?: string; history: OsHistoryEntry[]; createdAt: string; updatedAt: string;
 };
 
@@ -124,6 +154,7 @@ async function ensureSchema(): Promise<boolean> {
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS promised_at TEXT;
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS diagnosis JSONB;
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS budget JSONB;
+      ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS stage TEXT;
       CREATE TABLE IF NOT EXISTS heniza_sector_invites (
         id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE,
         workshop_id TEXT NOT NULL, sector TEXT NOT NULL,
@@ -323,6 +354,10 @@ function osFromDb(r: Record<string, unknown>): OsFlow {
     budget: (typeof r.budget === 'string' ? safeJson(r.budget) : r.budget) || undefined,
     priority: (['alta', 'urgente'].includes(String(r.priority)) ? r.priority : 'normal') as OsFlow['priority'],
     sector: (SECTORS as readonly string[]).includes(String(r.sector)) ? (r.sector as Sector) : 'recepcao',
+    stage: (STAGES as readonly string[]).includes(String(r.stage))
+      ? (r.stage as Stage)
+      : deriveStage(String(r.sector), String(r.status),
+          (typeof r.budget === 'string' ? safeJson(r.budget) : r.budget) || undefined),
     status: (['em_andamento', 'travado', 'entregue'].includes(String(r.status)) ? r.status : 'na_fila') as OsFlow['status'],
     blockedReason: r.blocked_reason ? String(r.blocked_reason) : undefined,
     history: Array.isArray(history) ? history : [],
@@ -332,21 +367,23 @@ function osFromDb(r: Record<string, unknown>): OsFlow {
 }
 
 async function saveOs(os: OsFlow): Promise<OsFlow> {
+  if (!os.stage) os.stage = deriveStage(os.sector, os.status, os.budget);
+  os.sector = STAGE_SECTOR[os.stage];
   os.updatedAt = now();
   if (await ensureSchema()) {
     const r = await query(
       `INSERT INTO heniza_os_flow
-         (id,plate,vehicle,customer,symptom,priority,sector,status,blocked_reason,history,created_at,updated_at,workshop_id,customer_phone,entry_photos,promised_at,diagnosis,budget)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15::jsonb,$16,$17::jsonb,$18::jsonb)
+         (id,plate,vehicle,customer,symptom,priority,sector,status,blocked_reason,history,created_at,updated_at,workshop_id,customer_phone,entry_photos,promised_at,diagnosis,budget,stage)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19)
        ON CONFLICT (workshop_id, id) DO UPDATE SET
          plate=$2,vehicle=$3,customer=$4,symptom=$5,priority=$6,sector=$7,status=$8,
          blocked_reason=$9,history=$10::jsonb,updated_at=$12,
-         customer_phone=$14,entry_photos=$15::jsonb,promised_at=$16,diagnosis=$17::jsonb,budget=$18::jsonb
+         customer_phone=$14,entry_photos=$15::jsonb,promised_at=$16,diagnosis=$17::jsonb,budget=$18::jsonb,stage=$19
        RETURNING *`,
       [os.id, os.plate, os.vehicle, os.customer, os.symptom, os.priority, os.sector, os.status,
        os.blockedReason || null, JSON.stringify(os.history.slice(-60)), os.createdAt, os.updatedAt, os.workshopId,
        os.customerPhone || null, JSON.stringify((os.entryPhotos || []).slice(0, 4)), os.promisedAt || null,
-       os.diagnosis ? JSON.stringify(os.diagnosis) : null, os.budget ? JSON.stringify(os.budget) : null]
+       os.diagnosis ? JSON.stringify(os.diagnosis) : null, os.budget ? JSON.stringify(os.budget) : null, os.stage]
     );
     if (r?.rows[0]) return osFromDb(r.rows[0] as Record<string, unknown>);
   }
@@ -365,7 +402,8 @@ export async function listOsFlow(workshopId: string): Promise<OsFlow[]> {
     );
     if (r) return r.rows.map((x) => osFromDb(x as Record<string, unknown>));
   }
-  return memOs().filter((o) => (o.workshopId || DEFAULT_WORKSHOP_ID) === wid);
+  return memOs().filter((o) => (o.workshopId || DEFAULT_WORKSHOP_ID) === wid)
+    .map((o) => { if (!o.stage) o.stage = deriveStage(o.sector, o.status, o.budget); return o; });
 }
 
 async function getOs(workshopId: string, id: string): Promise<OsFlow | null> {
@@ -377,9 +415,11 @@ async function getOs(workshopId: string, id: string): Promise<OsFlow | null> {
     if (r?.rows[0]) return osFromDb(r.rows[0] as Record<string, unknown>);
     if (r) return null;
   }
-  return memOs().find(
+  const found = memOs().find(
     (o) => o.id === id && (o.workshopId || DEFAULT_WORKSHOP_ID) === workshopId
   ) || null;
+  if (found && !found.stage) found.stage = deriveStage(found.sector, found.status, found.budget);
+  return found;
 }
 
 function cleanEntryPhotos(raw: unknown): string[] {
@@ -406,7 +446,7 @@ export async function createOs(
     entryPhotos: cleanEntryPhotos(input.entryPhotos),
     promisedAt: clean(input.promisedAt, 40) || undefined,
     priority: (['alta', 'urgente'].includes(String(input.priority)) ? input.priority : 'normal') as OsFlow['priority'],
-    sector: 'recepcao', status: 'na_fila',
+    sector: 'recepcao', stage: 'recepcao', status: 'na_fila',
     history: [{ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entrou na recepção' }],
     createdAt: now(), updatedAt: now(),
   };
@@ -448,23 +488,34 @@ export async function moveOs(
   if (action === 'execution-ready' && !['gestor','diagnostico','execucao'].includes(actor.sector)) {
     return { error: 'Marcar pronto é da Oficina (ou gestor).', status: 403 };
   }
-  if (!financeAction && action !== 'execution-ready' && actor.sector !== 'gestor' && actor.sector !== os.sector) {
-    return { error: `Este carro está com ${SECTOR_LABELS[os.sector]}. Só esse setor (ou o gestor) movimenta.`, status: 403 };
+  // Setor da pessoa × etapa do carro: Oficina cobre Diagnóstico e Execução;
+  // Recepção cobre a abertura e a Entrega; Financeiro cobre Orçamento,
+  // Aprovação e Pagamento.
+  const actorScreens: Record<string, string[]> = {
+    recepcao: ['recepcao', 'entrega'], entrega: ['recepcao', 'entrega'],
+    triagem: ['diagnostico', 'execucao'], diagnostico: ['diagnostico', 'execucao'],
+    execucao: ['diagnostico', 'execucao'], orcamento: ['orcamento', 'aprovacao', 'pagamento'],
+  };
+  if (!financeAction && action !== 'execution-ready' && actor.sector !== 'gestor' &&
+      !(actorScreens[actor.sector] || []).includes(os.stage)) {
+    return { error: `Este carro está na etapa ${STAGE_LABELS[os.stage]}. Só o setor dono dessa etapa (ou o gestor) movimenta.`, status: 403 };
   }
   const reason = clean(input.reason, 300);
-  const idx = SECTORS.indexOf(os.sector);
   if (action === 'send-oficina') {
     // Recepção -> Oficina direto (triagem é passo interno, não tela).
-    if (os.sector !== 'recepcao' && os.sector !== 'triagem') {
-      return { error: 'Este carro já saiu da Recepção.', status: 400 };
+    if (os.stage !== 'recepcao') {
+      return { error: `Este carro está na etapa ${STAGE_LABELS[os.stage]}. Só sai da Recepção para o Diagnóstico.`, status: 400 };
     }
-    os.sector = 'diagnostico'; os.status = 'na_fila'; os.blockedReason = undefined;
+    os.stage = 'diagnostico'; os.status = 'na_fila'; os.blockedReason = undefined;
     os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Recepção enviou para a Oficina', reason: reason || undefined });
   } else if (action === 'diagnosis-approved') {
-    if (os.sector !== 'diagnostico' && os.sector !== 'execucao') {
-      return { error: 'Este carro não está na Oficina.', status: 400 };
+    if (os.stage !== 'diagnostico') {
+      return { error: `Diagnóstico só fecha na etapa Diagnóstico (este carro está em ${STAGE_LABELS[os.stage]}).`, status: 400 };
     }
-    os.sector = 'orcamento'; os.status = 'na_fila'; os.blockedReason = undefined;
+    if (!clean(((input.diagnosis || {}) as Record<string, unknown>).problemName, 300)) {
+      return { error: 'Registre o diagnóstico antes de passar para o Orçamento.', status: 400 };
+    }
+    os.stage = 'orcamento'; os.status = 'na_fila'; os.blockedReason = undefined;
     const d = (input.diagnosis || {}) as Record<string, unknown>;
     os.diagnosis = {
       problemName: clean(d.problemName, 300),
@@ -483,6 +534,10 @@ export async function moveOs(
   } else if (financeAction || action === 'execution-ready') {
     const money = (v: unknown) => Math.round(Math.max(0, Math.min(1_000_000, Number(v) || 0)) * 100) / 100;
     if (action === 'budget-save') {
+      const renegotiating = os.stage === 'recepcao' && os.budget?.status === 'recusado';
+      if (os.stage !== 'orcamento' && os.stage !== 'aprovacao' && !renegotiating) {
+        return { error: `Orçamento só é montado depois do Diagnóstico (este carro está em ${STAGE_LABELS[os.stage]}).`, status: 400 };
+      }
       const items = (Array.isArray(input.items) ? input.items : []).slice(0, 40).map((x: any) => ({
         description: clean(x?.description, 200),
         kind: (['peca','mao_de_obra'].includes(String(x?.kind)) ? x.kind : 'outro') as BudgetItem['kind'],
@@ -498,12 +553,17 @@ export async function moveOs(
         clientDecision: prev?.clientDecision, payment: prev?.payment,
         updatedBy: actor.name, updatedAt: now(),
       };
+      if (input.markSent && (items.length === 0 || budgetTotal(os.budget) <= 0)) {
+        return { error: 'Monte o orçamento com itens e valores antes de enviar para aprovação.', status: 400 };
+      }
+      os.stage = input.markSent ? 'aprovacao' : 'orcamento';
+      os.status = 'na_fila';
       os.history.push({ at: now(), by: actor.name, sector: actor.sector,
-        action: input.markSent ? 'Financeiro enviou o orçamento para o cliente aprovar' : 'Financeiro salvou o orçamento',
+        action: input.markSent ? 'Orçamento enviado — aguardando aprovação do cliente' : 'Financeiro salvou o orçamento',
         reason: `Total R$ ${budgetTotal(os.budget).toFixed(2)}` });
     } else if (action === 'client-approved' || action === 'client-refused') {
-      if (!os.budget || os.budget.items.length === 0) {
-        return { error: 'Monte o orçamento antes de registrar a decisão do cliente.', status: 400 };
+      if (os.stage !== 'aprovacao' || !os.budget || os.budget.items.length === 0) {
+        return { error: 'A decisão do cliente só é registrada na etapa Aprovação, com orçamento enviado.', status: 400 };
       }
       const approved = action === 'client-approved';
       os.budget.clientDecision = {
@@ -515,45 +575,49 @@ export async function moveOs(
       os.budget.updatedBy = actor.name; os.budget.updatedAt = now();
       if (approved) {
         os.budget.status = input.waitingPart ? 'aguardando_peca' : 'aprovado';
-        os.sector = 'execucao'; os.status = input.waitingPart ? 'travado' : 'na_fila';
+        os.stage = 'execucao'; os.status = input.waitingPart ? 'travado' : 'na_fila';
         os.blockedReason = input.waitingPart ? 'Aguardando peça' : undefined;
         os.history.push({ at: now(), by: actor.name, sector: actor.sector,
           action: 'Cliente aprovou o orçamento — execução liberada na Oficina',
           reason: `${os.budget.clientDecision.by} via ${os.budget.clientDecision.channel}` });
       } else {
         os.budget.status = 'recusado';
-        os.sector = 'recepcao'; os.status = 'na_fila'; os.blockedReason = undefined;
+        os.stage = 'recepcao'; os.status = 'na_fila'; os.blockedReason = undefined;
         os.history.push({ at: now(), by: actor.name, sector: actor.sector,
           action: 'Cliente recusou o orçamento — voltou para a Recepção encerrar ou renegociar',
           reason: reason || `${os.budget.clientDecision.by} via ${os.budget.clientDecision.channel}` });
       }
     } else if (action === 'waiting-part' || action === 'part-arrived') {
-      if (!os.budget) return { error: 'Este carro ainda não tem orçamento.', status: 400 };
+      if (os.stage !== 'execucao' || !os.budget) {
+        return { error: 'Aguardando peça é trava da etapa Execução, depois da aprovação do cliente.', status: 400 };
+      }
       const waiting = action === 'waiting-part';
       os.budget.status = waiting ? 'aguardando_peca' : 'aprovado';
       os.budget.updatedBy = actor.name; os.budget.updatedAt = now();
-      if (os.sector === 'execucao') {
+      {
         os.status = waiting ? 'travado' : 'na_fila';
         os.blockedReason = waiting ? 'Aguardando peça' : undefined;
       }
       os.history.push({ at: now(), by: actor.name, sector: actor.sector,
         action: waiting ? 'Financeiro marcou aguardando peça' : 'Peça chegou — Oficina liberada', reason: reason || undefined });
     } else if (action === 'execution-ready') {
-      if (os.sector !== 'execucao' && os.sector !== 'diagnostico') {
-        return { error: 'Este carro não está em execução na Oficina.', status: 400 };
+      if (os.stage !== 'execucao') {
+        return { error: `Execução só termina na etapa Execução (este carro está em ${STAGE_LABELS[os.stage]}). Orçamento e aprovação vêm antes.`, status: 400 };
       }
       const unpaid = os.budget && os.budget.status !== 'pago' && budgetTotal(os.budget) > 0;
       if (os.budget) {
         os.budget.status = unpaid ? 'pronto_pagamento' : os.budget.status;
         os.budget.updatedBy = actor.name; os.budget.updatedAt = now();
       }
-      os.sector = unpaid ? 'orcamento' : 'entrega';
+      os.stage = unpaid ? 'pagamento' : 'entrega';
       os.status = 'na_fila'; os.blockedReason = undefined;
       os.history.push({ at: now(), by: actor.name, sector: actor.sector,
         action: unpaid ? 'Oficina terminou — pronto, aguardando pagamento' : 'Oficina terminou — pronto para entrega',
         reason: reason || undefined });
     } else if (action === 'payment-recorded') {
-      if (!os.budget) return { error: 'Este carro ainda não tem orçamento.', status: 400 };
+      if (os.stage !== 'pagamento' || !os.budget) {
+        return { error: `Pagamento só é registrado na etapa Pagamento, depois da Execução (este carro está em ${STAGE_LABELS[os.stage]}).`, status: 400 };
+      }
       const amount = money(input.amount) || budgetTotal(os.budget);
       os.budget.payment = {
         method: clean(input.method, 60) || 'registrado na oficina',
@@ -561,7 +625,7 @@ export async function moveOs(
       };
       os.budget.status = 'pago';
       os.budget.updatedBy = actor.name; os.budget.updatedAt = now();
-      if (os.sector === 'orcamento') { os.sector = 'entrega'; os.status = 'na_fila'; os.blockedReason = undefined; }
+      os.stage = 'entrega'; os.status = 'na_fila'; os.blockedReason = undefined;
       os.history.push({ at: now(), by: actor.name, sector: actor.sector,
         action: 'Pagamento registrado pelo Financeiro',
         reason: `R$ ${amount.toFixed(2)} · ${os.budget.payment.method}` });
@@ -576,16 +640,26 @@ export async function moveOs(
     if (i >= 0) list.splice(i, 1);
     return { os, status: 200 };
   } else if (action === 'next') {
-    if (os.sector === 'entrega') { os.status = 'entregue'; os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entregue ao cliente', reason: reason || undefined }); }
-    else {
-      const from = os.sector; os.sector = SECTORS[idx + 1]; os.status = 'na_fila'; os.blockedReason = undefined;
-      os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: `${SECTOR_LABELS[from]} passou para ${SECTOR_LABELS[os.sector]}`, reason: reason || undefined });
+    // Sem pular etapa: o avanço genérico só conclui a Entrega. As demais
+    // etapas avançam pela ação própria, com registro (diagnóstico,
+    // orçamento enviado, decisão do cliente, execução pronta, pagamento).
+    if (os.stage === 'entrega') {
+      os.stage = 'entregue'; os.status = 'entregue';
+      os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entregue ao cliente', reason: reason || undefined });
+    } else if (os.stage === 'entregue') {
+      return { error: 'Este carro já foi entregue.', status: 400 };
+    } else {
+      return { error: `Etapa ${STAGE_LABELS[os.stage]} não se pula: conclua pela ação da etapa para deixar registro.`, status: 400 };
     }
   } else if (action === 'back') {
-    if (idx === 0) return { error: 'Já está no primeiro setor.', status: 400 };
+    // Devolver uma etapa, sempre com motivo registrado. Entregue não volta.
+    if (os.stage === 'recepcao') return { error: 'Já está na primeira etapa (Recepção).', status: 400 };
+    if (os.stage === 'entregue') return { error: 'Carro entregue não volta de etapa.', status: 400 };
     if (!reason) return { error: 'Devolver precisa de motivo.', status: 400 };
-    const from = os.sector; os.sector = SECTORS[idx - 1]; os.status = 'na_fila'; os.blockedReason = undefined;
-    os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: `${SECTOR_LABELS[from]} devolveu para ${SECTOR_LABELS[os.sector]}`, reason });
+    const from = os.stage;
+    os.stage = STAGES[STAGES.indexOf(os.stage) - 1];
+    os.status = 'na_fila'; os.blockedReason = undefined;
+    os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: `Devolveu de ${STAGE_LABELS[from]} para ${STAGE_LABELS[os.stage]}`, reason });
   } else if (action === 'block' || action === 'unblock' || action === 'start') {
     os.status = action === 'block' ? 'travado' : 'em_andamento';
     os.blockedReason = action === 'block' ? reason || 'Travado sem motivo informado' : undefined;

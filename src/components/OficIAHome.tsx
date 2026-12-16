@@ -46,10 +46,10 @@ const CARDS: SectorCard[] = [
   },
 ];
 
-const SCREEN_OF_SECTOR: Record<string, 'oficina' | 'recepcao' | 'financeiro'> = {
+const SCREEN_OF_STAGE: Record<string, 'oficina' | 'recepcao' | 'financeiro'> = {
   recepcao: 'recepcao', entrega: 'recepcao',
-  triagem: 'oficina', diagnostico: 'oficina', execucao: 'oficina',
-  orcamento: 'financeiro',
+  diagnostico: 'oficina', execucao: 'oficina',
+  orcamento: 'financeiro', aprovacao: 'financeiro', pagamento: 'financeiro',
 };
 
 type Props = {
@@ -87,7 +87,7 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
         const next: Record<string, number> = { oficina: 0, recepcao: 0, financeiro: 0 };
         for (const item of json.items || []) {
           if (item.status === 'entregue') continue;
-          const screen = SCREEN_OF_SECTOR[item.sector];
+          const screen = SCREEN_OF_STAGE[item.stage || item.sector];
           if (screen) next[screen] += 1;
         }
         setCounts(next);
@@ -121,8 +121,9 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
         <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-400">
           {firstName ? `Olá, ${firstName}. ` : ''}A OficIA é o gestor comercial do
           ecossistema TrindIA nesta operação — a oficina. Cada setor tem sua tela e seu
-          agente especialista — OFI, REC, FIN, PES e GES — e o carro anda da recepção
-          à entrega, com cada pessoa vendo só o que interessa ao setor dela.
+          agente especialista — OFI, REC, FIN, PES e GES — e o carro passa por diagnóstico,
+          orçamento, aprovação do cliente, execução e pagamento até a entrega, com cada
+          pessoa vendo só o que interessa ao setor dela.
         </p>
       </div>
 
@@ -205,7 +206,7 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
       </nav>
 
       <p className="mt-8 text-center text-xs text-slate-500">
-        O carro anda de setor em setor: Recepção → Oficina → Financeiro → entrega.
+        Etapas do carro, na ordem: Recepção → Diagnóstico → Orçamento → Aprovação do cliente → Execução → Pagamento → Entrega.
       </p>
       <p className="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
         OficIA · um produto HENIZA TECH

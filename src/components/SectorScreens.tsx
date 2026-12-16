@@ -32,6 +32,7 @@ export type OsItem = {
   symptom: string;
   priority: 'normal' | 'alta' | 'urgente';
   sector: string;
+  stage?: string;
   status: string;
   blockedReason?: string;
   entryPhotos?: string[];
@@ -57,6 +58,11 @@ const SECTOR_SCREEN: Record<string, string> = {
   gestor: 'Gestão',
 };
 
+export const STAGE_LABEL: Record<string, string> = {
+  recepcao: 'Recepção', diagnostico: 'Diagnóstico', orcamento: 'Orçamento',
+  aprovacao: 'Aprovação do cliente', execucao: 'Execução', pagamento: 'Pagamento',
+  entrega: 'Entrega', entregue: 'Entregue',
+};
 const STATUS_LABEL: Record<string, string> = {
   na_fila: 'Aguardando',
   em_andamento: 'Em andamento',
@@ -138,7 +144,7 @@ function CarCard({
           </span>
         )}
         <span className="ml-auto text-xs font-bold text-tech-destaque">
-          {SECTOR_SCREEN[os.sector] || os.sector} · {STATUS_LABEL[os.status] || os.status}
+          Etapa: {STAGE_LABEL[os.stage || ''] || SECTOR_SCREEN[os.sector] || os.sector} · {STATUS_LABEL[os.status] || os.status}
         </span>
       </div>
       {os.customer && (
@@ -466,7 +472,7 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
         <div className="space-y-3">
           {visible.map((os) => (
             <CarCard key={os.id} os={os}>
-              {os.sector === 'recepcao' && (
+              {(os.stage === 'recepcao' || (!os.stage && os.sector === 'recepcao')) && (
                 <button
                   type="button"
                   disabled={busy}
@@ -544,22 +550,25 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
   };
 
   const relevant = items.filter(
-    (os) => os.status !== 'entregue' && (os.sector === 'orcamento' || os.budget)
+    (os) => os.status !== 'entregue' && os.stage !== 'entregue' &&
+      ['orcamento', 'aprovacao', 'execucao', 'pagamento'].includes(os.stage || '')
   );
   const queues: { title: string; cars: OsItem[] }[] = [
     {
-      title: 'Montar / enviar orçamento',
-      cars: relevant.filter(
-        (os) => os.sector === 'orcamento' && ['rascunho', 'aguardando_cliente'].includes(os.budget?.status || 'rascunho') && !isOverdue(os)
-      ),
+      title: 'Orçamento — montar e enviar',
+      cars: relevant.filter((os) => os.stage === 'orcamento' && !isOverdue(os)),
     },
     {
-      title: 'Aprovados aguardando peça',
-      cars: relevant.filter((os) => os.budget?.status === 'aguardando_peca'),
+      title: 'Aprovação — aguardando o cliente',
+      cars: relevant.filter((os) => os.stage === 'aprovacao' && !isOverdue(os)),
     },
     {
-      title: 'Prontos aguardando pagamento',
-      cars: relevant.filter((os) => os.budget?.status === 'pronto_pagamento' && !isOverdue(os)),
+      title: 'Execução — aguardando peça',
+      cars: relevant.filter((os) => os.stage === 'execucao' && os.budget?.status === 'aguardando_peca'),
+    },
+    {
+      title: 'Pagamento — prontos aguardando pagamento',
+      cars: relevant.filter((os) => os.stage === 'pagamento' && !isOverdue(os)),
     },
     { title: 'Vencidos', cars: relevant.filter(isOverdue) },
   ];
