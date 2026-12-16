@@ -58,13 +58,16 @@ export default function HenizaAuthModal({
   targetViewName = 'Diagnóstico Automotivo',
   initialTab = 'login',
 }: HenizaAuthModalProps) {
-  const [tab, setTab] = useState<'login' | 'register'>(initialTab);
+  const [tab, setTab] = useState<'login' | 'register' | 'invite'>(initialTab);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
   const [successNotice, setSuccessNotice] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+
+  // Convite por setor: gestor convida, pessoa cria o próprio login
+  const [sectorInvite, setSectorInvite] = useState({ code: '', name: '', email: '', password: '' });
 
   // Cadastro de oficina com código de convite da HENIZA
   const [inviteCode, setInviteCode] = useState('');
@@ -83,7 +86,7 @@ export default function HenizaAuthModal({
 
   if (!isOpen) return null;
 
-  const switchTab = (next: 'login' | 'register') => {
+  const switchTab = (next: 'login' | 'register' | 'invite') => {
     setTab(next);
     setErrorMessage('');
     setSuccessNotice(null);
@@ -138,6 +141,45 @@ export default function HenizaAuthModal({
     } catch (error) {
       console.error('[OficIA] Falha no login:', error);
       setErrorMessage('Não foi possível concluir o login. Tente de novo.');
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  const handleSectorInviteSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErrorMessage('');
+    setSuccessNotice(null);
+    if (!sectorInvite.code.trim() || !sectorInvite.name.trim() || !sectorInvite.email.trim()) {
+      setErrorMessage('Informe o código do convite, seu nome e seu e-mail.');
+      return;
+    }
+    if (sectorInvite.password.length < 8) {
+      setErrorMessage('Senha com no mínimo 8 caracteres.');
+      return;
+    }
+    setIsLoading(true);
+    try {
+      const res = await fetch('/api/sectors', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'redeem-invite', ...sectorInvite }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) {
+        setErrorMessage(json?.error || 'Não deu para usar esse convite agora.');
+        return;
+      }
+      const login = await authenticateUser(sectorInvite.email.trim(), sectorInvite.password);
+      if (login.success && login.user) {
+        finishLogin(login.user);
+        return;
+      }
+      setEmail(sectorInvite.email.trim().toLowerCase());
+      setTab('login');
+      setSuccessNotice('Login criado! Entre com seu e-mail e a senha que você acabou de definir.');
+    } catch {
+      setErrorMessage('Não foi possível concluir agora. Tente de novo.');
     } finally {
       setIsLoading(false);
     }
@@ -255,6 +297,19 @@ export default function HenizaAuthModal({
           >
             Cadastrar minha oficina
           </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={tab === 'invite'}
+            onClick={() => switchTab('invite')}
+            className={`flex-1 min-h-[48px] py-3 text-xs sm:text-sm font-black tracking-wide uppercase transition cursor-pointer ${
+              tab === 'invite'
+                ? 'text-tech-destaque border-b-2 border-tech-destaque bg-tech-destaque/10'
+                : 'text-slate-400 hover:text-slate-200'
+            }`}
+          >
+            Tenho convite
+          </button>
         </div>
 
         {/* Corpo */}
@@ -276,7 +331,49 @@ export default function HenizaAuthModal({
             </div>
           )}
 
-          {tab === 'login' ? (
+          {tab === 'invite' ? (
+            <form onSubmit={handleSectorInviteSubmit} className="space-y-4">
+              <div className="p-3.5 bg-tech-destaque/10 border border-tech-destaque/30 rounded-xl text-sm text-slate-200 flex items-start gap-2.5">
+                <Ticket className="w-5 h-5 shrink-0 mt-0.5 text-tech-destaque" />
+                <span className="leading-relaxed">
+                  O gestor da sua oficina te convidou para um setor. Usa o código aqui, cria seu
+                  login e você cai direto na sua tela.
+                </span>
+              </div>
+              {(
+                [
+                  ['code', 'Código do convite *', 'HENIZA-XXXX', 'text'],
+                  ['name', 'Seu nome *', 'Como te chamam na oficina', 'text'],
+                  ['email', 'Seu e-mail (vai ser seu login) *', 'seuemail@exemplo.com', 'email'],
+                  ['password', 'Crie sua senha (mínimo 8 caracteres) *', '••••••••', 'password'],
+                ] as const
+              ).map(([field, label, placeholder, type]) => (
+                <div key={field}>
+                  <label htmlFor={`oficia-sector-${field}`} className="block text-xs font-bold text-slate-300 mb-1.5">
+                    {label}
+                  </label>
+                  <input
+                    id={`oficia-sector-${field}`}
+                    type={type}
+                    autoComplete={field === 'password' ? 'new-password' : field === 'email' ? 'email' : 'off'}
+                    required
+                    value={sectorInvite[field]}
+                    onChange={(e) => setSectorInvite({ ...sectorInvite, [field]: e.target.value })}
+                    placeholder={placeholder}
+                    className="w-full rounded-xl bg-tech-fundo border border-tech-borda px-3.5 py-3.5 text-base sm:text-sm text-white focus:border-tech-destaque focus:outline-none placeholder:text-slate-600"
+                  />
+                </div>
+              ))}
+              <button
+                type="submit"
+                disabled={isLoading}
+                className="w-full min-h-[52px] py-3.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-black text-sm uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+              >
+                {isLoading ? 'Criando seu login…' : 'Criar meu login e entrar'}
+                <ArrowRight className="w-5 h-5" />
+              </button>
+            </form>
+          ) : tab === 'login' ? (
             <form onSubmit={handleLoginSubmit} className="space-y-4">
               <div>
                 <label htmlFor="oficia-login-email" className="block text-xs font-bold text-slate-300 mb-1.5">
