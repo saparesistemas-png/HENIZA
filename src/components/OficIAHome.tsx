@@ -66,6 +66,14 @@ type Props = {
 export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [playing, setPlaying] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const playVideo = async () => {
+    setPlaying(true);
+    if (videoUrl) return;
+    const { OFICIA_VIDEO_BASE64 } = await import('./oficiaVideoData');
+    const bytes = Uint8Array.from(atob(OFICIA_VIDEO_BASE64), (c) => c.charCodeAt(0));
+    setVideoUrl(URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })));
+  };
 
   useEffect(() => {
     let cancelled = false;
@@ -108,19 +116,14 @@ export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
 
       {/* Vídeo institucional: só carrega quando a pessoa toca — não pesa a abertura */}
       <div className="mx-auto mt-7 max-w-lg overflow-hidden rounded-3xl border border-tech-borda bg-tech-cartao">
-        {playing ? (
-          <video
-            src="/oficia-institucional.mp4"
-            poster="/oficia-institucional.jpg"
-            controls
-            autoPlay
-            playsInline
-            preload="none"
-            className="aspect-video w-full"
-          />
+        {playing && videoUrl ? (
+          <video src={videoUrl} controls autoPlay playsInline className="aspect-video w-full" />
         ) : (
-          <button type="button" onClick={() => setPlaying(true)} className="group relative block w-full" aria-label="Assistir ao vídeo institucional da OficIA">
-            <img src="/oficia-institucional.jpg" alt="OficIA — gestão da oficina por setores" className="aspect-video w-full object-cover" loading="lazy" />
+          <button type="button" onClick={() => void playVideo()} className="group relative block w-full" aria-label="Assistir ao vídeo institucional da OficIA">
+            <span className="flex aspect-video w-full flex-col items-center justify-center bg-gradient-to-br from-tech-fundo via-[#0a2417] to-tech-fundo px-6 text-center">
+              <span className="text-3xl font-black text-white">Ofic<span className="text-tech-destaque">IA</span></span>
+              <span className="mt-1 text-xs font-bold uppercase tracking-[0.25em] text-slate-400">gestão da oficina por setores</span>
+            </span>
             <span className="absolute inset-0 flex items-center justify-center">
               <span className="flex h-16 w-16 items-center justify-center rounded-full bg-tech-destaque text-tech-fundo shadow-[0_0_30px_rgba(0,255,102,0.45)] transition group-hover:scale-105">
                 <Play className="ml-1 h-7 w-7" fill="currentColor" />
