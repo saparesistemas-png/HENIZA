@@ -1,0 +1,212 @@
+import React, { useState } from 'react';
+import { ArrowRight, BarChart3, BookOpen, Cpu, Handshake, Play, Smartphone, Wrench } from 'lucide-react';
+import type { ModuleTab } from '../moduleRoutes';
+
+type Props = {
+  isLoggedIn?: boolean;
+  onEnterProduct: (tab: ModuleTab) => void;
+  onNavigate: (view: 'instrucoes' | 'parceiro') => void;
+  onOpenInstallModal?: () => void;
+};
+
+/**
+ * Página inicial da HENIZA TECH — plataforma filha da HENIZA.
+ * A Tech se apresenta primeiro; OficIA, OricIA e PredicIA aparecem
+ * dentro dela, como produtos que são. Sem parede de botões: um
+ * descritivo curto, o produto em operação em destaque e os demais
+ * módulos com estado honesto.
+ */
+export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigate, onOpenInstallModal }: Props) {
+  const [playing, setPlaying] = useState(false);
+  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const playVideo = async () => {
+    setPlaying(true);
+    if (videoUrl) return;
+    const { OFICIA_VIDEO_BASE64 } = await import('./oficiaVideoData');
+    const bytes = Uint8Array.from(atob(OFICIA_VIDEO_BASE64), (c) => c.charCodeAt(0));
+    setVideoUrl(URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })));
+  };
+
+  return (
+    <div className="mx-auto max-w-4xl animate-fadeIn px-1 pb-8 pt-2 sm:pt-6">
+      {/* A plataforma se apresenta */}
+      <section className="relative text-center">
+        <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-tech-destaque/10 blur-3xl sm:h-96 sm:w-96" />
+        <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
+          HENIZA Holding · plataforma filha
+        </p>
+        <h1 className="mt-3 text-5xl font-black tracking-tight text-white sm:text-6xl">
+          HENIZA <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.55)]">TECH</span>
+        </h1>
+        <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói as
+          ferramentas próprias do grupo, com inteligência artificial especialista
+          em cada área de trabalho. Aqui dentro vivem os produtos da plataforma —
+          cada um resolve um trabalho inteiro, do começo ao fim, para quem
+          trabalha nele todos os dias.
+        </p>
+        <div className="mx-auto mt-6 grid max-w-2xl grid-cols-1 gap-2 text-left sm:grid-cols-3">
+          {[
+            ['Ferramentas próprias', 'Software construído pela HENIZA, sem depender de terceiros'],
+            ['IA especialista', 'Um agente para cada área, que organiza e devolve para aprovar'],
+            ['Um trabalho inteiro', 'Cada produto acompanha o serviço do início à entrega'],
+          ].map(([title, text]) => (
+            <div key={title} className="rounded-2xl border border-tech-borda bg-tech-cartao/70 px-4 py-3">
+              <p className="text-xs font-black uppercase tracking-wider text-tech-destaque">{title}</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">{text}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* Produtos da plataforma */}
+      <section aria-label="Produtos da HENIZA TECH" className="mt-10">
+        <div className="text-center">
+          <h2 className="text-xl font-black text-white sm:text-2xl">
+            Produtos da <span className="text-tech-destaque">Tech</span>
+          </h2>
+          <p className="mt-1 text-xs font-bold uppercase tracking-[0.25em] text-slate-500">
+            TrindIA · OficIA, OricIA e PredicIA
+          </p>
+        </div>
+
+        {/* OficIA — produto em operação, em destaque */}
+        <article className="mt-6 overflow-hidden rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B]">
+          <div className="h-1 bg-tech-destaque shadow-[0_0_10px_#00FF66]" />
+          <div className="grid gap-0 sm:grid-cols-2">
+            <div className="p-5 sm:p-6">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
+                <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tech-destaque" />
+                Produto em operação
+              </span>
+              <h3 className="mt-3 flex items-center gap-2 text-3xl font-black text-white">
+                <Wrench className="h-7 w-7 text-tech-destaque" />
+                Ofic<span className="text-tech-destaque">IA</span>
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">
+                Gestão da oficina por setores: Recepção, Oficina e Financeiro,
+                cada setor com sua tela e seu agente IA especialista — REC, OFI e
+                FIN. O carro anda da recepção à entrega, e cada pessoa só vê o
+                que interessa ao setor dela.
+              </p>
+              <button
+                type="button"
+                onClick={() => onEnterProduct('oficia')}
+                className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-tech-destaque px-5 py-3 text-sm font-black uppercase tracking-wider text-tech-fundo shadow-[0_0_15px_rgba(0,255,102,0.3)] transition hover:bg-tech-destaque/90 sm:w-auto"
+              >
+                {isLoggedIn ? 'Entrar na OficIA' : 'Entrar na OficIA'}
+                <ArrowRight className="h-4 w-4" />
+              </button>
+              <p className="mt-2 text-[11px] text-slate-500">
+                Acesso com login da sua oficina, por setor.
+              </p>
+            </div>
+            <div className="relative min-h-[200px] border-t border-tech-borda sm:border-l sm:border-t-0">
+              {playing && videoUrl ? (
+                <video src={videoUrl} controls autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" />
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => void playVideo()}
+                  className="group absolute inset-0 block w-full"
+                  aria-label="Assistir ao vídeo institucional da OficIA"
+                >
+                  <span className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-tech-fundo via-[#0a2417] to-tech-fundo px-6 text-center">
+                    <span className="text-3xl font-black text-white">Ofic<span className="text-tech-destaque">IA</span></span>
+                    <span className="mt-1 text-xs font-bold uppercase tracking-[0.25em] text-slate-400">
+                      gestão da oficina por setores
+                    </span>
+                  </span>
+                  <span className="absolute inset-0 flex items-center justify-center">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-tech-destaque text-tech-fundo shadow-[0_0_30px_rgba(0,255,102,0.45)] transition group-hover:scale-105">
+                      <Play className="ml-1 h-7 w-7" fill="currentColor" />
+                    </span>
+                  </span>
+                  <span className="absolute bottom-3 left-0 right-0 text-center text-xs font-bold text-white/90">
+                    Conheça a OficIA em 18 segundos
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+        </article>
+
+        {/* OricIA e PredicIA — módulos da plataforma, estado honesto */}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-cyan-300">
+              Módulo da plataforma
+            </span>
+            <h3 className="mt-3 flex items-center gap-2 text-2xl font-black text-white">
+              <BookOpen className="h-6 w-6 text-cyan-400" />
+              Oric<span className="text-cyan-400">IA</span>
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              O oráculo técnico da Tech: conhecimento automotivo para consultar
+              procedimento, especificação e referência, com as fontes para conferir.
+            </p>
+            <button
+              type="button"
+              onClick={() => onEnterProduct('oricIA')}
+              className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-cyan-400/40 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-cyan-300 transition hover:bg-cyan-500/10"
+            >
+              Abrir a OricIA <ArrowRight className="h-4 w-4" />
+            </button>
+          </article>
+
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-violet-300">
+              Módulo em evolução
+            </span>
+            <h3 className="mt-3 flex items-center gap-2 text-2xl font-black text-white">
+              <BarChart3 className="h-6 w-6 text-violet-400" />
+              Predic<span className="text-violet-400">IA</span>
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              A leitura preditiva da Tech: sinais e estatísticas do veículo para
+              antecipar manutenção. Cresce com os dados reais da operação.
+            </p>
+            <button
+              type="button"
+              onClick={() => onEnterProduct('predicia')}
+              className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-violet-400/40 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-violet-300 transition hover:bg-violet-500/10"
+            >
+              Abrir a PredicIA <ArrowRight className="h-4 w-4" />
+            </button>
+          </article>
+        </div>
+      </section>
+
+      {/* Caminhos secundários, sem poluir */}
+      <div className="mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row">
+        <button
+          type="button"
+          onClick={() => onNavigate('parceiro')}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-amber-400/40 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10 sm:w-auto"
+        >
+          <Handshake className="h-4 w-4" /> Seja um parceiro
+        </button>
+        <button
+          type="button"
+          onClick={() => onNavigate('instrucoes')}
+          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-300 transition hover:border-tech-destaque/40 hover:text-white sm:w-auto"
+        >
+          <Cpu className="h-4 w-4 text-tech-destaque" /> Como usar
+        </button>
+        {onOpenInstallModal && (
+          <button
+            type="button"
+            onClick={onOpenInstallModal}
+            className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-300 transition hover:border-tech-destaque/40 hover:text-white sm:w-auto"
+          >
+            <Smartphone className="h-4 w-4 text-tech-destaque" /> Instalar no celular
+          </button>
+        )}
+      </div>
+
+      <p className="mt-8 text-center text-[11px] font-mono text-slate-500">
+        HENIZA TECH · tech.heniza.com · suporte e parcerias: <strong className="text-tech-destaque">tech@heniza.com</strong>
+      </p>
+    </div>
+  );
+}

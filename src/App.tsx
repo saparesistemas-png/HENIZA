@@ -26,7 +26,7 @@ import OficIAWorkspace from './components/OficIAWorkspace';
 import { FinanceiroScreen, ReceptionScreen } from './components/SectorScreens';
 import OficIAHome, { type OficiaScreen } from './components/OficIAHome';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './components/HenizaBrand';
-import HenizaHome from './components/HenizaHome';
+import TechHome from './components/TechHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
 import HenizaParceiro from './components/HenizaParceiro';
@@ -141,7 +141,7 @@ function AppMain() {
   useEffect(() => {
     const titles = {
       holding: 'HENIZA Holding — Tech, Cult, Art e SANTÉ',
-      tech: 'HENIZA Tech — OficIA',
+      tech: 'HENIZA TECH — plataforma de tecnologia da HENIZA',
       cult: 'HENIZA Cult — Conteúdo que conecta',
       art: 'HENIZA Art — Expressão que transforma, em desenvolvimento',
       sante: 'HENIZA SANTÉ — Tecnologia em prol da saúde',
@@ -152,7 +152,7 @@ function AppMain() {
     // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
     const descriptions = {
       holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e SANTÉ.',
-      tech: 'HENIZA Tech — OficIA: diagnóstico, prova da peça e operação da oficina. tech@heniza.com',
+      tech: 'HENIZA TECH, plataforma filha da HENIZA: ferramentas próprias com IA especialista. Produtos: OficIA, OricIA e PredicIA. tech@heniza.com',
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza. cult@heniza.com',
       art: 'HENIZA Art — em desenvolvimento. Artesanatos e correlatos. art@heniza.com',
       sante: 'HENIZA SANTÉ — tecnologia em prol da saúde, em desenvolvimento. sante@heniza.com',
@@ -316,6 +316,22 @@ function AppMain() {
     // Dentro do workspace a URL é a rota do módulo; fora dele, a raiz —
     // nunca sobra rota de módulo ativa fora do workspace.
     pushPath(view === 'diagnostico' ? modulePath(activeModule) : '/');
+  };
+
+  // Entrar num produto a partir da página da Tech: a Tech é a plataforma,
+  // OficIA/OricIA/PredicIA são produtos dentro dela. Deslogado, o login
+  // guarda a intenção e cai direto no produto escolhido.
+  const enterProduct = (tab: ModuleTab) => {
+    setActiveModule(tab);
+    if (tab === 'oficia') setOficiaScreen('home');
+    if (!authUser) {
+      setPendingIntent({ view: 'diagnostico', module: tab });
+      openAuthModal();
+      return;
+    }
+    setActiveView('diagnostico');
+    pushPath(modulePath(tab));
+    window.scrollTo({ top: 0 });
   };
 
   const handleLoginSuccess = (user: AuthUser) => {
@@ -744,7 +760,8 @@ function AppMain() {
           <DaughterPage id={hostView} />
         )}
         {activeView === 'home' && hostView === 'tech' && (
-          <HenizaHome
+          <TechHome
+            onEnterProduct={enterProduct}
             onNavigate={handleNavigate}
             isLoggedIn={!!authUser}
             onOpenInstallModal={() => setIsInstallModalOpen(true)}
@@ -757,10 +774,12 @@ function AppMain() {
               <div className="w-14 h-14 rounded-2xl bg-tech-destaque/15 border border-tech-destaque/40 flex items-center justify-center text-tech-destaque mx-auto shadow-[0_0_20px_rgba(0,255,102,0.25)]">
                 <Lock className="w-7 h-7" />
               </div>
-              <h3 className="text-xl font-black text-white font-display">OficIA — plataforma para oficinas</h3>
+              <h3 className="text-xl font-black text-white font-display">
+                {MODULE_LABELS[activeModule]} — produto HENIZA TECH
+              </h3>
               <p className="text-sm text-slate-300 font-medium leading-relaxed">
-                Recepção, triagem, diagnóstico, orçamento, execução e entrega da sua oficina, cada
-                setor com seu login. Entre com o usuário da sua oficina ou cadastre a oficina com
+                Recepção, Oficina e Financeiro da sua oficina, cada setor com seu login e seu
+                agente especialista. Entre com o usuário da sua oficina ou cadastre a oficina com
                 o código de convite da HENIZA.
               </p>
               <div className="flex flex-col gap-3 justify-center pt-2">
@@ -814,7 +833,7 @@ function AppMain() {
                 </div>
               </div>)}
 
-              {isManager && !fullInterface && currentScreen !== 'home' && (
+              {isManager && !fullInterface && activeModule === 'oficia' && currentScreen !== 'home' && (
                 <button
                   type="button"
                   onClick={() => setOficiaScreen('home')}
@@ -823,26 +842,27 @@ function AppMain() {
                   <ArrowLeft className="h-4 w-4 text-tech-destaque" /> Setores
                 </button>
               )}
-              {isManager && !fullInterface && (
+              {isManager && !fullInterface && activeModule === 'oficia' && (
                 <div className={currentScreen === 'home' ? '' : 'hidden'}>
                   <OficIAHome
                     workshopName={authUser.workshopName || authUser.workshop}
                     userName={authUser.name}
                     onOpen={(screen) => { setOficiaScreen(screen); window.scrollTo({ top: 0 }); }}
+                    onBackToTech={hostView === 'tech' ? goHome : undefined}
                   />
                 </div>
               )}
-              {(sectorScreen === 'recepcao' || (isManager && !fullInterface)) && (
+              {(sectorScreen === 'recepcao' || (isManager && !fullInterface && activeModule === 'oficia')) && (
                 <div className={currentScreen === 'recepcao' ? '' : 'hidden'}>
                   <ReceptionScreen setSuccessToast={setSuccessToast} />
                 </div>
               )}
-              {(sectorScreen === 'financeiro' || (isManager && !fullInterface)) && (
+              {(sectorScreen === 'financeiro' || (isManager && !fullInterface && activeModule === 'oficia')) && (
                 <div className={currentScreen === 'financeiro' ? '' : 'hidden'}>
                   <FinanceiroScreen setSuccessToast={setSuccessToast} />
                 </div>
               )}
-              {(fullInterface || currentScreen === 'oficina') && (
+              {(fullInterface || currentScreen === 'oficina' || activeModule !== 'oficia') && (
               <OficIAWorkspace
                 activeTab={activeModule}
                 onTabChange={handleModuleChange}
