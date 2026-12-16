@@ -24,6 +24,7 @@ type Props = {
   isOffline: boolean;
   setSuccessToast: (msg: string | null) => void;
   onOpenTools: () => void;
+  mechanicMode?: boolean;
   onVehicleContextChange?: (context: {
     plate: string;
     chassis: string;
@@ -158,6 +159,7 @@ export default function OficSimpleDiagnosis({
   isOffline,
   setSuccessToast,
   onOpenTools,
+  mechanicMode = false,
   onVehicleContextChange,
 }: Props) {
   const [text, setText] = useState(() => {
@@ -780,7 +782,7 @@ export default function OficSimpleDiagnosis({
               </p>
             )}
 
-            {sources.length > 0 && (
+            {!mechanicMode && sources.length > 0 && (
               <details className="mt-5 rounded-2xl bg-tech-fundo p-3">
                 <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-black text-white">
                   Fontes que o OFIC buscou
@@ -812,7 +814,7 @@ export default function OficSimpleDiagnosis({
               </details>
             )}
 
-            {totalBudget > 0 && (
+            {!mechanicMode && totalBudget > 0 && (
               <details className="mt-3 rounded-2xl bg-tech-fundo p-3">
                 <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-black text-white">
                   Peças e custo estimado · {money(totalBudget)}
@@ -908,13 +910,13 @@ export default function OficSimpleDiagnosis({
         </div>
       )}
 
-      <button
+      {!mechanicMode && (<button
         type="button"
         onClick={onOpenTools}
         className="mx-auto block px-3 py-3 text-sm font-bold text-slate-400 underline decoration-slate-700 underline-offset-4"
       >
         Abrir ferramentas da oficina
-      </button>
+      </button>)}
     </div>
   );
 }

@@ -20,6 +20,7 @@ type Props = React.ComponentProps<typeof OficIA> & {
   /** Gestor da oficina: vê "Minha oficina". Setor não vê painel nenhum. */
   isWorkshopManager?: boolean;
   onWorkshopUpdated?: (workshop: Workshop) => void;
+  mechanicMode?: boolean;
 };
 type VehicleContext = { plate: string; chassis: string; make: string; model: string };
 
@@ -37,6 +38,7 @@ export default function OficIAWorkspace({
   platformAdmin,
   isWorkshopManager,
   onWorkshopUpdated,
+  mechanicMode = false,
   ...props
 }: Props) {
   const isOficiaHost = typeof window !== 'undefined' &&
@@ -66,7 +68,7 @@ export default function OficIAWorkspace({
   return (
     <div className="space-y-4">
       {/* Topo do OficIA: oficina do usuário + acesso ao painel (só admin/gestor) */}
-      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2">
+      {!mechanicMode && (<div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2">
         <div className="flex min-w-0 items-center gap-2">
           <Building2 className="h-4 w-4 shrink-0 text-tech-destaque" />
           <span className="truncate text-sm font-black text-white" title={displayWorkshopName}>
@@ -106,9 +108,9 @@ export default function OficIAWorkspace({
           </button>
         )}
         </div>
-      </div>
+      </div>)}
 
-      {showPanelAccess && panelMounted && (
+      {!mechanicMode && showPanelAccess && panelMounted && (
         <div className={panelOpen ? '' : 'hidden'}>
           <PlatformPanel
             platformAdmin={platformAdmin}
@@ -118,7 +120,7 @@ export default function OficIAWorkspace({
         </div>
       )}
 
-      {!isOficiaHost && (<nav aria-label="Módulos do TrindIA" className="flex gap-2 overflow-x-auto rounded-xl border border-tech-borda bg-tech-fundo p-2">
+      {!mechanicMode && !isOficiaHost && (<nav aria-label="Módulos do TrindIA" className="flex gap-2 overflow-x-auto rounded-xl border border-tech-borda bg-tech-fundo p-2">
         {tabs.map((tab) => (
           <button
             key={tab.id}
@@ -133,23 +135,24 @@ export default function OficIAWorkspace({
         ))}
       </nav>)}
 
-      <div className={activeTab === 'oficia' ? '' : 'hidden'}>
+      <div className={mechanicMode || activeTab === 'oficia' ? '' : 'hidden'}>
         <OficIA
           {...props}
+          mechanicMode={mechanicMode}
           onVehicleContextChange={setVehicle}
           platformAdmin={platformAdmin}
           onOpenPanel={showPanelAccess ? () => { setPanelMounted(true); setPanelOpen(true); window.scrollTo({ top: 0, behavior: 'smooth' }); } : undefined}
         />
       </div>
-      <div className={activeTab === 'oricIA' ? '' : 'hidden'}>
+      {!mechanicMode && (<div className={activeTab === 'oricIA' ? '' : 'hidden'}>
         <OricIAConsole lang={props.lang} setSuccessToast={props.setSuccessToast} vehicle={vehicle} />
-      </div>
-      <div className={activeTab === 'predicia' ? '' : 'hidden'}>
+      </div>)}
+      {!mechanicMode && (<div className={activeTab === 'predicia' ? '' : 'hidden'}>
         <PredicIAInsights plate={vehicle.plate} chassis={vehicle.chassis} />
-      </div>
-      <div className={activeTab === 'gestao' ? '' : 'hidden'}>
+      </div>)}
+      {!mechanicMode && (<div className={activeTab === 'gestao' ? '' : 'hidden'}>
         <GestaoOficina setSuccessToast={props.setSuccessToast} />
-      </div>
+      </div>)}
     </div>
   );
 }

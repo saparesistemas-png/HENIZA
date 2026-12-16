@@ -51,6 +51,7 @@ interface OficIAProps {
   authIsAdmin?: boolean;
   platformAdmin?: boolean;
   onOpenPanel?: () => void;
+  mechanicMode?: boolean;
 }
 
 export default function OficIA({
@@ -66,6 +67,7 @@ export default function OficIA({
   authIsAdmin,
   platformAdmin,
   onOpenPanel,
+  mechanicMode = false,
 }: OficIAProps) {
   const mySector = normalizeSector(authSector, authIsAdmin);
   const [viewSector, setViewSector] = useState<string>(mySector);
@@ -338,12 +340,13 @@ export default function OficIA({
     }
   };
 
-  if (!showTools) {
+  if (mechanicMode || !showTools) {
     return (
       <OficSimpleDiagnosis
         isOffline={isOffline}
         setSuccessToast={setSuccessToast}
         onOpenTools={() => setShowTools(true)}
+        mechanicMode={mechanicMode}
         onVehicleContextChange={onVehicleContextChange}
       />
     );
