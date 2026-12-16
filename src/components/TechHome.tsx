@@ -40,16 +40,16 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
           A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói as
-          ferramentas próprias do grupo, com inteligência artificial especialista
-          em cada área de trabalho. Aqui dentro vivem os produtos da plataforma —
-          cada um resolve um trabalho inteiro, do começo ao fim, para quem
-          trabalha nele todos os dias.
+          ferramentas próprias do grupo sobre o ecossistema TrindIA — três
+          inteligências que trabalham juntas em qualquer área de operação.
+          Aqui dentro vivem os produtos da plataforma, para quem trabalha
+          neles todos os dias.
         </p>
         <div className="mx-auto mt-6 grid max-w-2xl grid-cols-1 gap-2 text-left sm:grid-cols-3">
           {[
-            ['Ferramentas próprias', 'Software construído pela HENIZA, sem depender de terceiros'],
-            ['IA especialista', 'Um agente para cada área, que organiza e devolve para aprovar'],
-            ['Um trabalho inteiro', 'Cada produto acompanha o serviço do início à entrega'],
+            ['Gestor comercial', 'Flexível: muda de nome conforme a operação'],
+            ['Conhecimento acumulado', 'O receptáculo que alimenta o ecossistema'],
+            ['Probabilidade a favor', 'Estatística trabalhando pelo usuário'],
           ].map(([title, text]) => (
             <div key={title} className="rounded-2xl border border-tech-borda bg-tech-cartao/70 px-4 py-3">
               <p className="text-xs font-black uppercase tracking-wider text-tech-destaque">{title}</p>
@@ -63,10 +63,12 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
       <section aria-label="Produtos da HENIZA TECH" className="mt-10">
         <div className="text-center">
           <h2 className="text-xl font-black text-white sm:text-2xl">
-            Produtos da <span className="text-tech-destaque">Tech</span>
+            Ecossistema <span className="text-tech-destaque">TrindIA</span>
           </h2>
-          <p className="mt-1 text-xs font-bold uppercase tracking-[0.25em] text-slate-500">
-            TrindIA · OficIA, OricIA e PredicIA
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            O TrindIA pode operar em qualquer área mudando apenas o gestor
+            comercial: o conhecimento e a probabilidade continuam alimentando
+            a operação, seja ela qual for.
           </p>
         </div>
 
@@ -77,17 +79,18 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             <div className="p-5 sm:p-6">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
                 <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-tech-destaque" />
-                Produto em operação
+                Gestor comercial · operação oficina
               </span>
               <h3 className="mt-3 flex items-center gap-2 text-3xl font-black text-white">
                 <Wrench className="h-7 w-7 text-tech-destaque" />
                 Ofic<span className="text-tech-destaque">IA</span>
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                Gestão da oficina por setores: Recepção, Oficina e Financeiro,
-                cada setor com sua tela e seu agente IA especialista — REC, OFI e
-                FIN. O carro anda da recepção à entrega, e cada pessoa só vê o
-                que interessa ao setor dela.
+                O gestor comercial do TrindIA é flexível e muda de nome conforme
+                a operação. Aqui ele se chama OficIA porque a operação é a
+                oficina: Recepção, Oficina e Financeiro, cada setor com sua tela
+                e seu agente especialista — REC, OFI e FIN — e o carro andando
+                da recepção à entrega. Em outra área, outro nome, mesma função.
               </p>
               <button
                 type="button"
@@ -135,15 +138,16 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-cyan-300">
-              Módulo da plataforma
+              Receptáculo de conhecimento
             </span>
             <h3 className="mt-3 flex items-center gap-2 text-2xl font-black text-white">
               <BookOpen className="h-6 w-6 text-cyan-400" />
               Oric<span className="text-cyan-400">IA</span>
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              O oráculo técnico da Tech: conhecimento automotivo para consultar
-              procedimento, especificação e referência, com as fontes para conferir.
+              O receptáculo do ecossistema: acumula o conhecimento adquirido e
+              observável da operação e alimenta o TrindIA com ele — procedimento,
+              especificação e referência, com as fontes para conferir.
             </p>
             <button
               type="button"
@@ -156,15 +160,16 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
 
           <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-400/30 bg-violet-500/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-violet-300">
-              Módulo em evolução
+              Probabilidades e estatística
             </span>
             <h3 className="mt-3 flex items-center gap-2 text-2xl font-black text-white">
               <BarChart3 className="h-6 w-6 text-violet-400" />
               Predic<span className="text-violet-400">IA</span>
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
-              A leitura preditiva da Tech: sinais e estatísticas do veículo para
-              antecipar manutenção. Cresce com os dados reais da operação.
+              Age nas probabilidades e na estatística em prol do usuário e do
+              ecossistema: lê os sinais da operação para antecipar o que vem —
+              e fica mais certeira com os dados reais.
             </p>
             <button
               type="button"

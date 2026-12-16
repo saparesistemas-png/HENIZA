@@ -119,9 +119,10 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
           Ofic<span className="text-tech-destaque">IA</span>
         </h1>
         <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-400">
-          {firstName ? `Olá, ${firstName}. ` : ''}A OficIA organiza a oficina por setores:
-          cada setor tem sua tela e seu agente IA especialista — OFI, REC, FIN, PES e GES.
-          O carro anda da recepção à entrega, e cada pessoa só vê o que interessa ao setor dela.
+          {firstName ? `Olá, ${firstName}. ` : ''}A OficIA é o gestor comercial do
+          ecossistema TrindIA nesta operação — a oficina. Cada setor tem sua tela e seu
+          agente especialista — OFI, REC, FIN, PES e GES — e o carro anda da recepção
+          à entrega, com cada pessoa vendo só o que interessa ao setor dela.
         </p>
       </div>
 
