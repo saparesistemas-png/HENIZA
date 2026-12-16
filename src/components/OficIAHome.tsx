@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BarChart3, ClipboardList, Users, Wallet, Wrench } from 'lucide-react';
+import { ArrowRight, BarChart3, ClipboardList, Play, Users, Wallet, Wrench } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 
 export type OficiaScreen = 'home' | 'oficina' | 'recepcao' | 'financeiro';
@@ -65,6 +65,7 @@ type Props = {
  */
 export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [playing, setPlaying] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -98,10 +99,38 @@ export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
         <h1 className="mt-2 text-4xl font-black text-white sm:text-5xl">
           Ofic<span className="text-tech-destaque">IA</span>
         </h1>
-        <p className="mx-auto mt-3 max-w-md text-sm leading-relaxed text-slate-400">
-          {firstName ? `Olá, ${firstName}. ` : ''}Cada setor com sua tela e seu agente.
-          Toque onde o carro está.
+        <p className="mx-auto mt-3 max-w-lg text-sm leading-relaxed text-slate-400">
+          {firstName ? `Olá, ${firstName}. ` : ''}A OficIA organiza a oficina por setores:
+          cada setor tem sua tela e seu agente IA especialista — OFI, REC, FIN, PES e GES.
+          O carro anda da recepção à entrega, e cada pessoa só vê o que interessa ao setor dela.
         </p>
+      </div>
+
+      {/* Vídeo institucional: só carrega quando a pessoa toca — não pesa a abertura */}
+      <div className="mx-auto mt-7 max-w-lg overflow-hidden rounded-3xl border border-tech-borda bg-tech-cartao">
+        {playing ? (
+          <video
+            src="/oficia-institucional.mp4"
+            poster="/oficia-institucional.jpg"
+            controls
+            autoPlay
+            playsInline
+            preload="none"
+            className="aspect-video w-full"
+          />
+        ) : (
+          <button type="button" onClick={() => setPlaying(true)} className="group relative block w-full" aria-label="Assistir ao vídeo institucional da OficIA">
+            <img src="/oficia-institucional.jpg" alt="OficIA — gestão da oficina por setores" className="aspect-video w-full object-cover" loading="lazy" />
+            <span className="absolute inset-0 flex items-center justify-center">
+              <span className="flex h-16 w-16 items-center justify-center rounded-full bg-tech-destaque text-tech-fundo shadow-[0_0_30px_rgba(0,255,102,0.45)] transition group-hover:scale-105">
+                <Play className="ml-1 h-7 w-7" fill="currentColor" />
+              </span>
+            </span>
+            <span className="absolute bottom-3 left-0 right-0 text-center text-xs font-bold text-white/90">
+              Conheça a OficIA em 18 segundos
+            </span>
+          </button>
+        )}
       </div>
 
       <nav aria-label="Setores da oficina" className="mt-8 grid grid-cols-1 gap-3 sm:grid-cols-2">
