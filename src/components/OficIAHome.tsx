@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { ArrowRight, BarChart3, ClipboardList, Play, Users, Wallet, Wrench } from 'lucide-react';
+import { ArrowLeft, ArrowRight, BarChart3, ClipboardList, Play, Users, Wallet, Wrench } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 
 export type OficiaScreen = 'home' | 'oficina' | 'recepcao' | 'financeiro';
@@ -56,6 +56,8 @@ type Props = {
   workshopName?: string | null;
   userName?: string;
   onOpen: (screen: OficiaScreen) => void;
+  /** Voltar à página da plataforma HENIZA TECH (só gestor vê esta tela). */
+  onBackToTech?: () => void;
 };
 
 /**
@@ -63,7 +65,7 @@ type Props = {
  * Só o gestor/dono vê o mapa completo — quem é de um setor cai direto
  * na tela dele. Equipe e Gestão aparecem honestos, como "em breve".
  */
-export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
+export default function OficIAHome({ workshopName, userName, onOpen, onBackToTech }: Props) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
   const [playing, setPlaying] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
@@ -100,6 +102,15 @@ export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
 
   return (
     <div className="mx-auto max-w-3xl animate-fadeIn px-1 pb-6 pt-2 sm:pt-6">
+      {onBackToTech && (
+        <button
+          type="button"
+          onClick={onBackToTech}
+          className="mb-4 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-borda bg-tech-cartao px-4 py-2 text-sm font-black text-slate-200 hover:border-tech-destaque/50"
+        >
+          <ArrowLeft className="h-4 w-4 text-tech-destaque" /> HENIZA TECH
+        </button>
+      )}
       <div className="text-center">
         <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
           {workshopName?.trim() || 'Sua oficina'}
@@ -194,6 +205,9 @@ export default function OficIAHome({ workshopName, userName, onOpen }: Props) {
 
       <p className="mt-8 text-center text-xs text-slate-500">
         O carro anda de setor em setor: Recepção → Oficina → Financeiro → entrega.
+      </p>
+      <p className="mt-2 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
+        OficIA · um produto HENIZA TECH
       </p>
     </div>
   );
