@@ -39,6 +39,10 @@
       "destination": "/api/misc?r=users"
     },
     {
+      "source": "/api/rec",
+      "destination": "/api/misc?r=rec"
+    },
+    {
       "source": "/api/sectors",
       "destination": "/api/misc?r=sectors"
     },

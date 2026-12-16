@@ -32,6 +32,7 @@ import {
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { localizaHandler } from './_lib/localizaHandler.js';
+import { recHandler } from './_lib/recAgent.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
@@ -834,6 +835,13 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
       return res.status(200).json({ ok: false, lines: baseLines, mode: 'local' });
     }
     return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
+  }
+
+  if (r === 'rec') {
+    // REC, agente da Recepção: login obrigatório + limite de IA por usuário.
+    const session = await requireAiSession(req, res, 30);
+    if (!session) return;
+    return recHandler(req, res, session);
   }
 
   if (r === 'sectors' || r === 'users') {

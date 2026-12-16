@@ -122,7 +122,7 @@ function AppMain() {
   };
   const [isAdminModalOpen, setIsAdminModalOpen] = useState<boolean>(false);
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
-  // Vista do mecânico é o padrão dentro da OficIA: só o OFIC e sair.
+  // Vista do mecânico é o padrão dentro da OficIA: só o OFI e sair.
   // Interface completa volta com toque longo (1,2s) no logo HENIZA.
   const [fullInterface, setFullInterface] = useState<boolean>(false);
   const logoLongPressTimer = useRef<number | null>(null);
@@ -445,7 +445,7 @@ function AppMain() {
   const inOficiaContext =
     activeView === 'diagnostico' || (hostView === 'oficia' && activeView === 'home');
   // Fase 1 — telas por setor: quem não é gestor cai direto na tela do
-  // setor dele e não vê botão dos outros. Gestor/dono mantém o OFIC
+  // setor dele e não vê botão dos outros. Gestor/dono mantém o OFI
   // limpo com toque longo no logo para a interface completa.
   const sectorScreen =
     !authUser || authUser.platformAdmin || authUser.isAdmin || authUser.sector === 'gestor'
