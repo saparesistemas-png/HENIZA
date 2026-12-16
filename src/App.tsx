@@ -34,6 +34,7 @@ import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
 import EscolaAVA from './components/EscolaAVA';
+import EducaHome from './components/EducaHome';
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
@@ -50,20 +51,28 @@ import {
 } from './data';
 
 /**
- * Universidade OficIA (AVA) mora fora do OficIA, em
- * universidade.heniza.com, com login próprio do usuário.
- * escola.heniza.com (endereço cogitado antes) redireciona para lá.
+ * HENIZA EDUCA — filha da Holding que forma pessoas, em
+ * educa.heniza.com. A apresentação abre a porta; o AVA (curso
+ * livre herdado da antiga Universidade OficIA) entra pelo botão,
+ * com login próprio do usuário. universidade./escola. são os
+ * endereços antigos e redirecionam para cá, preservando a query
+ * (link de conferência de certificado continua valendo).
  */
 export default function App() {
+  const [inAva, setInAva] = useState(
+    () =>
+      typeof window !== 'undefined' &&
+      new URLSearchParams(window.location.search).has('certificado'),
+  );
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     const preview = new URLSearchParams(window.location.search).get('view');
-    if (host.startsWith('escola.')) {
-      window.location.replace('https://universidade.heniza.com/');
+    if (host.startsWith('escola.') || host.startsWith('universidade.')) {
+      window.location.replace(`https://educa.heniza.com/${window.location.search}`);
       return null;
     }
-    if (host.startsWith('universidade.') || preview === 'universidade') {
-      return <EscolaAVA />;
+    if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
+      return inAva ? <EscolaAVA /> : <EducaHome onEnter={() => setInAva(true)} />;
     }
   }
   return <AppMain />;
@@ -140,7 +149,7 @@ function AppMain() {
 
   useEffect(() => {
     const titles = {
-      holding: 'HENIZA Holding — Tech, Cult, Art e SANTÉ',
+      holding: 'HENIZA Holding — Tech, Cult, Art, SANTÉ e EDUCA',
       tech: 'HENIZA TECH — plataforma de tecnologia da HENIZA',
       cult: 'HENIZA Cult — Conteúdo que conecta',
       art: 'HENIZA Art — Expressão que transforma, em desenvolvimento',
@@ -151,7 +160,7 @@ function AppMain() {
       routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView];
     // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
     const descriptions = {
-      holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art e SANTÉ.',
+      holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art, SANTÉ e EDUCA.',
       tech: 'HENIZA TECH, plataforma filha da HENIZA: ferramentas próprias com IA especialista. Produtos: OficIA, OricIA e PredicIA. tech@heniza.com',
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza. cult@heniza.com',
       art: 'HENIZA Art — em desenvolvimento. Artesanatos e correlatos. art@heniza.com',

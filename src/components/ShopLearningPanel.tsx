@@ -203,7 +203,7 @@ export default function ShopLearningPanel({ diagnosis, partsProof, make, model, 
       {closed && (
         <p className="text-sm text-emerald-300">
           Caso guardado na memória da oficina. ✓ Se a oficina autorizou contribuir, ele também
-          entra anonimizado na Universidade OficIA para ensinar a rede.
+          entra anonimizado na HENIZA EDUCA para ensinar a rede.
         </p>
       )}
 

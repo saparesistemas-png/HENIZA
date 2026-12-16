@@ -4,7 +4,7 @@ import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from '
 
 /**
  * HENIZA Holding — página principal (heniza.com).
- * Apresenta as filhas Tech, Cult, Art e SANTÉ, cada uma no seu subdomínio,
+ * Apresenta as filhas Tech, Cult, Art, SANTÉ e EDUCA, cada uma no seu subdomínio,
  * e o portal operacional (portal.heniza.com, bloqueado por login).
  */
 export function HoldingHome() {
@@ -21,12 +21,12 @@ export function HoldingHome() {
         </h1>
         <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
           A HENIZA Holding é a empresa parceira da tecnologia, da cultura e da arte.
-          Dentro dela vivem as filhas Tech, Cult, Art e SANTÉ — cada uma com a sua
+          Dentro dela vivem as filhas Tech, Cult, Art, SANTÉ e EDUCA — cada uma com a sua
           porta, o seu logo e a sua cor.
         </p>
       </section>
 
-      <section aria-label="Filhas da HENIZA Holding" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-5">
+      <section aria-label="Filhas da HENIZA Holding" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-5">
         {HENIZA_DAUGHTERS.map((d) => (
           <a
             key={d.id}
