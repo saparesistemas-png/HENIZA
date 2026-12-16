@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, BarChart3, BookOpen, ChevronDown, Cpu, GraduationCap, Handshake, Play, Smartphone, Wrench } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, ChevronDown, Cpu, GraduationCap, Handshake, Network, Play, Smartphone, Wrench } from 'lucide-react';
 import type { ModuleTab } from '../moduleRoutes';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
 
@@ -12,13 +12,14 @@ type Props = {
 
 /**
  * Página inicial da HENIZA TECH — plataforma filha da HENIZA.
- * A Tech se apresenta primeiro; OficIA, OricIA e PredicIA aparecem
- * dentro dela, como produtos que são. Sem parede de botões: um
- * descritivo curto, o produto em operação em destaque e os demais
- * módulos com estado honesto.
+ * Hierarquia: Holding → HENIZA TECH → Ecossistema TrindIA →
+ * TrindIA Mecânica → OficIA. A tela principal mostra só a plataforma;
+ * tudo da TrindIA fica dentro do botão Ecossistema TrindIA, deixando
+ * espaço para outros ecossistemas no futuro.
  */
 export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigate, onOpenInstallModal }: Props) {
   const [playing, setPlaying] = useState(false);
+  const [ecossistemaAberto, setEcossistemaAberto] = useState(false);
   const [mecanicaAberta, setMecanicaAberta] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const playVideo = async () => {
@@ -41,12 +42,54 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
           HENIZA <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.55)]">TECH</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
-          A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói as
-          ferramentas próprias do grupo sobre o ecossistema TrindIA — três
-          inteligências que trabalham juntas em qualquer área de operação.
-          Aqui dentro vivem os produtos da plataforma, para quem trabalha
-          neles todos os dias.
+          A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói
+          as ferramentas próprias do grupo, organizadas em ecossistemas —
+          cada um com seus produtos, para quem trabalha neles todos os dias.
         </p>
+      </section>
+
+      {/* Ecossistema TrindIA: tudo da TrindIA fica dentro deste botão */}
+      <div className="mt-10 text-center">
+        <button
+          type="button"
+          onClick={() => setEcossistemaAberto((v) => !v)}
+          aria-expanded={ecossistemaAberto}
+          aria-controls="ecossistema-trindia"
+          className="inline-flex min-h-[72px] w-full max-w-xl items-center justify-center gap-2 rounded-2xl border-2 border-tech-destaque/60 bg-tech-destaque/15 px-7 py-3 text-xl font-black text-white shadow-[0_0_25px_rgba(0,255,102,0.18)] transition hover:bg-tech-destaque/25"
+        >
+          <Network className="h-7 w-7 text-tech-destaque" />
+          Ecossistema <span className="text-tech-destaque">TrindIA</span>
+          <ChevronDown className={`h-5 w-5 text-tech-destaque transition-transform ${ecossistemaAberto ? 'rotate-180' : ''}`} />
+        </button>
+        <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-slate-500">
+          {ecossistemaAberto
+            ? 'Tudo da TrindIA está aqui dentro: os três papéis, o modelo de uso e a TrindIA Mecânica.'
+            : 'Toque para abrir: tudo relacionado à TrindIA está dentro do Ecossistema TrindIA.'}
+        </p>
+        <p className="mx-auto mt-4 max-w-xl text-[11px] font-bold uppercase tracking-[0.2em] text-slate-600">
+          Novos ecossistemas virão
+        </p>
+      </div>
+      {ecossistemaAberto && (
+      <div id="ecossistema-trindia" className="animate-fadeIn">
+      <section aria-label="Ecossistema TrindIA" className="mt-8">
+        <div className="text-center">
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
+            HENIZA TECH · ecossistema
+          </p>
+          <h2 className="mt-1 text-2xl font-black text-white sm:text-3xl">
+            Ecossistema <span className="text-tech-destaque">TrindIA</span>
+          </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            Três inteligências que trabalham juntas em qualquer área de
+            operação: um gestor comercial flexível, que muda de nome
+            conforme a operação; a OricIA, receptáculo que acumula o
+            conhecimento adquirido e observável e alimenta o ecossistema; e
+            a PredicIA, que age nas probabilidades e na estatística em prol
+            do usuário e do ecossistema. A TrindIA opera em qualquer área
+            mudando apenas o gestor comercial.
+          </p>
+        </div>
         <div className="mx-auto mt-6 grid max-w-2xl grid-cols-1 gap-2 text-left sm:grid-cols-3">
           {[
             ['Gestor comercial', 'Flexível: muda de nome conforme a operação'],
@@ -61,7 +104,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </div>
       </section>
 
-      {/* TrindIA Mecânica: tudo de oficina fica dentro deste botão */}
+      {/* TrindIA Mecânica: operação da TrindIA na mecânica, dentro do ecossistema */}
       <div className="mt-10 text-center">
         <button
           type="button"
@@ -77,14 +120,14 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-slate-500">
           {mecanicaAberta
             ? 'Tudo da oficina está aqui dentro: OficIA, setores, agentes, vídeos e treinamento.'
-            : 'Toque para abrir: tudo relacionado a oficina está dentro da TrindIA Mecânica.'}
+            : 'Toque para abrir: a operação da TrindIA na mecânica, com tudo relacionado a oficina.'}
         </p>
       </div>
       {mecanicaAberta && (
       <section id="trindia-mecanica" aria-label="TrindIA Mecânica" className="mt-8 animate-fadeIn scroll-mt-6">
         <div className="text-center">
           <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
-            HENIZA TECH · ecossistema TrindIA
+            HENIZA TECH · Ecossistema TrindIA · operação
           </p>
           <h2 className="mt-1 text-xl font-black text-white sm:text-2xl">
             TrindIA <span className="text-tech-destaque">Mecânica</span>
@@ -305,7 +348,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             conjunto: o conhecimento acumulado pela OricIA alimenta as
             decisões, e a PredicIA avisa antes de o problema virar custo.
             É a operação inteira trabalhando com as três inteligências ao
-            mesmo tempo — na mecânica, isso é a TrindIA Mecânica, no botão acima.
+            mesmo tempo — na mecânica, isso é a TrindIA Mecânica, logo acima, dentro deste ecossistema.
           </p>
           <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-black uppercase tracking-wider">
             <span className="rounded-full border border-tech-borda px-3 py-1 text-slate-300">Gestor comercial · gestão da operação</span>
@@ -372,6 +415,8 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
           conforme a operação.
         </p>
       </section>
+      </div>
+      )}
 
       {/* Caminhos secundários, sem poluir */}
       <div className="mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row">
