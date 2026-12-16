@@ -182,6 +182,104 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </div>
       </section>
 
+      {/* Modelo comercial: TrindIA completa ou produtos separados */}
+      <section aria-label="TrindIA completa ou produtos separados" className="mt-12">
+        <div className="text-center">
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
+            Como a empresa usa
+          </p>
+          <h2 className="mt-2 text-xl font-black text-white sm:text-2xl">
+            Juntos, formam a <span className="text-tech-destaque">TrindIA</span>.
+            Separados, também funcionam.
+          </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            OficIA, OricIA e PredicIA juntos são o ecossistema completo, com
+            todos os recursos e benefícios. Mas nada impede a empresa de
+            querer um só — e completar depois, sem trocar de sistema.
+          </p>
+        </div>
+
+        <article className="mt-6 rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-5 sm:p-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
+            Ecossistema completo
+          </span>
+          <h3 className="mt-3 text-2xl font-black text-white">
+            Trind<span className="text-tech-destaque">IA</span> completa
+          </h3>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            O gestor comercial administra a operação por setores, com agentes
+            especialistas e diagnóstico com IA. E há o benefício que só
+            existe no conjunto: o conhecimento acumulado pela OricIA alimenta
+            o diagnóstico, e a PredicIA avisa antes de o problema virar
+            custo. É a operação inteira trabalhando com as três
+            inteligências ao mesmo tempo.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-black uppercase tracking-wider">
+            <span className="rounded-full border border-tech-borda px-3 py-1 text-slate-300">OficIA · gestão e diagnóstico</span>
+            <span className="rounded-full border border-cyan-400/30 px-3 py-1 text-cyan-300">OricIA · conhecimento</span>
+            <span className="rounded-full border border-violet-400/30 px-3 py-1 text-violet-300">PredicIA · probabilidade</span>
+          </div>
+        </article>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <h3 className="flex items-center gap-2 text-lg font-black text-white">
+              <Wrench className="h-5 w-5 text-tech-destaque" />
+              Ofic<span className="text-tech-destaque">IA</span> sozinha
+            </h3>
+            <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              Administrar o negócio
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              Recursos limitados e limite claro: sem IA — os agentes OFI,
+              REC e FIN não entram — e sem diagnóstico. O que ela entrega é
+              organização: as telas dos setores, Recepção, Oficina e
+              Financeiro, cada pessoa na sua tela, e o carro andando da
+              recepção à entrega.
+            </p>
+          </article>
+
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <h3 className="flex items-center gap-2 text-lg font-black text-white">
+              <BookOpen className="h-5 w-5 text-cyan-400" />
+              Oric<span className="text-cyan-400">IA</span> sozinha
+            </h3>
+            <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              Conselheira de negócio
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              Um conselheiro que aprende com a empresa: documentos, casos e
+              decisões viram conhecimento consultável, com as fontes para
+              conferir. Ela aconselha com base no que a operação já
+              aprendeu — quem decide e executa é a pessoa.
+            </p>
+          </article>
+
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <h3 className="flex items-center gap-2 text-lg font-black text-white">
+              <BarChart3 className="h-5 w-5 text-violet-400" />
+              Predic<span className="text-violet-400">IA</span> sozinha
+            </h3>
+            <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              Antecipar com dados
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              Probabilidades e estatística a favor da empresa: organizar
+              rotas, usar a previsão do tempo para antecipar o impacto na
+              operação, prever revés financeiro com base em dados e fatos.
+              Previsão boa pede dado bom — por isso ela mostra a base e a
+              confiança de cada previsão.
+            </p>
+          </article>
+        </div>
+
+        <p className="mx-auto mt-4 max-w-2xl text-center text-xs leading-relaxed text-slate-500">
+          A empresa começa pelo que precisa hoje e soma os demais quando
+          fizer sentido. Condições e implantação são combinadas caso a caso,
+          conforme a operação.
+        </p>
+      </section>
+
       {/* Caminhos secundários, sem poluir */}
       <div className="mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row">
         <button
