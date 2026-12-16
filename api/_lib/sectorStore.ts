@@ -393,6 +393,22 @@ export async function createOs(
 
 export type MoveResult = { os?: OsFlow; error?: string; status: number };
 
+/** Registra no histórico do carro sem movimentar (ex.: decisão sobre rascunho de agente). */
+export async function appendOsHistory(
+  workshopId: string,
+  id: string,
+  actor: { name: string; sector: Role },
+  action: string,
+  reason?: string
+): Promise<boolean> {
+  const wid = requireWorkshopId(workshopId);
+  const os = await getOs(wid, clean(id, 80));
+  if (!os) return false;
+  os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: clean(action, 200), reason: reason ? clean(reason, 300) : undefined });
+  await saveOs(os);
+  return true;
+}
+
 export async function moveOs(
   workshopId: string,
   input: Record<string, unknown>,

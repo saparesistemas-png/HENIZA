@@ -295,9 +295,9 @@ export default function OficSimpleDiagnosis({
         setImage(probe.dataUrl);
         setVideo(null);
         setMediaNote(
-          'Vídeo grande ou longo: o OFIC vai olhar 4 imagens dele. Para ele ouvir e ver tudo, grava até 45 segundos.'
+          'Vídeo grande ou longo: o OFI vai olhar 4 imagens dele. Para ele ouvir e ver tudo, grava até 45 segundos.'
         );
-        setSuccessToast('Preparei 4 imagens do vídeo para o OFIC olhar.');
+        setSuccessToast('Preparei 4 imagens do vídeo para o OFI olhar.');
         return;
       }
       setSuccessToast('Esse arquivo não é foto, vídeo nem áudio.');
@@ -399,7 +399,7 @@ export default function OficSimpleDiagnosis({
       text.trim(),
       mediaNote ? `Observação do envio: ${mediaNote}` : '',
       adjustment && result
-        ? `Diagnóstico anterior do OFIC: ${result.problemName || ''}. Ajuste do mecânico: ${adjustment}`
+        ? `Diagnóstico anterior do OFI: ${result.problemName || ''}. Ajuste do mecânico: ${adjustment}`
         : '',
     ]
       .filter(Boolean)
@@ -419,7 +419,7 @@ export default function OficSimpleDiagnosis({
       });
       const json = await response.json().catch(() => null);
       if (!response.ok || !json?.ok || !json?.data) {
-        throw new Error(json?.error || 'O OFIC não conseguiu responder agora.');
+        throw new Error(json?.error || 'O OFI não conseguiu responder agora.');
       }
       setResult(json.data);
       setMeta(json.meta || null);
@@ -438,7 +438,7 @@ export default function OficSimpleDiagnosis({
         80
       );
     } catch (error) {
-      setSuccessToast(error instanceof Error ? error.message : 'Não deu para falar com o OFIC agora.');
+      setSuccessToast(error instanceof Error ? error.message : 'Não deu para falar com o OFI agora.');
     } finally {
       setLoading(false);
     }
@@ -506,7 +506,7 @@ export default function OficSimpleDiagnosis({
         next === 'approved'
           ? 'Diagnóstico aprovado e registrado.'
           : next === 'rejected'
-            ? 'Recusa registrada. O OFIC aprende com isso.'
+            ? 'Recusa registrada. O OFI aprende com isso.'
             : 'Ajuste registrado.'
       );
     } catch {
@@ -532,7 +532,7 @@ export default function OficSimpleDiagnosis({
   };
 
   const stages = [
-    'OFIC está organizando o que você mandou...',
+    'OFI está organizando o que você mandou...',
     'Buscando no sistema e na rede...',
     'Montando o diagnóstico para você aprovar...',
   ];
@@ -603,7 +603,7 @@ export default function OficSimpleDiagnosis({
           </div>
           <div>
             <h2 className="text-2xl font-black leading-none text-white">
-              OFIC<span className="text-tech-destaque">.</span>
+              OFI<span className="text-tech-destaque">.</span>
             </h2>
             <p className="mt-2 text-base font-bold text-slate-100">Manda do seu jeito.</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
@@ -630,7 +630,7 @@ export default function OficSimpleDiagnosis({
             <div className="mt-3 space-y-2">
               {image && (
                 <div className="relative overflow-hidden rounded-2xl border border-tech-borda">
-                  <img src={image} alt="Foto enviada para o OFIC" className="max-h-64 w-full object-cover" />
+                  <img src={image} alt="Foto enviada para o OFI" className="max-h-64 w-full object-cover" />
                   <button
                     type="button"
                     onClick={() => clearMedia('image')}
@@ -759,7 +759,7 @@ export default function OficSimpleDiagnosis({
         <div ref={resultRef} className="space-y-4">
           <section className="rounded-3xl border border-tech-destaque/30 bg-tech-cartao p-4 sm:p-6">
             <p className="text-xs font-black uppercase tracking-wider text-tech-destaque">
-              OFIC entendeu
+              OFI entendeu
             </p>
             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-200">
               {organized.vehicleLabel && (
@@ -790,7 +790,7 @@ export default function OficSimpleDiagnosis({
               )}
               {(organized.nextQuestion || result.nextQuestion) && (
                 <p className="rounded-2xl border border-amber-400/30 bg-amber-400/10 p-3 text-amber-100">
-                  <strong>OFIC pergunta:</strong> {organized.nextQuestion || result.nextQuestion}
+                  <strong>OFI pergunta:</strong> {organized.nextQuestion || result.nextQuestion}
                 </p>
               )}
             </div>
@@ -871,7 +871,7 @@ export default function OficSimpleDiagnosis({
             {!mechanicMode && sources.length > 0 && (
               <details className="mt-5 rounded-2xl bg-tech-fundo p-3">
                 <summary className="flex cursor-pointer list-none items-center justify-between text-sm font-black text-white">
-                  Fontes que o OFIC buscou
+                  Fontes que o OFI buscou
                   <ChevronDown className="h-4 w-4" />
                 </summary>
                 <ul className="mt-3 space-y-2 text-sm">
@@ -927,7 +927,7 @@ export default function OficSimpleDiagnosis({
                   ? 'Você aprovou este diagnóstico.'
                   : decision === 'rejected'
                     ? 'Você recusou este diagnóstico.'
-                    : 'Ajuste enviado para o OFIC.'}
+                    : 'Ajuste enviado para o OFI.'}
                 {decisionSaved ? ' Registrado.' : ' Guardado neste celular.'}
               </p>
             ) : (
@@ -979,7 +979,7 @@ export default function OficSimpleDiagnosis({
                   className="flex min-h-[54px] w-full items-center justify-center gap-2 rounded-2xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-60"
                 >
                   {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Send className="h-5 w-5" />}
-                  Mandar ajuste para o OFIC
+                  Mandar ajuste para o OFI
                 </button>
               </div>
             )}

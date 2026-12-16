@@ -359,7 +359,7 @@ export default function OficIA({
         onClick={() => setShowTools(false)}
         className="rounded-xl border border-tech-destaque/40 bg-tech-cartao px-4 py-3 text-sm font-black text-tech-destaque"
       >
-        ← Voltar para o OFIC
+        ← Voltar para o OFI
       </button>
       <div className="bg-tech-cartao border border-tech-borda rounded-xl p-4 sm:p-5 shadow-lg">
         <div className="flex items-center justify-between gap-3">

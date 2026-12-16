@@ -278,7 +278,7 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, pl
   ].filter(Boolean);
   return [
     p.ofic
-      ? 'Você é o OFIC, agente de diagnóstico da oficina. O mecânico mandou do jeito dele — foto, vídeo, áudio ou texto. Organize tudo, busque o que importa nas referências e traga o diagnóstico pronto para ele analisar e aprovar. Não peça formulário de recepção.'
+      ? 'Você é o OFI, agente de diagnóstico da oficina. O mecânico mandou do jeito dele — foto, vídeo, áudio ou texto. Organize tudo, busque o que importa nas referências e traga o diagnóstico pronto para ele analisar e aprovar. Não peça formulário de recepção.'
       : 'Você é o consultor técnico da oficina. Pense como mecânico experiente de balcão e bancada, não como robô.',
     'Escreva em português claro, frases curtas, palavras que mecânico e cliente entendem. Nada de jargão de tecnologia.',
     'Cruze TODAS as evidências: relato, código DTC, OBD ao vivo, histórico/memória do veículo citado no relato, foto, áudio e vídeo. Se uma evidência contradisser outra, diga isso em uncertainty.',
@@ -304,7 +304,7 @@ function buildPrompt(p: Payload, networkSummary: string, memory?: ShopMemory, pl
     '- Relato e histórico: "' + (p.description || '') + '"',
     '- Evidências anexadas: ' + (evidencias.length ? evidencias.join('; ') : 'nenhuma'),
     p.oficCase
-      ? '- Caso organizado pelo OFIC: ' + JSON.stringify(p.oficCase)
+      ? '- Caso organizado pelo OFI: ' + JSON.stringify(p.oficCase)
       : '',
     p.ofic
       ? 'Se faltar dado essencial, diagnostique com o que tem, declare a falta em oficCase.missing e faça no máximo UMA pergunta simples em nextQuestion. Não trave esperando resposta.'
@@ -440,7 +440,7 @@ async function extractOficCase(payload: Payload, apiKey: string): Promise<OficCa
     const { GoogleGenAI } = await import('@google/genai');
     const ai = new GoogleGenAI({ apiKey });
     const prompt = [
-      'Você é o OFIC organizando o que o mecânico mandou para diagnóstico.',
+      'Você é o OFI organizando o que o mecânico mandou para diagnóstico.',
       'Leia o texto e a mídia anexada. Transcreva o essencial do áudio/vídeo, leia foto de scanner/painel/peça e extraia só o que estiver evidente. Não invente placa, modelo, código ou sintoma.',
       'Se não der para identificar algo, deixe vazio e liste em missing. Faça no máximo uma pergunta simples em nextQuestion, só se ela mudar o diagnóstico.',
       'searchText: frase curta para buscar aprendizado técnico, com veículo, código e sintoma quando conhecidos.',
@@ -573,7 +573,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
           .filter(Boolean)
           .join('\n');
         if (organizedText && !payload.description?.includes(organizedText)) {
-          payload.description = [payload.description, 'Caso organizado pelo OFIC: ' + organizedText]
+          payload.description = [payload.description, 'Caso organizado pelo OFI: ' + organizedText]
             .filter(Boolean)
             .join('\n');
         }
@@ -633,7 +633,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
             attachPreventive(
               payload,
               Object.assign({}, parsed, {
-                source: payload.ofic ? 'OFIC — diagnóstico para aprovar' : 'OficIA — diagnóstico da oficina',
+                source: payload.ofic ? 'OFI — diagnóstico para aprovar' : 'OficIA — diagnóstico da oficina',
                 oficCase: (parsed as any).oficCase || payload.oficCase,
                 nextQuestion: (parsed as any).nextQuestion || payload.oficCase?.nextQuestion || '',
                 shopMemory,

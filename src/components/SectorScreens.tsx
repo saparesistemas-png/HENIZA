@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Camera, Car, Loader2, Plus, RefreshCw, Search, Send, X } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
+import RecAgent, { type RecOrganized } from './RecAgent';
 
 /**
  * Telas por setor (Fase 1): Recepção abre o carro com o relato do
@@ -272,6 +273,24 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
           <RefreshCw className="h-4 w-4" /> Atualizar
         </button>
       </header>
+
+      <RecAgent
+        cars={visible}
+        setSuccessToast={setSuccessToast}
+        onApplyOrganized={(organized: RecOrganized, photo: string | null) => {
+          setForm((f) => ({
+            plate: organized.plate || f.plate,
+            vehicle: organized.vehicle || f.vehicle,
+            customer: organized.customer || f.customer,
+            customerPhone: organized.customerPhone || f.customerPhone,
+            symptom: organized.relato || f.symptom,
+            priority: ['alta', 'urgente'].includes(organized.priority) ? organized.priority : f.priority,
+            promisedAt: organized.promisedAt || f.promisedAt,
+          }));
+          if (photo) setPhotos((prev) => [...prev, photo].slice(0, 4));
+          setShowForm(true);
+        }}
+      />
 
       <button
         type="button"
