@@ -3,12 +3,15 @@ import { RotateCcw } from 'lucide-react';
 import { COURSE_SCENES, type ScenePart } from './courseScenes';
 
 /**
- * Biblioteca interativa por marca × sistema da HENIZA EDUCA.
+ * Biblioteca interativa por sistema da HENIZA EDUCA.
  * A imagem é a cena realista (render tipo foto) do sistema, rotulada
- * como representativa — não é foto da peça exata de cada modelo.
- * Os modelos citados são os mais comuns de cada marca no Brasil e
- * as observações são de bancada, sem especificação inventada:
- * torque, medida e fluido são sempre os do manual do veículo.
+ * como representativa do conjunto — não é foto da peça exata de
+ * nenhum modelo. Por decisão do Natan (2026-12-16), não há seletor
+ * de marcas: botão de marca só volta quando houver imagem fiel
+ * daquele modelo, conferida. Até lá, as diferenças reais entre
+ * marcas ficam como observações de bancada dentro de cada sistema,
+ * sem fingir que a imagem é daquela marca e sem especificação
+ * inventada: torque, medida e fluido são sempre os do manual.
  */
 
 export type SystemId = 'freio' | 'motor' | 'cambio-manual' | 'cambio-automatico' | 'suspensao';
@@ -168,47 +171,33 @@ export function RealisticViewer({ image, title, parts, selected, onSelect }: {
 }
 
 export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?: SystemId }) {
-  const [brandId, setBrandId] = useState(BRANDS[0].id);
   const [systemId, setSystemId] = useState<SystemId>(initialSystem);
   const [selected, setSelected] = useState(0);
-  const brand = BRANDS.find((b) => b.id === brandId) || BRANDS[0];
   const system = SYSTEMS.find((s) => s.id === systemId) || SYSTEMS[0];
   const scene = COURSE_SCENES[system.scene];
   const part = scene?.parts[selected];
 
-  const pick = (fn: () => void) => { fn(); setSelected(0); };
-
   return (
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3.5">
-      <p className="text-sm font-black text-white">🚗 Modelos por marca e sistema</p>
+      <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
       <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
-        Escolha a marca e o sistema. A imagem é a cena realista do sistema, representativa do
-        conjunto — não é foto da peça exata de cada modelo. Torque, medida e fluido são sempre
-        os do manual do veículo.
+        Escolha o sistema e mexa na imagem. Ela é a cena realista do sistema, representativa
+        do conjunto — não é foto da peça exata de nenhum modelo. Torque, medida e fluido
+        são sempre os do manual do veículo.
       </p>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Marca">
-        {BRANDS.map((b) => (
-          <button key={b.id} type="button" role="tab" aria-selected={b.id === brandId}
-            onClick={() => pick(() => setBrandId(b.id))}
-            className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-black ${b.id === brandId ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
-            {b.label}
-          </button>
-        ))}
-      </div>
-      <div className="mt-2 flex flex-wrap gap-1.5" role="tablist" aria-label="Sistema">
+      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Sistema">
         {SYSTEMS.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === systemId}
-            onClick={() => pick(() => setSystemId(s.id))}
+            onClick={() => { setSystemId(s.id); setSelected(0); }}
             className={`min-h-[44px] rounded-xl px-3.5 py-2 text-xs font-black ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
             {s.label}
           </button>
         ))}
       </div>
-      <p className="mt-3 text-sm font-black text-white">{brand.label} — {system.label}</p>
-      <p className="text-xs font-semibold text-slate-400">Modelos mais comuns: {brand.models}</p>
+      <p className="mt-3 text-sm font-black text-white">{system.label}</p>
       {scene && (
-        <div className="mt-2" key={`${brandId}-${systemId}`}>
-          <RealisticViewer image={scene.image} title={`${brand.label} ${system.label}`}
+        <div className="mt-2" key={systemId}>
+          <RealisticViewer image={scene.image} title={system.label}
             parts={scene.parts} selected={selected} onSelect={setSelected} />
         </div>
       )}
@@ -228,9 +217,22 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
           <p className="mt-1 text-tech-destaque"><strong>Dica de bancada:</strong> {part.tip}.</p>
         </div>
       )}
-      <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5 text-sm leading-relaxed text-amber-100">
-        <strong>Na {brand.label}:</strong> {brand.notes[systemId]}
-      </p>
+      <div className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3.5">
+        <p className="text-sm font-black text-amber-100">Observações de bancada por marca</p>
+        <p className="mt-0.5 text-xs leading-relaxed text-amber-100/80">
+          O que muda na prática entre as marcas mais comuns neste sistema. A imagem acima é
+          representativa do conjunto, não é de nenhuma destas marcas.
+        </p>
+        <ul className="mt-2 space-y-2">
+          {BRANDS.map((b) => (
+            <li key={b.id} className="text-sm leading-relaxed text-amber-100">
+              <strong>{b.label}</strong>{' '}
+              <span className="text-xs font-semibold text-amber-100/70">({b.models})</span>
+              {' — '}{b.notes[systemId]}
+            </li>
+          ))}
+        </ul>
+      </div>
     </div>
   );
 }
