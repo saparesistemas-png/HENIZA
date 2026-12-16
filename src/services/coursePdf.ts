@@ -1,6 +1,6 @@
 /**
  * PDF leve gerado no aparelho (sem biblioteca): apostila ilustrada
- * do curso e certificado OFICIA HENIZA imprimível.
+ * do curso e certificado HENIZA EDUCA imprimível/compartilhável.
  * Ilustrações vetoriais próprias (diagramas das cenas do AVA).
  */
 import type { CourseCertificate, CourseSchematic, FreeCourse } from './platform';
@@ -338,7 +338,7 @@ function schematicPages(schematic: CourseSchematic): Page[] {
     p.text(String(i + 1), cx - w / 2 - (i >= 9 ? 5 : 2.5), cy - h / 2 + 3.5, 8, true, DARK);
   });
   p.y = boxY + boxH + 30;
-  p.para('Toque nos números na versão interativa do AVA (universidade.heniza.com) para destacar o caminho de cada componente.', 48, 74, 10, 14, false, '0.8 0.85 0.8');
+  p.para('Toque nos números na versão interativa do AVA (educa.heniza.com) para destacar o caminho de cada componente.', 48, 74, 10, 14, false, '0.8 0.85 0.8');
   p.y += 6;
   for (const [symbol, meaning] of schematic.symbols) {
     if (p.y > 730) break;
@@ -397,7 +397,7 @@ export function buildApostilaPdf(
   cover.branchH(92, 112, 42, 'GS18');
   cover.branchH(505, 726, 46, 'GS18');
   cover.center('H E N I Z A', 76, 25, true, WHITE);
-  cover.center('UNIVERSIDADE OFICIA', 104, 13, true, '0.2 1 0.5');
+  cover.center('HENIZA EDUCA', 104, 13, true, '0.2 1 0.5');
   cover.line(218, 120, 377, 120, GREEN, 2);
   cover.branchH(297, 292, 118, 'GS100');
   cover.center('CURSO LIVRE DE QUALIFICAÇÃO PROFISSIONAL', 478, 10, true, '0.8 0.85 0.8');
@@ -413,9 +413,9 @@ export function buildApostilaPdf(
   cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 648, 12, true, WHITE);
   cover.y = 672;
   for (const line of wrap(course.objective, 74).slice(0, 3)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
-  cover.center('Certificado OFICIA HENIZA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
+  cover.center('Certificado HENIZA EDUCA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
   cover.center('Não é diploma técnico nem reconhecimento do MEC.', 766, 10, false, '0.8 0.85 0.8');
-  cover.center('universidade.heniza.com', 798, 12, true, '0.2 1 0.5');
+  cover.center('educa.heniza.com', 798, 12, true, '0.2 1 0.5');
   pages.push(cover);
   // Sumário (paginado: curso completo tem muitas seções)
   let toc = new Page(); toc.y = 70;
@@ -435,7 +435,7 @@ export function buildApostilaPdf(
     toc.y += 8;
   });
   tocFlow(110);
-  toc.para('Avaliação final (15 min): 10 questões, nota mínima 60, libera o certificado OFICIA HENIZA imprimível.', 48, 72, 11, 16, true);
+  toc.para('Avaliação final (15 min): 10 questões, nota mínima 60, libera o certificado HENIZA EDUCA imprimível e compartilhável.', 48, 72, 11, 16, true);
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
@@ -595,7 +595,7 @@ export function buildApostilaPdf(
   });
   const end = new Page(); end.y = 90;
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
-  end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado OFICIA HENIZA imprimível com código verificável em universidade.heniza.com.', 48, 74, 12, 18);
+  end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.', 48, 74, 12, 18);
   end.y += 12;
   end.para('Curso livre de qualificação profissional: certificado de conclusão, não é diploma tecnico nem reconhecimento do MEC.', 48, 74, 11, 16, true);
   pages.push(end);
@@ -612,35 +612,101 @@ export function buildApostilaPdf(
     if (darkBg) p.ops.splice(2, 0, '/Wm Do');
     else p.ops.unshift('/Wm Do');
     p.line(48, 806, 547, 806);
-    p.text(`Universidade OficIA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
+    p.text(`HENIZA EDUCA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
     p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
   });
   return buildPdf(595, 842, pages.map((p) => p.ops), arts, wm.ops);
 }
 
-export function buildCertificatePdf(cert: CourseCertificate, studentName: string): Uint8Array {
+export type CertificateSignature = { name?: string; role?: string };
+
+/**
+ * Quem assina o certificado. Configurável sem mexer no fluxo:
+ * VITE_EDUCA_CERT_SIGNER_NAME / VITE_EDUCA_CERT_SIGNER_ROLE na Vercel.
+ * Sem configuração, o certificado sai assinado pela casa
+ * ("HENIZA EDUCA · Responsável pela formação"), sem inventar pessoa.
+ */
+export const CERTIFICATE_SIGNATURE: CertificateSignature = {
+  name: (import.meta as any).env?.VITE_EDUCA_CERT_SIGNER_NAME || '',
+  role: (import.meta as any).env?.VITE_EDUCA_CERT_SIGNER_ROLE || '',
+};
+
+export function buildCertificatePdf(
+  cert: CourseCertificate,
+  studentName: string,
+  options?: { signature?: CertificateSignature; hArt?: PdfArt; track?: string },
+): Uint8Array {
+  const signature = options?.signature ?? CERTIFICATE_SIGNATURE;
+  const track = options?.track || 'Trilha Tech · Oficina';
+  const issued = new Date(cert.issuedAt).toLocaleDateString('pt-BR');
+  const verifyUrl = `educa.heniza.com/?certificado=${cert.code}`;
   const p = new Page(842, 595);
-  p.rect(0, 0, 842, 595, '0.98 0.99 0.98');
-  p.rect(24, 24, 794, 547, '1 1 1', GREEN);
-  p.ops.push(`${GREEN} RG 3 w 36 ${595 - 559} 770 523 re S`);
-  // H gigante cobrindo a folha, 95% de transparência
-  p.branchH(421, 297, 340, 'GS05', true, true);
-  p.branchH(92, 96, 34, 'GS35', true);
-  p.branchH(752, 500, 34, 'GS35', true);
-  p.center('HENIZA', 92, 26, true, DARK);
-  p.center('Universidade OficIA', 122, 14, true, '0 0.5 0.22');
-  p.center('CERTIFICADO OFICIA HENIZA', 182, 30, true, DARK);
-  p.center('Certificamos que', 228, 13, false, '0.35 0.4 0.35');
-  p.center(studentName || cert.name, 268, 28, true, '0 0.4 0.18');
-  p.center('concluiu o curso livre de qualificação profissional', 304, 13, false, '0.35 0.4 0.35');
-  let y = 340;
-  for (const line of wrap(cert.courseTitle, 52)) { p.center(line, y, 19, true, DARK); y += 26; }
-  p.center(`Carga horária: ${formatHoursPdf(cert.hours)}  -  Data: ${new Date(cert.issuedAt).toLocaleDateString('pt-BR')}`, y + 14, 13);
-  p.center(`Codigo de verificação: ${cert.code}`, y + 44, 13, true, '0 0.4 0.18');
-  p.center(`Confira em universidade.heniza.com/?certificado=${cert.code}`, y + 68, 11, false, '0.35 0.4 0.35');
-  p.center('Curso livre de qualificação profissional - certificado de conclusão.', 512, 10, false, '0.45 0.5 0.45');
-  p.center('Não é diploma tecnico nem reconhecimento do MEC.', 530, 10, false, '0.45 0.5 0.45');
-  return buildPdf(842, 595, [p.ops]);
+  const GOLD = '0.85 0.65 0.13';
+  const INK = '0.05 0.09 0.07';
+  const MUTED = '0.36 0.42 0.38';
+  const NEON = '0.1 0.85 0.4';
+  // Fundo escuro da casa + painel claro: bonito impresso e na tela,
+  // sem poluição. H padrão novo no topo, na arte enviada pelo Natan.
+  p.rect(0, 0, 842, 595, '0.02 0.08 0.05');
+  p.rect(26, 26, 790, 543, '0.99 0.995 0.99', GOLD);
+  p.ops.push(`${NEON} RG 1.4 w 38 ${595 - 557} 766 519 re S`);
+  // Cantos de circuito discretos
+  for (const [cx, cy, dx, dy] of [[58, 58, 1, 1], [784, 58, -1, 1], [58, 537, 1, -1], [784, 537, -1, -1]] as const) {
+    p.line(cx, cy, cx + dx * 34, cy, NEON, 1.6);
+    p.line(cx, cy, cx, cy + dy * 34, NEON, 1.6);
+    p.circle(cx + dx * 34, cy, 3.2, NEON);
+    p.circle(cx, cy + dy * 34, 3.2, GOLD);
+  }
+  if (options?.hArt) {
+    p.rect(376, 44, 90, 90, '0.02 0.08 0.05', GOLD);
+    p.image(378, 46, 86, 86, 0);
+  } else {
+    p.branchH(421, 89, 34, 'GS100');
+  }
+  p.center('H E N I Z A   E D U C A', 158, 17, true, INK);
+  p.center('Formar, treinar e certificar no padrão HENIZA', 178, 10.5, false, MUTED);
+  p.line(331, 192, 511, 192, GOLD, 2);
+  p.center('CERTIFICADO DE CONCLUSÃO', 226, 29, true, INK);
+  p.center('Certificamos que', 254, 12.5, false, MUTED);
+  const name = (studentName || cert.name || 'Aluno').trim();
+  const nameSize = name.length > 34 ? 22 : name.length > 26 ? 26 : 31;
+  p.center(name, 290, nameSize, true, '0 0.42 0.2');
+  p.line(271, 302, 571, 302, GOLD, 1.4);
+  p.center('concluiu o curso livre de qualificação profissional', 326, 12.5, false, MUTED);
+  let y = 356;
+  for (const line of wrap(cert.courseTitle, 54).slice(0, 2)) {
+    p.center(line, y, 19, true, INK); y += 25;
+  }
+  // Trilha, carga e data em três caixas legíveis no celular e no papel
+  const chips: Array<[string, string]> = [
+    ['TRILHA', track],
+    ['CARGA HORÁRIA', formatHoursPdf(cert.hours)],
+    ['EMISSÃO', issued],
+  ];
+  chips.forEach(([label, value], i) => {
+    const x = 151 + i * 186;
+    p.rect(x, y + 8, 174, 46, '0.93 0.98 0.94', '0.55 0.8 0.62');
+    const labelW = label.length * 8 * 0.55;
+    p.text(label, x + (174 - labelW) / 2, y + 26, 8, true, MUTED);
+    const valueSize = value.length > 22 ? 10.5 : 12.5;
+    const valueW = value.length * valueSize * 0.54;
+    p.text(value, x + Math.max(6, (174 - valueW) / 2), y + 45, valueSize, true, INK);
+  });
+  const footY = y + 82;
+  // Assinatura configurável (sem pessoa inventada)
+  p.line(96, footY + 22, 336, footY + 22, MUTED, 1);
+  const signer = signature.name?.trim() || 'HENIZA EDUCA';
+  p.text(signer, 216 - (signer.length * 12 * 0.58) / 2, footY + 40, 12, true, INK);
+  const role = signature.role?.trim() || 'Responsável pela formação';
+  p.text(role, 216 - (role.length * 10 * 0.52) / 2, footY + 56, 10, false, MUTED);
+  // Conferência pública
+  p.rect(486, footY - 8, 280, 68, '0.02 0.08 0.05', GOLD);
+  p.text('CONFERÊNCIA PÚBLICA', 506, footY + 12, 8.5, true, NEON);
+  p.text(cert.code, 506, footY + 34, 15, true, WHITE);
+  p.text(verifyUrl, 506, footY + 52, 9.5, false, '0.82 0.9 0.84');
+  p.center('Curso livre de qualificação profissional — certificado de conclusão.', 534, 9.5, false, MUTED);
+  p.center('A HENIZA EDUCA não é universidade formal: não emite diploma nem tem reconhecimento do MEC.', 556, 9.5, true, MUTED);
+  return buildPdf(842, 595, [p.ops], options?.hArt);
 }
 
 export function downloadPdf(bytes: Uint8Array, filename: string) {
