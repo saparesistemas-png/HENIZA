@@ -553,9 +553,14 @@ export async function fetchEscola(
     };
   }
   const rawLessons = json.lessons ?? json.licoes ?? json.items ?? [];
+  const seenLessonIds = new Set<string>();
   const lessons = (Array.isArray(rawLessons) ? rawLessons : [])
     .map(normalizeLesson)
-    .filter((lesson): lesson is EscolaLesson => lesson !== null);
+    .filter((lesson): lesson is EscolaLesson => {
+      if (lesson === null || seenLessonIds.has(lesson.id)) return false;
+      seenLessonIds.add(lesson.id);
+      return true;
+    });
   return {
     ok: true,
     data: {
