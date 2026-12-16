@@ -60,16 +60,35 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </div>
       </section>
 
-      {/* Produtos da plataforma */}
-      <section aria-label="Produtos da HENIZA TECH" className="mt-10">
+      {/* TrindIA Mecânica: a TrindIA aplicada à operação oficina */}
+      <div className="mt-10 text-center">
+        <a
+          href="#trindia-mecanica"
+          className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-tech-destaque/50 bg-tech-destaque/10 px-7 py-3 text-base font-black text-white transition hover:bg-tech-destaque/20"
+        >
+          <Wrench className="h-5 w-5 text-tech-destaque" />
+          TrindIA <span className="text-tech-destaque">Mecânica</span>
+        </a>
+        <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-slate-500">
+          A TrindIA aplicada à mecânica: OficIA, conhecimento, probabilidade
+          e a passagem do carro pela oficina, tudo num lugar só.
+        </p>
+      </div>
+      <section id="trindia-mecanica" aria-label="TrindIA Mecânica" className="mt-8 scroll-mt-6">
         <div className="text-center">
-          <h2 className="text-xl font-black text-white sm:text-2xl">
-            Ecossistema <span className="text-tech-destaque">TrindIA</span>
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
+            HENIZA TECH · ecossistema TrindIA
+          </p>
+          <h2 className="mt-1 text-xl font-black text-white sm:text-2xl">
+            TrindIA <span className="text-tech-destaque">Mecânica</span>
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
             O TrindIA pode operar em qualquer área mudando apenas o gestor
-            comercial: o conhecimento e a probabilidade continuam alimentando
-            a operação, seja ela qual for.
+            comercial. Na mecânica, ele se chama OficIA — e dentro da
+            TrindIA Mecânica ficam o OficIA, a OricIA, a PredicIA e a
+            animação da passagem do carro pelas 7 etapas da oficina:
+            Recepção → Diagnóstico → Orçamento → Aprovação do cliente →
+            Execução → Pagamento → Entrega.
           </p>
         </div>
 
@@ -90,8 +109,9 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                 O gestor comercial do TrindIA é flexível e muda de nome conforme
                 a operação. Aqui ele se chama OficIA porque a operação é a
                 oficina: Recepção, Oficina e Financeiro, cada setor com sua tela
-                e seu agente especialista — REC, OFI e FIN — e o carro andando
-                da recepção à entrega. Em outra área, outro nome, mesma função.
+                e seu agente especialista — REC, OFI e FIN — e o carro passando por
+                diagnóstico, orçamento, aprovação do cliente, execução e
+                pagamento até a entrega, sem pular etapa. Em outra área, outro nome, mesma função.
               </p>
               <button
                 type="button"
@@ -239,8 +259,8 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               Recursos limitados e limite claro: sem IA — os agentes OFI,
               REC e FIN não entram — e sem diagnóstico. O que ela entrega é
               organização: as telas dos setores, Recepção, Oficina e
-              Financeiro, cada pessoa na sua tela, e o carro andando da
-              recepção à entrega.
+              Financeiro, cada pessoa na sua tela, e o carro passando por
+              orçamento, aprovação do cliente, execução e pagamento até a entrega.
             </p>
           </article>
 
