@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ArrowRight, BarChart3, BookOpen, Cpu, Handshake, Play, Smartphone, Wrench } from 'lucide-react';
+import { ArrowRight, BarChart3, BookOpen, ChevronDown, Cpu, GraduationCap, Handshake, Play, Smartphone, Wrench } from 'lucide-react';
 import type { ModuleTab } from '../moduleRoutes';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
 
@@ -19,6 +19,7 @@ type Props = {
  */
 export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigate, onOpenInstallModal }: Props) {
   const [playing, setPlaying] = useState(false);
+  const [mecanicaAberta, setMecanicaAberta] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const playVideo = async () => {
     setPlaying(true);
@@ -60,21 +61,27 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </div>
       </section>
 
-      {/* TrindIA Mecânica: a TrindIA aplicada à operação oficina */}
+      {/* TrindIA Mecânica: tudo de oficina fica dentro deste botão */}
       <div className="mt-10 text-center">
-        <a
-          href="#trindia-mecanica"
-          className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border-2 border-tech-destaque/50 bg-tech-destaque/10 px-7 py-3 text-base font-black text-white transition hover:bg-tech-destaque/20"
+        <button
+          type="button"
+          onClick={() => setMecanicaAberta((v) => !v)}
+          aria-expanded={mecanicaAberta}
+          aria-controls="trindia-mecanica"
+          className="inline-flex min-h-[64px] w-full max-w-xl items-center justify-center gap-2 rounded-2xl border-2 border-tech-destaque/50 bg-tech-destaque/10 px-7 py-3 text-lg font-black text-white transition hover:bg-tech-destaque/20"
         >
-          <Wrench className="h-5 w-5 text-tech-destaque" />
+          <Wrench className="h-6 w-6 text-tech-destaque" />
           TrindIA <span className="text-tech-destaque">Mecânica</span>
-        </a>
+          <ChevronDown className={`h-5 w-5 text-tech-destaque transition-transform ${mecanicaAberta ? 'rotate-180' : ''}`} />
+        </button>
         <p className="mx-auto mt-2 max-w-xl text-xs leading-relaxed text-slate-500">
-          A TrindIA aplicada à mecânica: OficIA, conhecimento, probabilidade
-          e a passagem do carro pela oficina, tudo num lugar só.
+          {mecanicaAberta
+            ? 'Tudo da oficina está aqui dentro: OficIA, setores, agentes, vídeos e treinamento.'
+            : 'Toque para abrir: tudo relacionado a oficina está dentro da TrindIA Mecânica.'}
         </p>
       </div>
-      <section id="trindia-mecanica" aria-label="TrindIA Mecânica" className="mt-8 scroll-mt-6">
+      {mecanicaAberta && (
+      <section id="trindia-mecanica" aria-label="TrindIA Mecânica" className="mt-8 animate-fadeIn scroll-mt-6">
         <div className="text-center">
           <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
             HENIZA TECH · ecossistema TrindIA
@@ -171,7 +178,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
               O receptáculo do ecossistema: acumula o conhecimento adquirido e
-              observável da operação e alimenta o TrindIA com ele — procedimento,
+              observável da oficina e alimenta a TrindIA Mecânica com ele — procedimento,
               especificação e referência, com as fontes para conferir.
             </p>
             <button
@@ -193,7 +200,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             </h3>
             <p className="mt-2 text-sm leading-relaxed text-slate-400">
               Age nas probabilidades e na estatística em prol do usuário e do
-              ecossistema: lê os sinais da operação para antecipar o que vem —
+              ecossistema: lê os sinais da oficina para antecipar o que vem —
               e fica mais certeira com os dados reais.
             </p>
             <button
@@ -205,48 +212,29 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             </button>
           </article>
         </div>
-      </section>
 
-      {/* Modelo comercial: TrindIA completa ou produtos separados */}
-      <section aria-label="TrindIA completa ou produtos separados" className="mt-12">
-        <div className="text-center">
-          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
-            Como a empresa usa
-          </p>
-          <h2 className="mt-2 text-xl font-black text-white sm:text-2xl">
-            Juntos, formam a <span className="text-tech-destaque">TrindIA</span>.
-            Separados, também funcionam.
-          </h2>
-          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            OficIA, OricIA e PredicIA juntos são o ecossistema completo, com
-            todos os recursos e benefícios. Mas nada impede a empresa de
-            querer um só — e completar depois, sem trocar de sistema.
-          </p>
+        {/* Setores e agentes da oficina */}
+        <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+          {[
+            ['Recepção', 'REC'],
+            ['Oficina', 'OFI'],
+            ['Financeiro', 'FIN'],
+            ['Equipe', 'PES'],
+            ['Gestão', 'GES'],
+          ].map(([setor, agente]) => (
+            <div key={setor} className="rounded-2xl border border-tech-borda bg-tech-cartao/70 px-3 py-3 text-center">
+              <p className="text-xs font-black uppercase tracking-wider text-white">{setor}</p>
+              <p className="mt-0.5 text-[11px] font-black tracking-widest text-tech-destaque">agente {agente}</p>
+            </div>
+          ))}
         </div>
+        <p className="mx-auto mt-2 max-w-2xl text-center text-xs leading-relaxed text-slate-500">
+          Cada setor com sua tela e seu agente especialista. Equipe/PES e
+          Gestão/GES entram nas próximas fases.
+        </p>
 
-        <article className="mt-6 rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-5 sm:p-6">
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
-            Ecossistema completo
-          </span>
-          <h3 className="mt-3 text-2xl font-black text-white">
-            Trind<span className="text-tech-destaque">IA</span> completa
-          </h3>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            O gestor comercial administra a operação por setores, com agentes
-            especialistas e diagnóstico com IA. E há o benefício que só
-            existe no conjunto: o conhecimento acumulado pela OricIA alimenta
-            o diagnóstico, e a PredicIA avisa antes de o problema virar
-            custo. É a operação inteira trabalhando com as três
-            inteligências ao mesmo tempo.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-black uppercase tracking-wider">
-            <span className="rounded-full border border-tech-borda px-3 py-1 text-slate-300">OficIA · gestão e diagnóstico</span>
-            <span className="rounded-full border border-cyan-400/30 px-3 py-1 text-cyan-300">OricIA · conhecimento</span>
-            <span className="rounded-full border border-violet-400/30 px-3 py-1 text-violet-300">PredicIA · probabilidade</span>
-          </div>
-        </article>
-
-        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+        {/* OficIA sozinha + treinamento: também são da oficina, ficam aqui dentro */}
+        <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
             <h3 className="flex items-center gap-2 text-lg font-black text-white">
               <Wrench className="h-5 w-5 text-tech-destaque" />
@@ -261,6 +249,86 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               organização: as telas dos setores, Recepção, Oficina e
               Financeiro, cada pessoa na sua tela, e o carro passando por
               orçamento, aprovação do cliente, execução e pagamento até a entrega.
+            </p>
+          </article>
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <h3 className="flex items-center gap-2 text-lg font-black text-white">
+              <GraduationCap className="h-5 w-5 text-amber-300" />
+              Treinamento da equipe
+            </h3>
+            <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              HENIZA EDUCA · trilha Tech/Oficina
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              A formação de quem trabalha na oficina fica na HENIZA EDUCA,
+              filha da Holding: lições da recepção à entrega, com o
+              conhecimento da OricIA alimentando o conteúdo.
+            </p>
+            <a
+              href="https://educa.heniza.com"
+              className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-amber-400/40 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10"
+            >
+              Abrir a HENIZA EDUCA <ArrowRight className="h-4 w-4" />
+            </a>
+          </article>
+        </div>
+      </section>
+      )}
+
+      {/* Modelo comercial: TrindIA completa ou produtos separados */}
+      <section aria-label="TrindIA completa ou produtos separados" className="mt-12">
+        <div className="text-center">
+          <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
+            Como a empresa usa
+          </p>
+          <h2 className="mt-2 text-xl font-black text-white sm:text-2xl">
+            Juntos, formam a <span className="text-tech-destaque">TrindIA</span>.
+            Separados, também funcionam.
+          </h2>
+          <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            O gestor comercial, a OricIA e a PredicIA juntos são o ecossistema completo, com
+            todos os recursos e benefícios. Mas nada impede a empresa de
+            querer um só — e completar depois, sem trocar de sistema.
+          </p>
+        </div>
+
+        <article className="mt-6 rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-5 sm:p-6">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
+            Ecossistema completo
+          </span>
+          <h3 className="mt-3 text-2xl font-black text-white">
+            Trind<span className="text-tech-destaque">IA</span> completa
+          </h3>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            O gestor comercial administra a operação, com agentes
+            especialistas por setor. E há o benefício que só existe no
+            conjunto: o conhecimento acumulado pela OricIA alimenta as
+            decisões, e a PredicIA avisa antes de o problema virar custo.
+            É a operação inteira trabalhando com as três inteligências ao
+            mesmo tempo — na mecânica, isso é a TrindIA Mecânica, no botão acima.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2 text-[11px] font-black uppercase tracking-wider">
+            <span className="rounded-full border border-tech-borda px-3 py-1 text-slate-300">Gestor comercial · gestão da operação</span>
+            <span className="rounded-full border border-cyan-400/30 px-3 py-1 text-cyan-300">OricIA · conhecimento</span>
+            <span className="rounded-full border border-violet-400/30 px-3 py-1 text-violet-300">PredicIA · probabilidade</span>
+          </div>
+        </article>
+
+        <div className="mt-4 grid gap-4 sm:grid-cols-3">
+          <article className="rounded-3xl border border-tech-borda bg-tech-cartao/80 p-5">
+            <h3 className="flex items-center gap-2 text-lg font-black text-white">
+              <Wrench className="h-5 w-5 text-tech-destaque" />
+              Gestor comercial sozinho
+            </h3>
+            <p className="mt-1 text-[11px] font-black uppercase tracking-widest text-slate-500">
+              Administrar o negócio
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-slate-400">
+              Recursos limitados e limite claro: sem IA e sem os agentes
+              especialistas. O que ele entrega é organização — as telas dos
+              setores da operação, cada pessoa na sua tela, e o trabalho
+              andando do início à entrega. Na mecânica, esse gestor se
+              chama OficIA e está dentro da TrindIA Mecânica.
             </p>
           </article>
 
