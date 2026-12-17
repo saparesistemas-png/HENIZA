@@ -35,7 +35,7 @@ export default function OficIAAssistant({ sector, viewSector, platformAdmin, tok
   const [msgs, setMsgs] = useState<Msg[]>([
     {
       from: 'assistant',
-      text: 'Sou o Assistente OficIA, o oficial do sistema. Pergunte da operação — setores, prova da peça, link do cliente, recepção, Universidade — que eu mostro onde clicar.',
+      text: 'Sou o Assistente OficIA, o oficial do sistema. Pergunte da operação — setores, prova da peça, link do cliente, recepção, EDUCA — que eu mostro onde clicar.',
     },
   ]);
   const listRef = useRef<HTMLDivElement>(null);

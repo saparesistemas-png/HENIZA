@@ -413,7 +413,7 @@ export function buildApostilaPdf(
   cover.center('HENIZA EDUCA', 104, 13, true, '0.2 1 0.5');
   cover.line(218, 120, 377, 120, GREEN, 2);
   cover.branchH(297, 292, 118, 'GS100');
-  cover.center('CURSO LIVRE DE QUALIFICAÇÃO PROFISSIONAL', 478, 10, true, '0.8 0.85 0.8');
+  cover.center((course.category || 'Curso livre de aperfeiçoamento profissional').toUpperCase(), 478, 10, true, '0.8 0.85 0.8');
   cover.y = 522;
   for (const line of wrap(course.title, 27)) { cover.center(line, cover.y, 31, true, WHITE); cover.y += 39; }
   if (course.subtitle) {
@@ -423,7 +423,7 @@ export function buildApostilaPdf(
     }
   }
   const lessonsTotal = course.modules.reduce((n, m) => n + m.lessons.length, 0);
-  cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 648, 12, true, WHITE);
+  cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)} online certificadas${course.recommendedPracticeHours ? ` + até ${formatHoursPdf(course.recommendedPracticeHours)} prática recomendada` : ''}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 648, 12, true, WHITE);
   cover.y = 672;
   for (const line of wrap(course.objective, 74).slice(0, 3)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
   cover.center('Certificado HENIZA EDUCA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
@@ -452,7 +452,7 @@ export function buildApostilaPdf(
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
-  toc.para(`Carga horária honesta: ${formatHoursPdf(course.hours)} = soma das lições (leitura pelo tamanho do texto + introdução de cada seção, 2 min de leitura da perspectiva de aprendizado + prática guiada + estudo dos esquemas interativos, 8 min cada, e das cenas ilustradas 3D, 5 min cada) + avaliações de seção (10 min cada) + prova final (15 min).`, 48, 72, 11, 16, true);
+  toc.para(`Carga online certificada: ${formatHoursPdf(course.hours)} de conteúdo e avaliações online. A prática guiada das lições (até ${formatHoursPdf(course.recommendedPracticeHours || 0)}) é recomendada e não é conferida pelo AVA, por isso não entra na carga certificada. Os tempos por lição no sumário somam leitura e prática recomendada.`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Cenas ilustradas 3D: uma página por cena, na seção da lição
   const scenePages = (sceneId: string): Page[] => {
@@ -610,7 +610,7 @@ export function buildApostilaPdf(
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
   end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.', 48, 74, 12, 18);
   end.y += 12;
-  end.para('Curso livre de qualificação profissional: certificado de conclusão, não é diploma tecnico nem reconhecimento do MEC.', 48, 74, 11, 16, true);
+  end.para('Curso livre de aperfeiçoamento profissional: certificado de conclusão online, não é diploma tecnico nem reconhecimento do MEC. Prática guiada recomendada e não conferida não entra na carga certificada.', 48, 74, 11, 16, true);
   pages.push(end);
   // Marca d'água: H tecnológico gigante cobrindo a folha toda, ramos
   // até as bordas, 95% de transparência (GS05), atrás do conteúdo.
@@ -696,7 +696,7 @@ export function buildCertificatePdf(
   const hoursText = formatHoursPdf(cert.hours).replace(/h$/, cert.hours === 1 ? ' hora' : ' horas');
   const cols: Array<[string, string]> = [
     ['TRILHA', track],
-    ['CARGA HORÁRIA', hoursText],
+    ['CARGA ONLINE CERTIFICADA', hoursText],
     ['DATA DE CONCLUSÃO', issued],
   ];
   const colY = Math.max(y + 16, 424);
@@ -722,8 +722,16 @@ export function buildCertificatePdf(
   p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(codeCx - codeLabelW / 2)} ${fmt(595 - 508)} Td (${esc(codeLabel)}) Tj ET`);
   p.serif(cert.code, codeCx - p.serifWidth(cert.code, 17, true) / 2, 534, 17, true, CREAM);
   p.serif(verifyUrl, codeCx - p.serifWidth(verifyUrl, 10.5) / 2, 554, 10.5, false, MUTED);
+  const practiceHours = cert.practiceHours ?? (cert.courseId === 'diagnostico-automotivo-essencial' ? 14.8 : undefined);
+  if (practiceHours) {
+    p.centerSerif(
+      cert.hours > 8
+        ? 'Carga registrada na emissão; a prática guiada recomendada não foi conferida pelo AVA.'
+        : `Mais até ${formatHoursPdf(practiceHours)} de prática guiada recomendada, não conferida pelo AVA e fora da carga certificada.`,
+      562, 9.5, false, MUTED);
+  }
   p.centerSerif(
-    'Curso livre de qualificação profissional. A HENIZA EDUCA não é universidade formal, não emite diploma e não possui reconhecimento do MEC.',
+    'Curso livre de aperfeiçoamento profissional. A HENIZA EDUCA não é universidade formal, não emite diploma e não possui reconhecimento do MEC.',
     576, 8.5, false, MUTED);
   return buildPdf(842, 595, [p.ops], bg);
 }

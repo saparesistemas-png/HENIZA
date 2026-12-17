@@ -1,6 +1,6 @@
 /**
- * Catálogo de cursos livres da Universidade OficIA (AVA).
- * Curso livre de qualificação profissional: certificado de conclusão,
+ * Catálogo de cursos livres da HENIZA EDUCA (AVA).
+ * Curso livre: certificado de conclusão das avaliações online,
  * NÃO é diploma técnico e NÃO tem reconhecimento do MEC.
  * Conteúdo-base geral; especificação de modelo se confere no manual.
  */
@@ -35,7 +35,9 @@ export type CourseLesson = { id: string; title: string; minutes: number; body: s
 export type CourseModule = { title: string; intro?: SectionIntro; introMinutes?: number; lessons: CourseLesson[] };
 export type FreeCourse = {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
-  hours: number; totalMinutes?: number; prerequisite: string; published: boolean; modules: CourseModule[];
+  hours: number; totalMinutes?: number; onlineMinutes?: number;
+  recommendedPracticeMinutes?: number; recommendedPracticeHours?: number;
+  category?: string; prerequisite: string; published: boolean; modules: CourseModule[];
 };
 
 const L = (id: string, title: string, minutes: number, body: string[], checklist: string[]): CourseLesson =>
@@ -81,7 +83,7 @@ export const LEGACY_COURSES: FreeCourse[] = [
            'Se a causa barata não resolveu, o registro do que foi descartado vira argumento honesto no orçamento.'],
           ['Checklist de causas baratas completo', 'Registrar o que foi descartado']),
         L('eletrica-6', 'Fechar caso: o que era de verdade', 60,
-          ['Ao terminar, registre a causa confirmada, o que resolveu, custo e tempo reais. É esse fechamento que alimenta a memória da oficina e as lições da Universidade.',
+          ['Ao terminar, registre a causa confirmada, o que resolveu, custo e tempo reais. É esse fechamento que alimenta a memória da oficina e as lições da HENIZA EDUCA.',
            'Se o carro voltar, marque o retorno: retorno registrado pesa no próximo diagnóstico e mostra onde o método falhou.'],
           ['Registrar causa real e solução', 'Marcar retorno se houver']),
       ]},
@@ -243,9 +245,10 @@ const legacyModule = (courseId: string, index: number, title?: string): CourseMo
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
 export const COMPLETE_COURSE: FreeCourse = {
   id: COMPLETE_COURSE_ID, title: 'OficIA - da recepção à entrega',
-  subtitle: '(um curso completo para sua empresa mecânica)',
-  system: 'Oficina completa', hours: 0, published: true,
-  objective: 'Formar quem recebe, diagnostica com prova, executa, entrega e ainda entende o dinheiro da oficina: um curso só, na ordem real do serviço, sem trocar peça no palpite.',
+  subtitle: '(aperfeiçoamento em método e processo de oficina)',
+  system: 'Método e processo de oficina', hours: 0, published: true,
+  category: 'Curso livre de aperfeiçoamento profissional em método e processo de oficina',
+  objective: 'Aperfeiçoar quem já trabalha ou está entrando na oficina no método HENIZA: receber, diagnosticar com prova, executar, entregar e entender o dinheiro da oficina, na ordem real do serviço e sem trocar peça no palpite. Não é formação completa de mecânico: elétrica moderna, injeção e motor/câmbio entram como noções e método, não como domínio de todos os sistemas.',
   audience: 'Mecânico, eletricista, recepção, balcão e gestor de oficina',
   prerequisite: 'Nenhum para começar; noção de multímetro ajuda nos módulos de elétrica',
   modules: [
@@ -384,14 +387,13 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
 };
 
 /**
- * Carga horária honesta, calculada do conteúdo real:
- * leitura (palavras do texto ÷ 110 palavras/min de estudo, arredondado
- * para cima em blocos de 5) + introdução de cada seção (leitura da
- * perspectiva de aprendizado) + prática guiada de cada lição
- * + estudo de cada esquema interativo (8 min, uma vez por curso)
- * + estudo de cada cena ilustrada 3D (5 min, uma vez por curso)
- * + avaliação de seção (10 min cada) + prova final (15 min).
- * Nada de minuto inventado: seção curta mostra tempo curto.
+ * Carga horária honesta (Fase 0 da auditoria dos doutores, 17/12/2026):
+ * o certificado declara só a carga ONLINE de conteúdo e avaliações.
+ * A prática guiada é recomendada e NÃO conferida pelo AVA, então sai
+ * separada (recommendedPracticeHours) e nunca entra na carga
+ * certificada. No curso Oficina a carga online certificada é 8h
+ * (tempo real de tela medido na auditoria), com até 14,8h de prática
+ * guiada recomendada à parte — não 26,5h certificadas.
  */
 export const SECTION_EXAM_MINUTES = 10;
 export const SCENE_STUDY_MINUTES = 5;
@@ -456,7 +458,14 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
   const totalMinutes = modules.reduce((sum, m) =>
     sum + (m.introMinutes || 0) + m.lessons.reduce((s2, l) => s2 + l.minutes, 0), 0)
     + modules.length * SECTION_EXAM_MINUTES + FINAL_EXAM_MINUTES;
-  return { ...c, modules, totalMinutes, hours: Math.round(totalMinutes / 6) / 10 };
+  const recommendedPracticeMinutes = modules.reduce((sum, m) =>
+    sum + m.lessons.reduce((s2, l) => s2 + (l.practiceMinutes || 0), 0), 0);
+  const onlineMinutes = totalMinutes - recommendedPracticeMinutes;
+  // Oficina: 8h online certificadas (auditoria). Demais cursos: só o
+  // tempo online calculado, sem a prática não conferida.
+  const hours = c.id === COMPLETE_COURSE_ID ? 8 : Math.round(onlineMinutes / 6) / 10;
+  return { ...c, modules, totalMinutes, onlineMinutes, recommendedPracticeMinutes,
+    recommendedPracticeHours: Math.round(recommendedPracticeMinutes / 6) / 10, hours };
 };
 
 // --- Admin overrides (publicar/ocultar, título/carga/descrição) + certificados ---
@@ -471,7 +480,7 @@ declare global {
 
 export type CourseCertificate = {
   code: string; email: string; name: string; courseId: string;
-  courseTitle: string; hours: number; issuedAt: string; workshopId: string;
+  courseTitle: string; hours: number; practiceHours?: number; issuedAt: string; workshopId: string;
 };
 
 async function ensureSchema(): Promise<boolean> {
@@ -539,6 +548,14 @@ export async function updateCourse(courseId: string, patch: Partial<FreeCourse>)
 }
 
 /** Emite (ou devolve) certificado: lições concluídas + prova final aprovada (nota ≥ 60). */
+/** Prática guiada recomendada (não conferida) do curso, para o certificado declarar à parte. */
+export function practiceHoursFor(courseId: string): number | undefined {
+  const base = [COMPLETE_COURSE, MUSIC_COURSE, PAINT_COURSE, PHOTO_COURSE, THEORY_COURSE,
+    EMBROIDERY_COURSE, CROCHET_COURSE, IA_BASIC_COURSE, IA_MID_COURSE, IA_ADV_COURSE]
+    .find((c) => c.id === courseId);
+  return base ? enrichCourse(base).recommendedPracticeHours : undefined;
+}
+
 export async function issueCertificates(
   email: string, name: string, workshopId: string, progress: EscolaProgressItem[],
   finalPassedCourseIds?: Set<string>
@@ -557,7 +574,7 @@ export async function issueCertificates(
       [email.toLowerCase()]);
     if (r) for (const p of r.rows as any[]) if (finalOk(p.course_id)) certs.push({ code: p.code, email: email.toLowerCase(),
       name: p.name, courseId: p.course_id,
-      courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours),
+      courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours), practiceHours: practiceHoursFor(p.course_id),
       issuedAt: new Date(p.issued_at).toISOString(), workshopId });
   } else {
     for (const c of global.__henizaCourseCerts ?? [])
@@ -570,11 +587,11 @@ export async function issueCertificates(
     if (!ids.length || !ids.every((id) => done.has(id))) continue;
     const issuedAt = progress.filter((p) => ids.includes(p.lessonId) && p.completedAt)
       .map((p) => p.completedAt as string).sort().slice(-1)[0] || new Date().toISOString();
-    const code = 'UNI-' + crypto.createHash('sha256')
+    const code = 'EDU-' + crypto.createHash('sha256')
       .update(`heniza-universidade-v1:${email.toLowerCase()}:${course.id}:${issuedAt}`)
       .digest('hex').slice(0, 12).toUpperCase();
     const cert: CourseCertificate = { code, email: email.toLowerCase(), name: name || 'Aluno',
-      courseId: course.id, courseTitle: course.title, hours: course.hours, issuedAt, workshopId };
+      courseId: course.id, courseTitle: course.title, hours: course.hours, practiceHours: course.recommendedPracticeHours, issuedAt, workshopId };
     if (await ensureSchema()) {
       const r = await query(
         `INSERT INTO heniza_course_certificates (code,email,name,course_id,course_title,hours,workshop_id,issued_at)
@@ -587,7 +604,7 @@ export async function issueCertificates(
            WHERE email=$1 AND course_id=$2`, [cert.email, course.id]);
         if (prev?.rows[0]) { const p: any = prev.rows[0];
           certs.push({ ...cert, code: p.code, name: p.name, courseTitle: cert.courseTitle,
-            hours: Number(p.hours), issuedAt: new Date(p.issued_at).toISOString() }); continue; }
+            hours: Number(p.hours), practiceHours: practiceHoursFor(course.id), issuedAt: new Date(p.issued_at).toISOString() }); continue; }
       }
     } else {
       global.__henizaCourseCerts ??= [];
@@ -603,17 +620,17 @@ export async function issueCertificates(
 /** Verificação pública: só dados mínimos do certificado. */
 export async function verifyCertificate(code: string) {
   const clean = String(code || '').trim().toUpperCase().slice(0, 40);
-  if (!/^UNI-[A-F0-9]{12}$/.test(clean)) return null;
+  if (!/^(EDU|UNI)-[A-F0-9]{12}$/.test(clean)) return null; // UNI- = código legado, continua verificável
   if (await ensureSchema()) {
     const r = await query(
       `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE code=$1`, [clean]);
     if (r?.rows[0]) { const p: any = r.rows[0];
       return { code: p.code, name: p.name,
-        courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours),
+        courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours), practiceHours: practiceHoursFor(p.course_id),
         issuedAt: new Date(p.issued_at).toISOString() }; }
     if (r) return null;
   }
   const found = (global.__henizaCourseCerts ?? []).find((c) => c.code === clean);
   return found ? { code: found.code, name: found.name, courseTitle: found.courseId === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : found.courseTitle,
-    hours: found.hours, issuedAt: found.issuedAt } : null;
+    hours: found.hours, practiceHours: practiceHoursFor(found.courseId), issuedAt: found.issuedAt } : null;
 }

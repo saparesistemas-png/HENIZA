@@ -37,8 +37,8 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       ],
       [
         'Tensão de carga: motor ligado, sem acelerador preso, meça de novo nos bornes. Depois ligue farol e ventilador e meça outra vez.',
-        'Referência geral, confira o manual: cerca de 13,8 a 14,4 V com motor ligado.',
-        'Se ficar perto da tensão de repouso ou cair com os consumidores: investigue correia, conexões do alternador e o próprio alternador, nessa ordem.',
+        'Referência geral de sistema convencional, confira o manual: cerca de 13,8 a 14,4 V com motor ligado. Carro com carga inteligente, start-stop, bateria AGM/EFB e sensor IBS pode variar a tensão de propósito — faixa fixa não condena alternador nem bateria nesses modelos.',
+        'Se ficar perto da tensão de repouso ou cair com os consumidores: investigue correia, conexões do alternador e o próprio alternador, nessa ordem. Em carga inteligente, compare com a estratégia do manual antes de condenar.',
       ],
       [
         'Queda de tensão no positivo: multímetro entre o borne positivo da bateria e o terminal positivo do motor de partida. Peça para alguém dar a partida e observe a leitura durante o giro.',
@@ -48,7 +48,7 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       [
         'Queda de tensão na massa: multímetro entre o borne negativo da bateria e uma parte limpa do bloco do motor. Dê a partida e observe. Repita entre borne negativo e carroceria.',
         'Referência geral: queda ideal abaixo de cerca de 0,2 a 0,3 V por lado.',
-        'Queda maior no bloco: massa do motor ruim. Na carroceria: massa da carroceria ruim. Corrija a massa e confirme com o mesmo teste.',
+        'Queda maior no bloco: massa do motor ruim. Na carroceria: massa da carroceria ruim. Corrija a massa e confirme com o mesmo teste. E some as quedas: positivo + massa é a perda total no caminho — aprovar cada lado sozinho pode esconder soma alta demais.',
       ],
     ],
     mistakes: [
@@ -57,6 +57,7 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       'Trocar a bateria sem testar carga: a nova descarrega igual e volta como garantia.',
     ],
     safety: [
+      '⛔ Parada — híbrido, elétrico ou 48 V: cabo ou conector laranja é alta tensão. Reconheça e não toque: não solte conector, não meça e não desmonte sem formação e procedimento do fabricante. Este curso é do sistema 12 V convencional.',
       'Bateria: nada de ferramenta solta sobre os bornes e nada de encostar chave entre positivo e carroceria. Curto em bateria queima fio, mão e olho. Tire anel e relógio de metal.',
       'Ao desconectar, solte primeiro o negativo e isole o terminal. Na partida para teste, câmbio em neutro ou P, freio de mão puxado e ninguém na frente do carro.',
     ],
@@ -68,7 +69,7 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       'Proibido: testar faísca encostando fio no borne ou fechar curto para ver se tem força.',
     ],
     caseStudy: 'Exemplo real: Onix com código P0562 (tensão baixa do sistema) e medição de 12,1 V contra 13,8-14,4 V esperados com o motor ligado. A lição do caso: código de tensão baixa pede medição primeiro — alternador/regulador ou massa do motor entram como suspeitos, e qualquer outro diagnóstico eletrônico fica suspeito até a alimentação ficar firme.',
-    practice: 'Em um carro da oficina: meça a bateria em repouso, depois com motor ligado, depois com farol e ventilador ligados. Anote os três valores. Em seguida faça a queda de tensão do lado positivo e do lado da massa durante a partida e anote. Compare com as referências gerais e escreva a decisão em uma frase.',
+    practice: 'Em um carro da oficina: meça a bateria em repouso, depois com motor ligado, depois com farol e ventilador ligados. Anote os três valores. Em seguida faça a queda de tensão do lado positivo e do lado da massa durante a partida, anote cada uma e some as duas — a soma é a perda total. Compare com as referências gerais e escreva a decisão em uma frase.',
     practiceMinutes: 25,
     summary: 'Tensão boa na bateria não garante tensão boa no consumidor. Meça em repouso, carregando e sob carga, e procure a queda no caminho: borne, cabo e massa. Quem mede o caminho não troca peça à toa.',
     glossary: [
@@ -109,9 +110,9 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
         'Se falhar ao mexer num trecho, você achou a região. Pare ali, abra, inspecione fio a fio e repare. Não condene a peça da ponta.',
       ],
       [
-        'Continuidade com prova: com a bateria desligada e as duas pontas do circuito soltas, meça continuidade do fio de ponta a ponta mexendo o chicote ao mesmo tempo.',
-        'Continuidade firme, sem piscar no multímetro enquanto mexe.',
-        'Se piscar ou abrir ao mexer: fio partido por dentro. Repare o trecho com emenda bem feita e isolada, ou troque o trecho.',
+        'Continuidade como triagem, não como prova final: com a bateria desligada e as duas pontas do circuito soltas, meça continuidade do fio de ponta a ponta mexendo o chicote ao mesmo tempo. Um filamento só já bipa e cai sob carga.',
+        'Continuidade firme, sem piscar no multímetro enquanto mexe — e, para provar, queda de tensão pequena com o circuito trabalhando.',
+        'Se piscar ou abrir ao mexer: fio partido por dentro. Repare o trecho com emenda bem feita e isolada, ou troque o trecho. Bipou mas cai sob carga: também é fio/conector ruim.',
       ],
     ],
     mistakes: [
@@ -120,7 +121,7 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       'Emenda torcida com fita isolante frouxa em área quente ou molhada: volta oxidada em semanas.',
     ],
     safety: [
-      'Conector de airbag e de pré-tensionador: não mexa, não meça resistência e não solte com a bateria ligada. Siga o manual do modelo e, sem preparo, não toque.',
+      '⛔ Parada — airbag e pré-tensionador: não mexa, não meça resistência, não solte conector com a bateria ligada e respeite o tempo de descarga do capacitor e a cinta do volante indicados no manual. Sem preparo e procedimento do modelo, não toque.',
       'Antes de soltar conector de módulo ou sensor, ignição desligada. Em circuito de partida e alternador, cuidado com curto do positivo na carroceria.',
     ],
     tools: [
@@ -133,11 +134,11 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
     caseStudy: 'Exemplo de bancada (ilustrativo): carro falhava só em rua esburacada e o scanner apontava sensor. No teste de mexer o chicote por trechos, a falha apareceu ao tocar perto do conector. Um pino estava recuado. Recolocado o terminal, a falha sumiu sem trocar sensor nenhum.',
     practice: 'Escolha um conector acessível do cofre. Desligue a ignição, solte, fotografe os pinos, faça o puxão leve fio a fio e reencaixe até travar. Depois, com o motor ligado e em local seguro, mexa o chicote por trechos curtos e observe se algo muda. Anote o que viu.',
     practiceMinutes: 30,
-    summary: 'Conector é peça, e das que mais falham. Olhe o pino, puxe o fio de leve, mexa o chicote por trechos e prove continuidade mexendo. Só condene a peça da ponta depois que o caminho estiver provado.',
+    summary: 'Conector é peça, e das que mais falham. Olhe o pino, puxe o fio de leve, mexa o chicote por trechos e use a continuidade só como triagem: a prova é a queda de tensão sob carga. Só condene a peça da ponta depois que o caminho estiver provado.',
     glossary: [
       ['Pino recuado', 'Terminal que escapou para dentro do conector e não encosta no outro lado.'],
       ['Intermitente', 'Defeito que aparece e some, geralmente com vibração, calor ou umidade.'],
-      ['Continuidade', 'Prova de que o fio conduz de ponta a ponta, sem corte no caminho.'],
+      ['Continuidade', 'Triagem de que o fio conduz de ponta a ponta. Um filamento bipa; a prova final é queda de tensão sob carga.'],
       ['Chicote', 'Conjunto de fios que liga sensores, atuadores e módulos do carro.'],
     ],
   },
@@ -163,7 +164,7 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       ],
       [
         'Confira a alimentação do sistema: bateria em repouso e tensão de carga, como na lição de tensão e massa.',
-        'Referência geral, confira o manual: repouso cerca de 12,4 a 12,7 V e carga cerca de 13,8 a 14,4 V.',
+        'Referência geral, confira o manual: repouso cerca de 12,4 a 12,7 V e carga cerca de 13,8 a 14,4 V em sistema convencional (carga inteligente/start-stop/AGM pode variar de propósito; confira o manual).',
         'Tensão baixa gera código em cascata. Corrija a alimentação primeiro e só então releia os códigos.',
       ],
       [
@@ -225,8 +226,8 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
         'Sem alimentação ou com valor caindo: o defeito está no caminho ou no módulo que alimenta. Não troque o sensor ainda.',
       ],
       [
-        'Massa do sensor: meça a queda entre a massa do sensor e o borne negativo da bateria, com o circuito trabalhando.',
-        'Referência geral: queda ideal abaixo de cerca de 0,2 a 0,3 V.',
+        'Massa do sensor: meça a queda entre a massa do sensor e o borne negativo da bateria, com o circuito trabalhando. Não confunda com cabo de partida: massa de sensor é referência fina.',
+        'Referência geral: queda ideal de no máximo cerca de 0,05 a 0,1 V na massa de sensor (0,2–0,3 V é tolerância de cabo de partida, não de sensor).',
         'Queda maior: massa ruim desloca o sinal e o módulo lê errado. Corrija a massa e releia o sinal.',
       ],
       [
@@ -284,7 +285,7 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
     tests: [
       [
         'Checklist de alimentação: bateria em repouso, tensão de carga e queda nas massas principais, como nas lições anteriores.',
-        'Referência geral, confira o manual: repouso cerca de 12,4 a 12,7 V, carga cerca de 13,8 a 14,4 V, queda ideal abaixo de cerca de 0,2 a 0,3 V por lado.',
+        'Referência geral, confira o manual: repouso cerca de 12,4 a 12,7 V, carga cerca de 13,8 a 14,4 V em sistema convencional (carga inteligente pode variar; confira o manual), queda ideal nas massas principais abaixo de cerca de 0,2 a 0,3 V por lado.',
         'Fora disso: corrija a base primeiro. Metade dos códigos estranhos nasce de alimentação fraca.',
       ],
       [
@@ -540,9 +541,9 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
         'Disco abaixo do mínimo com pastilha nova é economia falsa: explique e orce o conjunto certo.',
       ],
       [
-        'Desmontagem com o carro bem apoiado: solte a pinça sem deixar pendurada pela mangueira; apoie com arame ou suporte. Recolha o êmbolo com a ferramenta certa, observando o nível do reservatório subir.',
-        'Pinça apoiada sem forçar a mangueira e êmbolo recolhendo suave, sem travar nem rasgar coifa.',
-        'Êmbolo duro ou coifa rasgada: pinça precisa de reparo ou troca provada. Forçar na marreta estraga mais.',
+        'Antes de recolher: identifique o tipo de pinça. Traseira com freio de estacionamento eletrônico (EPB) exige modo de serviço pelo scanner conforme o modelo, e êmbolo rosqueado gira ao recolher com a ferramenta própria — forçar reto destrói atuador e pinça. Desmontagem com o carro bem apoiado: solte a pinça sem deixar pendurada pela mangueira; apoie com arame ou suporte. Para recolher o êmbolo, abra o sangrador com mangueira para recipiente e deixe o fluido velho sair por ali, em vez de empurrá-lo de volta para o modulador ABS; feche o sangrador ao fim e confira o nível do reservatório, retirando o excesso.',
+        'Pinça apoiada sem forçar a mangueira, êmbolo recolhendo suave pelo procedimento do tipo de pinça, sem travar nem rasgar coifa, e fluido velho saindo pelo sangrador.',
+        'Êmbolo duro, coifa rasgada ou EPB sem modo de serviço disponível: pare. Pinça precisa de reparo, troca provada ou procedimento do modelo. Forçar na marreta estraga mais.',
       ],
       [
         'Limpeza e movimento: limpe cubo, apoio da pastilha e pinos guia. Confira se os pinos deslizam livres e lubrifique com o produto próprio para freio, pouco e no lugar certo, longe do material de atrito.',
@@ -561,18 +562,18 @@ export const DEEP_ELETRICA_FREIOS: Record<string, {
       'Sair com o carro sem bombear o pedal até firmar: a primeira pisada vai até o fundo.',
     ],
     safety: [
-      'Cavalete ou elevador travado sempre. Nunca trabalhe com o carro só no macaco, e confira o apoio antes de tirar a roda.',
+      '⛔ Parada — elevador: confira capacidade, pontos de apoio do modelo e travas engatadas antes de subir, com área livre embaixo. Nunca trabalhe com o carro só no macaco, e confira o apoio antes de tirar a roda.',
       'Poeira de freio não se sopra com ar comprimido na cara: limpe com produto próprio e pano, com máscara quando houver poeira. E pedal firme confirmado antes de mover o carro.',
     ],
     tools: [
       'Paquímetro ou micrômetro e torquímetro para aperto conforme o manual.',
-      'Ferramenta de recolher êmbolo adequada ao tipo de pinça.',
+      'Ferramenta de recolher êmbolo adequada ao tipo de pinça (com giro, se rosqueado) e scanner com modo de serviço, se houver EPB.',
       'Escova de aço, limpa-freios e lubrificante próprio para pinos e apoios.',
       'Suporte ou arame para apoiar a pinça sem forçar a mangueira.',
       'Proibido: marreta no êmbolo, graxa comum em pino e pinça pendurada na mangueira.',
     ],
     caseStudy: 'Exemplo de bancada (ilustrativo): freio recém-trocado voltou com ruído e tremida leve. Ao abrir, o cubo estava com ferrugem e um pino guia seco. Limpeza do cubo, pino livre e remontagem resolveram sem trocar peça nova de novo. A peça era boa; a montagem é que não era.',
-    practice: 'Acompanhe ou execute uma troca completa com supervisão: medição e foto antes, pinça apoiada, êmbolo recolhido com ferramenta, cubo e pinos limpos, montagem com aperto correto e pedal bombeado até firmar ainda parado. Anote cada etapa marcada.',
+    practice: 'Acompanhe ou execute uma troca completa com supervisão: medição e foto antes, tipo de pinça identificado (EPB/rosqueado/comum), pinça apoiada, êmbolo recolhido pelo procedimento certo com o sangrador aberto para o fluido velho sair, cubo e pinos limpos, montagem com aperto correto e pedal bombeado até firmar ainda parado. Anote cada etapa marcada.',
     practiceMinutes: 40,
     summary: 'Trocar pastilha e disco é metade do serviço; a outra metade é limpeza, pino livre, cubo limpo e pedal firme antes de mover. Meça antes, monte limpo e prove parado. É isso que separa troca de retrabalho.',
     glossary: [

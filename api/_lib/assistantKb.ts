@@ -236,7 +236,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     answer:
       'Gestor: no pátio por setores, botão "Equipe e logins".\n' +
       'Cadastre nome, e-mail, setor e senha própria de cada pessoa. Cada um entra com o seu login e só mexe no carro do seu setor; você, gestor, vê tudo.\n' +
-      'Dá para desativar/reativar e redefinir a senha de quem esqueceu. Usuário desativado não entra nem no OficIA nem na Universidade.',
+      'Dá para desativar/reativar e redefinir a senha de quem esqueceu. Usuário desativado não entra nem no OficIA nem na EDUCA.',
   },
   {
     id: 'convites-oficinas',
@@ -264,12 +264,12 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     id: 'universidade',
     sectors: [...ALL, 'universidade'],
     keywords: ['universidade', 'curso', 'ava', 'aula', 'apostila', 'estudar'],
-    question: 'Como entro na Universidade OficIA?',
+    question: 'Como entro na HENIZA EDUCA?',
     answer:
-      'Botão "Universidade OficIA (AVA) ↗" no topo do OficIA, ou direto em universidade.heniza.com.\n' +
+      'Pelo botão da HENIZA EDUCA no OficIA, ou direto em educa.heniza.com.\n' +
       'Entre com o mesmo e-mail e senha do seu usuário da oficina — a sessão do AVA é separada da operação.\n' +
-      'O curso é um só, completo: "OficIA — da recepção à entrega" (um curso completo para sua empresa mecânica), curso livre de qualificação profissional, com apostila ilustrada em PDF para baixar dentro do curso.',
-    shortcut: { label: 'Abrir a Universidade', action: 'universidade' },
+      'O curso da Oficina é "OficIA — da recepção à entrega", curso livre de aperfeiçoamento em método e processo de oficina: 8h online certificadas + até 14,8h de prática guiada recomendada e não conferida, com apostila ilustrada em PDF para baixar dentro do curso.',
+    shortcut: { label: 'Abrir a EDUCA', action: 'universidade' },
   },
   {
     id: 'certificado',
@@ -280,7 +280,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
       'Cada seção tem avaliação com nota mínima 60 para avançar — a próxima seção fica travada até aprovar. Reprovou, o sistema mostra quais aulas revisar e libera refazer.\n' +
       'No fim, avaliação final (mínimo 60) depois de todas as aulas e seções aprovadas. Aí sai um certificado único, só no final do curso, imprimível/PDF com código verificável publicamente.\n' +
       'É curso livre: o certificado comprova conclusão/qualificação, não é diploma técnico nem reconhecimento do MEC.',
-    shortcut: { label: 'Abrir a Universidade', action: 'universidade' },
+    shortcut: { label: 'Abrir a EDUCA', action: 'universidade' },
   },
   {
     id: 'login-senha',
@@ -288,7 +288,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     keywords: ['senha', 'esqueci', 'nao consigo entrar', 'login', 'acesso negado', 'suspensa'],
     question: 'Não consigo entrar. E agora?',
     answer:
-      'Confira e-mail e senha do seu usuário da oficina (o mesmo login vale para OficIA e Universidade, em sessões separadas).\n' +
+      'Confira e-mail e senha do seu usuário da oficina (o mesmo login vale para OficIA e EDUCA, em sessões separadas).\n' +
       'Esqueceu a senha ou foi desativado: peça ao gestor da oficina para redefinir/reativar em "Equipe e logins". Oficina suspensa é recusada pelo sistema — nesse caso, o gestor fala com a HENIZA.\n' +
       'Nunca compartilhe sua senha: cada setor tem login próprio e o histórico registra quem fez cada passagem.',
   },
@@ -345,13 +345,13 @@ export function looksLikeSystemQuestion(question: string): boolean {
 }
 
 export const ASSISTANT_OUT_OF_SCOPE =
-  'Sou o Assistente OficIA, oficial do sistema: tiro dúvida de uso do OficIA e da Universidade — setores, prova da peça, link do cliente/Pix, recepção, placa, logística reversa, modo vídeo, equipe, convites e curso.\n' +
+  'Sou o Assistente OficIA, oficial do sistema: tiro dúvida de uso do OficIA e da HENIZA EDUCA — setores, prova da peça, link do cliente/Pix, recepção, placa, logística reversa, modo vídeo, equipe, convites e curso.\n' +
   'Isso aí está fora do meu balcão. Pergunta de diagnóstico do carro é na tela de Diagnóstico; dúvida do sistema, pode perguntar aqui que eu mostro onde clicar.';
 
 export function suggestedQuestions(sector: string, platformAdmin = false): string[] {
   const key = platformAdmin ? 'plataforma' : sector;
   const mine = ASSISTANT_KB.filter((e) => e.sectors.includes(key)).map((e) => e.question);
-  const base = ['Como o carro anda pelos setores?', 'Como funciona a prova da peça?', 'Como entro na Universidade OficIA?'];
+  const base = ['Como o carro anda pelos setores?', 'Como funciona a prova da peça?', 'Como entro na HENIZA EDUCA?'];
   return [...new Set([...mine, ...base])].slice(0, 6);
 }
 

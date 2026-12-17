@@ -40,7 +40,7 @@ export const DEEP_SUSPENSAO_PROVA: Record<string, {
     ],
     safety: [
       'Teste de rua: cinto, trecho conhecido, velocidade baixa e sem mexer no celular dirigindo. Quem grava é o acompanhante.',
-      'Elevador travado e cavalete quando for embaixo. Nunca confie só no macaco para alavancar suspensão.',
+      '⛔ Parada — elevador: confira capacidade, pontos de apoio do modelo e travas engatadas antes de subir, área livre embaixo e cavalete quando for embaixo. Nunca confie só no macaco para alavancar suspensão.',
     ],
     tools: [
       'Lanterna forte e espelho de inspeção',
