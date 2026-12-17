@@ -249,7 +249,7 @@ export function CertificateActions({ cert, studentName }: { cert: CourseCertific
     // certificado sai mesmo assim no mesmo tom.
     let bgArt: { bytes: Uint8Array; width: number; height: number } | undefined;
     try {
-      const bytes = await rasterizeSvg('/certificado-fundo.svg', 1754, 1240);
+      const bytes = await rasterizeSvg('/certificado-fundo.svg?v=1', 1754, 1240);
       if (bytes) bgArt = { bytes, width: 1754, height: 1240 };
     } catch { /* segue sem arte */ }
     return buildCertificatePdf(cert, studentName, { bgArt });
