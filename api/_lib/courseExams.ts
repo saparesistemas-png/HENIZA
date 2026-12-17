@@ -10,6 +10,16 @@ import { ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
 import { NEW_SECTION_EXAMS, NEW_FINAL_EXAM } from './courseExamsCompleto.js';
 import { MUSIC_SECTION_EXAMS, MUSIC_FINAL_EXAM } from './courseExamsMusica.js';
 import { MUSIC_COURSE_ID } from './courseMusicaCult.js';
+import { PAINT_SECTION_EXAMS, PAINT_FINAL_EXAM } from './courseExamsPintura.js';
+import { PAINT_COURSE_ID } from './coursePinturaArt.js';
+import { PHOTO_SECTION_EXAMS, PHOTO_FINAL_EXAM } from './courseExamsFotografia.js';
+import { PHOTO_COURSE_ID } from './courseFotografiaArt.js';
+import { THEORY_SECTION_EXAMS, THEORY_FINAL_EXAM } from './courseExamsTeoria.js';
+import { THEORY_COURSE_ID } from './courseTeoriaCult.js';
+import { EMBROIDERY_SECTION_EXAMS, EMBROIDERY_FINAL_EXAM } from './courseExamsBordado.js';
+import { EMBROIDERY_COURSE_ID } from './courseBordadoArt.js';
+import { CROCHET_SECTION_EXAMS, CROCHET_FINAL_EXAM } from './courseExamsCroche.js';
+import { CROCHET_COURSE_ID } from './courseCrocheArt.js';
 
 export const PASS_SCORE = 60;
 
@@ -372,6 +382,21 @@ const COMPLETE_SECTION_SOURCES: (string)[] = [
 export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0): ExamQuestion[] {
   if (courseId === MUSIC_COURSE_ID) {
     return kind === 'final' ? MUSIC_FINAL_EXAM : (MUSIC_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === PAINT_COURSE_ID) {
+    return kind === 'final' ? PAINT_FINAL_EXAM : (PAINT_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === PHOTO_COURSE_ID) {
+    return kind === 'final' ? PHOTO_FINAL_EXAM : (PHOTO_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === THEORY_COURSE_ID) {
+    return kind === 'final' ? THEORY_FINAL_EXAM : (THEORY_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === EMBROIDERY_COURSE_ID) {
+    return kind === 'final' ? EMBROIDERY_FINAL_EXAM : (EMBROIDERY_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === CROCHET_COURSE_ID) {
+    return kind === 'final' ? CROCHET_FINAL_EXAM : (CROCHET_SECTION_EXAMS[sectionIndex] || []);
   }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;

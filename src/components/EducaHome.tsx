@@ -19,16 +19,16 @@ const TRAILS = [
     text: 'Curso livre completo de qualificação profissional, da recepção à entrega: lições de casos reais da rede, apostila, prova final e certificado de conclusão.',
   },
   {
-    door: 'Cult · Música',
+    door: 'Cult · Música e Teoria',
     color: '#E879F9',
     ready: true,
-    text: 'Curso livre completo de música — da ideia ao lançamento: ouvido, harmonia, melodia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira, com prova final e certificado de conclusão.',
+    text: 'Dois cursos livres completos: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.',
   },
   {
-    door: 'Art',
+    door: 'Art · Pintura, Fotografia, Bordado e Crochê',
     color: '#FB923C',
-    ready: false,
-    text: 'Formação para quem faz com as mãos: técnica, acabamento e venda de peças com história.',
+    ready: true,
+    text: 'Quatro cursos livres completos: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
   },
   {
     door: 'SANTÉ',

@@ -12,8 +12,13 @@ import { LESSON_DEEP, type LessonDeep } from './courseDeep.js';
 import { schematicsForLesson, type CourseSchematic } from './courseSchematics.js';
 import { SECTION_INTROS, type SectionIntro } from './courseIntros.js';
 import { MUSIC_COURSE, MUSIC_COURSE_ID } from './courseMusicaCult.js';
+import { PAINT_COURSE, PAINT_COURSE_ID } from './coursePinturaArt.js';
+import { PHOTO_COURSE, PHOTO_COURSE_ID } from './courseFotografiaArt.js';
+import { THEORY_COURSE, THEORY_COURSE_ID } from './courseTeoriaCult.js';
+import { EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID } from './courseBordadoArt.js';
+import { CROCHET_COURSE, CROCHET_COURSE_ID } from './courseCrocheArt.js';
 
-export { MUSIC_COURSE, MUSIC_COURSE_ID };
+export { MUSIC_COURSE, MUSIC_COURSE_ID, PAINT_COURSE, PAINT_COURSE_ID, PHOTO_COURSE, PHOTO_COURSE_ID, THEORY_COURSE, THEORY_COURSE_ID, EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID, CROCHET_COURSE, CROCHET_COURSE_ID };
 
 export type { CourseSchematic };
 
@@ -323,6 +328,11 @@ export const courseLessonIds = (c: FreeCourse) => c.modules.flatMap((m) => m.les
 export const allCourseLessonIds = () => new Set([
   ...courseLessonIds(COMPLETE_COURSE),
   ...courseLessonIds(MUSIC_COURSE),
+  ...courseLessonIds(PAINT_COURSE),
+  ...courseLessonIds(PHOTO_COURSE),
+  ...courseLessonIds(THEORY_COURSE),
+  ...courseLessonIds(EMBROIDERY_COURSE),
+  ...courseLessonIds(CROCHET_COURSE),
 ]);
 
 /** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
@@ -488,8 +498,8 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
     const r = await query(`SELECT course_id, patch FROM heniza_course_overrides`);
     if (r) overrides = Object.fromEntries(r.rows.map((row: any) => [row.course_id, row.patch]));
   }
-  // Vitrine EDUCA: curso completo da oficina (Tech) + curso de
-  // música da Cult. Cursos independentes antigos ficam fora da
+  // Vitrine EDUCA: curso completo da oficina (Tech), música da
+  // Cult, pintura e fotografia da Art. Cursos antigos ficam fora da
   // lista (dados preservados, certificados verificáveis).
   const build = (base: FreeCourse) => {
     const override = overrides[base.id] || {};
@@ -498,12 +508,12 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
       ? { ...restOverride, title: overrideTitle } : restOverride;
     return enrichCourse({ ...base, ...cleanOverride, id: base.id, modules: base.modules });
   };
-  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE)];
+  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE)];
   return includeHidden ? courses : courses.filter((c) => c.published);
 }
 
 export async function updateCourse(courseId: string, patch: Partial<FreeCourse>): Promise<FreeCourse | null> {
-  if (courseId !== COMPLETE_COURSE_ID && courseId !== MUSIC_COURSE_ID) return null;
+  if (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID].includes(courseId)) return null;
   const clean: Partial<FreeCourse> = {};
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
@@ -533,7 +543,7 @@ export async function issueCertificates(
   // Certificado do curso completo só aparece com a prova final aprovada.
   // Certificados dos cursos independentes antigos são histórico válido:
   // continuam exibidos e verificáveis, sem apagar registro nenhum.
-  const finalOk = (courseId: string) => (courseId !== COMPLETE_COURSE_ID && courseId !== MUSIC_COURSE_ID)
+  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID].includes(courseId))
     || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   if (await ensureSchema()) {
     const r = await query(

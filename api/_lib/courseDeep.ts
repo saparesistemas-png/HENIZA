@@ -9,6 +9,11 @@ import { DEEP_SUSPENSAO_PROVA } from './deepSuspensaoProva.js';
 import { DEEP_RECEPCAO } from './deepRecepcao.js';
 import { DEEP_CURSO_COMPLETO } from './deepCursoCompleto.js';
 import { MUSIC_DEEP } from './courseMusicaCult.js';
+import { PAINT_DEEP } from './coursePinturaArt.js';
+import { PHOTO_DEEP } from './courseFotografiaArt.js';
+import { THEORY_DEEP } from './courseTeoriaCult.js';
+import { EMBROIDERY_DEEP } from './courseBordadoArt.js';
+import { CROCHET_DEEP } from './courseCrocheArt.js';
 
 export type LessonDeep = {
   symptoms: [string, string][];
@@ -31,6 +36,11 @@ const ALL: Record<string, LessonDeep> = {
   ...DEEP_RECEPCAO,
   ...DEEP_CURSO_COMPLETO,
   ...MUSIC_DEEP,
+  ...PAINT_DEEP,
+  ...PHOTO_DEEP,
+  ...THEORY_DEEP,
+  ...EMBROIDERY_DEEP,
+  ...CROCHET_DEEP,
 };
 
 /** Chaveada pelo id completo da lição (`curso:eletrica-1`). */

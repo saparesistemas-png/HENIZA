@@ -142,6 +142,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
       ))}
 
       {id === 'cult' && <CultCatalog color={daughter.color} />}
+      {id === 'art' && <ArtCourses color={daughter.color} />}
 
       <a
         href={`mailto:${daughter.email}`}
@@ -151,6 +152,68 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         <Mail className="w-4 h-4" /> {page.cta} — {daughter.email}
       </a>
     </div>
+  );
+}
+
+
+/**
+ * Cursos da HENIZA Art na EDUCA: pintura e fotografia, cursos
+ * livres completos com prova final e certificado de conclusão.
+ * Catálogo de peças continua em desenvolvimento, sem peça inventada.
+ */
+function ArtCourses({ color }: { color: string }) {
+  const courses = [
+    {
+      title: 'Curso de pintura',
+      name: 'Pintura Art — do olhar à obra',
+      text: 'Curso livre completo na HENIZA EDUCA: olhar e desenho, materiais baratos e segurança, cor, luz e valor, composição, pincelada, aquarela, acrílica, óleo, paisagem, natureza-morta, retrato, fotografia da obra, precificação, venda, exposição e direitos.',
+    },
+    {
+      title: 'Curso de fotografia',
+      name: 'Fotografia Art — do olhar ao portfólio',
+      text: 'Curso livre completo na HENIZA EDUCA: olhar e composição, luz, celular e câmera, exposição e foco, retrato, rua e documental, foto de produto para oficina e artesanato, edição honesta, cor, narrativa, portfólio, direitos de imagem, precificação e venda.',
+    },
+    {
+      title: 'Curso de bordado',
+      name: 'Bordado Art — do risco à peça',
+      text: 'Curso livre completo na HENIZA EDUCA: materiais, risco e desenho, pontos essenciais, bordado livre, ponto cruz, cor e linha, acabamento, peças vendáveis, fotografia da peça, precificação, encomenda e direitos.',
+    },
+    {
+      title: 'Curso de crochê',
+      name: 'Crochê Art — do fio à peça',
+      text: 'Curso livre completo na HENIZA EDUCA: materiais, fios e agulhas, correntinha e pontos base, leitura de receita e gráfico, aumentos e diminuições, peças planas e circulares, amigurumi, acabamento, precificação, encomenda e fotografia da peça.',
+    },
+  ];
+  return (
+    <section className="border-t border-tech-borda pt-6">
+      <h2 className="text-xl font-black text-white font-display">Cursos da Art na EDUCA</h2>
+      {courses.map((c) => (
+        <div
+          key={c.name}
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            {c.title} <span style={{ color }}>Art</span>
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            {c.name}: {c.text} Prova final e certificado de conclusão — curso livre, sem diploma.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Art • no ar
+          </p>
+          <a
+            href="https://educa.heniza.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Começar o curso — educa.heniza.com
+          </a>
+        </div>
+      ))}
+    </section>
   );
 }
 
@@ -221,6 +284,32 @@ function CultCatalog({ color }: { color: string }) {
             Música Cult — da ideia ao lançamento: curso livre completo na HENIZA EDUCA,
             com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz,
             mix/master, direitos e carreira. Prova final e certificado de conclusão.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Cult • no ar
+          </p>
+          <a
+            href="https://educa.heniza.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Começar o curso — educa.heniza.com
+          </a>
+        </div>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Curso de teoria musical <span style={{ color }}>Cult</span>
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            Teoria Musical Cult — do som ao arranjo: curso livre completo e separado
+            do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos,
+            escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia
+            brasileira aplicada ao Sonora. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
             HENIZA EDUCA • trilha Cult • no ar

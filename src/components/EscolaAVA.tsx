@@ -78,11 +78,13 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
   const d = lesson.deep;
   if (!d) return null;
   const musica = lesson.id.startsWith('curso:musica-');
+  const arte = ['curso:pintura-', 'curso:fotografia-', 'curso:bordado-', 'curso:croche-'].some((p) => lesson.id.startsWith(p));
+  const aluno = musica || arte || lesson.id.startsWith('curso:teoria-');
   const head = 'text-xs font-black uppercase tracking-wide text-tech-destaque';
   return (
     <div className="space-y-4">
       <div>
-        <p className={head}>{musica ? '🗣️ O aluno diz → o que significa' : '🗣️ O cliente diz → o que significa'}</p>
+        <p className={head}>{aluno ? '🗣️ O aluno diz → o que significa' : '🗣️ O cliente diz → o que significa'}</p>
         <div className="mt-1.5 overflow-hidden rounded-lg border border-tech-borda">
           {d.symptoms.map(([client, tech], i) => (
             <div key={i} className="grid gap-1 border-b border-tech-borda/60 p-2.5 last:border-0 sm:grid-cols-2">
@@ -93,20 +95,20 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
         </div>
       </div>
       <div>
-        <p className={head}>{musica ? '🔍 Diagnóstico — simples primeiro' : '🔍 Causas prováveis — barata primeiro'}</p>
+        <p className={head}>{aluno ? '🔍 Diagnóstico — simples primeiro' : '🔍 Causas prováveis — barata primeiro'}</p>
         <ol className="mt-1.5 list-decimal space-y-1 pl-5">
           {d.causes.map((c, i) => <li key={i}>{c}</li>)}
         </ol>
         <p className="mt-2 rounded-lg border border-red-500/40 bg-red-500/10 p-2.5 text-red-200">
-          <strong>{musica ? '🚫 Não pule de cara:' : '🚫 Não troque de cara:'}</strong> {d.dontSwap}
+          <strong>{aluno ? '🚫 Não pule de cara:' : '🚫 Não troque de cara:'}</strong> {d.dontSwap}
         </p>
       </div>
       <div>
-        <p className={head}>{musica ? '🧪 Exercício passo a passo' : '🧪 Teste passo a passo: sintoma → teste → decisão'}</p>
+        <p className={head}>{aluno ? '🧪 Exercício passo a passo' : '🧪 Teste passo a passo: sintoma → teste → decisão'}</p>
         <div className="mt-1.5 space-y-2">
           {d.tests.map(([test, expected, decision], i) => (
             <div key={i} className="rounded-lg border border-tech-borda bg-tech-fundo/50 p-2.5">
-              <p><strong className="text-white">{i + 1}. {musica ? 'Faça' : 'Teste'}:</strong> {test}</p>
+              <p><strong className="text-white">{i + 1}. {aluno ? 'Faça' : 'Teste'}:</strong> {test}</p>
               <p className="mt-1"><strong className="text-tech-destaque">Esperado:</strong> {expected}</p>
               <p className="mt-1"><strong className="text-amber-200">Se não bater:</strong> {decision}</p>
             </div>
@@ -128,10 +130,10 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
         </div>
       </div>
       <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 text-amber-100">
-        <strong>{musica ? '🎧 Cuidado:' : '🦺 Segurança:'}</strong> {d.safety.join(' ')}
+        <strong>{musica ? '🎧 Cuidado:' : arte ? '🦺 Segurança e cuidado:' : '🦺 Segurança:'}</strong> {d.safety.join(' ')}
       </p>
       <p className="rounded-lg border border-tech-borda bg-tech-fundo/50 p-2.5">
-        <strong className="text-white">{musica ? '🎛️ Caso de estúdio:' : '🔧 Caso de bancada:'}</strong> {d.caseStudy}
+        <strong className="text-white">{musica ? '🎛️ Caso de estúdio:' : arte ? '🎨 Caso de ateliê:' : '🔧 Caso de bancada:'}</strong> {d.caseStudy}
       </p>
       <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5">
         <strong className="text-tech-destaque">✋ Prática guiada ({d.practiceMinutes} min):</strong> {d.practice}
