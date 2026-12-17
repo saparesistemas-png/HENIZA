@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Award, BookOpen, CheckCircle2, Download, Lock, Printer, Trophy, XCircle } from 'lucide-react';
+import { Award, BookOpen, CheckCircle2, Download, Lock, Printer, Share2, Trophy, XCircle } from 'lucide-react';
 import {
   startCourseExam, submitCourseExam,
   type CourseCertificate, type ExamAttempt, type ExamQuestionPublic, type FreeCourse,
@@ -119,7 +119,7 @@ export function ExamPanel({
       </div>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
         {kind === 'final'
-          ? '10 questões de todo o curso. Aprovando com 60 ou mais, o certificado OFICIA HENIZA é liberado para imprimir.'
+          ? '10 questões de todo o curso. Aprovando com 60 ou mais, o certificado HENIZA EDUCA é liberado para imprimir e compartilhar.'
           : '5 questões desta seção. Com 60 ou mais você avança; abaixo disso, revise as lições indicadas e tente de novo.'}
       </p>
       {passed && !result && (
@@ -224,53 +224,87 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
 }
 
 /** Rasteriza a arte vetorial (bancada) em JPEG para embutir no PDF. */
-async function rasterizeSvg(src: string): Promise<Uint8Array | undefined> {
+async function rasterizeSvg(src: string, width = 1280, height = 800): Promise<Uint8Array | undefined> {
   const img = new Image();
   await new Promise<void>((resolve, reject) => {
     img.onload = () => resolve(); img.onerror = () => reject(new Error('svg'));
     img.src = src;
   });
   const canvas = document.createElement('canvas');
-  canvas.width = 1280; canvas.height = 800;
+  canvas.width = width; canvas.height = height;
   const ctx = canvas.getContext('2d');
   if (!ctx) return undefined;
-  ctx.drawImage(img, 0, 0, 1280, 800);
+  ctx.drawImage(img, 0, 0, width, height);
   const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
   return blob ? new Uint8Array(await blob.arrayBuffer()) : undefined;
 }
 
 export function CertificateActions({ cert, studentName }: { cert: CourseCertificate; studentName: string }) {
-  const openForPrint = () => {
-    const bytes = buildCertificatePdf(cert, studentName);
-    const url = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
-    window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState('');
+  const verifyUrl = `https://educa.heniza.com/?certificado=${cert.code}`;
+  const build = async () => {
+    // H padrão HENIZA (arte enviada pelo Natan) embutido no PDF;
+    // se a arte não carregar, o certificado sai mesmo assim.
+    let hArt: { bytes: Uint8Array; width: number; height: number } | undefined;
+    try {
+      const bytes = await rasterizeSvg('/icon-512.svg?v=2', 512, 512);
+      if (bytes) hArt = { bytes, width: 512, height: 512 };
+    } catch { /* segue sem arte */ }
+    return buildCertificatePdf(cert, studentName, { hArt });
   };
+  const run = async (fn: (bytes: Uint8Array) => void | Promise<void>) => {
+    setBusy(true); setFeedback('');
+    try { await fn(await build()); }
+    catch { setFeedback('Não deu para gerar agora. Tente de novo.'); }
+    finally { setBusy(false); }
+  };
+  const share = () => run(async (bytes) => {
+    const file = new File([bytes.buffer as ArrayBuffer], `certificado-heniza-educa-${cert.code}.pdf`,
+      { type: 'application/pdf' });
+    const nav = navigator as Navigator & {
+      canShare?: (data: ShareData) => boolean;
+      share?: (data: ShareData) => Promise<void>;
+    };
+    if (nav.share && nav.canShare?.({ files: [file] })) {
+      await nav.share({
+        files: [file],
+        title: 'Certificado HENIZA EDUCA',
+        text: `Certificado de conclusão HENIZA EDUCA. Conferência pública: ${verifyUrl}`,
+      });
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(verifyUrl);
+      setFeedback('Link público de conferência copiado.');
+    } catch {
+      downloadPdf(bytes, file.name);
+      setFeedback('PDF baixado para compartilhar.');
+    }
+  });
   return (
-    <span className="mt-2 flex flex-wrap gap-2">
-      <button type="button" onClick={openForPrint}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo">
-        <Printer className="h-4 w-4" /> Imprimir certificado OFICIA HENIZA
-      </button>
-      <button type="button"
-        onClick={() => downloadPdf(buildCertificatePdf(cert, studentName), `certificado-${cert.code}.pdf`)}
-        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque">
-        <Award className="h-4 w-4" /> Baixar PDF
-      </button>
+    <span className="mt-2 block">
+      <span className="flex flex-wrap gap-2">
+        <button type="button" disabled={busy}
+          onClick={() => void run((bytes) => {
+            const url = URL.createObjectURL(new Blob([bytes.buffer as ArrayBuffer], { type: 'application/pdf' }));
+            window.open(url, '_blank');
+            setTimeout(() => URL.revokeObjectURL(url), 60000);
+          })}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl bg-tech-destaque px-4 py-2.5 text-xs font-black text-tech-fundo disabled:opacity-50">
+          <Printer className="h-4 w-4" /> Imprimir certificado
+        </button>
+        <button type="button" disabled={busy}
+          onClick={() => void run((bytes) => downloadPdf(bytes, `certificado-heniza-educa-${cert.code}.pdf`))}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque disabled:opacity-50">
+          <Award className="h-4 w-4" /> Baixar PDF
+        </button>
+        <button type="button" disabled={busy} onClick={() => void share()}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-[#FACC15]/60 px-4 py-2.5 text-xs font-black text-[#FACC15] disabled:opacity-50">
+          <Share2 className="h-4 w-4" /> Compartilhar
+        </button>
+      </span>
+      {feedback && <span role="status" className="mt-1.5 block text-xs font-bold text-tech-destaque">{feedback}</span>}
     </span>
   );
 }
-
-export const useCourseExamState = (attempts: ExamAttempt[], courseId: string) =>
-  useMemo(() => {
-    const mine = attempts.filter((a) => a.courseId === courseId);
-    const best = (kind: 'section' | 'final', sectionIndex = 0) => {
-      const list = mine.filter((a) => a.kind === kind && a.sectionIndex === sectionIndex);
-      return list.length ? Math.max(...list.map((a) => a.score)) : undefined;
-    };
-    const count = (kind: 'section' | 'final', sectionIndex = 0) =>
-      mine.filter((a) => a.kind === kind && a.sectionIndex === sectionIndex).length;
-    return { mine, best, count,
-      sectionPassed: (i: number) => (best('section', i) ?? -1) >= 60,
-      finalPassed: (best('final') ?? -1) >= 60 };
-  }, [attempts, courseId]);

@@ -351,15 +351,17 @@ export default function EscolaAVA() {
   const [openCourse, setOpenCourse] = useState('');
   const [openLesson, setOpenLesson] = useState('');
   const verifyCode = new URLSearchParams(window.location.search).get('certificado') || '';
-  const [verifyResult, setVerifyResult] = useState<string>('');
+  const [verifyState, setVerifyState] = useState<'loading' | 'valid' | 'not-found' | 'error'>('loading');
+  const [verifiedCert, setVerifiedCert] = useState<CourseCertificate | null>(null);
   useEffect(() => {
     if (!verifyCode) return;
     fetch(`/api/certificado?code=${encodeURIComponent(verifyCode)}`)
       .then((r) => r.json())
-      .then((j) => setVerifyResult(j?.ok
-        ? `Certificado válido: ${j.certificate.name} concluiu “${j.certificate.courseTitle}” (${formatHours(j.certificate.hours)}) em ${new Date(j.certificate.issuedAt).toLocaleDateString('pt-BR')}. Código ${j.certificate.code}. Curso livre de qualificação profissional — certificado de conclusão, não é diploma técnico.`
-        : 'Certificado não encontrado. Confira o código.'))
-      .catch(() => setVerifyResult('Não deu para conferir agora. Tente de novo.'));
+      .then((j) => {
+        if (j?.ok && j.certificate) { setVerifiedCert(j.certificate as CourseCertificate); setVerifyState('valid'); }
+        else setVerifyState('not-found');
+      })
+      .catch(() => setVerifyState('error'));
   }, [verifyCode]);
 
   const logout = useCallback((message = '') => {
@@ -542,9 +544,42 @@ export default function EscolaAVA() {
 
       <main className="mx-auto max-w-6xl px-2.5 py-5 sm:px-4">
         {verifyCode && (
-          <div role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4 text-sm leading-relaxed text-slate-200">
-            <strong className="text-tech-destaque">Conferência de certificado:</strong>{' '}
-            {verifyResult || 'Conferindo…'}
+          <div role="status" className="mx-auto mb-4 max-w-2xl rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-5 text-sm leading-relaxed text-slate-200">
+            <p className="flex items-center gap-2 text-base font-black text-white">
+              <ShieldCheck className="h-5 w-5 text-tech-destaque" /> Conferência pública de certificado
+            </p>
+            {verifyState === 'loading' && <p className="mt-2">Conferindo o código…</p>}
+            {verifyState === 'not-found' && (
+              <p className="mt-2 font-semibold text-red-200">
+                Certificado não encontrado para o código <span className="font-mono">{verifyCode}</span>. Confira o código.
+              </p>
+            )}
+            {verifyState === 'error' && <p className="mt-2">Não deu para conferir agora. Tente de novo.</p>}
+            {verifyState === 'valid' && verifiedCert && (
+              <>
+                <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-tech-destaque px-3 py-1 text-xs font-black text-tech-fundo">
+                  <CheckCircle2 className="h-4 w-4" /> Certificado válido
+                </p>
+                <dl className="mt-3 grid gap-2 sm:grid-cols-2">
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Aluno</dt>
+                    <dd className="font-bold text-white">{verifiedCert.name}</dd></div>
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Curso</dt>
+                    <dd className="font-bold text-white">{verifiedCert.courseTitle}</dd></div>
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Carga horária</dt>
+                    <dd className="font-bold text-white">{formatHours(verifiedCert.hours)}</dd></div>
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Emissão</dt>
+                    <dd className="font-bold text-white">{new Date(verifiedCert.issuedAt).toLocaleDateString('pt-BR')}</dd></div>
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Código</dt>
+                    <dd className="font-mono font-bold text-tech-destaque">{verifiedCert.code}</dd></div>
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Trilha</dt>
+                    <dd className="font-bold text-white">Tech · Oficina</dd></div>
+                </dl>
+                <p className="mt-3 text-xs leading-relaxed text-slate-400">
+                  Curso livre de qualificação profissional — certificado de conclusão da HENIZA EDUCA.
+                  Não é diploma técnico, não é universidade formal e não tem reconhecimento do MEC.
+                </p>
+              </>
+            )}
           </div>
         )}
         {!token ? (
