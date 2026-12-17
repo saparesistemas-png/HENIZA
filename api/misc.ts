@@ -360,7 +360,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         examAttempts: normalizeAttempts(allAttempts),
         courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
         message: grade.passed
-          ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado OFICIA HENIZA liberado para imprimir.`
+          ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado HENIZA EDUCA liberado para imprimir.`
              : `Aprovado com nota ${grade.score}. Próxima seção liberada.`)
           : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
     }

@@ -8,6 +8,8 @@
 import { isPostgresEnabled, query } from './pg.js';
 import { ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
 import { NEW_SECTION_EXAMS, NEW_FINAL_EXAM } from './courseExamsCompleto.js';
+import { MUSIC_SECTION_EXAMS, MUSIC_FINAL_EXAM } from './courseExamsMusica.js';
+import { MUSIC_COURSE_ID } from './courseMusicaCult.js';
 
 export const PASS_SCORE = 60;
 
@@ -368,6 +370,9 @@ const COMPLETE_SECTION_SOURCES: (string)[] = [
 ];
 
 export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0): ExamQuestion[] {
+  if (courseId === MUSIC_COURSE_ID) {
+    return kind === 'final' ? MUSIC_FINAL_EXAM : (MUSIC_SECTION_EXAMS[sectionIndex] || []);
+  }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;
     const source = COMPLETE_SECTION_SOURCES[sectionIndex];

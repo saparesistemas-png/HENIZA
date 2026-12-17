@@ -210,6 +210,31 @@ function CultCatalog({ color }: { color: string }) {
             Abrir o Sonora — sonora.heniza.com
           </a>
         </div>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Curso de música <span style={{ color }}>Cult</span>
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            Música Cult — da ideia ao lançamento: curso livre completo na HENIZA EDUCA,
+            com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz,
+            mix/master, direitos e carreira. Prova final e certificado de conclusão.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Cult • no ar
+          </p>
+          <a
+            href="https://educa.heniza.com"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Começar o curso — educa.heniza.com
+          </a>
+        </div>
       </section>
 
       <section className="border-t border-tech-borda pt-6">

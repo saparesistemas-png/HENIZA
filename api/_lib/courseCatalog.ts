@@ -11,6 +11,9 @@ import type { EscolaProgressItem } from './escolaProgressStore.js';
 import { LESSON_DEEP, type LessonDeep } from './courseDeep.js';
 import { schematicsForLesson, type CourseSchematic } from './courseSchematics.js';
 import { SECTION_INTROS, type SectionIntro } from './courseIntros.js';
+import { MUSIC_COURSE, MUSIC_COURSE_ID } from './courseMusicaCult.js';
+
+export { MUSIC_COURSE, MUSIC_COURSE_ID };
 
 export type { CourseSchematic };
 
@@ -317,7 +320,10 @@ export const COMPLETE_COURSE: FreeCourse = {
 COMPLETE_COURSE.modules = COMPLETE_COURSE.modules.map((m, i) => ({ ...m, intro: SECTION_INTROS[i] }));
 
 export const courseLessonIds = (c: FreeCourse) => c.modules.flatMap((m) => m.lessons.map((l) => l.id));
-export const allCourseLessonIds = () => new Set(courseLessonIds(COMPLETE_COURSE));
+export const allCourseLessonIds = () => new Set([
+  ...courseLessonIds(COMPLETE_COURSE),
+  ...courseLessonIds(MUSIC_COURSE),
+]);
 
 /** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
 export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; scene: string }> = {
@@ -482,19 +488,22 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
     const r = await query(`SELECT course_id, patch FROM heniza_course_overrides`);
     if (r) overrides = Object.fromEntries(r.rows.map((row: any) => [row.course_id, row.patch]));
   }
-  // Vitrine: UM curso completo só. Cursos independentes antigos
-  // ficam fora da lista (dados preservados, certificados verificáveis).
-  const override = overrides[COMPLETE_COURSE_ID] || {};
-  const { hours: _ignoredHours, title: overrideTitle, ...restOverride } = override;
-  const cleanOverride = overrideTitle && overrideTitle !== 'Diagnóstico Automotivo Essencial'
-    ? { ...restOverride, title: overrideTitle } : restOverride;
-  const complete = enrichCourse({ ...COMPLETE_COURSE, ...cleanOverride,
-    id: COMPLETE_COURSE_ID, modules: COMPLETE_COURSE.modules });
-  return includeHidden || complete.published ? [complete] : [];
+  // Vitrine EDUCA: curso completo da oficina (Tech) + curso de
+  // música da Cult. Cursos independentes antigos ficam fora da
+  // lista (dados preservados, certificados verificáveis).
+  const build = (base: FreeCourse) => {
+    const override = overrides[base.id] || {};
+    const { hours: _ignoredHours, title: overrideTitle, ...restOverride } = override;
+    const cleanOverride = overrideTitle && overrideTitle !== 'Diagnóstico Automotivo Essencial'
+      ? { ...restOverride, title: overrideTitle } : restOverride;
+    return enrichCourse({ ...base, ...cleanOverride, id: base.id, modules: base.modules });
+  };
+  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE)];
+  return includeHidden ? courses : courses.filter((c) => c.published);
 }
 
 export async function updateCourse(courseId: string, patch: Partial<FreeCourse>): Promise<FreeCourse | null> {
-  if (courseId !== COMPLETE_COURSE_ID) return null;
+  if (courseId !== COMPLETE_COURSE_ID && courseId !== MUSIC_COURSE_ID) return null;
   const clean: Partial<FreeCourse> = {};
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
@@ -524,7 +533,7 @@ export async function issueCertificates(
   // Certificado do curso completo só aparece com a prova final aprovada.
   // Certificados dos cursos independentes antigos são histórico válido:
   // continuam exibidos e verificáveis, sem apagar registro nenhum.
-  const finalOk = (courseId: string) => courseId !== COMPLETE_COURSE_ID
+  const finalOk = (courseId: string) => (courseId !== COMPLETE_COURSE_ID && courseId !== MUSIC_COURSE_ID)
     || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   if (await ensureSchema()) {
     const r = await query(
@@ -561,7 +570,7 @@ export async function issueCertificates(
           `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates
            WHERE email=$1 AND course_id=$2`, [cert.email, course.id]);
         if (prev?.rows[0]) { const p: any = prev.rows[0];
-          certs.push({ ...cert, code: p.code, name: p.name, courseTitle: COMPLETE_COURSE.title,
+          certs.push({ ...cert, code: p.code, name: p.name, courseTitle: cert.courseTitle,
             hours: Number(p.hours), issuedAt: new Date(p.issued_at).toISOString() }); continue; }
       }
     } else {

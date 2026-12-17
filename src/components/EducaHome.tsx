@@ -19,10 +19,10 @@ const TRAILS = [
     text: 'Curso livre completo de qualificação profissional, da recepção à entrega: lições de casos reais da rede, apostila, prova final e certificado de conclusão.',
   },
   {
-    door: 'Cult',
+    door: 'Cult · Música',
     color: '#E879F9',
-    ready: false,
-    text: 'Formação para quem cria e produz: música, livro e distribuição no padrão da HENIZA Cult.',
+    ready: true,
+    text: 'Curso livre completo de música — da ideia ao lançamento: ouvido, harmonia, melodia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira, com prova final e certificado de conclusão.',
   },
   {
     door: 'Art',
