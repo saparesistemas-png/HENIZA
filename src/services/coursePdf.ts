@@ -5,6 +5,7 @@
  */
 import type { CourseCertificate, CourseSchematic, FreeCourse } from './platform';
 import { COURSE_SCENES, sceneForCourse } from '../components/courseScenes';
+import { illustrationForSection, type CourseIllustrationSpec } from './courseIllustrations';
 
 const enc = (s: string): Uint8Array => {
   const clean = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—|–/g, '-')
@@ -386,18 +387,61 @@ function schematicPages(schematic: CourseSchematic): Page[] {
   return pages;
 }
 
+function jpegDimensions(bytes: Uint8Array): { width: number; height: number } | null {
+  if (bytes.length < 4 || bytes[0] !== 0xff || bytes[1] !== 0xd8) return null;
+  let offset = 2;
+  while (offset + 9 < bytes.length) {
+    if (bytes[offset] !== 0xff) { offset++; continue; }
+    const markerByte = bytes[offset + 1];
+    const length = (bytes[offset + 2] << 8) + bytes[offset + 3];
+    if (length < 2) return null;
+    if ([0xc0, 0xc1, 0xc2, 0xc3, 0xc5, 0xc6, 0xc7, 0xc9, 0xca, 0xcb, 0xcd, 0xce, 0xcf].includes(markerByte)) {
+      return {
+        height: (bytes[offset + 5] << 8) + bytes[offset + 6],
+        width: (bytes[offset + 7] << 8) + bytes[offset + 8],
+      };
+    }
+    offset += 2 + length;
+  }
+  return null;
+}
+
 export function buildApostilaPdf(
-  course: FreeCourse, artInput?: Uint8Array | Record<string, Uint8Array>
+  course: FreeCourse,
+  artInput?: Uint8Array | Record<string, Uint8Array | PdfArt>,
 ): Uint8Array {
-  const artMap: Record<string, Uint8Array> = !artInput ? {}
+  const rawArtMap: Record<string, Uint8Array | PdfArt> = !artInput ? {}
     : artInput instanceof Uint8Array ? { [sceneForCourse(course.id)]: artInput } : artInput;
+  const artMap = new Map<string, PdfArt>();
+  for (const [id, art] of Object.entries(rawArtMap)) {
+    if (art instanceof Uint8Array) {
+      const dims = jpegDimensions(art);
+      artMap.set(id, {
+        bytes: art,
+        width: dims?.width || (id.startsWith('ilustracao-') ? 960 : 1280),
+        height: dims?.height || (id.startsWith('ilustracao-') ? 600 : 800),
+      });
+    } else {
+      const dims = jpegDimensions(art.bytes);
+      artMap.set(id, dims ? { ...art, ...dims } : art);
+    }
+  }
   const sceneIds = [...new Set(course.modules.flatMap((m) =>
     m.lessons.map((l) => l.scene).filter(Boolean) as string[]))];
-  if (!sceneIds.includes('motor')) sceneIds.unshift('motor');
+  const sectionIllustrations = course.modules.map((mod, mi) => {
+    const hasScene = mod.lessons.some((l) => l.scene && COURSE_SCENES[l.scene]);
+    return hasScene ? null : illustrationForSection(course.id, mod.title, mi);
+  });
+  const generatedIllustrations = sectionIllustrations.filter(Boolean) as CourseIllustrationSpec[];
+  const schematicIds = [...new Set(course.modules.flatMap((m) =>
+    m.lessons.flatMap((l) => (l.schematics || []).map((schematic) => schematic.id))))];
+  const illustrationTotal = generatedIllustrations.length + sceneIds.length + schematicIds.length;
+  const isWorkshopCourse = course.id === 'diagnostico-automotivo-essencial' || sceneIds.length > 0 || schematicIds.length > 0;
   const artIndex = new Map<string, number>();
   const arts: PdfArt[] = [];
-  for (const id of sceneIds) {
-    if (artMap[id]) { artIndex.set(id, arts.length); arts.push({ bytes: artMap[id], width: 1280, height: 800 }); }
+  for (const id of [...sceneIds, ...generatedIllustrations.map((spec) => spec.id)]) {
+    const art = artMap.get(id);
+    if (art) { artIndex.set(id, arts.length); arts.push(art); }
   }
   const pages: Page[] = [];
   // Capa: H grande com ramos de conexão em 3D translúcido
@@ -423,8 +467,9 @@ export function buildApostilaPdf(
     }
   }
   const lessonsTotal = course.modules.reduce((n, m) => n + m.lessons.length, 0);
-  cover.center(`Apostila ilustrada  ·  ${formatHoursPdf(course.hours)} online certificadas${course.recommendedPracticeHours ? ` + até ${formatHoursPdf(course.recommendedPracticeHours)} prática recomendada` : ''}  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 648, 12, true, WHITE);
-  cover.y = 672;
+  cover.center(`Apostila ilustrada  ·  ${illustrationTotal} ilustrações  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 640, 11.5, true, WHITE);
+  cover.center(`${formatHoursPdf(course.hours)} online certificadas${course.recommendedPracticeHours ? ` + até ${formatHoursPdf(course.recommendedPracticeHours)} prática recomendada` : ''}`, 660, 11.5, true, WHITE);
+  cover.y = 684;
   for (const line of wrap(course.objective, 74).slice(0, 3)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
   cover.center('Certificado HENIZA EDUCA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
   cover.center('Não é diploma técnico nem reconhecimento do MEC.', 766, 10, false, '0.8 0.85 0.8');
@@ -451,7 +496,10 @@ export function buildApostilaPdf(
   toc.para('Avaliação final (15 min): 10 questões, nota mínima 60, libera o certificado HENIZA EDUCA imprimível e compartilhável.', 48, 72, 11, 16, true);
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
-  toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
+  toc.para(`Ilustrações desta apostila: ${illustrationTotal} no total, pelo menos uma por seção${schematicIds.length ? `, incluindo ${schematicIds.length} esquemas técnicos com legenda` : ''}. Cada arte traz pontos numerados e legenda para estudar olhando.`, 48, 72, 11, 16, true);
+  if (isWorkshopCourse) {
+    toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
+  }
   toc.para(`Carga online certificada: ${formatHoursPdf(course.hours)} de conteúdo e avaliações online. A prática guiada das lições (até ${formatHoursPdf(course.recommendedPracticeHours || 0)}) é recomendada e não é conferida pelo AVA, por isso não entra na carga certificada. Os tempos por lição no sumário somam leitura e prática recomendada.`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Cenas ilustradas 3D: uma página por cena, na seção da lição
@@ -464,8 +512,10 @@ export function buildApostilaPdf(
     d.para(scene.title, 48, 72, 12, 16, true, '0 0.45 0.2');
     d.para('Render ilustrativo gerado para a HENIZA: identifica sistema, peça e etapa; especificação do modelo se confere no manual. Toque nos pontos na versão interativa do AVA.', 48, 74, 10, 13.5);
     const boxY = d.y + 6; const boxW = 460; const boxH = 288; const boxX = 48 + (499 - boxW) / 2;
-    if (artIndex.has(sceneId)) d.image(boxX, boxY, boxW, boxH, artIndex.get(sceneId));
-    else d.rect(boxX, boxY, boxW, boxH, '0.05 0.08 0.06', GREEN);
+    if (!artIndex.has(sceneId)) {
+      throw new Error(`A ilustração "${scene.title}" não carregou. Conecte-se à internet e tente gerar a apostila de novo.`);
+    }
+    d.image(boxX, boxY, boxW, boxH, artIndex.get(sceneId));
     scene.parts.forEach((part, i) => {
       const x = boxX + (part.x / 100) * boxW;
       const y = boxY + (part.y / 100) * boxH;
@@ -487,6 +537,61 @@ export function buildApostilaPdf(
     });
     out.push(legend);
     return out;
+  };
+  // Ilustração didática original da seção (cursos sem cena 3D própria
+  // e seções da oficina que ainda não tinham cena): arte embutida,
+  // legenda que ensina e três pontos numerados para olhar.
+  const illustrationPage = (
+    spec: CourseIllustrationSpec, sectionIndex: number,
+    mod: FreeCourse['modules'][number],
+  ): Page => {
+    if (!artIndex.has(spec.id)) {
+      throw new Error(`A ilustração da seção ${sectionIndex + 1} ("${spec.title}") não carregou. Tente gerar a apostila de novo.`);
+    }
+    const page = new Page(); page.y = 64;
+    page.rect(0, 0, 595, 10, GREEN);
+    page.text(`Ilustração da seção ${sectionIndex + 1}`, 48, page.y, 13, true, '0 0.45 0.2'); page.y += 30;
+    page.para(spec.title, 48, 58, 20, 25, true);
+    page.y += 8;
+    // Seção com muitas lições: arte menor para a lista caber na página
+    // sem invadir o rodapé (caixa de estudo com altura do conteúdo).
+    const lessonLines = mod.lessons.reduce(
+      (n, lesson) => n + wrap(`- ${lesson.title} (${lesson.minutes} min)`, 70).length, 0);
+    const compText = mod.intro?.competencias?.length
+      ? `Ao final: ${mod.intro.competencias.slice(0, 3).join('; ')}.` : '';
+    const studyH = 24 + lessonLines * 15
+      + (compText ? 4 + wrap(compText, 70).length * 14.5 : 0) + 18;
+    const restH = 34 + wrap(spec.caption, 74).length * 17 + 10 + 26
+      + spec.points.length * 24 + 8 + studyH + 18 + 30;
+    const boxX = 48; const boxY = page.y; const boxW = 499;
+    const boxH = Math.max(200, Math.min(312, 772 - boxY - restH));
+    page.image(boxX, boxY, boxW, boxH, artIndex.get(spec.id));
+    page.y = boxY + boxH + 34;
+    page.para(spec.caption, 48, 74, 12, 17, true, '0.12 0.2 0.14');
+    page.y += 10;
+    page.text('O que olhar, ponto a ponto', 48, page.y, 13, true, '0 0.45 0.2'); page.y += 26;
+    spec.points.forEach((point, i) => {
+      page.circle(62, page.y - 5, 13, GREEN);
+      page.text(String(i + 1), 62 - (i >= 9 ? 6 : 3.5), page.y, 11, true, WHITE);
+      page.para(point, 88, 68, 12, 16, true);
+      page.y += 8;
+    });
+    page.y += 8;
+    page.rect(48, page.y - 18, 499, studyH, '0.93 0.98 0.94', '0.55 0.8 0.62');
+    page.y += 8;
+    page.text('Nesta seção você vai estudar', 68, page.y, 13, true, '0 0.45 0.2'); page.y += 24;
+    for (const lesson of mod.lessons) {
+      page.para(`- ${lesson.title} (${lesson.minutes} min)`, 68, 70, 11, 15, true);
+    }
+    if (mod.intro?.competencias?.length) {
+      page.y += 4;
+      page.para(`Ao final: ${mod.intro.competencias.slice(0, 3).join('; ')}.`, 68, 70, 10.5, 14.5, false, '0.18 0.3 0.2');
+    }
+    page.y += 18;
+    if (page.y < 758) {
+      page.para('Arte original HENIZA EDUCA, feita para esta seção. Use os números da imagem junto com esta legenda antes de abrir as lições.', 48, 74, 10.5, 15, false, '0.35 0.42 0.36');
+    }
+    return page;
   };
   // Esquemas mecânicos/elétricos do curso (uma página por esquema)
   const seenSchematics = new Set<string>();
@@ -541,6 +646,8 @@ export function buildApostilaPdf(
       head.para('Ao fim desta seção: avaliação com nota mínima 60 para avançar. Se não atingir, revise as lições indicadas e tente de novo.', 48, 70, 11, 16);
       pages.push(head);
     }
+    const generated = sectionIllustrations[mi];
+    if (generated) pages.push(illustrationPage(generated, mi, mod));
     for (const sceneId of [...new Set(mod.lessons.map((l) => l.scene).filter(Boolean) as string[])]) {
       if (seenScenePages.has(sceneId)) continue;
       seenScenePages.add(sceneId);
@@ -569,23 +676,23 @@ export function buildApostilaPdf(
       for (const b of lesson.body) para(b);
       const d = lesson.deep;
       if (d) {
-        head2('O cliente diz -> o que significa');
+        head2(isWorkshopCourse ? 'O cliente diz -> o que significa' : 'Situação real -> o que significa');
         for (const [client, tech] of d.symptoms) para(`"${client}" -> ${tech}`);
-        head2('Causas prováveis - barata primeiro');
+        head2(isWorkshopCourse ? 'Causas prováveis - barata primeiro' : 'Causas prováveis - simples primeiro');
         d.causes.forEach((c, i) => para(`${i + 1}. ${c}`));
-        box(`NÃO TROQUE DE CARA: ${d.dontSwap}`, '1 0.92 0.92', '0.85 0.3 0.3', '0.55 0.1 0.1');
-        head2('Teste passo a passo: sintoma -> teste -> decisão');
+        box(`${isWorkshopCourse ? 'NÃO TROQUE DE CARA' : 'NÃO PULE ESTA ETAPA'}: ${d.dontSwap}`, '1 0.92 0.92', '0.85 0.3 0.3', '0.55 0.1 0.1');
+        head2(isWorkshopCourse ? 'Teste passo a passo: sintoma -> teste -> decisão' : 'Prática passo a passo: observar -> fazer -> conferir');
         d.tests.forEach(([test, expected, decision], i) => {
-          para(`${i + 1}. Teste: ${test}`, true);
+          para(`${i + 1}. ${isWorkshopCourse ? 'Teste' : 'Passo'}: ${test}`, true);
           para(`   Esperado: ${expected}`);
-          para(`   Se não bater: ${decision}`);
+          para(`   ${isWorkshopCourse ? 'Se não bater' : 'Se não sair como esperado'}: ${decision}`);
         });
         head2('Erros comuns e retrabalho');
         for (const m of d.mistakes) para(`- ${m}`);
         head2('Ferramentas');
         for (const t of d.tools) para(`- ${t}`);
         box(`SEGURANÇA: ${d.safety.join(' ')}`, '1 0.96 0.85', '0.9 0.7 0.2', '0.45 0.3 0.05');
-        head2('Caso de bancada');
+        head2(isWorkshopCourse ? 'Caso de bancada' : 'Caso prático');
         para(d.caseStudy);
         box(`PRÁTICA GUIADA (${d.practiceMinutes} min): ${d.practice}`, '0.9 1 0.93', GREEN, '0 0.4 0.18');
         head2('Glossário rápido');
@@ -597,7 +704,7 @@ export function buildApostilaPdf(
           '0.9 0.96 1', '0.22 0.74 0.97', '0.05 0.3 0.5');
       }
       if (lesson.difficulty) box(`Dificuldade comum: ${lesson.difficulty}`, '1 0.96 0.85', '0.9 0.7 0.2', '0.45 0.3 0.05');
-      if (lesson.tip) box(`Dica de bancada: ${lesson.tip}`, '0.9 1 0.93', GREEN, '0 0.4 0.18');
+      if (lesson.tip) box(`${isWorkshopCourse ? 'Dica de bancada' : 'Dica prática'}: ${lesson.tip}`, '0.9 1 0.93', GREEN, '0 0.4 0.18');
       head2('Checklist da lição');
       for (const item of lesson.checklist) para(`[ ] ${item}`);
       flow(120);
@@ -741,7 +848,7 @@ function trackForCertificate(courseId: string): string {
   const id = (courseId || '').toLowerCase();
   if (id.includes('cult')) return 'Cult';
   if (id.includes('art')) return 'Art';
-  if (id.includes('sante') || id.includes('saude')) return 'Santé';
+  if (id.includes('sante') || id.includes('saude')) return 'SANTÉ';
   if (id.includes('ia-tech')) return 'Tech · IA';
   return 'Tech · Oficina';
 }

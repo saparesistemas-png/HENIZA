@@ -61,7 +61,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
             A HENIZA EDUCA é a filha da Holding que forma pessoas para todas as portas —
-            Tech, Cult, Art e Santé — e também para quem vem de fora. Ela forma, treina e
+            Tech, Cult, Art e SANTÉ — e também para quem vem de fora. Ela forma, treina e
             certifica no padrão HENIZA. Não é universidade formal e não emite diploma:
             entrega aperfeiçoamento com certificado de conclusão verificável.
           </p>

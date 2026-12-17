@@ -1,0 +1,1200 @@
+/**
+ * Ilustrações didáticas originais da HENIZA EDUCA.
+ *
+ * Cada seção sem cena 3D própria recebe uma arte vetorial detalhada,
+ * gerada em código (sem imagem de terceiro), com três pontos numerados
+ * que ensinam o que olhar. A mesma arte aparece no AVA e é rasterizada
+ * para entrar embutida na apostila em PDF.
+ */
+
+export type CourseIllustrationSpec = {
+  id: string;
+  courseId: string;
+  sectionIndex: number;
+  motif: string;
+  title: string;
+  caption: string;
+  points: [string, string, string];
+  family: string;
+};
+
+type Entry = [string, string, string, string, string, string];
+
+const ENTRIES: Record<string, Entry[]> = {
+  'diagnostico-automotivo-essencial': [
+    ['approval', 'Entrada registrada protege todo mundo', 'Placa, quilometragem, fotos e relato formam a prova de como o carro chegou.', 'Placa conferida', 'Foto do painel', 'Relato completo'],
+    ['verify', 'Do relato ao plano de teste', 'A triagem transforma sintoma e condição em testes ordenados, sem desmontar no escuro.', 'Sintoma', 'Condição', 'Teste que prova'],
+    ['ai', 'Alimentação, massa e queda de tensão', 'O circuito só se prova trabalhando: tensão que some no caminho aponta cabo, conector ou massa.', 'Bateria', 'Queda no caminho', 'Retorno pela massa'],
+    ['studio', 'Scanner orienta, medição decide', 'Código e parâmetro ao vivo indicam onde medir; nenhum código condena peça sozinho.', 'Código', 'Parâmetro ao vivo', 'Medição'],
+    ['brakeproof', 'Freio se diagnostica por sintoma e medida', 'Ruído, vibração e pedal contam caminhos diferentes antes de qualquer troca.', 'Sintoma', 'Espessura medida', 'Fluido e vazamento'],
+    ['brakeproof', 'Serviço de freio provado na entrega', 'Limpeza, torque, sangria e medição antiga × nova fecham o serviço com prova.', 'Medição antiga', 'Sangria correta', 'Pedal firme'],
+    ['suspensionproof', 'Ruído reproduzido, folga demonstrada', 'A condição do ruído e a demonstração da folga evitam trocar o conjunto inteiro.', 'Reproduzir ruído', 'Demonstrar folga', 'Comparar lados'],
+    ['suspensionproof', 'Troca, geometria e prova de rua', 'Depois da troca, alinhamento, volante centrado e teste registrado fazem parte do serviço.', 'Conjunto avaliado', 'Geometria conferida', 'Teste de rua'],
+    ['ai', 'Motor e câmbio: testar antes de abrir', 'Compressão, pressão, fluido e sincronismo separam noção essencial de condenação cara.', 'Compressão', 'Pressão e fluido', 'Limite do teste'],
+    ['verify', 'Suspeita só vira condenada com prova', 'Medição, foto ou teste descrito sustentam a troca; causa barata vem primeiro.', 'Causa barata', 'Prova registrada', 'Peça etiquetada'],
+    ['approval', 'Cliente aprova vendo a prova', 'Foto, medição, preço separado e destino da peça velha tiram a desconfiança da aprovação.', 'Prova anexada', 'Preço separado', 'Aprovação registrada'],
+    ['project', 'Execução por setores e destino certo', 'Cada setor aciona o próximo e a peça velha segue para devolução, crédito ou descarte correto.', 'Setor responsável', 'Peça rastreada', 'Destino correto'],
+    ['approval', 'Entrega explicada e caso fechado', 'Causa real, garantia e pós-venda registrados alimentam a memória da oficina.', 'Causa real', 'Garantia clara', 'Pós-venda'],
+    ['audiovideo', 'Vídeo mostra a prova, sem expor o cliente', 'Gancho, medição e resultado em poucos segundos, com consentimento e placa escondida.', 'Consentimento', 'Prova no quadro', 'Chamada clara'],
+    ['evaluation', 'Gestão com número revisado', 'Preço, caixa, estoque e retorno se leem juntos para a oficina não trabalhar no escuro.', 'Preço com margem', 'Fluxo de caixa', 'Retorno visível'],
+    ['approval', 'Garantia, agenda e negociação sem atrito', 'Prazo, garantia e preço combinados por escrito protegem cliente e oficina na hora do aperto.', 'Garantia escrita', 'Agenda realista', 'Negociação registrada'],
+    ['studio', 'Frota moderna: flex, rede e alta tensão', 'Injeção flex, rede de módulos e híbrido pedem leitura de parâmetro e regra de parada antes da mão.', 'Combustível conferido', 'Rede de módulos', 'Alta tensão: não tocar'],
+    ['project', 'Sistema inteiro, equipe e operação', 'Freio completo, motor, câmbio e equipe funcionam como sistema: setor, prova e entrega encadeados.', 'Sistema completo', 'Equipe por setor', 'Operação encadeada'],
+  ],
+  'musica-cult-da-ideia-ao-lancamento': [
+    ['wave', 'Ouvido, notas e pulso', 'Altura, duração e groove são a matéria-prima: primeiro escute, depois nomeie.', 'Nota e intervalo', 'Pulso firme', 'Groove no corpo'],
+    ['harmony', 'Acordes que conversam', 'O campo harmônico mostra quais acordes pertencem à casa e onde nasce a tensão.', 'Acorde da casa', 'Tensão', 'Resolução'],
+    ['melody', 'Motivo que fica na cabeça', 'Frase curta, pergunta e resposta e um clímax bem colocado fazem a melodia grudar.', 'Motivo curto', 'Pergunta e resposta', 'Clímax'],
+    ['lyric', 'Hook, métrica e imagem', 'Tema claro, refrão cantável e palavras que cabem na respiração sustentam a letra.', 'Tema', 'Hook cantável', 'Métrica natural'],
+    ['band', 'Banda tocando junta, não loop robótico', 'Cada instrumento tem função; dinâmica e respiração fazem o arranjo parecer humano.', 'Função de cada um', 'Dinâmica', 'Respiração'],
+    ['studio', 'Dirigir a produção com ficha clara', 'Gênero, andamento, estrutura e referência viram pedido que a ferramenta entende.', 'Ficha de produção', 'Pedido claro', 'Tomada escolhida'],
+    ['voice', 'Voz com intenção e dicção', 'Respiração, articulação e emoção colocam a palavra na frente do arranjo.', 'Respiração', 'Dicção clara', 'Intenção'],
+    ['mixer', 'Mix equilibra, master entrega', 'Panorama, equalização e loudness deixam a música pronta sem esmagar a dinâmica.', 'Equilíbrio', 'Espaço da voz', 'Loudness certo'],
+    ['rights', 'Autoria e distribuição sem promessa falsa', 'Crédito, registro e lançamento honesto protegem a obra e quem fez.', 'Autoria', 'Créditos', 'Lançamento honesto'],
+    ['career', 'Produto, preço e audiência', 'Encomenda com conta e constância de conteúdo transformam música em trabalho.', 'Produto claro', 'Preço com conta', 'Audiência fiel'],
+  ],
+  'pintura-art-do-olhar-a-obra': [
+    ['eye', 'Ver formas grandes antes do detalhe', 'Contorno, proporção e espaço negativo organizam o desenho antes da tinta.', 'Forma grande', 'Proporção', 'Espaço negativo'],
+    ['materials', 'Kit barato, segurança séria', 'Papel, tinta e pincel certos funcionam; solvente e pigmento pedem ventilação e descarte.', 'Kit essencial', 'Ventilação', 'Descarte seguro'],
+    ['colorwheel', 'Cor se mistura com intenção', 'Temperatura, complementares e paleta curta evitam lama e desperdício.', 'Temperatura', 'Complementar', 'Paleta curta'],
+    ['value', 'Valor tonal sustenta a pintura', 'Uma luz só cria sombra própria, sombra projetada e reflexo em escala legível.', 'Luz única', 'Escala de valor', 'Reflexo'],
+    ['composition', 'Composição guia o olho', 'Ponto focal, respiro e ritmo decidem onde o olhar entra e onde descansa.', 'Ponto focal', 'Respiro', 'Ritmo visual'],
+    ['brush', 'Pincelada é caligrafia da mão', 'Carga, pressão, ângulo e direção criam textura, borda viva e impasto.', 'Carga certa', 'Pressão', 'Direção'],
+    ['watercolor', 'Aquarela: água sob controle', 'Transparência, reserva do branco e camadas do claro ao escuro pedem planejamento.', 'Branco reservado', 'Água medida', 'Claro ao escuro'],
+    ['acrylic', 'Acrílica em camadas rápidas', 'Cobertura, correção por cima e suporte bem preparado tornam a obra possível.', 'Camada seca', 'Correção por cima', 'Suporte preparado'],
+    ['oil', 'Óleo com tempo e respeito ao solvente', 'Secagem lenta e gordo sobre magro pedem sessões, limpeza mínima e descarte seguro.', 'Gordo sobre magro', 'Sessões', 'Solvente mínimo'],
+    ['landscape', 'Paisagem e natureza-morta por massas', 'Céu, distância e primeiro plano se resolvem em massas antes do detalhe.', 'Massas grandes', 'Distância', 'Primeiro plano'],
+    ['portrait', 'Retrato por massas, com consentimento', 'Proporção geral e luz constroem semelhança sem transformar modelo em objeto.', 'Massas da cabeça', 'Luz na pele', 'Consentimento'],
+    ['frame', 'Obra pronta tem história e preço', 'Assinatura, ficha, fotografia fiel e direitos acompanham a pintura até a venda.', 'Assinatura', 'Foto fiel', 'Preço e direitos'],
+  ],
+  'fotografia-art-do-olhar-ao-portfolio': [
+    ['composition', 'Ver antes de disparar', 'Assunto, ponto de vista, linhas e respiro decidem a foto antes do clique.', 'Assunto claro', 'Ponto de vista', 'Respiro'],
+    ['light', 'Luz tem direção, qualidade e cor', 'Janela, sombra e rebatedor modelam o assunto sem gastar com equipamento.', 'Direção da luz', 'Sombra suave', 'Rebatedor'],
+    ['camera', 'Celular e câmera sob seu comando', 'Foco, exposição e arquivo se dominam na ferramenta que você já tem.', 'Foco travado', 'Exposição', 'Arquivo certo'],
+    ['exposure', 'Abertura, velocidade e ISO juntos', 'O triângulo da exposição controla luz, movimento e profundidade de campo.', 'Abertura', 'Velocidade', 'ISO'],
+    ['portrait', 'Retrato dirigido sem constranger', 'Conversa, pose simples e consentimento fazem a pessoa aparecer de verdade.', 'Direção leve', 'Olhar natural', 'Consentimento'],
+    ['street', 'Rua e documental com ética', 'Observar, esperar e montar série contam verdade sem explorar quem passa.', 'Observar', 'Esperar o momento', 'Série narrativa'],
+    ['product', 'Foto de produto que prova', 'Luz limpa, cor fiel e detalhe mostram estado da peça e textura do artesanato.', 'Luz limpa', 'Cor fiel', 'Detalhe provado'],
+    ['editing', 'Edição honesta e arquivo seguro', 'Corrigir sem enganar, organizar e fazer backup protegem cliente e fotógrafo.', 'Cor fiel', 'Backup', 'Sem engano'],
+    ['portfolio', 'Portfólio é seleção, não acúmulo', 'Cortar sem apego e ordenar a série mostra estilo e facilita a venda.', 'Seleção forte', 'Série ordenada', 'Apresentação leve'],
+    ['rights', 'Direito de imagem e preço com conta', 'Licença, contrato simples e entrega combinada evitam conflito depois da foto.', 'Licença clara', 'Contrato simples', 'Entrega combinada'],
+  ],
+  'teoria-musical-cult-do-som-ao-arranjo': [
+    ['wave', 'Som tem altura, timbre e duração', 'A nota nasce de vibração: frequência vira altura, forma da onda vira timbre.', 'Altura', 'Timbre', 'Duração'],
+    ['rhythm', 'Tempo desenhado em compassos', 'Pulso, subdivisão e síncope organizam onde cada som pisa.', 'Pulso', 'Subdivisão', 'Síncope'],
+    ['interval', 'Intervalo é distância que se canta', 'Segunda, terça, quinta e oitava têm cor própria e função no ouvido.', 'Distância', 'Qualidade', 'Inversão'],
+    ['scale', 'Escala é mapa de clima', 'Graus, armadura e modos mostram quais notas combinam e que humor nasce.', 'Graus', 'Armadura', 'Modo e clima'],
+    ['chord', 'Acorde nasce empilhando terças', 'Tríade, inversão e sétima formam o campo harmônico de cada tonalidade.', 'Tríade', 'Inversão', 'Campo harmônico'],
+    ['cadence', 'Harmonia anda por funções', 'Repouso, caminho e tensão conduzem a frase até a resolução.', 'Repouso', 'Tensão', 'Resolução'],
+    ['melody', 'Melodia respira em frases', 'Contorno, motivo, nota de passagem e clímax fazem a linha cantar.', 'Contorno', 'Motivo', 'Clímax'],
+    ['staff', 'Partitura essencial sem medo', 'Pauta, claves, figuras e cifra registram altura, tempo e harmonia.', 'Claves', 'Figuras', 'Cifra completa'],
+    ['ear', 'Ouvido se treina com método', 'Ditado curto, baixo reconhecido e progressão cantada criam memória musical.', 'Ditado curto', 'Baixo', 'Progressão'],
+    ['band', 'Harmonia brasileira vira arranjo', 'Samba, bossa, sertanejo, gospel e blues pedem levada e harmonia próprias.', 'Sotaque do gênero', 'Levada', 'Ficha de arranjo'],
+  ],
+  'bordado-art-do-risco-a-peca': [
+    ['hoop', 'Tecido tenso, linha certa, bastidor firme', 'Material simples e posto confortável evitam ponto torto e mão cansada.', 'Tecido firme', 'Agulha certa', 'Postura'],
+    ['transfer', 'Risco transferido sem manchar', 'Desenho simples e bordável entra no tecido limpo, pronto para o primeiro ponto.', 'Desenho simples', 'Transferência limpa', 'Linha guia'],
+    ['stitches', 'Pontos que desenham e florescem', 'Alinhavo, atrás, haste e margarida formam linha, caule, folha e flor.', 'Linha firme', 'Caule', 'Flor'],
+    ['flowerfill', 'Superfície, relevo e borda', 'Ponto cheio preenche, nó francês levanta e festonê fecha a borda com acabamento.', 'Preenchimento', 'Relevo', 'Borda fechada'],
+    ['hoop', 'Composição com respiro no bastidor', 'Ponto focal, textura e espaço vazio fazem o bordado livre respirar.', 'Ponto focal', 'Textura', 'Respiro'],
+    ['crossstitch', 'Ponto cruz é grade e contagem', 'Centro marcado, cruzes no mesmo sentido e avesso limpo sustentam o desenho.', 'Centro', 'Mesmo sentido', 'Avesso limpo'],
+    ['yarnpalette', 'Paleta curta e degradê calculado', 'Poucas cores bem escolhidas combinam com tecido, ideia e metragem da linha.', 'Paleta curta', 'Degradê', 'Metragem'],
+    ['finishing', 'Acabamento transforma bordado em peça', 'Avesso limpo, lavagem cuidadosa e fechamento em bastidor ou moldura dão valor.', 'Avesso limpo', 'Lavagem segura', 'Fechamento'],
+    ['product', 'Peça vendável fotografada com verdade', 'Formato repetível, tempo medido e foto fiel mostram textura e cor reais.', 'Padrão repetível', 'Tempo medido', 'Foto fiel'],
+    ['rights', 'Preço, encomenda e direito do risco', 'Material, tempo e margem entram na conta; prazo e autoria ficam combinados.', 'Tempo na conta', 'Prazo combinado', 'Risco autoral'],
+  ],
+  'croche-art-do-fio-a-peca': [
+    ['crochettools', 'Fio, agulha e tensão combinando', 'Rótulo lido e amostra medida evitam peça torta e falta de fio no fim.', 'Rótulo', 'Agulha certa', 'Amostra medida'],
+    ['chain', 'Pontos base formam a malha', 'Correntinha, ponto baixo, meio alto e alto mudam altura, textura e consumo.', 'Correntinha', 'Altura do ponto', 'Subida certa'],
+    ['pattern', 'Receita e gráfico se leem com marcador', 'Abreviatura, símbolo e contagem mantêm você no lugar certo da peça.', 'Abreviatura', 'Gráfico', 'Marcador'],
+    ['shape', 'Aumento abre, diminuição fecha', 'Distribuir aumentos e diminuições cria forma sem bico nem repuxo.', 'Aumento distribuído', 'Diminuição', 'Simetria'],
+    ['granny', 'Peça plana assenta pelo canto certo', 'Quadrado, toalha e borda dependem de canto, junção e contagem conferida.', 'Canto', 'Junção', 'Borda assentada'],
+    ['circle', 'Círculo plano e tubo firme', 'Anel mágico, conta de aumentos e parede reta formam disco, cesto e tubo.', 'Anel mágico', 'Conta do círculo', 'Parede reta'],
+    ['amigurumi', 'Amigurumi seguro e bem montado', 'Esfera, enchimento na medida e olhos seguros protegem forma e criança.', 'Esfera', 'Enchimento', 'Montagem segura'],
+    ['finishing', 'Arremate e bloqueio dão medida final', 'Ponta escondida, bloqueio e costura alinhada transformam crochê em produto.', 'Arremate invisível', 'Bloqueio', 'Costura alinhada'],
+    ['colorballs', 'Cor troca limpa, tamanho escala com conta', 'Troca no ponto certo, lote conferido e metragem calculada evitam surpresa.', 'Troca limpa', 'Mesmo lote', 'Metragem'],
+    ['product', 'Preço e foto fiel vendem a peça', 'Tempo, material e margem na conta; foto mostra cor, tamanho e textura reais.', 'Tempo e material', 'Encomenda combinada', 'Foto fiel'],
+  ],
+  'ia-tech-comecando-sem-mito': [
+    ['ai', 'IA reconhece padrão, não tem vontade', 'Modelo é programa treinado em exemplos, não robô com desejo próprio.', 'Programa', 'Padrão', 'Sem vontade'],
+    ['training', 'Aprender por exemplo tem limite', 'Dados de treino ensinam padrão; prever o próximo pedaço também produz erro confiante.', 'Exemplos', 'Padrão aprendido', 'Erro confiante'],
+    ['prompt', 'Pedido claro recebe resposta útil', 'Tarefa, contexto, formato e exemplo transformam conversa vaga em trabalho.', 'Tarefa', 'Contexto', 'Formato'],
+    ['workai', 'IA ajuda no expediente, prova manda na oficina', 'Organizar e escrever são seguros; diagnóstico continua hipótese até o teste provar.', 'Organizar', 'Escrever rascunho', 'Provar antes'],
+    ['textimage', 'Texto e imagem com sua voz', 'Descrever bem e conferir detalhe evita entregar autoria e verdade à máquina.', 'Sua voz', 'Descrição clara', 'Detalhe conferido'],
+    ['audiovideo', 'Áudio e vídeo também precisam de verdade', 'Transcrição, legenda e roteiro ajudam; rosto e voz falsos exigem cuidado.', 'Transcrição', 'Legenda', 'Cuidado com falso'],
+    ['privacy', 'Nem tudo pode ser colado numa IA', 'Dado pessoal, segredo e documento de cliente pedem consentimento e minimização.', 'Dado pessoal', 'Consentimento', 'Minimizar'],
+    ['verify', 'Alucinação é erro bonito', 'Separar fato, opinião e sugestão e conferir fonte antes de usar.', 'Fato', 'Fonte', 'Teste pequeno'],
+    ['agent', 'Agente executa etapas, você aprova', 'Automação boa tem escopo, limite, custo visível e botão de parar.', 'Escopo', 'Aprovação humana', 'Limite de custo'],
+    ['ethics', 'Projeto final com ética e direito', 'Autoria, viés e transparência acompanham a entrega feita por você com IA.', 'Autoria', 'Viés vigiado', 'Transparência'],
+  ],
+  'ia-tech-do-prompt-ao-projeto': [
+    ['prompt', 'Prompt profissional tem estrutura', 'Papel, contexto, tarefa, formato e exemplos reduzem chute e retrabalho.', 'Papel e contexto', 'Tarefa e formato', 'Exemplos'],
+    ['evaluation', 'Qualidade se mede com régua', 'Critério, rubrica e casos de teste mostram se a nova versão melhorou mesmo.', 'Critério', 'Casos de teste', 'Comparação honesta'],
+    ['data', 'Dado ruim produz resposta ruim', 'Limpeza, atualidade, consentimento e viés decidem a matéria-prima da IA.', 'Limpeza', 'Atualidade', 'Consentimento'],
+    ['rag', 'RAG responde com fonte buscada', 'Documento vira pedaço indexado; busca semântica traz trecho para responder citando.', 'Pedaços', 'Busca semântica', 'Fonte citada'],
+    ['agent', 'Agente planeja, age, observa e corrige', 'Ferramenta sem escopo vira risco; aprovação humana e parada fazem parte do desenho.', 'Plano', 'Ferramenta', 'Parada segura'],
+    ['api', 'API sem expor segredo', 'Requisição, JSON, autenticação, fila e repetição segura sustentam automação confiável.', 'Requisição', 'Segredo protegido', 'Erro tratado'],
+    ['models', 'Aberto ou fechado é decisão de projeto', 'Controle, privacidade, custo, idioma e latência mudam a escolha por tarefa.', 'Controle', 'Custo', 'Idioma e latência'],
+    ['gpu', 'A conta da IA aparece no token e na GPU', 'Cache, limite, VRAM e quantização evitam comprar errado e gastar sem ver.', 'Token', 'Cache', 'VRAM'],
+    ['guardrail', 'Guardrail protege entrada, saída e ação', 'LGPD, injeção de prompt e validação mantêm o sistema sob controle.', 'Finalidade', 'Filtro de entrada', 'Saída validada'],
+    ['project', 'Projeto aplicado entrega e continua vivo', 'Escopo honesto, protótipo, teste, custo medido e manutenção fecham o ciclo.', 'Escopo', 'Teste', 'Manutenção'],
+  ],
+  'ia-tech-arquitetura-e-governanca': [
+    ['architecture', 'Sistema de IA é maior que o modelo', 'Camadas, contratos, estado, filas e idempotência sustentam uso real.', 'Camadas', 'Contratos', 'Filas e estado'],
+    ['evals', 'Eval e observabilidade enxergam regressão', 'Conjunto de casos, traces, métricas e custo por tarefa mostram piora silenciosa.', 'Casos', 'Traces', 'Custo por tarefa'],
+    ['finetune', 'Ajustar modelo só quando compensa', 'LoRA muda comportamento; prompt, RAG ou regra muitas vezes resolvem antes.', 'Adapter', 'Critério', 'Alternativa simples'],
+    ['ragadv', 'RAG avançado busca, filtra e reranqueia', 'Metadados, busca híbrida e reranking entregam fonte melhor para responder.', 'Metadados', 'Busca híbrida', 'Reranking'],
+    ['multiagent', 'Agentes orquestrados com limite', 'Planejamento, ferramentas, estado e recuperação de falha precisam de fronteira clara.', 'Orquestrador', 'Estado', 'Recuperação'],
+    ['redteam', 'Guardrail e red team defensivo', 'Testar ataque autorizado revela buraco antes do usuário mal-intencionado.', 'Entrada filtrada', 'Ação limitada', 'Teste autorizado'],
+    ['mlops', 'MLOps versiona, implanta e volta atrás', 'Rollback, latência, GPU e custo fazem parte da arquitetura, não do improviso.', 'Versão', 'Rollback', 'Dimensionamento'],
+    ['synthetic', 'Dado sintético com proveniência', 'Utilidade, licença, privacidade e marcação clara evitam contaminar a base real.', 'Marcado sintético', 'Licença', 'Proveniência'],
+    ['productai', 'Produto de IA precisa de confiança', 'Métrica de valor, experiência honesta, preço e suporte sustentam adoção.', 'Valor medido', 'Confiança', 'Suporte'],
+    ['governance', 'Governança transforma risco em responsabilidade', 'Risco mapeado, dono definido e projeto final arquitetural fecham a escada.', 'Risco', 'Responsável', 'Projeto final'],
+  ],
+};
+
+const FAMILY: Record<string, string> = {
+  'diagnostico-automotivo-essencial': 'oficina',
+  'musica-cult-da-ideia-ao-lancamento': 'musica',
+  'teoria-musical-cult-do-som-ao-arranjo': 'teoria',
+  'pintura-art-do-olhar-a-obra': 'pintura',
+  'fotografia-art-do-olhar-ao-portfolio': 'foto',
+  'bordado-art-do-risco-a-peca': 'bordado',
+  'croche-art-do-fio-a-peca': 'croche',
+};
+
+export function illustrationForSection(
+  courseId: string, sectionTitle: string, sectionIndex: number,
+): CourseIllustrationSpec {
+  const entries = ENTRIES[courseId];
+  const entry = entries?.[sectionIndex] || entries?.[sectionIndex % entries.length];
+  const family = FAMILY[courseId] || (courseId.startsWith('ia-') ? 'ia' : 'educa');
+  if (entry) {
+    return {
+      id: `ilustracao-${courseId}-${sectionIndex + 1}`,
+      courseId, sectionIndex, motif: entry[0], title: entry[1], caption: entry[2],
+      points: [entry[3], entry[4], entry[5]], family,
+    };
+  }
+  return {
+    id: `ilustracao-${courseId}-${sectionIndex + 1}`,
+    courseId, sectionIndex, motif: family === 'ia' ? 'ai' : 'eye',
+    title: sectionTitle,
+    caption: 'Observe os três pontos numerados e ligue cada um à prática desta seção.',
+    points: ['Observe', 'Pratique', 'Confira'], family,
+  };
+}
+
+type Palette = {
+  bg1: string; bg2: string; accent: string; accent2: string;
+  gold: string; cream: string; ink: string; panel: string;
+};
+
+const PALETTES: Record<string, Palette> = {
+  oficina: { bg1: '#07130c', bg2: '#10251a', accent: '#00e065', accent2: '#00c2ff', gold: '#ffc53d', cream: '#f4fff6', ink: '#07130c', panel: '#0d2016' },
+  musica: { bg1: '#1d0724', bg2: '#3b0f45', accent: '#f05bd6', accent2: '#8b5cf6', gold: '#ffd166', cream: '#fff7ff', ink: '#24082e', panel: '#2b1038' },
+  teoria: { bg1: '#120a2e', bg2: '#25145c', accent: '#a78bfa', accent2: '#22d3ee', gold: '#ffd166', cream: '#f7f3ff', ink: '#170b38', panel: '#1d1145' },
+  pintura: { bg1: '#241106', bg2: '#4a2410', accent: '#fb923c', accent2: '#2dd4bf', gold: '#fde68a', cream: '#fff8ec', ink: '#2b1608', panel: '#351b0d' },
+  foto: { bg1: '#07131f', bg2: '#12314a', accent: '#38bdf8', accent2: '#f59e0b', gold: '#fde68a', cream: '#f4fbff', ink: '#081826', panel: '#0d2438' },
+  bordado: { bg1: '#2a0f1d', bg2: '#4c1d35', accent: '#fb7185', accent2: '#34d399', gold: '#fde68a', cream: '#fff7f2', ink: '#35101f', panel: '#3b1729' },
+  croche: { bg1: '#211006', bg2: '#47220f', accent: '#fb923c', accent2: '#2dd4bf', gold: '#fde68a', cream: '#fff8ec', ink: '#2b1608', panel: '#351b0d' },
+  ia: { bg1: '#04140f', bg2: '#0b2b24', accent: '#00e065', accent2: '#00c2ff', gold: '#c4b5fd', cream: '#f2fff8', ink: '#04140f', panel: '#0a211b' },
+  educa: { bg1: '#07130c', bg2: '#17301f', accent: '#00e065', accent2: '#ffd166', gold: '#ffd166', cream: '#f7fff8', ink: '#07130c', panel: '#0d2016' },
+};
+
+const esc = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
+  .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const n = (v: number) => Math.round(v * 10) / 10;
+
+function rr(x: number, y: number, w: number, h: number, r: number, fill: string, extra = '') {
+  return `<rect x="${n(x)}" y="${n(y)}" width="${n(w)}" height="${n(h)}" rx="${n(r)}" fill="${fill}" ${extra}/>`;
+}
+function circ(cx: number, cy: number, r: number, fill: string, extra = '') {
+  return `<circle cx="${n(cx)}" cy="${n(cy)}" r="${n(r)}" fill="${fill}" ${extra}/>`;
+}
+function ell(cx: number, cy: number, rx: number, ry: number, fill: string, extra = '') {
+  return `<ellipse cx="${n(cx)}" cy="${n(cy)}" rx="${n(rx)}" ry="${n(ry)}" fill="${fill}" ${extra}/>`;
+}
+function line(x1: number, y1: number, x2: number, y2: number, stroke: string, w = 4, extra = '') {
+  return `<line x1="${n(x1)}" y1="${n(y1)}" x2="${n(x2)}" y2="${n(y2)}" stroke="${stroke}" stroke-width="${n(w)}" stroke-linecap="round" ${extra}/>`;
+}
+function path(d: string, fill: string, extra = '') {
+  return `<path d="${d}" fill="${fill}" ${extra}/>`;
+}
+function strokePath(d: string, stroke: string, w = 5, extra = '') {
+  return `<path d="${d}" fill="none" stroke="${stroke}" stroke-width="${n(w)}" stroke-linecap="round" stroke-linejoin="round" ${extra}/>`;
+}
+function text(x: number, y: number, s: string, size = 20, fill = '#fff', weight = 700, anchor = 'middle') {
+  return `<text x="${n(x)}" y="${n(y)}" font-family="Arial, Helvetica, sans-serif" font-size="${size}" font-weight="${weight}" fill="${fill}" text-anchor="${anchor}">${esc(s)}</text>`;
+}
+function note(x: number, y: number, s: number, fill: string, flip = false) {
+  const dir = flip ? -1 : 1;
+  return `<g>${ell(x, y, 24 * s, 16 * s, fill, `transform="rotate(-18 ${n(x)} ${n(y)})"`)}`
+    + line(x + 21 * s * dir, y - 4 * s, x + 21 * s * dir, y - 92 * s, fill, 7 * s)
+    + path(`M ${n(x + 21 * s * dir)} ${n(y - 92 * s)} C ${n(x + 58 * s * dir)} ${n(y - 82 * s)} ${n(x + 58 * s * dir)} ${n(y - 48 * s)} ${n(x + 24 * s * dir)} ${n(y - 38 * s)} C ${n(x + 42 * s * dir)} ${n(y - 58 * s)} ${n(x + 40 * s * dir)} ${n(y - 72 * s)} ${n(x + 21 * s * dir)} ${n(y - 76 * s)} Z`, fill)
+    + ell(x - 7 * s, y - 5 * s, 8 * s, 4 * s, '#ffffff', 'opacity=".55"') + '</g>';
+}
+function staff(y: number, p: Palette, x1 = 120, x2 = 840) {
+  return [0, 1, 2, 3, 4].map((i) => line(x1, y + i * 18, x2, y + i * 18, p.cream, 2, 'opacity=".48"')).join('');
+}
+function waveform(x: number, y: number, w: number, h: number, p: Palette, bars = 28) {
+  let out = '';
+  for (let i = 0; i < bars; i++) {
+    const t = i / (bars - 1);
+    const bh = h * (0.22 + 0.78 * Math.abs(Math.sin(t * 9.5) * Math.cos(t * 4.2)));
+    out += rr(x + t * w, y - bh / 2, Math.max(4, w / bars * 0.48), bh, 4, i % 5 === 0 ? p.gold : p.accent, 'opacity=".92"');
+  }
+  return out;
+}
+function panel(x: number, y: number, w: number, h: number, p: Palette, fill = '') {
+  return rr(x + 10, y + 14, w, h, 28, '#000000', 'opacity=".28"')
+    + rr(x, y, w, h, 28, fill || p.panel, `stroke="${p.accent}" stroke-opacity=".45" stroke-width="2"`);
+}
+function documentArt(x: number, y: number, w: number, h: number, p: Palette, title: string) {
+  let lines = '';
+  for (let i = 0; i < 6; i++) lines += rr(x + 34, y + 92 + i * 34, w - 68 - (i % 3) * 34, 11, 6, i === 1 ? p.accent : p.cream, `opacity="${i === 1 ? '.9' : '.34'}"`);
+  return panel(x, y, w, h, p, p.cream)
+    + path(`M ${x + w - 58} ${y} L ${x + w} ${y + 58} L ${x + w - 58} ${y + 58} Z`, p.accent, 'opacity=".8"')
+    + text(x + 34, y + 52, title, 25, p.ink, 900, 'start') + lines;
+}
+function phone(x: number, y: number, w: number, h: number, p: Palette) {
+  return rr(x + 8, y + 12, w, h, 34, '#000', 'opacity=".3"')
+    + rr(x, y, w, h, 34, '#101820', `stroke="${p.cream}" stroke-opacity=".55" stroke-width="3"`)
+    + rr(x + 14, y + 18, w - 28, h - 48, 22, p.panel)
+    + circ(x + w / 2, y + h - 15, 5, p.cream, 'opacity=".7"');
+}
+function shield(cx: number, cy: number, s: number, p: Palette, symbol = 'check') {
+  const d = `M ${cx} ${cy - 105 * s} C ${cx + 48 * s} ${cy - 82 * s} ${cx + 82 * s} ${cy - 76 * s} ${cx + 96 * s} ${cy - 78 * s} L ${cx + 88 * s} ${cy + 28 * s} C ${cx + 80 * s} ${cy + 82 * s} ${cx + 42 * s} ${cy + 108 * s} ${cx} ${cy + 122 * s} C ${cx - 42 * s} ${cy + 108 * s} ${cx - 80 * s} ${cy + 82 * s} ${cx - 88 * s} ${cy + 28 * s} L ${cx - 96 * s} ${cy - 78 * s} C ${cx - 82 * s} ${cy - 76 * s} ${cx - 48 * s} ${cy - 82 * s} ${cx} ${cy - 105 * s} Z`;
+  const inner = symbol === 'lock'
+    ? rr(cx - 34 * s, cy - 8 * s, 68 * s, 58 * s, 12 * s, p.cream)
+      + strokePath(`M ${cx - 25 * s} ${cy - 8 * s} V ${cy - 34 * s} A ${25 * s} ${25 * s} 0 0 1 ${cx + 25 * s} ${cy - 34 * s} V ${cy - 8 * s}`, p.cream, 11 * s)
+      + circ(cx, cy + 20 * s, 8 * s, p.ink)
+    : strokePath(`M ${cx - 42 * s} ${cy + 2 * s} L ${cx - 12 * s} ${cy + 34 * s} L ${cx + 48 * s} ${cy - 38 * s}`, p.cream, 15 * s);
+  return path(d, p.accent, 'opacity=".94"') + path(d, 'none', `stroke="${p.cream}" stroke-opacity=".65" stroke-width="${4 * s}" transform="translate(0 0) scale(.92) translate(${cx * 0.087} ${cy * 0.087})"`) + inner;
+}
+function magnifier(cx: number, cy: number, r: number, p: Palette) {
+  return circ(cx, cy, r, '#ffffff', 'opacity=".16"')
+    + circ(cx, cy, r, 'none', `stroke="${p.gold}" stroke-width="14"`)
+    + line(cx + r * 0.72, cy + r * 0.72, cx + r * 1.45, cy + r * 1.45, p.gold, 24)
+    + strokePath(`M ${cx - r * 0.45} ${cy - r * 0.48} A ${r * 0.72} ${r * 0.72} 0 0 1 ${cx + r * 0.25} ${cy - r * 0.68}`, '#fff', 8, 'opacity=".75"');
+}
+function flower(cx: number, cy: number, s: number, petal: string, center: string) {
+  let out = '';
+  for (let i = 0; i < 8; i++) {
+    const a = (i / 8) * Math.PI * 2;
+    out += ell(cx + Math.cos(a) * 42 * s, cy + Math.sin(a) * 42 * s, 34 * s, 20 * s, petal,
+      `transform="rotate(${n(a * 180 / Math.PI)} ${n(cx + Math.cos(a) * 42 * s)} ${n(cy + Math.sin(a) * 42 * s)})" opacity=".94"`);
+  }
+  return out + circ(cx, cy, 27 * s, center) + circ(cx - 8 * s, cy - 8 * s, 7 * s, '#fff', 'opacity=".55"');
+}
+function leaf(x: number, y: number, s: number, fill: string, rot = -35) {
+  return path(`M ${x} ${y} C ${x + 55 * s} ${y - 48 * s} ${x + 105 * s} ${y - 42 * s} ${x + 128 * s} ${y} C ${x + 88 * s} ${y + 42 * s} ${x + 38 * s} ${y + 42 * s} ${x} ${y} Z`, fill,
+    `transform="rotate(${rot} ${x} ${y})" opacity=".94"`)
+    + strokePath(`M ${x + 8 * s} ${y} C ${x + 48 * s} ${y - 10 * s} ${x + 88 * s} ${y - 8 * s} ${x + 120 * s} ${y}`, '#ffffff', 3 * s,
+      `transform="rotate(${rot} ${x} ${y})" opacity=".5"`);
+}
+function yarnBall(cx: number, cy: number, r: number, fill: string, lineColor: string) {
+  let out = circ(cx + 7, cy + 10, r, '#000', 'opacity=".25"') + circ(cx, cy, r, fill);
+  for (let i = -3; i <= 3; i++) {
+    out += strokePath(`M ${cx - r * 0.92} ${cy + i * r * 0.24} C ${cx - r * 0.3} ${cy + i * r * 0.24 - r * 0.34} ${cx + r * 0.35} ${cy + i * r * 0.24 + r * 0.34} ${cx + r * 0.92} ${cy + i * r * 0.2}`, lineColor, Math.max(3, r * 0.055), 'opacity=".62"');
+    out += strokePath(`M ${cx + i * r * 0.24} ${cy - r * 0.92} C ${cx + i * r * 0.24 - r * 0.3} ${cy - r * 0.25} ${cx + i * r * 0.24 + r * 0.3} ${cy + r * 0.35} ${cx + i * r * 0.2} ${cy + r * 0.92}`, lineColor, Math.max(2.5, r * 0.045), 'opacity=".42"');
+  }
+  return out + ell(cx - r * 0.34, cy - r * 0.42, r * 0.28, r * 0.14, '#fff', 'opacity=".34"');
+}
+function skein(x: number, y: number, w: number, h: number, fill: string, lineColor: string, rot = 0) {
+  let lines = '';
+  for (let i = 0; i < 9; i++) lines += line(x + 12 + i * (w - 24) / 8, y + 12, x + 12 + i * (w - 24) / 8, y + h - 12, lineColor, 3, 'opacity=".5"');
+  return `<g transform="rotate(${rot} ${x + w / 2} ${y + h / 2})">`
+    + rr(x + 7, y + 10, w, h, 34, '#000', 'opacity=".25"') + rr(x, y, w, h, 34, fill) + lines
+    + rr(x + 8, y + h * 0.38, w - 16, h * 0.24, 10, '#fff8ec', 'opacity=".94"')
+    + circ(x + w / 2, y + h / 2, 15, lineColor) + '</g>';
+}
+function brush(x: number, y: number, s: number, p: Palette, rot = 38, paint = '') {
+  return `<g transform="rotate(${rot} ${x} ${y})">`
+    + rr(x - 13 * s, y - 190 * s, 26 * s, 190 * s, 12 * s, '#b7793f')
+    + rr(x - 18 * s, y - 8 * s, 36 * s, 48 * s, 7 * s, '#d7dee8')
+    + path(`M ${x - 18 * s} ${y + 40 * s} C ${x - 24 * s} ${y + 92 * s} ${x - 8 * s} ${y + 128 * s} ${x} ${y + 150 * s} C ${x + 10 * s} ${y + 126 * s} ${x + 24 * s} ${y + 90 * s} ${x + 18 * s} ${y + 40 * s} Z`, paint || p.accent)
+    + strokePath(`M ${x - 8 * s} ${y + 48 * s} C ${x - 10 * s} ${y + 88 * s} ${x - 4 * s} ${y + 116 * s} ${x} ${y + 138 * s}`, '#fff', 4 * s, 'opacity=".45"')
+    + '</g>';
+}
+function tube(x: number, y: number, s: number, fill: string, label: string, rot = -12) {
+  return `<g transform="rotate(${rot} ${x} ${y})">`
+    + rr(x - 42 * s, y - 88 * s, 84 * s, 176 * s, 18 * s, '#f8fafc')
+    + path(`M ${x - 42 * s} ${y + 88 * s} L ${x + 42 * s} ${y + 88 * s} L ${x + 28 * s} ${y + 122 * s} L ${x - 28 * s} ${y + 122 * s} Z`, fill)
+    + rr(x - 24 * s, y - 122 * s, 48 * s, 38 * s, 8 * s, fill)
+    + rr(x - 42 * s, y - 42 * s, 84 * s, 72 * s, 4 * s, fill, 'opacity=".92"')
+    + text(x, y + 3 * s, label, 24 * s, '#fff', 900)
+    + line(x - 28 * s, y - 72 * s, x + 28 * s, y - 72 * s, '#94a3b8', 5 * s, 'opacity=".55"')
+    + '</g>';
+}
+function cameraArt(cx: number, cy: number, s: number, p: Palette) {
+  return rr(cx - 210 * s + 10, cy - 118 * s + 14, 420 * s, 236 * s, 38 * s, '#000', 'opacity=".3"')
+    + rr(cx - 210 * s, cy - 118 * s, 420 * s, 236 * s, 38 * s, '#17212b', `stroke="${p.cream}" stroke-opacity=".5" stroke-width="${3 * s}"`)
+    + rr(cx - 72 * s, cy - 158 * s, 144 * s, 52 * s, 20 * s, '#17212b')
+    + circ(cx - 150 * s, cy - 82 * s, 24 * s, p.gold) + circ(cx + 150 * s, cy - 82 * s, 30 * s, '#334155')
+    + circ(cx, cy + 8 * s, 104 * s, '#0b1220', `stroke="${p.accent}" stroke-width="${10 * s}"`)
+    + circ(cx, cy + 8 * s, 78 * s, '#12314a') + circ(cx, cy + 8 * s, 48 * s, '#07131f')
+    + ell(cx - 28 * s, cy - 22 * s, 28 * s, 16 * s, '#bae6fd', 'opacity=".8"')
+    + circ(cx + 24 * s, cy + 34 * s, 13 * s, p.accent2, 'opacity=".8"')
+    + rr(cx - 184 * s, cy + 72 * s, 74 * s, 22 * s, 11 * s, p.accent)
+    + rr(cx + 116 * s, cy + 72 * s, 68 * s, 22 * s, 11 * s, p.cream, 'opacity=".75"');
+}
+function checklist(x: number, y: number, w: number, p: Palette, items: string[]) {
+  let out = panel(x, y, w, 72 + items.length * 52, p, p.cream)
+    + rr(x + w / 2 - 52, y - 16, 104, 34, 14, p.accent);
+  items.forEach((item, i) => {
+    const yy = y + 58 + i * 52;
+    out += circ(x + 42, yy - 8, 17, p.accent)
+      + strokePath(`M ${x + 33} ${yy - 8} L ${x + 40} ${yy - 1} L ${x + 53} ${yy - 17}`, '#fff', 5)
+      + text(x + 72, yy, item, 21, p.ink, 800, 'start');
+  });
+  return out;
+}
+function network(cx: number, cy: number, p: Palette, scale = 1) {
+  const cols = [-230, -78, 78, 230];
+  const rows = [[-105, 0, 105], [-145, -48, 48, 145], [-105, 0, 105], [-70, 70]];
+  let links = ''; let nodes = '';
+  cols.forEach((dx, ci) => {
+    rows[ci].forEach((dy, ri) => {
+      if (ci < cols.length - 1) rows[ci + 1].forEach((dy2) => {
+        links += line(cx + dx * scale, cy + dy * scale, cx + cols[ci + 1] * scale, cy + dy2 * scale,
+          (ri + ci) % 3 === 0 ? p.accent2 : p.accent, 3 * scale, 'opacity=".42"');
+      });
+      const r = (ci === 1 || ci === 2 ? 27 : 23) * scale;
+      nodes += circ(cx + dx * scale, cy + dy * scale, r + 9 * scale, p.accent, 'opacity=".16"')
+        + circ(cx + dx * scale, cy + dy * scale, r, ci % 2 ? p.accent2 : p.accent, `stroke="${p.cream}" stroke-opacity=".75" stroke-width="${3 * scale}"`)
+        + circ(cx + dx * scale - r * 0.3, cy + dy * scale - r * 0.35, r * 0.24, '#fff', 'opacity=".75"');
+    });
+  });
+  return links + nodes;
+}
+function chart(x: number, y: number, w: number, h: number, p: Palette) {
+  let grid = '';
+  for (let i = 0; i <= 4; i++) grid += line(x, y + i * h / 4, x + w, y + i * h / 4, p.cream, 1.5, 'opacity=".18"');
+  const pts: Array<[number, number]> = [[0, .78], [.18, .62], [.36, .7], [.54, .42], [.72, .5], [.88, .24], [1, .32]];
+  const d = pts.map(([a, b], i) => `${i ? 'L' : 'M'} ${n(x + a * w)} ${n(y + b * h)}`).join(' ');
+  return grid + path(`${d} L ${x + w} ${y + h} L ${x} ${y + h} Z`, p.accent, 'opacity=".18"')
+    + strokePath(d, p.accent, 7)
+    + pts.map(([a, b]) => circ(x + a * w, y + b * h, 8, p.gold, `stroke="${p.cream}" stroke-width="3"`)).join('');
+}
+
+type MotifResult = { svg: string; points: Array<[number, number]> };
+type MotifFn = (p: Palette) => MotifResult;
+const R = (svg: string, points: Array<[number, number]> = [[250, 215], [480, 165], [710, 245]]): MotifResult => ({ svg, points });
+
+const MOTIFS: Record<string, MotifFn> = {
+  wave: (p) => R(
+    circ(205, 285, 112, '#111827') + circ(205, 285, 86, '#1f2937') + circ(205, 285, 34, p.accent)
+    + [58, 70, 82].map((r) => circ(205, 285, r, 'none', `stroke="${p.cream}" stroke-opacity=".22" stroke-width="3"`)).join('')
+    + staff(178, p, 360, 850) + note(455, 255, 1, p.gold) + note(590, 232, 0.9, p.accent) + note(720, 262, 1.05, p.cream)
+    + waveform(365, 390, 470, 120, p, 34),
+    [[205, 285], [590, 205], [610, 390]]),
+  rhythm: (p) => R(
+    path('M 480 92 L 610 438 L 350 438 Z', '#3b2416') + path('M 480 128 L 578 408 L 382 408 Z', '#6b3f22')
+    + line(480, 408, 585, 170, p.gold, 9) + circ(585, 170, 24, p.accent, `stroke="${p.cream}" stroke-width="4"`)
+    + [0, 1, 2, 3].map((i) => circ(205 + i * 62, 150 + (i % 2) * 28, i === 0 ? 27 : 20, i === 0 ? p.gold : p.accent)).join('')
+    + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => rr(650 + (i % 4) * 52, 150 + Math.floor(i / 4) * 72, 38, 48, 10, i % 3 === 0 ? p.gold : p.panel, `stroke="${p.accent}" stroke-width="2"`)).join('')
+    + ell(480, 455, 230, 28, '#000', 'opacity=".3"') + text(480, 478, '1   2   3   4', 28, p.cream, 900),
+    [[205, 150], [480, 270], [730, 205]]),
+  harmony: (p) => R(
+    panel(145, 300, 670, 150, p, '#f8fafc')
+    + Array.from({ length: 14 }, (_, i) => line(145 + i * 670 / 14, 300, 145 + i * 670 / 14, 450, '#cbd5e1', 2)).join('')
+    + [1, 2, 4, 5, 6, 8, 9, 11, 12].map((i) => rr(145 + i * 670 / 14 - 15, 300, 30, 92, 6, '#111827')).join('')
+    + [300, 480, 660].map((x, i) => circ(x, 205 - i * 28, 62, [p.accent, p.gold, p.accent2][i], 'opacity=".94"')
+      + text(x, 218 - i * 28, ['I', 'IV', 'V'][i], 34, p.ink, 900)).join('')
+    + strokePath('M 300 205 C 390 120 570 120 660 150', p.cream, 5, 'stroke-dasharray="10 10" opacity=".7"'),
+    [[300, 205], [480, 177], [660, 150]]),
+  melody: (p) => R(
+    staff(205, p, 105, 855)
+    + strokePath('M 130 360 C 250 220 330 390 455 255 C 565 140 650 330 835 190', p.gold, 8, 'opacity=".9"')
+    + note(205, 318, 0.95, p.accent) + note(370, 338, 0.9, p.cream) + note(535, 205, 1, p.gold) + note(720, 270, 0.95, p.accent2)
+    + strokePath('M 170 150 A 150 70 0 0 1 455 150', p.cream, 4, 'opacity=".65"')
+    + strokePath('M 490 150 A 150 70 0 0 1 800 150', p.accent, 4, 'opacity=".8"')
+    + text(312, 128, 'pergunta', 22, p.cream, 800) + text(645, 128, 'resposta', 22, p.accent, 800),
+    [[205, 318], [535, 205], [720, 270]]),
+  lyric: (p) => R(
+    documentArt(245, 82, 390, 390, p, 'REFRÃO')
+    + rr(282, 150, 250, 48, 24, p.accent) + text(407, 183, 'hook que gruda', 25, '#fff', 900)
+    + [0, 1, 2, 3].map((i) => rr(282, 232 + i * 48, 300 - i * 28, 14, 7, p.ink, 'opacity=".28"')).join('')
+    + path('M 650 360 L 800 150 L 845 185 L 705 410 L 625 435 Z', p.gold)
+    + path('M 625 435 L 705 410 L 660 390 Z', p.ink)
+    + circ(755, 150, 58, p.accent2, 'opacity=".9"') + text(755, 163, '♪', 54, '#fff', 900),
+    [[407, 174], [430, 300], [755, 150]]),
+  band: (p) => R(
+    ell(480, 455, 330, 34, '#000', 'opacity=".3"')
+    + circ(480, 330, 112, '#f8fafc', `stroke="${p.accent}" stroke-width="12"`) + circ(480, 330, 48, p.panel)
+    + circ(335, 250, 72, p.gold, `stroke="${p.cream}" stroke-width="6"`) + circ(630, 245, 82, p.accent2, `stroke="${p.cream}" stroke-width="6"`)
+    + ell(205, 180, 105, 24, p.gold, 'transform="rotate(-12 205 180)"') + ell(760, 175, 112, 25, p.gold, 'transform="rotate(10 760 175)"')
+    + line(335, 250, 250, 430, p.cream, 7) + line(630, 245, 715, 430, p.cream, 7)
+    + path('M 150 430 C 105 350 175 300 225 350 C 270 300 335 360 300 438 C 255 490 185 485 150 430 Z', '#8b4a2b')
+    + circ(225, 395, 38, '#2b1608') + line(270, 350, 390, 205, '#d6a15f', 18)
+    + panel(650, 350, 190, 82, p, '#f8fafc')
+    + Array.from({ length: 10 }, (_, i) => rr(662 + i * 17, 360, 11, 54, 3, i % 3 ? '#111827' : p.accent)).join('')
+    + waveform(350, 125, 260, 70, p, 20),
+    [[170, 455], [590, 420], [820, 365]]),
+  studio: (p) => R(
+    panel(150, 95, 660, 330, p, '#0b1220')
+    + rr(180, 130, 600, 54, 14, p.accent, 'opacity=".22"') + waveform(205, 157, 500, 42, p, 34)
+    + [0, 1, 2, 3].map((i) => rr(180, 205 + i * 48, 600, 34, 10, i % 2 ? '#172554' : '#12314a')
+      + rr(205 + i * 58, 213 + i * 48, 330 - i * 42, 18, 9, [p.accent, p.gold, p.accent2, p.cream][i], 'opacity=".9"')).join('')
+    + circ(205, 455, 58, '#111827', `stroke="${p.accent}" stroke-width="8"`) + circ(205, 455, 24, p.accent)
+    + circ(755, 455, 58, '#111827', `stroke="${p.accent}" stroke-width="8"`) + circ(755, 455, 24, p.accent)
+    + strokePath('M 355 455 A 125 95 0 0 1 605 455', p.cream, 14)
+    + rr(330, 430, 52, 82, 24, p.accent) + rr(578, 430, 52, 82, 24, p.accent),
+    [[480, 157], [480, 285], [480, 455]]),
+  voice: (p) => R(
+    ell(480, 465, 260, 30, '#000', 'opacity=".3"')
+    + rr(438, 235, 84, 190, 42, '#17212b', `stroke="${p.cream}" stroke-opacity=".55" stroke-width="3"`)
+    + circ(480, 175, 88, '#334155', `stroke="${p.accent}" stroke-width="8"`)
+    + [0, 1, 2, 3, 4].map((i) => strokePath(`M ${405 + i * 8} ${125 + i * 24} A 82 82 0 0 1 ${555 - i * 8} ${125 + i * 24}`, p.cream, 4, 'opacity=".55"')).join('')
+    + circ(650, 205, 92, 'none', `stroke="${p.gold}" stroke-width="10" opacity=".9"`)
+    + line(585, 270, 520, 360, p.gold, 10)
+    + waveform(130, 250, 210, 150, p, 18) + waveform(700, 385, 150, 90, p, 14)
+    + path('M 480 425 L 390 500 L 570 500 Z', '#111827') + line(480, 425, 480, 500, p.cream, 8),
+    [[480, 175], [650, 205], [235, 250]]),
+  mixer: (p) => R(
+    panel(125, 105, 710, 350, p, '#101820')
+    + waveform(175, 170, 610, 74, p, 38)
+    + Array.from({ length: 8 }, (_, i) => {
+      const x = 190 + i * 82;
+      return circ(x, 255, 24, '#1f2937', `stroke="${i % 2 ? p.accent2 : p.accent}" stroke-width="5"`)
+        + line(x, 255, x + 14, 240, p.cream, 5)
+        + line(x, 305, x, 420, p.cream, 5, 'opacity=".45"')
+        + rr(x - 24, 335 + (i % 4) * 18, 48, 20, 8, i % 3 === 0 ? p.gold : p.accent);
+    }).join('')
+    + rr(720, 235, 58, 190, 14, '#1f2937')
+    + [0, 1, 2, 3, 4, 5].map((i) => rr(732, 390 - i * 26, 34, 17, 5, i > 4 ? '#ef4444' : i > 2 ? p.gold : p.accent)).join(''),
+    [[480, 170], [355, 345], [749, 300]]),
+  rights: (p) => R(
+    documentArt(235, 78, 360, 400, p, 'OBRA')
+    + note(415, 285, 1.15, p.accent) + rr(290, 385, 250, 18, 9, p.ink, 'opacity=".3"')
+    + shield(690, 285, 1.05, p)
+    + circ(625, 455, 54, p.gold, `stroke="${p.cream}" stroke-width="6"`) + text(625, 470, '©', 48, p.ink, 900)
+    + strokePath('M 595 410 L 575 500 L 625 465 L 675 500 L 655 410', p.accent2, 18),
+    [[415, 285], [690, 285], [625, 455]]),
+  career: (p) => R(
+    path('M 180 90 L 390 430 L 570 430 L 780 90 L 650 90 L 480 330 L 310 90 Z', p.gold, 'opacity=".18"')
+    + rr(235, 405, 490, 58, 18, '#111827', `stroke="${p.accent}" stroke-width="3"`)
+    + note(480, 330, 1.25, p.accent) + circ(480, 300, 92, 'none', `stroke="${p.gold}" stroke-width="5" stroke-dasharray="12 12"`)
+    + [210, 330, 450, 570, 690].map((x, i) => circ(x, 505, 34, i % 2 ? p.accent2 : p.accent)
+      + path(`M ${x - 48} 565 C ${x - 35} 525 ${x + 35} 525 ${x + 48} 565 Z`, i % 2 ? p.accent2 : p.accent)).join('')
+    + panel(655, 120, 180, 118, p, p.cream) + text(745, 165, 'ENCOMENDA', 20, p.ink, 900)
+    + text(745, 210, 'preço com conta', 19, p.ink, 700),
+    [[480, 300], [745, 180], [480, 520]]),
+  interval: (p) => R(
+    staff(250, p, 110, 850)
+    + note(270, 345, 1.15, p.accent) + note(690, 250, 1.15, p.gold)
+    + strokePath('M 292 255 C 410 105 560 105 668 170', p.cream, 7, 'stroke-dasharray="12 10"')
+    + circ(480, 132, 48, p.accent2) + text(480, 148, '5ª', 38, '#fff', 900)
+    + panel(190, 405, 580, 72, p, '#f8fafc')
+    + Array.from({ length: 8 }, (_, i) => line(190 + i * 580 / 7, 405, 190 + i * 580 / 7, 477, '#cbd5e1', 2)).join('')
+    + [270, 690].map((x) => circ(x, 441, 20, p.accent)).join(''),
+    [[270, 345], [480, 132], [690, 250]]),
+  scale: (p) => R(
+    staff(150, p, 105, 855)
+    + Array.from({ length: 8 }, (_, i) => {
+      const x = 155 + i * 92; const y = 390 - i * 34;
+      return rr(x - 42, y + 28, 84, 18, 8, i === 0 || i === 7 ? p.gold : p.accent, 'opacity=".9"')
+        + note(x, y, 0.72, i === 0 || i === 7 ? p.gold : p.cream);
+    }).join('')
+    + strokePath('M 130 430 L 830 175', p.accent2, 5, 'stroke-dasharray="12 10" opacity=".8"')
+    + text(155, 485, 'tônica', 22, p.gold, 900) + text(800, 485, 'oitava', 22, p.gold, 900),
+    [[155, 390], [485, 270], [800, 152]]),
+  chord: (p) => R(
+    staff(175, p, 105, 610)
+    + [360, 292, 224].map((y, i) => ell(330, y, 42, 27, [p.accent, p.gold, p.accent2][i], `transform="rotate(-16 330 ${y})"`)).join('')
+    + line(370, 360, 370, 150, p.cream, 8)
+    + panel(610, 105, 230, 330, p, '#2b1608')
+    + Array.from({ length: 6 }, (_, i) => line(645 + i * 32, 145, 645 + i * 32, 395, p.cream, 3, 'opacity=".75"')).join('')
+    + Array.from({ length: 5 }, (_, i) => line(645, 145 + i * 62, 805, 145 + i * 62, p.gold, 4, 'opacity=".8"')).join('')
+    + [[645, 207], [677, 269], [741, 207], [805, 145]].map(([x, y]) => circ(x, y, 17, p.accent, `stroke="${p.cream}" stroke-width="4"`)).join('')
+    + text(330, 470, 'terças empilhadas', 25, p.cream, 900),
+    [[330, 292], [725, 250], [330, 455]]),
+  cadence: (p) => R(
+    strokePath('M 150 390 C 300 390 300 180 480 180 C 650 180 650 390 810 390', p.cream, 7, 'stroke-dasharray="14 12" opacity=".7"')
+    + [[190, 390, 'ii', p.accent2], [480, 180, 'V', '#ef4444'], [770, 390, 'I', p.accent]].map(([x, y, label, fill]) =>
+      circ(Number(x), Number(y), 78, String(fill)) + text(Number(x), Number(y) + 16, String(label), 44, '#fff', 900)).join('')
+    + note(480, 330, 0.8, p.gold) + text(480, 478, 'tensão pede resolução', 27, p.cream, 900),
+    [[190, 390], [480, 180], [770, 390]]),
+  staff: (p) => R(
+    panel(105, 88, 750, 360, p, p.cream)
+    + [0, 1].map((g) => [0, 1, 2, 3, 4].map((i) => line(150, 150 + g * 150 + i * 17, 810, 150 + g * 150 + i * 17, p.ink, 2.5, 'opacity=".72"')).join('')).join('')
+    + text(190, 235, 'G', 92, p.accent, 900) + text(190, 390, 'F', 76, p.accent2, 900)
+    + note(360, 205, 0.85, p.ink) + note(500, 185, 0.85, p.accent) + note(640, 220, 0.85, p.ink)
+    + note(390, 365, 0.8, p.accent2) + note(550, 345, 0.8, p.ink) + note(700, 380, 0.8, p.gold)
+    + rr(300, 455, 360, 52, 26, p.accent) + text(480, 490, 'altura + tempo + cifra', 24, '#fff', 900),
+    [[190, 205], [500, 185], [550, 345]]),
+  ear: (p) => R(
+    path('M 390 105 C 555 70 665 190 625 330 C 595 435 500 505 415 455 C 345 415 355 320 425 300 C 485 282 525 335 485 390 C 455 430 395 410 400 355', 'none',
+      `stroke="${p.gold}" stroke-width="34" stroke-linecap="round"`)
+    + path('M 430 175 C 520 150 580 225 555 315', 'none', `stroke="${p.accent}" stroke-width="18" stroke-linecap="round" opacity=".85"`)
+    + [0, 1, 2].map((i) => strokePath(`M ${690 + i * 48} ${180 - i * 28} A ${105 + i * 48} ${105 + i * 48} 0 0 1 ${690 + i * 48} ${390 + i * 28}`, p.accent2, 9, 'opacity=".8"')).join('')
+    + waveform(110, 285, 190, 150, p, 16)
+    + line(480, 455, 480, 520, p.cream, 10) + circ(480, 530, 18, p.accent),
+    [[205, 285], [505, 285], [760, 285]]),
+  eye: (p) => R(
+    path('M 105 285 C 285 105 675 105 855 285 C 675 465 285 465 105 285 Z', p.cream)
+    + circ(480, 285, 118, p.accent2) + circ(480, 285, 72, p.ink) + circ(445, 248, 24, '#fff')
+    + [0, 1, 2, 3].map((i) => line(180 + i * 200, 105, 180 + i * 200, 465, p.accent, 2, 'stroke-dasharray="8 10" opacity=".45"')).join('')
+    + [0, 1, 2].map((i) => line(105, 170 + i * 115, 855, 170 + i * 115, p.accent, 2, 'stroke-dasharray="8 10" opacity=".35"')).join('')
+    + brush(790, 390, 0.72, p, 42, p.gold),
+    [[250, 285], [480, 285], [760, 360]]),
+  materials: (p) => R(
+    panel(150, 105, 420, 320, p, p.cream)
+    + path('M 190 375 C 280 250 350 340 430 220 C 480 150 530 210 535 375 Z', p.accent2, 'opacity=".75"')
+    + circ(455, 185, 42, p.gold) + path('M 190 375 L 535 375 L 535 405 L 190 405 Z', '#7c4a21')
+    + tube(660, 300, 0.95, '#ef4444', 'COR', -10) + tube(760, 315, 0.85, '#2563eb', 'AZUL', 9)
+    + rr(600, 405, 220, 70, 18, '#334155') + brush(650, 390, 0.62, p, 24, p.gold) + brush(735, 395, 0.58, p, -18, p.accent2)
+    + shield(235, 455, 0.48, p, 'lock'),
+    [[360, 270], [710, 300], [235, 455]]),
+  colorwheel: (p) => {
+    const colors = ['#ef4444', '#f97316', '#facc15', '#84cc16', '#22c55e', '#14b8a6', '#06b6d4', '#2563eb', '#7c3aed', '#c026d3', '#ec4899', '#f43f5e'];
+    let wedges = '';
+    colors.forEach((color, i) => {
+      const a1 = (i / 12) * Math.PI * 2 - Math.PI / 2;
+      const a2 = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2;
+      wedges += path(`M 390 285 L ${n(390 + Math.cos(a1) * 185)} ${n(285 + Math.sin(a1) * 185)} A 185 185 0 0 1 ${n(390 + Math.cos(a2) * 185)} ${n(285 + Math.sin(a2) * 185)} Z`, color, 'stroke="#fff8ec" stroke-width="4"');
+    });
+    return R(wedges + circ(390, 285, 72, p.cream) + text(390, 278, 'cor', 34, p.ink, 900) + text(390, 312, 'mistura', 20, p.ink, 700)
+      + ell(690, 205, 92, 58, '#ef4444') + ell(760, 300, 92, 58, '#2563eb') + ell(690, 390, 98, 60, '#6b4a2f')
+      + text(690, 398, 'neutro', 24, '#fff', 900) + brush(820, 420, 0.62, p, 38, '#6b4a2f'),
+      [[285, 180], [725, 205], [610, 390]]);
+  },
+  value: (p) => R(
+    circ(205, 150, 58, p.gold) + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const a = i / 8 * Math.PI * 2;
+      return line(205 + Math.cos(a) * 76, 150 + Math.sin(a) * 76, 205 + Math.cos(a) * 102, 150 + Math.sin(a) * 102, p.gold, 7);
+    }).join('')
+    + circ(500, 285, 150, '#94a3b8')
+    + path('M 500 135 A 150 150 0 0 1 500 435 C 585 360 585 210 500 135 Z', '#1f2937', 'opacity=".88"')
+    + ell(445, 225, 58, 88, '#f8fafc', 'opacity=".88"')
+    + ell(610, 455, 190, 28, '#111827', 'opacity=".72"')
+    + Array.from({ length: 9 }, (_, i) => rr(735, 105 + i * 42, 105, 34, 6, `rgb(${245 - i * 26},${245 - i * 26},${245 - i * 26})`)).join('')
+    + text(787, 92, 'valor', 22, p.cream, 900),
+    [[205, 150], [500, 285], [787, 285]]),
+  composition: (p) => R(
+    panel(145, 78, 670, 400, p, '#bfe9ff')
+    + circ(650, 180, 58, p.gold)
+    + path('M 145 390 C 300 250 420 360 545 255 C 650 170 740 285 815 225 L 815 478 L 145 478 Z', '#2f7d4f')
+    + path('M 145 478 C 330 390 455 455 815 350 L 815 478 Z', '#17452d')
+    + path('M 430 478 C 470 405 520 380 650 300 L 690 320 C 570 405 540 440 545 478 Z', '#f4e4bc')
+    + [368, 592].map((x) => line(x, 78, x, 478, '#fff', 3, 'stroke-dasharray="10 10" opacity=".8"')).join('')
+    + [211, 345].map((y) => line(145, y, 815, y, '#fff', 3, 'stroke-dasharray="10 10" opacity=".8"')).join('')
+    + circ(650, 180, 82, 'none', `stroke="${p.accent}" stroke-width="6" stroke-dasharray="12 10"`),
+    [[300, 330], [650, 180], [500, 430]]),
+  brush: (p) => R(
+    panel(120, 88, 720, 390, p, p.cream)
+    + path('M 165 360 C 300 180 430 430 575 230 C 660 120 760 210 800 150 L 825 205 C 735 320 650 205 565 330 C 440 515 285 270 190 420 Z', p.accent, 'opacity=".92"')
+    + path('M 180 410 C 330 300 455 455 620 300 C 700 225 770 285 815 245', 'none', `stroke="${p.accent2}" stroke-width="34" stroke-linecap="round" opacity=".75"`)
+    + Array.from({ length: 36 }, (_, i) => circ(190 + (i * 53) % 610, 150 + (i * 37) % 285, 3 + i % 4, i % 2 ? p.gold : p.ink, 'opacity=".35"')).join('')
+    + brush(760, 330, 1.05, p, 42, p.accent),
+    [[330, 300], [610, 300], [760, 330]]),
+  watercolor: (p) => R(
+    panel(145, 82, 670, 400, p, '#fffdf5')
+    + ell(390, 260, 210, 125, '#38bdf8', 'opacity=".42"') + ell(560, 330, 205, 118, '#f472b6', 'opacity=".38"')
+    + ell(480, 215, 150, 92, '#facc15', 'opacity=".42"') + ell(330, 365, 150, 78, '#34d399', 'opacity=".36"')
+    + circ(650, 180, 52, '#fff', 'opacity=".96"') + text(650, 188, 'branco', 20, p.ink, 900)
+    + path('M 210 420 C 330 330 430 430 560 340 C 650 280 735 350 790 305', 'none', `stroke="${p.accent2}" stroke-width="10" stroke-linecap="round" opacity=".65"`)
+    + brush(790, 385, 0.82, p, 42, '#38bdf8')
+    + rr(145, 430, 110, 62, 14, '#bae6fd', 'opacity=".85"') + ell(200, 432, 55, 13, '#e0f2fe'),
+    [[390, 260], [650, 180], [760, 380]]),
+  acrylic: (p) => R(
+    panel(155, 90, 500, 380, p, '#f8fafc')
+    + rr(195, 130, 420, 300, 18, '#38bdf8') + path('M 195 350 C 320 245 430 360 615 235 L 615 430 L 195 430 Z', '#166534')
+    + circ(520, 195, 48, p.gold) + path('M 230 430 C 330 350 430 430 585 320 L 615 350 L 615 430 Z', '#7c2d12', 'opacity=".8"')
+    + [0, 1, 2].map((i) => rr(685 + i * 18, 150 + i * 58, 150, 42, 14, [p.accent, p.accent2, p.gold][i], 'opacity=".92"')).join('')
+    + tube(745, 405, 0.78, p.accent, 'ACRÍLICA', 8)
+    + path('M 650 455 L 820 330 L 850 365 L 705 485 Z', '#cbd5e1') + rr(625, 455, 95, 28, 14, '#7c4a21', 'transform="rotate(-38 672 469)"'),
+    [[405, 285], [760, 235], [745, 405]]),
+  oil: (p) => R(
+    panel(130, 90, 470, 370, p, '#f8fafc')
+    + path('M 170 390 C 285 250 390 370 500 230 C 540 180 575 220 575 390 Z', '#365314')
+    + circ(485, 190, 46, '#facc15') + path('M 170 390 C 300 320 430 405 575 315 L 575 425 L 170 425 Z', '#713f12')
+    + path('M 680 150 C 790 115 875 215 825 330 C 780 435 650 450 610 360 C 575 282 610 180 680 150 Z', '#b7793f')
+    + [[690, 205, '#ef4444'], [770, 220, '#2563eb'], [815, 300, '#facc15'], [735, 365, '#22c55e'], [655, 320, '#f8fafc']].map(([x, y, c]) =>
+      ell(Number(x), Number(y), 42, 28, String(c))).join('')
+    + circ(665, 250, 28, p.bg1)
+    + brush(820, 420, 0.72, p, 42, '#365314')
+    + shield(235, 455, 0.42, p, 'lock'),
+    [[370, 285], [740, 285], [235, 455]]),
+  landscape: (p) => R(
+    panel(105, 75, 750, 410, p, '#bfe9ff')
+    + circ(690, 165, 58, p.gold)
+    + path('M 105 350 L 300 190 L 430 320 L 565 175 L 855 390 L 855 485 L 105 485 Z', '#64748b')
+    + path('M 105 420 C 285 320 430 430 590 345 C 700 290 790 365 855 330 L 855 485 L 105 485 Z', '#2f7d4f')
+    + path('M 105 485 C 300 420 520 485 855 410 L 855 485 Z', '#17452d')
+    + [210, 300, 735].map((x) => path(`M ${x} 430 L ${x + 42} 330 L ${x + 84} 430 Z`, '#14532d') + rr(x + 36, 425, 12, 48, 5, '#713f12')).join('')
+    + path('M 430 485 C 475 430 520 415 610 365 L 650 390 C 555 445 535 465 545 485 Z', '#f4e4bc'),
+    [[300, 285], [690, 165], [500, 445]]),
+  portrait: (p) => R(
+    panel(235, 70, 490, 420, p, '#f8e8d8')
+    + ell(480, 225, 118, 145, '#c98a5e')
+    + path('M 362 210 C 365 85 595 80 600 215 C 560 145 405 140 362 210 Z', '#2b1608')
+    + ell(435, 225, 17, 10, p.ink) + ell(525, 225, 17, 10, p.ink)
+    + strokePath('M 480 235 C 468 270 468 292 488 300', '#8a5632', 6)
+    + strokePath('M 438 338 C 465 355 500 355 525 338', '#8a3b3b', 8)
+    + path('M 330 490 C 355 405 605 405 635 490 Z', p.accent2)
+    + [362, 480, 598].map((x) => line(x, 82, x, 478, p.accent, 2, 'stroke-dasharray="8 10" opacity=".55"')).join('')
+    + [150, 280, 410].map((y) => line(248, y, 712, y, p.accent, 2, 'stroke-dasharray="8 10" opacity=".4"')).join('')
+    + checklist(745, 170, 165, p, ['consentiu', 'revisou']),
+    [[480, 225], [480, 420], [825, 255]]),
+  frame: (p) => R(
+    rr(205, 70, 550, 390, 18, '#7c4a21') + rr(235, 100, 490, 330, 10, '#bfe9ff')
+    + circ(610, 190, 48, p.gold) + path('M 235 360 C 360 250 470 370 725 240 L 725 430 L 235 430 Z', '#2f7d4f')
+    + path('M 235 430 C 390 360 540 435 725 350 L 725 430 Z', '#17452d')
+    + text(655, 410, 'assinatura', 24, p.cream, 800)
+    + path('M 745 330 L 855 330 L 885 385 L 800 475 L 715 390 Z', p.gold)
+    + circ(765, 365, 14, p.ink) + text(800, 425, 'preço', 25, p.ink, 900)
+    + phone(105, 300, 105, 190, p) + circ(157, 395, 28, p.accent),
+    [[480, 285], [157, 395], [800, 400]]),
+  light: (p) => R(
+    panel(105, 80, 300, 380, p, '#fef3c7')
+    + [0, 1, 2, 3].map((i) => line(105, 175 + i * 95, 405, 175 + i * 95, '#b7793f', 8)).join('')
+    + line(255, 80, 255, 460, '#b7793f', 10)
+    + path('M 405 110 L 760 220 L 760 430 L 405 460 Z', p.gold, 'opacity=".24"')
+    + circ(610, 300, 118, '#c98a5e') + path('M 492 285 C 500 175 720 175 728 290 C 680 215 540 210 492 285 Z', '#2b1608')
+    + ell(565, 300, 15, 9, p.ink) + ell(655, 300, 15, 9, p.ink)
+    + path('M 500 470 C 530 390 695 390 725 470 Z', p.accent2)
+    + ell(815, 330, 48, 145, '#f8fafc', 'transform="rotate(12 815 330)" opacity=".95"'),
+    [[255, 270], [610, 300], [815, 330]]),
+  camera: (p) => R(
+    cameraArt(430, 285, 1.05, p)
+    + phone(735, 130, 145, 300, p)
+    + rr(755, 160, 105, 150, 16, '#bfe9ff') + circ(820, 205, 24, p.gold)
+    + path('M 755 310 C 790 255 825 300 860 265 L 860 310 Z', '#2f7d4f')
+    + circ(807, 365, 27, 'none', `stroke="${p.cream}" stroke-width="5"`)
+    + [0, 1, 2].map((i) => rr(175 + i * 42, 470, 30, 18, 8, [p.accent, p.gold, p.accent2][i])).join(''),
+    [[430, 285], [807, 235], [240, 480]]),
+  exposure: (p) => R(
+    circ(335, 285, 165, '#111827', `stroke="${p.accent}" stroke-width="10"`)
+    + Array.from({ length: 6 }, (_, i) => {
+      const a = i / 6 * Math.PI * 2;
+      return path(`M 335 285 L ${n(335 + Math.cos(a) * 150)} ${n(285 + Math.sin(a) * 150)} L ${n(335 + Math.cos(a + 1.05) * 105)} ${n(285 + Math.sin(a + 1.05) * 105)} Z`, i % 2 ? '#334155' : '#1f2937');
+    }).join('')
+    + circ(335, 285, 48, '#bfe9ff')
+    + panel(575, 105, 255, 115, p, p.cream) + text(702, 150, '1/250', 42, p.ink, 900) + text(702, 190, 'velocidade', 21, p.ink, 700)
+    + panel(575, 255, 255, 115, p, p.cream) + text(702, 300, 'ISO 400', 38, p.ink, 900) + text(702, 340, 'sensibilidade', 21, p.ink, 700)
+    + waveform(590, 445, 225, 55, p, 18),
+    [[335, 285], [702, 160], [702, 310]]),
+  street: (p) => R(
+    [120, 245, 385, 545, 690].map((x, i) => rr(x, 105 + (i % 2) * 45, 105, 300 - (i % 2) * 45, 8, ['#334155', '#475569', '#1e3a5f', '#365314', '#713f12'][i])
+      + Array.from({ length: 12 }, (_, j) => rr(x + 16 + (j % 3) * 30, 135 + (i % 2) * 45 + Math.floor(j / 3) * 58, 18, 26, 3, j % 4 ? '#fde68a' : '#bae6fd', 'opacity=".9"')).join('')).join('')
+    + path('M 80 485 L 880 485 L 760 405 L 200 405 Z', '#1f2937')
+    + [330, 480, 625].map((x, i) => circ(x, 350, 27, '#c98a5e') + path(`M ${x - 34} 455 C ${x - 28} 385 ${x + 28} 385 ${x + 34} 455 Z`, [p.accent, p.gold, p.accent2][i])).join('')
+    + rr(285, 285, 390, 190, 18, 'none', `stroke="${p.cream}" stroke-width="5" stroke-dasharray="16 12"`),
+    [[300, 250], [480, 380], [700, 250]]),
+  product: (p) => R(
+    path('M 150 90 L 810 90 L 810 390 C 650 455 310 455 150 390 Z', '#f8fafc')
+    + ell(480, 430, 285, 34, '#000', 'opacity=".22"')
+    + circ(480, 300, 118, '#334155', `stroke="${p.accent}" stroke-width="14"`)
+    + circ(480, 300, 72, '#94a3b8') + circ(480, 300, 34, '#1f2937')
+    + Array.from({ length: 5 }, (_, i) => {
+      const a = i / 5 * Math.PI * 2;
+      return circ(480 + Math.cos(a) * 52, 300 + Math.sin(a) * 52, 13, p.gold);
+    }).join('')
+    + path('M 120 150 L 245 205 L 205 330 L 95 270 Z', p.gold, 'opacity=".92"')
+    + path('M 840 150 L 715 205 L 755 330 L 865 270 Z', p.cream, 'opacity=".92"')
+    + phone(735, 330, 105, 170, p),
+    [[480, 300], [170, 240], [787, 415]]),
+  editing: (p) => R(
+    panel(110, 90, 520, 360, p, '#bfe9ff')
+    + circ(500, 190, 52, p.gold) + path('M 110 385 C 260 270 380 390 630 260 L 630 450 L 110 450 Z', '#2f7d4f')
+    + panel(675, 90, 205, 360, p, '#101820')
+    + [0, 1, 2, 3].map((i) => line(705, 155 + i * 68, 850, 155 + i * 68, p.cream, 6, 'opacity=".45"')
+      + circ(730 + i * 34, 155 + i * 68, 17, [p.accent, p.gold, p.accent2, p.cream][i])).join('')
+    + chart(700, 390, 155, 42, p),
+    [[370, 285], [777, 230], [777, 410]]),
+  portfolio: (p) => R(
+    [0, 1, 2, 3, 4, 5].map((i) => {
+      const x = 125 + (i % 3) * 245; const y = 90 + Math.floor(i / 3) * 205;
+      const fills = ['#38bdf8', '#f59e0b', '#34d399', '#f472b6', '#a78bfa', '#facc15'];
+      return panel(x, y, 215, 175, p, fills[i])
+        + circ(x + 155, y + 55, 28, '#fff7cc')
+        + path(`M ${x} ${y + 175} C ${x + 65} ${y + 105} ${x + 130} ${y + 160} ${x + 215} ${y + 95} L ${x + 215} ${y + 175} Z`, '#17452d', 'opacity=".82"')
+        + (i === 1 || i === 4 ? text(x + 182, y + 42, '★', 42, '#fff', 900) : '');
+    }).join(''),
+    [[232, 177], [477, 177], [477, 382]]),
+  hoop: (p) => R(
+    circ(455, 285, 190, '#fff7ed', `stroke="#b7793f" stroke-width="24"`)
+    + circ(455, 285, 164, 'none', `stroke="${p.accent}" stroke-opacity=".35" stroke-width="3" stroke-dasharray="8 9"`)
+    + rr(420, 62, 70, 42, 10, '#94a3b8') + circ(455, 62, 20, 'none', `stroke="${p.gold}" stroke-width="8"`)
+    + flower(455, 250, 1.15, p.accent, p.gold)
+    + strokePath('M 455 320 C 450 380 445 420 430 455', '#2f7d4f', 10)
+    + leaf(455, 385, 0.72, '#34d399', -28) + leaf(455, 410, 0.62, '#22c55e', 155)
+    + skein(705, 170, 105, 230, p.accent, '#7f1d3a', 8) + skein(790, 210, 92, 205, p.accent2, '#065f46', -8)
+    + strokePath('M 650 430 C 720 360 790 470 855 390', p.gold, 6)
+    + line(820, 385, 885, 320, '#e5e7eb', 7) + ell(888, 316, 18, 8, 'none', `stroke="#e5e7eb" stroke-width="5" transform="rotate(-45 888 316)"`),
+    [[455, 250], [455, 410], [760, 285]]),
+  transfer: (p) => R(
+    panel(180, 90, 500, 380, p, '#fff7ed')
+    + flower(430, 270, 1.25, 'none', p.accent)
+    + circ(430, 270, 112, 'none', `stroke="${p.accent}" stroke-width="5" stroke-dasharray="12 10"`)
+    + strokePath('M 430 370 C 425 420 420 445 410 465', '#2f7d4f', 8, 'stroke-dasharray="10 8"')
+    + path('M 650 405 L 800 175 L 845 210 L 705 450 L 625 470 Z', p.gold)
+    + path('M 625 470 L 705 450 L 660 425 Z', p.ink)
+    + rr(120, 430, 720, 42, 18, '#bae6fd', 'opacity=".75"') + text(480, 459, 'mesa de luz ou janela', 22, p.ink, 800),
+    [[430, 270], [750, 300], [480, 450]]),
+  stitches: (p) => R(
+    panel(130, 85, 700, 390, p, '#fff7ed')
+    + Array.from({ length: 12 }, (_, i) => line(175 + i * 54, 125, 205 + i * 54, 165, p.accent, 8)).join('')
+    + strokePath('M 175 245 C 300 190 420 300 545 235 C 650 180 735 250 790 220', '#2f7d4f', 10, 'stroke-dasharray="22 14"')
+    + [250, 430, 610].map((x, i) => flower(x, 365, 0.72, [p.accent, p.gold, p.accent2][i], p.cream)).join('')
+    + line(760, 430, 855, 330, '#e5e7eb', 8) + ell(860, 325, 20, 9, 'none', 'stroke="#e5e7eb" stroke-width="5" transform="rotate(-45 860 325)"')
+    + strokePath('M 760 430 C 690 480 620 420 560 465', p.accent, 6),
+    [[430, 145], [500, 245], [430, 365]]),
+  flowerfill: (p) => R(
+    circ(430, 285, 195, '#fff7ed', `stroke="#b7793f" stroke-width="24"`)
+    + flower(430, 245, 1.55, p.accent, p.gold)
+    + leaf(430, 360, 0.95, '#34d399', -25) + leaf(430, 390, 0.82, '#22c55e', 155)
+    + Array.from({ length: 18 }, (_, i) => circ(300 + (i * 47) % 260, 150 + (i * 61) % 270, 5, p.cream, 'opacity=".55"')).join('')
+    + skein(700, 145, 100, 235, p.accent, '#7f1d3a', 7) + skein(795, 190, 88, 205, p.gold, '#92400e', -8)
+    + circ(690, 445, 42, p.accent2) + text(690, 459, 'nó', 24, '#fff', 900),
+    [[430, 245], [430, 390], [750, 260]]),
+  crossstitch: (p) => {
+    let grid = ''; let crosses = '';
+    for (let i = 0; i <= 10; i++) {
+      grid += line(230 + i * 50, 95, 230 + i * 50, 445, '#d6c7b2', 2);
+      grid += line(230, 95 + i * 35, 730, 95 + i * 35, '#d6c7b2', 2);
+    }
+    const cells: Array<[number, number, string]> = [[4,1,p.accent],[5,1,p.accent],[3,2,p.accent],[6,2,p.accent],[2,3,p.accent],[7,3,p.accent],[3,4,p.gold],[4,4,p.accent],[5,4,p.accent],[6,4,p.gold],[4,5,p.accent],[5,5,p.accent],[4,6,p.accent2],[5,6,p.accent2],[4,7,p.accent2],[5,7,p.accent2]];
+    cells.forEach(([cx, cy, color]) => {
+      const x = 230 + cx * 50; const y = 95 + cy * 35;
+      crosses += line(x + 8, y + 6, x + 42, y + 29, color, 8) + line(x + 42, y + 6, x + 8, y + 29, color, 8);
+    });
+    return R(panel(205, 70, 550, 400, p, '#fff7ed') + grid + crosses
+      + line(480, 70, 480, 470, p.accent2, 3, 'stroke-dasharray="10 8"')
+      + skein(790, 180, 92, 220, p.accent, '#7f1d3a', 8),
+      [[480, 245], [480, 420], [835, 290]]);
+  },
+  yarnpalette: (p) => R(
+    skein(150, 150, 115, 270, '#f43f5e', '#881337', -8)
+    + skein(285, 125, 115, 295, '#fb923c', '#9a3412', -3)
+    + skein(420, 110, 115, 310, '#facc15', '#a16207', 2)
+    + skein(555, 125, 115, 295, '#34d399', '#065f46', 6)
+    + skein(690, 150, 115, 270, '#38bdf8', '#075985', 10)
+    + rr(300, 445, 360, 48, 24, p.cream) + text(480, 477, 'paleta curta, degradê pensado', 23, p.ink, 900),
+    [[285, 285], [480, 265], [690, 285]]),
+  finishing: (p) => R(
+    rr(250, 75, 460, 390, 18, '#7c4a21') + rr(282, 107, 396, 326, 10, '#fff7ed')
+    + flower(480, 245, 1.25, p.accent, p.gold)
+    + strokePath('M 480 330 C 475 380 470 405 460 425', '#2f7d4f', 9)
+    + leaf(480, 375, 0.72, '#34d399', -28)
+    + path('M 710 150 L 830 105 L 855 175 L 760 235 Z', p.accent2)
+    + circ(770, 170, 24, p.cream)
+    + rr(130, 360, 150, 95, 18, p.cream) + text(205, 400, 'avesso', 24, p.ink, 900) + text(205, 432, 'limpo', 24, p.ink, 900),
+    [[480, 245], [205, 405], [780, 170]]),
+  crochettools: (p) => R(
+    yarnBall(300, 300, 125, p.accent, '#7c2d12') + yarnBall(520, 245, 105, p.accent2, '#065f46') + yarnBall(705, 345, 92, p.gold, '#92400e')
+    + strokePath('M 390 390 C 500 455 620 390 720 450', p.accent, 8)
+    + [0, 1, 2].map((i) => line(650 + i * 48, 430, 790 + i * 35, 145 + i * 24, '#d6a15f', 13)
+      + strokePath(`M ${790 + i * 35} ${145 + i * 24} C ${825 + i * 35} ${125 + i * 24} ${835 + i * 35} ${165 + i * 24} ${805 + i * 35} ${180 + i * 24}`, '#d6a15f', 11)).join('')
+    + rr(145, 105, 230, 92, 18, p.cream) + text(260, 143, 'rótulo do fio', 24, p.ink, 900)
+    + [0, 1, 2, 3].map((i) => rr(180 + i * 42, 160, 28, 18, 6, [p.accent, p.accent2, p.gold, p.ink][i])).join(''),
+    [[300, 300], [520, 245], [760, 250]]),
+  chain: (p) => R(
+    panel(110, 100, 740, 370, p, '#fff7ed')
+    + Array.from({ length: 9 }, (_, i) => ell(190 + i * 72, 300 + Math.sin(i * 1.4) * 42, 48, 30, 'none',
+      `stroke="${i % 2 ? p.accent2 : p.accent}" stroke-width="15" transform="rotate(${i % 2 ? 24 : -24} ${190 + i * 72} ${300 + Math.sin(i * 1.4) * 42})"`)).join('')
+    + Array.from({ length: 7 }, (_, i) => line(230 + i * 82, 390, 230 + i * 82, 190 - (i % 3) * 28, i % 2 ? p.gold : p.accent2, 13)
+      + line(205 + i * 82, 190 - (i % 3) * 28, 255 + i * 82, 190 - (i % 3) * 28, i % 2 ? p.gold : p.accent2, 10)).join('')
+    + line(735, 430, 855, 180, '#d6a15f', 15)
+    + strokePath('M 855 180 C 895 155 905 205 870 225', '#d6a15f', 13)
+    + yarnBall(180, 155, 58, p.gold, '#92400e'),
+    [[300, 300], [520, 245], [800, 300]]),
+  pattern: (p) => {
+    let cells = '';
+    for (let r = 0; r < 7; r++) for (let c = 0; c < 9; c++) {
+      const x = 190 + c * 62; const y = 105 + r * 50;
+      cells += rr(x, y, 54, 42, 8, (r + c) % 5 === 0 ? p.accent : (r + c) % 3 === 0 ? p.accent2 : '#fff7ed', 'opacity=".94"')
+        + text(x + 27, y + 29, (r + c) % 4 === 0 ? '×' : (r + c) % 3 === 0 ? '○' : '│', 24, (r + c) % 5 === 0 || (r + c) % 3 === 0 ? '#fff' : p.ink, 900);
+    }
+    return R(panel(155, 75, 650, 405, p, p.panel) + cells
+      + circ(705, 180, 34, p.gold, `stroke="${p.cream}" stroke-width="6"`) + text(705, 192, '1', 32, p.ink, 900)
+      + rr(300, 455, 360, 44, 22, p.cream) + text(480, 485, 'conte, marque, confira', 23, p.ink, 900),
+      [[300, 180], [520, 280], [705, 180]]);
+  },
+  shape: (p) => R(
+    circ(390, 285, 175, p.accent, 'opacity=".94"')
+    + [145, 112, 78, 44].map((r, i) => circ(390, 285, r, 'none', `stroke="${i % 2 ? p.cream : p.gold}" stroke-width="13" stroke-dasharray="18 12" opacity=".85"`)).join('')
+    + Array.from({ length: 12 }, (_, i) => {
+      const a = i / 12 * Math.PI * 2;
+      return line(390 + Math.cos(a) * 45, 285 + Math.sin(a) * 45, 390 + Math.cos(a) * 168, 285 + Math.sin(a) * 168, p.cream, 4, 'opacity=".5"');
+    }).join('')
+    + path('M 650 390 L 760 170 L 850 390 Z', p.accent2, 'opacity=".92"')
+    + [0, 1, 2, 3].map((i) => line(680 + i * 18, 350 - i * 48, 820 - i * 18, 350 - i * 48, p.cream, 8, 'opacity=".75"')).join('')
+    + strokePath('M 590 170 C 650 110 730 110 790 155', p.gold, 8) + path('M 790 155 L 755 145 L 770 180 Z', p.gold),
+    [[390, 285], [750, 285], [700, 135]]),
+  granny: (p) => {
+    const cols = [p.accent, p.gold, p.accent2, '#f472b6', p.cream];
+    let squares = '';
+    for (let s = 0; s < 5; s++) {
+      const inset = s * 34;
+      squares += rr(285 + inset, 105 + inset, 390 - inset * 2, 360 - inset * 2, 34 - s * 4, cols[s], 'opacity=".96"');
+    }
+    let holes = '';
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2;
+      holes += circ(480 + Math.cos(a) * 92, 285 + Math.sin(a) * 82, 17, p.bg1, 'opacity=".72"');
+    }
+    return R(squares + holes + flower(480, 285, 0.72, '#fff7ed', p.gold)
+      + yarnBall(190, 420, 62, p.accent2, '#065f46') + yarnBall(775, 420, 62, p.accent, '#7c2d12'),
+      [[480, 285], [350, 170], [650, 400]]);
+  },
+  circle: (p) => R(
+    circ(345, 285, 175, p.accent2)
+    + [142, 108, 74, 40].map((r, i) => circ(345, 285, r, 'none', `stroke="${i % 2 ? p.cream : p.gold}" stroke-width="14" stroke-dasharray="20 13"`)).join('')
+    + circ(345, 285, 24, p.cream)
+    + path('M 610 205 L 820 205 L 785 455 L 645 455 Z', p.accent)
+    + ell(715, 205, 105, 34, p.gold) + ell(715, 205, 72, 20, p.bg1)
+    + [0, 1, 2, 3].map((i) => strokePath(`M ${625 + i * 8} ${265 + i * 48} C 680 ${240 + i * 48} 750 ${290 + i * 48} ${805 - i * 8} ${265 + i * 48}`, p.cream, 9, 'opacity=".65"')).join(''),
+    [[345, 285], [715, 205], [715, 360]]),
+  amigurumi: (p) => R(
+    ell(480, 455, 250, 30, '#000', 'opacity=".28"')
+    + circ(365, 145, 62, p.accent) + circ(595, 145, 62, p.accent)
+    + circ(365, 145, 34, '#fbcfe8') + circ(595, 145, 34, '#fbcfe8')
+    + circ(480, 260, 145, p.accent)
+    + [118, 88, 58].map((r) => circ(480, 260, r, 'none', `stroke="${p.cream}" stroke-width="7" stroke-dasharray="14 11" opacity=".55"`)).join('')
+    + ell(480, 315, 72, 48, '#fff7ed') + circ(425, 245, 17, p.ink) + circ(535, 245, 17, p.ink)
+    + ell(480, 300, 20, 13, p.ink) + strokePath('M 480 313 C 465 332 445 330 435 318 M 480 313 C 495 332 515 330 525 318', p.ink, 6)
+    + ell(480, 445, 128, 82, p.accent2) + ell(330, 410, 72, 38, p.accent, 'transform="rotate(28 330 410)"')
+    + ell(630, 410, 72, 38, p.accent, 'transform="rotate(-28 630 410)"')
+    + shield(760, 210, 0.62, p),
+    [[380, 175], [480, 445], [705, 155]]),
+  colorballs: (p) => R(
+    yarnBall(245, 300, 112, '#f43f5e', '#881337') + yarnBall(480, 255, 125, '#facc15', '#a16207') + yarnBall(715, 310, 108, '#38bdf8', '#075985')
+    + strokePath('M 330 365 C 410 440 555 365 640 425', p.cream, 8, 'stroke-dasharray="16 12"')
+    + rr(250, 455, 460, 38, 19, p.cream)
+    + Array.from({ length: 11 }, (_, i) => line(280 + i * 40, 455, 280 + i * 40, i % 5 === 0 ? 485 : 475, p.ink, 3)).join('')
+    + text(480, 438, 'metragem e lote conferidos', 24, p.cream, 900),
+    [[245, 300], [480, 255], [715, 310]]),
+  ai: (p) => R(
+    panel(105, 80, 750, 400, p, '#071a14') + network(480, 285, p, 1.05)
+    + rr(405, 205, 150, 160, 24, '#0f2d22', `stroke="${p.accent}" stroke-width="4"`)
+    + text(480, 300, 'IA', 58, p.cream, 900)
+    + [0, 1, 2, 3].map((i) => line(430 + i * 34, 205, 430 + i * 34, 165, p.accent, 7)
+      + line(430 + i * 34, 365, 430 + i * 34, 405, p.accent, 7)).join(''),
+    [[250, 285], [480, 285], [710, 285]]),
+  training: (p) => R(
+    [0, 1, 2, 3, 4, 5].map((i) => {
+      const x = 130 + (i % 3) * 150; const y = 105 + Math.floor(i / 3) * 145;
+      return panel(x, y, 125, 105, p, p.cream)
+        + circ(x + 38, y + 38, 20, [p.accent, p.gold, p.accent2][i % 3])
+        + rr(x + 24, y + 70, 78, 10, 5, p.ink, 'opacity=".35"');
+    }).join('')
+    + strokePath('M 600 285 L 690 285', p.gold, 12) + path('M 690 285 L 650 255 L 650 315 Z', p.gold)
+    + panel(715, 145, 170, 280, p, '#0f2d22') + network(800, 285, p, 0.34)
+    + text(800, 465, 'padrão', 25, p.cream, 900),
+    [[300, 230], [645, 285], [800, 285]]),
+  prompt: (p) => R(
+    panel(155, 78, 650, 405, p, '#0b1220')
+    + rr(195, 115, 430, 72, 24, p.accent) + text(410, 160, 'Tarefa + contexto', 27, '#fff', 900)
+    + rr(335, 215, 430, 72, 24, p.cream) + text(550, 260, 'Formato da resposta', 26, p.ink, 900)
+    + rr(195, 315, 360, 72, 24, p.accent2) + text(375, 360, 'Exemplo bom', 27, '#fff', 900)
+    + circ(720, 355, 42, p.gold) + text(720, 370, '✓', 42, p.ink, 900)
+    + rr(195, 420, 500, 28, 14, p.cream, 'opacity=".22"') + circ(740, 434, 24, p.accent),
+    [[410, 151], [550, 251], [375, 351]]),
+  workai: (p) => R(
+    panel(120, 105, 470, 330, p, '#0b1220')
+    + rr(155, 140, 400, 54, 16, p.accent, 'opacity=".25"') + text(355, 176, 'expediente organizado', 25, p.cream, 900)
+    + [0, 1, 2].map((i) => rr(160, 225 + i * 58, 390 - i * 45, 34, 12, [p.accent, p.gold, p.accent2][i], 'opacity=".9"')).join('')
+    + checklist(645, 125, 220, p, ['organizar', 'rascunhar', 'conferir'])
+    + circ(760, 430, 58, p.gold) + text(760, 447, 'prova', 24, p.ink, 900),
+    [[355, 270], [755, 250], [760, 430]]),
+  textimage: (p) => R(
+    documentArt(140, 90, 340, 380, p, 'TEXTO')
+    + panel(520, 90, 330, 300, p, '#bfe9ff')
+    + circ(760, 170, 42, p.gold) + path('M 520 350 C 620 245 710 350 850 255 L 850 390 L 520 390 Z', '#2f7d4f')
+    + circ(610, 185, 34, p.accent) + path('M 575 390 C 590 300 635 300 650 390 Z', p.accent2)
+    + magnifier(745, 420, 62, p)
+    + text(310, 330, 'sua voz', 30, p.accent, 900),
+    [[310, 285], [685, 240], [745, 420]]),
+  audiovideo: (p) => R(
+    panel(115, 95, 500, 330, p, '#0b1220')
+    + rr(150, 130, 430, 220, 20, '#12314a') + circ(365, 240, 62, p.accent)
+    + path('M 345 205 L 410 240 L 345 275 Z', '#fff')
+    + rr(175, 375, 380, 28, 14, p.cream, 'opacity=".9"') + text(365, 397, 'legenda conferida', 20, p.ink, 900)
+    + circ(725, 205, 72, '#334155', `stroke="${p.accent}" stroke-width="8"`)
+    + rr(695, 270, 60, 130, 30, '#17212b')
+    + waveform(650, 455, 210, 70, p, 20)
+    + [0, 1, 2, 3].map((i) => rr(650 + i * 52, 90, 38, 52, 8, i % 2 ? p.gold : p.accent)).join(''),
+    [[365, 240], [725, 205], [755, 455]]),
+  privacy: (p) => R(
+    documentArt(145, 95, 320, 370, p, 'DADOS')
+    + [0, 1, 2].map((i) => rr(190, 210 + i * 62, 230, 34, 12, '#ef4444', 'opacity=".82"')).join('')
+    + text(305, 405, 'não colar tudo', 25, '#b91c1c', 900)
+    + shield(650, 285, 1.25, p, 'lock')
+    + checklist(760, 150, 150, p, ['finalidade', 'consentiu']),
+    [[305, 285], [650, 285], [835, 235]]),
+  verify: (p) => R(
+    documentArt(170, 85, 430, 390, p, 'AFIRMAÇÃO')
+    + rr(220, 180, 330, 48, 16, p.gold, 'opacity=".85"')
+    + [0, 1, 2].map((i) => rr(220, 260 + i * 52, 300 - i * 35, 16, 8, p.ink, 'opacity=".3"')).join('')
+    + magnifier(610, 300, 118, p)
+    + circ(790, 155, 54, p.accent) + text(790, 173, '✓', 52, '#fff', 900)
+    + circ(800, 420, 54, '#ef4444') + text(800, 438, '×', 52, '#fff', 900),
+    [[300, 204], [610, 300], [745, 115]]),
+  agent: (p) => R(
+    [[190, 285, 'plano'], [390, 175, 'ferramenta'], [390, 395, 'observa'], [620, 285, 'corrige']].map(([x, y, label], i) =>
+      panel(Number(x) - 82, Number(y) - 58, 164, 116, p, i === 0 ? p.accent : '#0b1220')
+      + text(Number(x), Number(y) + 8, String(label), 24, '#fff', 900)).join('')
+    + strokePath('M 272 255 C 320 205 320 205 308 190 M 472 205 C 545 225 545 250 538 270 M 538 305 C 500 365 470 385 472 390 M 308 380 C 250 350 245 330 250 320', p.gold, 7, 'stroke-dasharray="12 9"')
+    + circ(800, 285, 72, p.gold) + text(800, 275, 'você', 25, p.ink, 900) + text(800, 308, 'aprova', 25, p.ink, 900)
+    + line(702, 285, 728, 285, p.cream, 8),
+    [[190, 285], [390, 175], [800, 285]]),
+  ethics: (p) => R(
+    line(480, 105, 480, 430, p.cream, 12) + line(250, 165, 710, 165, p.gold, 12)
+    + circ(480, 105, 28, p.gold)
+    + [250, 710].map((x, i) => line(x, 165, x - 82, 300, p.cream, 5) + line(x, 165, x + 82, 300, p.cream, 5)
+      + path(`M ${x - 105} 300 A 105 58 0 0 0 ${x + 105} 300 Z`, i ? p.accent2 : p.accent)).join('')
+    + circ(250, 255, 42, p.cream) + text(250, 270, 'pessoa', 19, p.ink, 900)
+    + circ(710, 255, 42, p.cream) + text(710, 270, 'direito', 19, p.ink, 900)
+    + rr(345, 430, 270, 52, 18, '#111827') + text(480, 464, 'transparência', 25, p.cream, 900),
+    [[250, 285], [710, 285], [480, 455]]),
+  evaluation: (p) => R(
+    checklist(135, 105, 330, p, ['critério claro', 'caso difícil', 'caso de borda', 'regressão'])
+    + panel(540, 105, 300, 330, p, '#0b1220') + chart(580, 165, 220, 170, p)
+    + circ(690, 395, 48, p.accent) + text(690, 412, '92', 36, '#fff', 900)
+    + text(690, 475, 'nota com régua', 24, p.cream, 900),
+    [[300, 255], [690, 250], [690, 395]]),
+  data: (p) => R(
+    [0, 1, 2].map((i) => {
+      const x = 190 + i * 210;
+      return ell(x, 150, 82, 34, [p.accent, p.gold, p.accent2][i])
+        + path(`M ${x - 82} 150 L ${x - 82} 390 A 82 34 0 0 0 ${x + 82} 390 L ${x + 82} 150 A 82 34 0 0 1 ${x - 82} 150 Z`, [p.accent, p.gold, p.accent2][i], 'opacity=".88"')
+        + ell(x, 245, 82, 34, 'none', `stroke="${p.cream}" stroke-opacity=".55" stroke-width="4"`)
+        + ell(x, 335, 82, 34, 'none', `stroke="${p.cream}" stroke-opacity=".4" stroke-width="4"`);
+    }).join('')
+    + magnifier(760, 390, 62, p)
+    + rr(250, 445, 460, 44, 22, p.cream) + text(480, 474, 'limpo, atual, consentido', 24, p.ink, 900),
+    [[190, 285], [400, 285], [760, 390]]),
+  rag: (p) => R(
+    documentArt(105, 105, 235, 320, p, 'FONTE')
+    + [0, 1, 2].map((i) => panel(390, 105 + i * 105, 190, 78, p, i === 1 ? p.accent : '#0b1220')
+      + text(485, 152 + i * 105, `trecho ${i + 1}`, 24, '#fff', 900)).join('')
+    + strokePath('M 340 265 C 365 265 365 145 390 145 M 340 265 L 390 250 M 340 265 C 365 265 365 355 390 355', p.gold, 6, 'stroke-dasharray="10 8"')
+    + panel(640, 130, 230, 300, p, p.cream)
+    + text(755, 190, 'RESPOSTA', 25, p.ink, 900)
+    + [0, 1, 2].map((i) => rr(675, 225 + i * 48, 160 - i * 22, 15, 8, p.ink, 'opacity=".32"')).join('')
+    + rr(675, 380, 160, 34, 17, p.accent) + text(755, 404, 'com fonte [1]', 20, '#fff', 900),
+    [[200, 360], [430, 250], [810, 360]]),
+  api: (p) => R(
+    panel(110, 150, 250, 250, p, '#0b1220') + text(235, 245, 'APP', 44, p.cream, 900)
+    + rr(155, 285, 160, 34, 17, p.accent) + text(235, 309, 'requisição', 20, '#fff', 900)
+    + panel(600, 150, 250, 250, p, '#0b1220') + text(725, 245, 'API', 44, p.cream, 900)
+    + rr(645, 285, 160, 34, 17, p.accent2) + text(725, 309, 'resposta', 20, '#fff', 900)
+    + strokePath('M 360 225 C 440 175 520 175 600 225', p.gold, 9) + path('M 600 225 L 560 205 L 565 250 Z', p.gold)
+    + strokePath('M 600 335 C 520 390 440 390 360 335', p.accent, 9) + path('M 360 335 L 400 315 L 395 360 Z', p.accent)
+    + shield(480, 285, 0.58, p, 'lock')
+    + text(480, 470, '{ JSON }', 34, p.cream, 900),
+    [[235, 275], [480, 285], [725, 275]]),
+  models: (p) => R(
+    path('M 170 300 L 300 205 L 430 300 L 430 445 L 170 445 Z', p.accent, 'opacity=".92"')
+    + path('M 170 300 L 300 205 L 430 300 L 300 360 Z', p.gold)
+    + text(300, 410, 'ABERTO', 30, '#fff', 900)
+    + rr(575, 150, 255, 300, 28, '#1f2937', `stroke="${p.accent2}" stroke-width="6"`)
+    + circ(702, 300, 82, '#0b1220', `stroke="${p.gold}" stroke-width="10"`)
+    + [0, 1, 2, 3, 4, 5].map((i) => {
+      const a = i / 6 * Math.PI * 2;
+      return line(702, 300, 702 + Math.cos(a) * 68, 300 + Math.sin(a) * 68, p.gold, 9);
+    }).join('')
+    + text(702, 490, 'FECHADO', 28, p.cream, 900)
+    + circ(480, 190, 48, p.cream) + text(480, 207, '×', 46, p.ink, 900),
+    [[300, 340], [480, 190], [702, 300]]),
+  gpu: (p) => R(
+    rr(130, 150, 560, 270, 28, '#111827', `stroke="${p.accent}" stroke-width="5"`)
+    + [285, 500].map((x) => circ(x, 285, 92, '#0b1220', `stroke="${p.accent2}" stroke-width="8"`)
+      + Array.from({ length: 7 }, (_, i) => {
+        const a = i / 7 * Math.PI * 2;
+        return path(`M ${x} 285 L ${n(x + Math.cos(a) * 78)} ${n(285 + Math.sin(a) * 78)} A 78 78 0 0 1 ${n(x + Math.cos(a + .65) * 58)} ${n(285 + Math.sin(a + .65) * 58)} Z`, p.accent, 'opacity=".82"');
+      }).join('') + circ(x, 285, 28, p.gold)).join('')
+    + Array.from({ length: 8 }, (_, i) => rr(155 + i * 62, 435, 42, 58, 8, i % 2 ? p.accent2 : p.accent)).join('')
+    + panel(730, 130, 140, 330, p, '#0b1220')
+    + [0, 1, 2, 3, 4, 5].map((i) => rr(765, 390 - i * 42, 70, 28, 8, i > 4 ? '#ef4444' : i > 2 ? p.gold : p.accent)).join('')
+    + text(800, 490, 'custo', 24, p.cream, 900),
+    [[285, 285], [500, 285], [800, 285]]),
+  guardrail: (p) => R(
+    panel(105, 170, 210, 220, p, '#0b1220') + text(210, 270, 'ENTRADA', 27, p.cream, 900)
+    + panel(645, 170, 210, 220, p, '#0b1220') + text(750, 270, 'SAÍDA', 27, p.cream, 900)
+    + shield(480, 285, 1.22, p)
+    + strokePath('M 315 285 L 365 285 M 595 285 L 645 285', p.gold, 11)
+    + [0, 1, 2].map((i) => circ(210, 330 + i * 0, 0, 'none')).join('')
+    + rr(150, 330, 120, 28, 14, '#ef4444') + rr(690, 330, 120, 28, 14, p.accent),
+    [[210, 285], [480, 285], [750, 285]]),
+  project: (p) => R(
+    panel(130, 95, 500, 380, p, '#0b2b4a')
+    + [0, 1, 2, 3].map((i) => line(130, 170 + i * 76, 630, 170 + i * 76, p.cream, 2, 'opacity=".18"')).join('')
+    + path('M 380 390 C 330 300 345 190 430 105 C 515 190 530 300 480 390 L 430 350 Z', p.cream)
+    + circ(430, 230, 42, p.accent2, `stroke="${p.gold}" stroke-width="8"`)
+    + path('M 345 330 L 270 430 L 370 405 Z', p.accent) + path('M 515 330 L 590 430 L 490 405 Z', p.accent)
+    + path('M 400 390 C 415 445 445 445 460 390 C 445 475 415 475 400 390 Z', p.gold)
+    + checklist(675, 130, 205, p, ['escopo', 'teste', 'entrega', 'manutenção']),
+    [[430, 285], [777, 280], [430, 440]]),
+  architecture: (p) => R(
+    [0, 1, 2, 3].map((i) => panel(150 + i * 28, 95 + i * 82, 660 - i * 56, 62, p, ['#0b3b2e', '#0b2b4a', '#2b145c', '#3b2416'][i])
+      + text(480, 136 + i * 82, ['experiência', 'serviços e contratos', 'modelo e dados', 'infraestrutura'][i], 27, p.cream, 900)).join('')
+    + [250, 480, 710].map((x) => line(x, 157, x, 425, p.gold, 5, 'stroke-dasharray="10 9" opacity=".75"')).join('')
+    + circ(480, 465, 34, p.accent) + text(480, 477, 'fila', 22, '#fff', 900),
+    [[205, 126], [755, 218], [480, 465]]),
+  evals: (p) => R(
+    panel(105, 90, 500, 380, p, '#0b1220') + chart(155, 145, 400, 230, p)
+    + [0, 1, 2].map((i) => rr(160, 405 + i * 0, 110, 28, 14, [p.accent, p.gold, p.accent2][i])).join('')
+    + panel(650, 90, 220, 380, p, '#0b1220')
+    + [0, 1, 2, 3].map((i) => circ(705, 155 + i * 78, 20, [p.accent, p.gold, p.accent2, '#ef4444'][i])
+      + rr(740, 142 + i * 78, 92, 18, 9, p.cream, 'opacity=".55"')).join('')
+    + text(760, 485, 'traces', 24, p.cream, 900),
+    [[355, 260], [760, 230], [760, 390]]),
+  finetune: (p) => R(
+    [0, 1, 2, 3, 4].map((i) => panel(190 + i * 24, 105 + i * 62, 430, 48, p, i === 2 ? p.accent : '#0b2b4a')
+      + text(405 + i * 24, 137 + i * 62, i === 2 ? 'adapter LoRA' : `camada ${i + 1}`, 23, '#fff', 900)).join('')
+    + panel(690, 130, 180, 300, p, p.cream)
+    + text(780, 190, 'vale a pena?', 25, p.ink, 900)
+    + [0, 1, 2].map((i) => rr(725, 230 + i * 55, 110 - i * 18, 20, 10, [p.accent, p.gold, p.accent2][i])).join('')
+    + circ(780, 405, 34, p.gold) + text(780, 420, '?', 38, p.ink, 900),
+    [[405, 260], [780, 255], [780, 405]]),
+  ragadv: (p) => R(
+    documentArt(90, 105, 220, 320, p, 'BASE')
+    + strokePath('M 310 190 C 390 150 430 150 500 190 M 310 285 L 500 285 M 310 380 C 390 420 430 420 500 380', p.gold, 7, 'stroke-dasharray="11 9"')
+    + panel(500, 105, 190, 360, p, '#0b1220')
+    + [0, 1, 2, 3].map((i) => rr(530, 140 + i * 78, 130, 48, 14, [p.accent2, p.accent, p.gold, p.cream][i], 'opacity=".92"')
+      + text(595, 172 + i * 78, `${i + 1}º`, 25, i === 3 ? p.ink : '#fff', 900)).join('')
+    + panel(730, 150, 160, 270, p, p.cream) + text(810, 215, 'fonte', 27, p.ink, 900)
+    + shield(810, 330, 0.55, p),
+    [[200, 265], [595, 285], [810, 285]]),
+  multiagent: (p) => R(
+    circ(480, 285, 92, p.accent, `stroke="${p.cream}" stroke-width="6"`)
+    + text(480, 275, 'ORQUESTRADOR', 21, '#fff', 900) + text(480, 308, 'limites', 21, '#fff', 800)
+    + [[205, 150, 'pesquisa'], [755, 150, 'ferramenta'], [205, 420, 'revisão'], [755, 420, 'entrega']].map(([x, y, label]) =>
+      line(480, 285, Number(x), Number(y), p.gold, 6, 'stroke-dasharray="11 9" opacity=".8"')
+      + circ(Number(x), Number(y), 72, '#0b1220', `stroke="${p.accent2}" stroke-width="6"`)
+      + text(Number(x), Number(y) + 8, String(label), 22, p.cream, 900)).join(''),
+    [[205, 150], [480, 285], [755, 420]]),
+  redteam: (p) => R(
+    shield(390, 285, 1.3, p)
+    + [150, 112, 74].map((r, i) => circ(720, 235, r, i % 2 ? p.cream : '#ef4444', 'opacity=".94"')).join('')
+    + circ(720, 235, 34, p.gold)
+    + magnifier(720, 360, 82, p)
+    + rr(610, 455, 220, 44, 22, p.cream) + text(720, 485, 'teste autorizado', 23, p.ink, 900),
+    [[390, 285], [720, 235], [720, 360]]),
+  mlops: (p) => R(
+    [[180, 'versão'], [390, 'teste'], [600, 'deploy'], [800, 'rollback']].map(([x, label], i) =>
+      panel(Number(x) - 82, 190, 164, 150, p, i === 2 ? p.accent : '#0b1220')
+      + circ(Number(x), 245, 34, i === 2 ? '#fff' : p.gold)
+      + text(Number(x), 258, String(i + 1), 34, p.ink, 900)
+      + text(Number(x), 315, String(label), 24, '#fff', 900)).join('')
+    + [262, 472, 682].map((x) => strokePath(`M ${x} 265 L ${x + 46} 265`, p.gold, 9)
+      + path(`M ${x + 46} 265 L ${x + 22} 248 L ${x + 22} 282 Z`, p.gold)).join('')
+    + strokePath('M 800 390 C 650 485 330 485 180 390', p.accent2, 8, 'stroke-dasharray="14 11"')
+    + chart(350, 405, 260, 62, p),
+    [[180, 265], [600, 265], [800, 265]]),
+  synthetic: (p) => R(
+    path('M 430 95 L 530 95 L 530 205 L 650 430 C 665 465 635 490 595 490 L 365 490 C 325 490 295 465 310 430 L 430 205 Z', '#bae6fd', 'opacity=".72"')
+    + path('M 365 350 L 595 350 L 650 430 C 665 465 635 490 595 490 L 365 490 C 325 490 295 465 310 430 Z', p.accent2, 'opacity=".82"')
+    + [0, 1, 2, 3, 4].map((i) => circ(405 + i * 38, 410 + (i % 2) * 34, 14 + i * 2, p.cream, 'opacity=".8"')).join('')
+    + rr(405, 70, 150, 42, 14, p.gold)
+    + checklist(705, 135, 190, p, ['marcado', 'licença', 'origem'])
+    + documentArt(105, 170, 210, 285, p, 'REAL'),
+    [[210, 310], [480, 360], [800, 260]]),
+  productai: (p) => R(
+    phone(300, 65, 300, 440, p)
+    + rr(335, 115, 230, 92, 22, p.accent, 'opacity=".28"') + network(450, 160, p, 0.32)
+    + [0, 1, 2].map((i) => rr(340, 245 + i * 62, 220 - i * 28, 34, 14, [p.accent, p.gold, p.accent2][i])).join('')
+    + circ(450, 455, 30, p.gold) + text(450, 468, '✓', 34, p.ink, 900)
+    + panel(675, 115, 205, 150, p, '#0b1220') + chart(705, 145, 145, 82, p)
+    + [205, 755].map((x, i) => circ(x, 390, 42, '#c98a5e')
+      + path(`M ${x - 58} 485 C ${x - 45} 430 ${x + 45} 430 ${x + 58} 485 Z`, i ? p.accent2 : p.accent)).join(''),
+    [[450, 285], [777, 190], [450, 455]]),
+  governance: (p) => R(
+    shield(300, 285, 1.18, p)
+    + panel(520, 105, 330, 330, p, '#0b1220')
+    + [0, 1, 2].map((r) => [0, 1, 2].map((c) =>
+      rr(550 + c * 96, 135 + r * 96, 78, 78, 14, ['#22c55e', '#facc15', '#ef4444'][(r + c) % 3], 'opacity=".88"')).join('')).join('')
+    + text(685, 475, 'risco mapeado', 25, p.cream, 900)
+    + circ(300, 455, 42, p.gold) + text(300, 470, 'dono', 22, p.ink, 900),
+    [[300, 285], [685, 285], [300, 455]]),
+  brakeproof: (p) => R(
+    circ(420, 285, 168, '#94a3b8', `stroke="${p.cream}" stroke-opacity=".55" stroke-width="5"`)
+    + circ(420, 285, 112, '#cbd5e1') + circ(420, 285, 52, '#334155')
+    + Array.from({ length: 10 }, (_, i) => {
+      const a = i / 10 * Math.PI * 2;
+      return circ(420 + Math.cos(a) * 82, 285 + Math.sin(a) * 82, 13, '#475569');
+    }).join('')
+    + path('M 535 150 C 650 180 675 390 545 430 L 475 360 C 545 330 545 235 475 205 Z', '#dc2626')
+    + rr(610, 205, 150, 120, 22, '#111827', `stroke="${p.gold}" stroke-width="5"`)
+    + text(685, 260, '12,4', 42, p.cream, 900) + text(685, 300, 'mm medidos', 20, p.cream, 700)
+    + line(560, 330, 650, 300, p.gold, 8)
+    + checklist(120, 360, 210, p, ['antes', 'depois']),
+    [[420, 285], [575, 285], [685, 265]]),
+  suspensionproof: (p) => R(
+    circ(300, 390, 112, '#111827') + circ(300, 390, 66, '#94a3b8') + circ(300, 390, 28, p.gold)
+    + path('M 455 105 C 545 150 380 205 470 250 C 560 295 395 350 485 395', 'none', `stroke="${p.accent}" stroke-width="24" stroke-linecap="round"`)
+    + line(470, 90, 470, 430, '#334155', 34) + rr(420, 72, 100, 42, 14, '#475569')
+    + strokePath('M 330 390 L 650 330 L 790 390', p.cream, 16)
+    + circ(650, 330, 34, p.gold) + circ(790, 390, 42, '#334155', `stroke="${p.accent2}" stroke-width="7"`)
+    + [0, 1, 2].map((i) => line(610 + i * 90, 145, 610 + i * 90, 455, p.accent2, 3, 'stroke-dasharray="10 10" opacity=".55"')).join('')
+    + text(745, 160, 'geometria', 25, p.cream, 900),
+    [[300, 390], [470, 255], [745, 330]]),
+  approval: (p) => R(
+    phone(330, 55, 300, 465, p)
+    + rr(365, 105, 230, 105, 20, '#12314a') + circ(430, 158, 34, p.gold)
+    + path('M 365 210 C 430 150 500 210 595 155 L 595 210 Z', p.accent, 'opacity=".85"')
+    + [0, 1, 2].map((i) => rr(370, 240 + i * 48, 220 - i * 30, 18, 9, p.cream, 'opacity=".55"')).join('')
+    + rr(370, 400, 220, 58, 29, p.accent) + text(480, 438, 'APROVAR', 27, '#fff', 900)
+    + checklist(110, 150, 190, p, ['foto', 'medição', 'preço'])
+    + circ(760, 300, 78, p.gold) + text(760, 322, '✓', 68, p.ink, 900)
+    + rr(675, 410, 170, 52, 26, p.cream) + text(760, 445, 'registrado', 23, p.ink, 900),
+    [[145, 255], [480, 285], [700, 240]]),
+};
+
+function wrapLabel(label: string): string[] {
+  const words = label.split(/\s+/);
+  const lines: string[] = [];
+  let line = '';
+  for (const word of words) {
+    if ((line + ' ' + word).trim().length > 19 && line) { lines.push(line); line = word; }
+    else line = (line + ' ' + word).trim();
+  }
+  if (line) lines.push(line);
+  return lines.slice(0, 2);
+}
+
+export function illustrationSvg(spec: CourseIllustrationSpec): string {
+  const p = PALETTES[spec.family] || PALETTES.educa;
+  const uid = spec.id.replace(/[^a-z0-9]/gi, '');
+  const motif = (MOTIFS[spec.motif] || MOTIFS.eye)(p);
+  const dots = Array.from({ length: 54 }, (_, i) => {
+    const x = 36 + (i * 149) % 888;
+    const y = 34 + (i * 83) % 430;
+    return circ(x, y, i % 5 === 0 ? 3.2 : 1.8, p.cream, 'opacity=".2"');
+  }).join('');
+  const chips = spec.points.map((point, i) => {
+    const x = 54 + i * 292;
+    const lines = wrapLabel(point);
+    return rr(x + 5, 516, 272, 62, 20, '#000', 'opacity=".28"')
+      + rr(x, 510, 272, 62, 20, '#07130c', `stroke="${p.accent}" stroke-opacity=".65" stroke-width="2" fill-opacity=".88"`)
+      + circ(x + 34, 541, 21, i === 1 ? p.gold : p.accent)
+      + text(x + 34, 550, String(i + 1), 24, p.ink, 900)
+      + lines.map((label, li) => text(x + 68, lines.length === 1 ? 550 : 536 + li * 24, label, 20, p.cream, 800, 'start')).join('');
+  }).join('');
+  const markers = motif.points.map(([x, y], i) =>
+    circ(x, y, 25, '#07130c', 'opacity=".88"')
+    + circ(x, y, 21, i === 1 ? p.gold : p.accent, `stroke="${p.cream}" stroke-width="3"`)
+    + text(x, y + 8, String(i + 1), 24, p.ink, 900)).join('');
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-label="${esc(spec.title)}">`
+    + `<defs><linearGradient id="bg${uid}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${p.bg2}"/><stop offset=".55" stop-color="${p.bg1}"/><stop offset="1" stop-color="#030806"/></linearGradient>`
+    + `<radialGradient id="glow${uid}" cx=".5" cy=".42" r=".62"><stop offset="0" stop-color="${p.accent}" stop-opacity=".34"/><stop offset=".58" stop-color="${p.accent2}" stop-opacity=".13"/><stop offset="1" stop-color="${p.accent}" stop-opacity="0"/></radialGradient>`
+    + `<linearGradient id="floor${uid}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${p.accent}" stop-opacity=".2"/><stop offset="1" stop-color="#000" stop-opacity="0"/></linearGradient></defs>`
+    + rr(0, 0, 960, 600, 0, `url(#bg${uid})`)
+    + `<rect width="960" height="600" fill="url(#glow${uid})"/>`
+    + dots
+    + path('M 0 470 C 260 420 700 420 960 470 L 960 600 L 0 600 Z', `url(#floor${uid})`)
+    + ell(480, 472, 390, 34, '#000', 'opacity=".3"')
+    + motif.svg
+    + markers
+    + chips
+    + rr(18, 18, 924, 564, 28, 'none', `stroke="${p.cream}" stroke-opacity=".22" stroke-width="2"`)
+    + '</svg>';
+}
+
+export function illustrationDataUri(spec: CourseIllustrationSpec): string {
+  return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(illustrationSvg(spec))}`;
+}

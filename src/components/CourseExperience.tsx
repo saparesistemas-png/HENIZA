@@ -6,7 +6,10 @@ import {
 } from '../services/platform';
 import { COURSE_SCENES, sceneForCourse } from './courseScenes';
 import { BrandModelLibrary, RealisticViewer, type SystemId } from './BrandModels';
-import { buildApostilaPdf, buildCertificatePdf, downloadPdf } from '../services/coursePdf';
+import { buildApostilaPdf, buildCertificatePdf, downloadPdf, type PdfArt } from '../services/coursePdf';
+import {
+  illustrationDataUri, illustrationForSection, illustrationSvg,
+} from '../services/courseIllustrations';
 
 /**
  * Experiência do curso livre: arte técnica com pontos tocáveis
@@ -193,51 +196,146 @@ export function ExamPanel({
   );
 }
 
-export function ApostilaButton({ course }: { course: FreeCourse }) {
-  const [busy, setBusy] = useState(false);
+export function CourseIllustration({
+  courseId, sectionTitle, sectionIndex,
+}: { courseId: string; sectionTitle: string; sectionIndex: number }) {
+  const spec = illustrationForSection(courseId, sectionTitle, sectionIndex);
   return (
-    <button type="button" disabled={busy}
-      onClick={async () => {
-        setBusy(true);
-        try {
-          // Todas as cenas ilustradas do curso entram na apostila.
-          const sceneIds = [...new Set(course.modules.flatMap((m) =>
-            m.lessons.map((l) => l.scene).filter(Boolean) as string[]))];
-          if (!sceneIds.includes('motor')) sceneIds.unshift('motor');
-          const arts: Record<string, Uint8Array> = {};
-          for (const id of sceneIds) {
-            const scene = COURSE_SCENES[id];
-            if (!scene) continue;
-            try {
-              const bytes = scene.image.endsWith('.jpg')
-                ? new Uint8Array(await (await fetch(scene.image)).arrayBuffer())
-                : await rasterizeSvg(scene.image);
-              if (bytes) arts[id] = bytes;
-            } catch { /* cena sem arte: apostila segue com legenda */ }
-          }
-          downloadPdf(buildApostilaPdf(course, arts), `apostila-${course.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`);
-        } finally { setBusy(false); }
-      }}
-      className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque disabled:opacity-50">
-      <Download className="h-4 w-4" /> {busy ? 'Gerando…' : 'Apostila ilustrada em PDF'}
-    </button>
+    <figure className="overflow-hidden rounded-2xl border border-tech-destaque/30 bg-tech-cartao">
+      <img
+        src={illustrationDataUri(spec)}
+        alt={`Ilustração da seção: ${spec.title}`}
+        loading="lazy"
+        className="block aspect-[8/5] w-full object-cover"
+      />
+      <figcaption className="space-y-2 p-3.5">
+        <p className="text-sm font-black text-white">🎨 {spec.title}</p>
+        <p className="text-xs leading-relaxed text-slate-300">{spec.caption}</p>
+        <ol className="flex flex-wrap gap-1.5">
+          {spec.points.map((point, i) => (
+            <li key={point} className="rounded-full border border-tech-destaque/40 px-2.5 py-1 text-[11px] font-bold text-slate-200">
+              {i + 1}. {point}
+            </li>
+          ))}
+        </ol>
+      </figcaption>
+    </figure>
   );
 }
 
-/** Rasteriza a arte vetorial (bancada) em JPEG para embutir no PDF. */
-async function rasterizeSvg(src: string, width = 1280, height = 800): Promise<Uint8Array | undefined> {
-  const img = new Image();
-  await new Promise<void>((resolve, reject) => {
-    img.onload = () => resolve(); img.onerror = () => reject(new Error('svg'));
-    img.src = src;
-  });
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) return undefined;
-  ctx.drawImage(img, 0, 0, width, height);
-  const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', 0.85));
-  return blob ? new Uint8Array(await blob.arrayBuffer()) : undefined;
+export function ApostilaButton({ course }: { course: FreeCourse }) {
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const sceneIds = [...new Set(course.modules.flatMap((m) =>
+    m.lessons.map((l) => l.scene).filter(Boolean) as string[]))];
+  const generated = course.modules.flatMap((mod, mi) =>
+    mod.lessons.some((l) => l.scene && COURSE_SCENES[l.scene])
+      ? []
+      : [illustrationForSection(course.id, mod.title, mi)]);
+  const schematicCount = new Set(course.modules.flatMap((m) =>
+    m.lessons.flatMap((l) => (l.schematics || []).map((schematic) => schematic.id)))).size;
+  const illustrationTotal = generated.length + sceneIds.length + schematicCount;
+  return (
+    <span className="inline-flex flex-col items-start gap-1.5">
+      <button type="button" disabled={busy}
+        onClick={async () => {
+          setBusy(true); setError('');
+          try {
+            const arts: Record<string, PdfArt> = {};
+            await Promise.all([
+              ...sceneIds.map(async (id) => {
+                const scene = COURSE_SCENES[id];
+                if (!scene) throw new Error(`Cena ilustrada não encontrada: ${id}.`);
+                const bytes = scene.image.endsWith('.jpg')
+                  ? await fetchJpeg(scene.image)
+                  : await rasterizeSvg(scene.image, 1280, 800, 0.85);
+                arts[id] = { bytes, width: 1280, height: 800 };
+              }),
+              ...generated.map(async (spec) => {
+                const bytes = await rasterizeSvg(illustrationSvg(spec), 960, 600, 0.82);
+                arts[spec.id] = { bytes, width: 960, height: 600 };
+              }),
+            ]);
+            const expected = sceneIds.length + generated.length;
+            if (Object.keys(arts).length !== expected) {
+              throw new Error('Nem todas as ilustrações carregaram. Tente gerar a apostila de novo.');
+            }
+            downloadPdf(
+              buildApostilaPdf(course, arts),
+              `apostila-${course.title.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-')}.pdf`,
+            );
+          } catch (e) {
+            setError(e instanceof Error
+              ? e.message
+              : 'Não deu para gerar a apostila ilustrada agora. Tente de novo.');
+          } finally { setBusy(false); }
+        }}
+        className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-destaque/50 px-4 py-2.5 text-xs font-black text-tech-destaque disabled:opacity-50">
+        <Download className="h-4 w-4" /> {busy ? 'Gerando com ilustrações…' : `Apostila ilustrada em PDF · ${illustrationTotal} ilustrações`}
+      </button>
+      {error && <span role="alert" className="max-w-sm text-xs font-bold text-red-300">{error}</span>}
+    </span>
+  );
+}
+
+async function fetchJpeg(src: string): Promise<Uint8Array> {
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Não foi possível carregar a ilustração ${src}.`);
+  const bytes = new Uint8Array(await response.arrayBuffer());
+  assertJpeg(bytes, src);
+  return bytes;
+}
+
+function assertJpeg(bytes: Uint8Array, label: string) {
+  if (bytes.length < 4000 || bytes[0] !== 0xff || bytes[1] !== 0xd8) {
+    throw new Error(`A ilustração ${label} veio vazia ou inválida. Tente gerar a apostila de novo.`);
+  }
+}
+
+/**
+ * Rasteriza arte vetorial em JPEG para embutir no PDF.
+ * Aceita URL de SVG da casa ou o próprio SVG gerado da seção.
+ * SVG sem width/height (ex.: bancada) ganha tamanho explícito antes
+ * de desenhar, para não virar retângulo vazio no PDF.
+ */
+async function rasterizeSvg(
+  src: string, width = 1280, height = 800, quality = 0.85,
+): Promise<Uint8Array> {
+  let svg = src.trimStart().startsWith('<svg') ? src : '';
+  if (!svg) {
+    const response = await fetch(src);
+    if (!response.ok) throw new Error(`Não foi possível carregar a ilustração ${src}.`);
+    svg = await response.text();
+  }
+  if (!/<svg[^>]*\swidth=/.test(svg)) {
+    svg = svg.replace('<svg', `<svg width="${width}" height="${height}"`);
+  }
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml;charset=utf-8' }));
+  try {
+    const img = new Image();
+    await new Promise<void>((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('Uma ilustração não pôde ser desenhada. Tente gerar a apostila de novo.'));
+      img.src = url;
+    });
+    if (!img.naturalWidth || !img.naturalHeight) {
+      throw new Error('Uma ilustração veio sem tamanho. Tente gerar a apostila de novo.');
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) throw new Error('O aparelho não conseguiu desenhar as ilustrações da apostila.');
+    ctx.fillStyle = '#07130c';
+    ctx.fillRect(0, 0, width, height);
+    ctx.drawImage(img, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, 'image/jpeg', quality));
+    if (!blob) throw new Error('Uma ilustração não pôde ser convertida para o PDF.');
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+    assertJpeg(bytes, 'da seção');
+    return bytes;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
 }
 
 export function CertificateActions({ cert, studentName }: { cert: CourseCertificate; studentName: string }) {

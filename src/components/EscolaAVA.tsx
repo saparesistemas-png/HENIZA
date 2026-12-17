@@ -26,7 +26,7 @@ import {
   type ExamAttempt,
   type FreeCourse,
 } from '../services/platform';
-import { ApostilaButton, CertificateActions, ExamPanel, InteractiveDiagram } from './CourseExperience';
+import { ApostilaButton, CertificateActions, CourseIllustration, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { SchematicDiagram } from './CourseSchematic';
 import { fieldCls } from './WorkshopFormFields';
 import OficIAAssistant from './OficIAAssistant';
@@ -837,18 +837,24 @@ export default function EscolaAVA() {
                                     // no topo — não repetida em cada lição.
                                     const sceneIds = [...new Set(mod.lessons
                                       .map((l) => l.scene).filter(Boolean) as string[])];
-                                    return sceneIds.length ? (
+                                    return (
                                       <div className="mt-2 space-y-2">
                                         <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">
-                                          Passo 1 · Veja a imagem da seção e toque nos pontos. Passo 2 · Abra as lições abaixo, uma de cada vez.
+                                          Passo 1 · Veja a ilustração da seção{sceneIds.length ? ' e toque nos pontos' : ' e os pontos numerados'}. Passo 2 · Abra as lições abaixo, uma de cada vez.
                                         </p>
-                                        {sceneIds.map((sceneId) => (
+                                        {sceneIds.length ? sceneIds.map((sceneId) => (
                                           <div key={sceneId}>
                                             <InteractiveDiagram sceneId={sceneId} />
                                           </div>
-                                        ))}
+                                        )) : (
+                                          <CourseIllustration
+                                            courseId={course.id}
+                                            sectionTitle={mod.title}
+                                            sectionIndex={mi}
+                                          />
+                                        )}
                                       </div>
-                                    ) : null;
+                                    );
                                   })()}
                                   <div className="mt-2 space-y-2">
                                     {mod.lessons.map((lesson) => {
