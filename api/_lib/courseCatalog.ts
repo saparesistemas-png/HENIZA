@@ -17,8 +17,11 @@ import { PHOTO_COURSE, PHOTO_COURSE_ID } from './courseFotografiaArt.js';
 import { THEORY_COURSE, THEORY_COURSE_ID } from './courseTeoriaCult.js';
 import { EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID } from './courseBordadoArt.js';
 import { CROCHET_COURSE, CROCHET_COURSE_ID } from './courseCrocheArt.js';
+import { IA_BASIC_COURSE, IA_BASIC_COURSE_ID } from './courseIAInicianteTech.js';
+import { IA_MID_COURSE, IA_MID_COURSE_ID } from './courseIAIntermediarioTech.js';
+import { IA_ADV_COURSE, IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
 
-export { MUSIC_COURSE, MUSIC_COURSE_ID, PAINT_COURSE, PAINT_COURSE_ID, PHOTO_COURSE, PHOTO_COURSE_ID, THEORY_COURSE, THEORY_COURSE_ID, EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID, CROCHET_COURSE, CROCHET_COURSE_ID };
+export { MUSIC_COURSE, MUSIC_COURSE_ID, PAINT_COURSE, PAINT_COURSE_ID, PHOTO_COURSE, PHOTO_COURSE_ID, THEORY_COURSE, THEORY_COURSE_ID, EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID, CROCHET_COURSE, CROCHET_COURSE_ID, IA_BASIC_COURSE, IA_BASIC_COURSE_ID, IA_MID_COURSE, IA_MID_COURSE_ID, IA_ADV_COURSE, IA_ADV_COURSE_ID };
 
 export type { CourseSchematic };
 
@@ -333,6 +336,9 @@ export const allCourseLessonIds = () => new Set([
   ...courseLessonIds(THEORY_COURSE),
   ...courseLessonIds(EMBROIDERY_COURSE),
   ...courseLessonIds(CROCHET_COURSE),
+  ...courseLessonIds(IA_BASIC_COURSE),
+  ...courseLessonIds(IA_MID_COURSE),
+  ...courseLessonIds(IA_ADV_COURSE),
 ]);
 
 /** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
@@ -498,8 +504,8 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
     const r = await query(`SELECT course_id, patch FROM heniza_course_overrides`);
     if (r) overrides = Object.fromEntries(r.rows.map((row: any) => [row.course_id, row.patch]));
   }
-  // Vitrine EDUCA: curso completo da oficina (Tech), música da
-  // Cult, pintura e fotografia da Art. Cursos antigos ficam fora da
+  // Vitrine EDUCA por trilhas: Tech (oficina + IA iniciante,
+  // intermediário e avançado), Cult e Art. Cursos antigos ficam fora da
   // lista (dados preservados, certificados verificáveis).
   const build = (base: FreeCourse) => {
     const override = overrides[base.id] || {};
@@ -508,12 +514,12 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
       ? { ...restOverride, title: overrideTitle } : restOverride;
     return enrichCourse({ ...base, ...cleanOverride, id: base.id, modules: base.modules });
   };
-  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE)];
+  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE), build(IA_BASIC_COURSE), build(IA_MID_COURSE), build(IA_ADV_COURSE)];
   return includeHidden ? courses : courses.filter((c) => c.published);
 }
 
 export async function updateCourse(courseId: string, patch: Partial<FreeCourse>): Promise<FreeCourse | null> {
-  if (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID].includes(courseId)) return null;
+  if (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID].includes(courseId)) return null;
   const clean: Partial<FreeCourse> = {};
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
@@ -543,7 +549,7 @@ export async function issueCertificates(
   // Certificado do curso completo só aparece com a prova final aprovada.
   // Certificados dos cursos independentes antigos são histórico válido:
   // continuam exibidos e verificáveis, sem apagar registro nenhum.
-  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID].includes(courseId))
+  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID].includes(courseId))
     || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   if (await ensureSchema()) {
     const r = await query(

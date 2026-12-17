@@ -48,6 +48,34 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </p>
       </section>
 
+      {/* EDUCA · trilha Tech: escada de IA */}
+      <section aria-label="Cursos de IA da HENIZA EDUCA" className="mt-10 rounded-3xl border border-tech-destaque/30 bg-tech-cartao/70 p-5 text-left sm:p-6">
+        <p className="flex items-center gap-2 text-[11px] font-black uppercase tracking-[0.25em] text-tech-destaque">
+          <GraduationCap className="h-4 w-4" /> HENIZA EDUCA · trilha Tech
+        </p>
+        <h2 className="mt-2 text-2xl font-black text-white">Cursos livres de inteligência artificial</h2>
+        <p className="mt-2 text-sm leading-relaxed text-slate-400">
+          Uma escada completa, do primeiro uso à arquitetura: prática guiada, avaliação por seção
+          com nota mínima 60, prova final e certificado de conclusão só no final. Curso livre, sem diploma.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {[
+            ['Iniciante', 'IA Tech — começando sem mito', 'O que é IA, prompts que funcionam, texto, imagem, áudio, vídeo, privacidade e verificação.'],
+            ['Intermediário', 'IA Tech — do prompt ao projeto', 'Avaliação de respostas, bases de conhecimento, agentes, APIs, custo, segurança e projeto aplicado.'],
+            ['Avançado', 'IA Tech — arquitetura e governança', 'Arquitetura, evals, RAG avançado, guardrails, MLOps, segurança, produto e governança.'],
+          ].map(([level, title, text]) => (
+            <article key={title} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-4">
+              <p className="text-[10px] font-black uppercase tracking-widest text-tech-destaque">{level}</p>
+              <h3 className="mt-1 font-black leading-snug text-white">{title}</h3>
+              <p className="mt-2 text-xs leading-relaxed text-slate-400">{text}</p>
+            </article>
+          ))}
+        </div>
+        <a href="https://educa.heniza.com" className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-tech-destaque px-5 py-3 text-sm font-black uppercase tracking-wider text-tech-fundo transition hover:bg-tech-destaque/90">
+          Entrar na EDUCA <ArrowRight className="h-4 w-4" />
+        </a>
+      </section>
+
       {/* Ecossistema TrindIA: tudo da TrindIA fica dentro deste botão */}
       <div className="mt-10 text-center">
         <button

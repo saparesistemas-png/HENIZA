@@ -20,6 +20,12 @@ import { EMBROIDERY_SECTION_EXAMS, EMBROIDERY_FINAL_EXAM } from './courseExamsBo
 import { EMBROIDERY_COURSE_ID } from './courseBordadoArt.js';
 import { CROCHET_SECTION_EXAMS, CROCHET_FINAL_EXAM } from './courseExamsCroche.js';
 import { CROCHET_COURSE_ID } from './courseCrocheArt.js';
+import { IA_BASIC_SECTION_EXAMS, IA_BASIC_FINAL_EXAM } from './courseExamsIAIniciante.js';
+import { IA_BASIC_COURSE_ID } from './courseIAInicianteTech.js';
+import { IA_MID_SECTION_EXAMS, IA_MID_FINAL_EXAM } from './courseExamsIAIntermediario.js';
+import { IA_MID_COURSE_ID } from './courseIAIntermediarioTech.js';
+import { IA_ADV_SECTION_EXAMS, IA_ADV_FINAL_EXAM } from './courseExamsIAAvancado.js';
+import { IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
 
 export const PASS_SCORE = 60;
 
@@ -397,6 +403,15 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
   }
   if (courseId === CROCHET_COURSE_ID) {
     return kind === 'final' ? CROCHET_FINAL_EXAM : (CROCHET_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === IA_BASIC_COURSE_ID) {
+    return kind === 'final' ? IA_BASIC_FINAL_EXAM : (IA_BASIC_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === IA_MID_COURSE_ID) {
+    return kind === 'final' ? IA_MID_FINAL_EXAM : (IA_MID_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === IA_ADV_COURSE_ID) {
+    return kind === 'final' ? IA_ADV_FINAL_EXAM : (IA_ADV_SECTION_EXAMS[sectionIndex] || []);
   }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;

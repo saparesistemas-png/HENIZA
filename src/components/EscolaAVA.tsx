@@ -79,7 +79,8 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
   if (!d) return null;
   const musica = lesson.id.startsWith('curso:musica-');
   const arte = ['curso:pintura-', 'curso:fotografia-', 'curso:bordado-', 'curso:croche-'].some((p) => lesson.id.startsWith(p));
-  const aluno = musica || arte || lesson.id.startsWith('curso:teoria-');
+  const ia = lesson.id.startsWith('curso:ia-');
+  const aluno = musica || arte || ia || lesson.id.startsWith('curso:teoria-');
   const head = 'text-xs font-black uppercase tracking-wide text-tech-destaque';
   return (
     <div className="space-y-4">
@@ -130,10 +131,10 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
         </div>
       </div>
       <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 text-amber-100">
-        <strong>{musica ? '🎧 Cuidado:' : arte ? '🦺 Segurança e cuidado:' : '🦺 Segurança:'}</strong> {d.safety.join(' ')}
+        <strong>{musica ? '🎧 Cuidado:' : arte ? '🦺 Segurança e cuidado:' : ia ? '🛡️ Segurança e cuidado:' : '🦺 Segurança:'}</strong> {d.safety.join(' ')}
       </p>
       <p className="rounded-lg border border-tech-borda bg-tech-fundo/50 p-2.5">
-        <strong className="text-white">{musica ? '🎛️ Caso de estúdio:' : arte ? '🎨 Caso de ateliê:' : '🔧 Caso de bancada:'}</strong> {d.caseStudy}
+        <strong className="text-white">{musica ? '🎛️ Caso de estúdio:' : arte ? '🎨 Caso de ateliê:' : ia ? '💡 Caso prático:' : '🔧 Caso de bancada:'}</strong> {d.caseStudy}
       </p>
       <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5">
         <strong className="text-tech-destaque">✋ Prática guiada ({d.practiceMinutes} min):</strong> {d.practice}
@@ -575,7 +576,7 @@ export default function EscolaAVA() {
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Código</dt>
                     <dd className="font-mono font-bold text-tech-destaque">{verifiedCert.code}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Trilha</dt>
-                    <dd className="font-bold text-white">Tech · Oficina</dd></div>
+                    <dd className="font-bold text-white">{verifiedCert.courseTitle.startsWith('IA Tech') ? 'Tech · IA' : verifiedCert.courseTitle.includes('Cult') ? 'Cult' : verifiedCert.courseTitle.includes('Art') ? 'Art' : 'Tech · Oficina'}</dd></div>
                 </dl>
                 <p className="mt-3 text-xs leading-relaxed text-slate-400">
                   Curso livre de qualificação profissional — certificado de conclusão da HENIZA EDUCA.
@@ -592,8 +593,7 @@ export default function EscolaAVA() {
             </div>
             <h2 className="mt-4 text-center text-xl font-black text-white">Entrar na EDUCA</h2>
             <p className="mt-2 text-center text-sm leading-relaxed text-slate-300">
-              Use o mesmo e-mail e senha do seu usuário da oficina no OficIA. A sessão do AVA é
-              separada da operação.
+              Use o mesmo e-mail e senha do seu usuário HENIZA. A sessão do AVA é separada da operação.
             </p>
             <form onSubmit={handleLogin} className="mt-5 space-y-3">
               <div>
@@ -607,7 +607,7 @@ export default function EscolaAVA() {
                   required
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder="voce@oficina.com.br"
+                  placeholder="voce@email.com"
                   className={fieldCls}
                 />
               </div>
@@ -622,7 +622,7 @@ export default function EscolaAVA() {
                   required
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Sua senha do OficIA"
+                  placeholder="Sua senha HENIZA"
                   className={fieldCls}
                 />
               </div>
@@ -640,22 +640,20 @@ export default function EscolaAVA() {
               </button>
             </form>
             <p className="mt-4 text-center text-xs leading-relaxed text-slate-400">
-              Sem acesso? Peça ao gestor da sua oficina para cadastrar seu usuário no OficIA.
-              Oficina suspensa ou usuário desativado não entra.
+              Sem acesso? Peça à HENIZA ou ao gestor da sua equipe para cadastrar seu usuário. Usuário desativado não entra.
             </p>
             <p className="mt-4 rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 text-center text-xs leading-relaxed text-slate-300">
-              Curso livre completo de qualificação profissional, da recepção à entrega, com certificado de conclusão —
-              não é diploma técnico nem reconhecimento do MEC. Usuário de oficina da rede
-              entra com o login acima. Mecânico de fora: peça acesso à HENIZA (em breve,
-              venda avulsa via Pix com código de acesso).{' '}
+              Cursos livres completos por trilha — Tech, Cult, Art e SANTÉ — com certificado de conclusão.
+              Não é diploma técnico nem reconhecimento do MEC. Quem já é da rede entra com o login acima;
+              quem é de fora pode pedir acesso à HENIZA.{' '}
               <a className="font-bold text-tech-destaque hover:underline"
                  href="mailto:henizacult@gmail.com?subject=HENIZA%20EDUCA%20%E2%80%94%20quero%20acesso%20a%20curso%20livre">
                 Quero acesso
               </a>
             </p>
             <p className="mt-3 text-center text-xs">
-              <a href="https://oficia.heniza.com" className="font-bold text-tech-destaque hover:underline">
-                ← Voltar ao OficIA
+              <a href="https://www.heniza.com" className="font-bold text-tech-destaque hover:underline">
+                ← Voltar à HENIZA
               </a>
             </p>
           </div>
@@ -666,8 +664,7 @@ export default function EscolaAVA() {
                 <div>
                   <h2 className="text-base font-black text-white">Olá, {displayName}</h2>
                   <p className="text-xs text-slate-400">
-                    Lições de casos reais fechados na rede OficIA, anonimizados — sem placa, cliente
-                    ou nome da oficina. Fonte: base da rede HENIZA.
+                    Cursos livres organizados por trilha: Tech (Oficina e IA), Cult, Art e SANTÉ.
                   </p>
                 </div>
                 <button
@@ -680,52 +677,13 @@ export default function EscolaAVA() {
                 </button>
               </div>
 
-              <div className="mt-4">
-                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
-                  <span>
-                    Seu progresso: {completedCount} de {lessons.length} lições
-                  </span>
-                  <span className="text-tech-destaque">{progressPct}%</span>
-                </div>
-                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-tech-fundo">
-                  <div
-                    className="h-full rounded-full bg-tech-destaque transition-all"
-                    style={{ width: `${progressPct}%` }}
-                  />
-                </div>
-              </div>
-
-              {stats && (stats.totalCases !== undefined || stats.codes !== undefined || proofAccuracy) && (
-                <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-slate-300">
-                  {stats.totalCases !== undefined && (
-                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
-                      <strong className="text-tech-destaque">{stats.totalCases}</strong> casos
-                      anonimizados na base
-                    </span>
-                  )}
-                  {stats.codes !== undefined && (
-                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
-                      <strong className="text-tech-destaque">{stats.codes}</strong> códigos de falha
-                    </span>
-                  )}
-                  {proofAccuracy && (
-                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
-                      Prova da peça que resolveu:{' '}
-                      <strong className="text-tech-destaque">{proofAccuracy}</strong>
-                    </span>
-                  )}
-                </div>
-              )}
-
               {courses.length > 0 && (
                 <div className="mt-5">
-                  <h3 className="text-base font-black text-white">Curso completo</h3>
+                  <h3 className="text-base font-black text-white">Cursos livres por trilha</h3>
                   <p className="text-xs leading-relaxed text-slate-400">
-                    Um curso só, da recepção à entrega, com administração, finanças e gestão — apostila ilustrada em PDF, diagrama
-                    interativo das peças, esquemas mecânicos e elétricos interativos com pontos de
-                    medição, avaliação em cada seção com nota mínima 60 para avançar
-                    e prova final que libera o certificado HENIZA EDUCA imprimível. Não é diploma
-                    técnico nem reconhecimento do MEC.
+                    Escolha a trilha e o curso: cada um é completo, com perspectiva por seção, prática guiada,
+                    avaliação em cada seção com nota mínima 60 para avançar e prova final que libera o
+                    certificado HENIZA EDUCA imprimível, só no final. Não é diploma técnico nem reconhecimento do MEC.
                     {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>
                     {aggregate.exams && <> · avaliações: <strong className="text-tech-destaque">{aggregate.exams.attempts}</strong> (aprovadas {aggregate.exams.passed}, nota média {aggregate.exams.avgScore}, finais aprovadas {aggregate.exams.finalsPassed})</>}.</>}
                   </p>
@@ -973,7 +931,52 @@ export default function EscolaAVA() {
                 </div>
               )}
 
-              <h3 className="mt-6 text-base font-black text-white">Lições de casos reais da rede</h3>
+              <details className="mt-6 rounded-2xl border border-tech-borda bg-tech-fundo/40 p-3 sm:p-4">
+                <summary className="min-h-[44px] cursor-pointer text-base font-black text-white">
+                  Tech · Oficina — material complementar: lições de casos reais da rede
+                </summary>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Dentro da trilha Tech · Oficina, sem competir com os cursos: casos reais fechados e
+                  anonimizados — sem placa, cliente ou nome da oficina.
+                </p>
+              <div className="mt-4">
+                <div className="flex items-center justify-between text-xs font-bold text-slate-300">
+                  <span>
+                    Seu progresso: {completedCount} de {lessons.length} lições
+                  </span>
+                  <span className="text-tech-destaque">{progressPct}%</span>
+                </div>
+                <div className="mt-1.5 h-2.5 overflow-hidden rounded-full bg-tech-fundo">
+                  <div
+                    className="h-full rounded-full bg-tech-destaque transition-all"
+                    style={{ width: `${progressPct}%` }}
+                  />
+                </div>
+              </div>
+
+              {stats && (stats.totalCases !== undefined || stats.codes !== undefined || proofAccuracy) && (
+                <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold text-slate-300">
+                  {stats.totalCases !== undefined && (
+                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
+                      <strong className="text-tech-destaque">{stats.totalCases}</strong> casos
+                      anonimizados na base
+                    </span>
+                  )}
+                  {stats.codes !== undefined && (
+                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
+                      <strong className="text-tech-destaque">{stats.codes}</strong> códigos de falha
+                    </span>
+                  )}
+                  {proofAccuracy && (
+                    <span className="rounded-full border border-tech-borda bg-tech-fundo px-3 py-1.5">
+                      Prova da peça que resolveu:{' '}
+                      <strong className="text-tech-destaque">{proofAccuracy}</strong>
+                    </span>
+                  )}
+                </div>
+              )}
+
+              <h3 className="mt-4 text-sm font-black uppercase tracking-wide text-tech-destaque">Buscar nas lições da Oficina</h3>
               <form
                 className="mt-3 flex gap-2"
                 onSubmit={(e) => {
@@ -1081,10 +1084,11 @@ export default function EscolaAVA() {
                   ))}
                 </div>
               )}
+              </details>
             </section>
             <p className="mt-4 text-center text-xs text-slate-400">
-              <a href="https://oficia.heniza.com" className="font-bold text-tech-destaque hover:underline">
-                ← Voltar ao OficIA
+              <a href="https://www.heniza.com" className="font-bold text-tech-destaque hover:underline">
+                ← Voltar à HENIZA
               </a>{' '}
               · HENIZA EDUCA, filha da HENIZA Holding
             </p>

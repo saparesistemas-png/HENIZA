@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, BookOpen, GraduationCap, Users } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
@@ -7,16 +7,17 @@ import { BrandModelLibrary } from './BrandModels';
 /**
  * HENIZA EDUCA — filha da Holding dedicada a formar pessoas.
  * Não é universidade formal nem emite diploma: forma, treina e
- * certifica no padrão HENIZA. O AVA (curso livre da oficina) já
- * funciona e mora aqui; as demais trilhas entram por porta.
+ * certifica no padrão HENIZA. A entrada é organizada por trilhas:
+ * Tech (Oficina e IA), Cult, Art e SANTÉ. Material específico de
+ * uma porta fica dentro da própria trilha, sem itens soltos.
  */
 
 const TRAILS = [
   {
-    door: 'Tech · Oficina',
+    door: 'Tech · Oficina e IA',
     color: '#00FF66',
     ready: true,
-    text: 'Curso livre completo de qualificação profissional, da recepção à entrega: lições de casos reais da rede, apostila, prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres completos: OficIA — da recepção à entrega e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
   },
   {
     door: 'Cult · Música e Teoria',
@@ -39,6 +40,7 @@ const TRAILS = [
 ];
 
 export default function EducaHome({ onEnter }: { onEnter: () => void }) {
+  const [techMaterialOpen, setTechMaterialOpen] = useState(false);
   return (
     <div className="relative isolate min-h-screen bg-tech-fundo font-sans text-tech-texto">
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
@@ -71,7 +73,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             <GraduationCap className="h-5 w-5" /> Entrar na EDUCA
           </button>
           <p className="mt-2 text-xs text-slate-500">
-            Quem já é da rede entra com o mesmo login da oficina.
+            Quem já é da rede entra com o mesmo login HENIZA.
           </p>
         </section>
 
@@ -100,25 +102,33 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
                     onClick={onEnter}
                     className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline"
                   >
-                    Começar o curso <ArrowRight className="h-4 w-4" />
+                    Ver cursos da trilha <ArrowRight className="h-4 w-4" />
                   </button>
+                )}
+                {t.door.startsWith('Tech') && (
+                  <div className="mt-2 border-t border-white/10 pt-2">
+                    <button
+                      type="button"
+                      onClick={() => setTechMaterialOpen((v) => !v)}
+                      aria-expanded={techMaterialOpen}
+                      className="inline-flex min-h-[44px] items-center gap-1.5 text-left text-xs font-black uppercase tracking-wide text-slate-300 hover:text-white"
+                    >
+                      Material complementar da Oficina {techMaterialOpen ? '−' : '+'}
+                    </button>
+                    {techMaterialOpen && (
+                      <div className="mt-2 space-y-4 text-left">
+                        <p className="text-xs leading-relaxed text-slate-400">
+                          Dentro da trilha Tech · Oficina: em quadro branco, com narração, como o carro
+                          passa pelas 7 etapas da oficina até a entrega, e observações de bancada por marca.
+                        </p>
+                        <QuadroBrancoVideo />
+                        <BrandModelLibrary />
+                      </div>
+                    )}
+                  </div>
                 )}
               </article>
             ))}
-          </div>
-        </section>
-
-        <section aria-label="Material de aula" className="mt-10">
-          <h2 className="text-center text-xl font-black text-white font-display">Material de aula</h2>
-          <p className="mx-auto mt-2 max-w-xl text-center text-sm leading-relaxed text-slate-400">
-            Em quadro branco, com narração: como o carro passa pelas 7 etapas da oficina,
-            com Equipe e Gestão acompanhando, até a entrega ao cliente.
-          </p>
-          <div className="mt-4">
-            <QuadroBrancoVideo />
-          </div>
-          <div className="mt-4 text-left">
-            <BrandModelLibrary />
           </div>
         </section>
 
@@ -127,8 +137,8 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             <BookOpen className="h-6 w-6 text-[#FACC15]" />
             <h3 className="mt-2 text-sm font-black text-white">Conhecimento que alimenta</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
-              O conhecimento acumulado pela OricIA — casos reais, adquiridos e observáveis —
-              vira lição aqui dentro, sem depender da TrindIA.
+              Cada trilha organiza seus cursos, práticas e avaliações no mesmo padrão:
+              perspectiva por seção, prova final e certificado só no final.
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">
@@ -136,7 +146,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             <h3 className="mt-2 text-sm font-black text-white">Para quem é</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               Equipes das portas HENIZA e gente de fora que quer se qualificar no padrão
-              da casa. A Equipe, com o agente PES, acompanha as conclusões.
+              da casa, escolhendo a trilha Tech, Cult, Art ou SANTÉ.
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">

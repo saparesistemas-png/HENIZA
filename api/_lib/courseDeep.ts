@@ -14,6 +14,9 @@ import { PHOTO_DEEP } from './courseFotografiaArt.js';
 import { THEORY_DEEP } from './courseTeoriaCult.js';
 import { EMBROIDERY_DEEP } from './courseBordadoArt.js';
 import { CROCHET_DEEP } from './courseCrocheArt.js';
+import { IA_BASIC_DEEP } from './courseIAInicianteTech.js';
+import { IA_MID_DEEP } from './courseIAIntermediarioTech.js';
+import { IA_ADV_DEEP } from './courseIAAvancadoTech.js';
 
 export type LessonDeep = {
   symptoms: [string, string][];
@@ -41,6 +44,9 @@ const ALL: Record<string, LessonDeep> = {
   ...THEORY_DEEP,
   ...EMBROIDERY_DEEP,
   ...CROCHET_DEEP,
+  ...IA_BASIC_DEEP,
+  ...IA_MID_DEEP,
+  ...IA_ADV_DEEP,
 };
 
 /** Chaveada pelo id completo da lição (`curso:eletrica-1`). */
