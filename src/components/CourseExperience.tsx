@@ -244,14 +244,15 @@ export function CertificateActions({ cert, studentName }: { cert: CourseCertific
   const [feedback, setFeedback] = useState('');
   const verifyUrl = `https://educa.heniza.com/?certificado=${cert.code}`;
   const build = async () => {
-    // H padrão HENIZA (arte enviada pelo Natan) embutido no PDF;
-    // se a arte não carregar, o certificado sai mesmo assim.
-    let hArt: { bytes: Uint8Array; width: number; height: number } | undefined;
+    // Fundo do diploma aprovado (verde tecnológico, H do logo,
+    // ramos e selo) embutido no PDF; se a arte não carregar, o
+    // certificado sai mesmo assim no mesmo tom.
+    let bgArt: { bytes: Uint8Array; width: number; height: number } | undefined;
     try {
-      const bytes = await rasterizeSvg('/icon-512.svg?v=2', 512, 512);
-      if (bytes) hArt = { bytes, width: 512, height: 512 };
+      const bytes = await rasterizeSvg('/certificado-fundo.svg', 1754, 1240);
+      if (bytes) bgArt = { bytes, width: 1754, height: 1240 };
     } catch { /* segue sem arte */ }
-    return buildCertificatePdf(cert, studentName, { hArt });
+    return buildCertificatePdf(cert, studentName, { bgArt });
   };
   const run = async (fn: (bytes: Uint8Array) => void | Promise<void>) => {
     setBusy(true); setFeedback('');

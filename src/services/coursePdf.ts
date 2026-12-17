@@ -23,13 +23,15 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
   const objects: Uint8Array[] = [];
   const add = (body: string | Uint8Array) =>
     objects.push(typeof body === 'string' ? enc(body) : body);
-  // 1 catálogo, 2 páginas, 3/4 fontes, 5.. artes, marca compartilhada, página+conteúdo
-  const base = 5 + arts.length + (sharedOps ? 1 : 0);
+  // 1 catálogo, 2 páginas, 3-6 fontes, 7.. artes, marca compartilhada, página+conteúdo
+  const base = 7 + arts.length + (sharedOps ? 1 : 0);
   const pageIds = pages.map((_, i) => base + i * 2);
   add('<< /Type /Catalog /Pages 2 0 R >>');
   add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Roman /Encoding /WinAnsiEncoding >>');
+  add('<< /Type /Font /Subtype /Type1 /BaseFont /Times-Bold /Encoding /WinAnsiEncoding >>');
   for (const a of arts) {
     const head = enc(`<< /Type /XObject /Subtype /Image /Width ${a.width} /Height ${a.height} ` +
       `/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${a.bytes.length} >>\nstream\n`);
@@ -50,12 +52,12 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
     add(body);
   }
   const xobjects = [
-    ...arts.map((_, ai) => `/Im${ai + 1} ${5 + ai} 0 R`),
-    ...(sharedOps ? [`/Wm ${5 + arts.length} 0 R`] : []),
+    ...arts.map((_, ai) => `/Im${ai + 1} ${7 + ai} 0 R`),
+    ...(sharedOps ? [`/Wm ${7 + arts.length} 0 R`] : []),
   ];
   pages.forEach((ops, i) => {
     add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${xobjects.length ? ` /XObject << ${xobjects.join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${xobjects.length ? ` /XObject << ${xobjects.join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
     const tail = enc('\nendstream');
@@ -110,6 +112,17 @@ class Page {
   center(s: string, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
     const width = s.length * size * (bold ? 0.58 : 0.52);
     this.text(s, Math.max(24, (this.w - width) / 2), yTop, size, bold, rgb);
+  }
+  /** Texto serifado de diploma (Times), com espaçamento entre letras opcional. */
+  serif(s: string, x: number, yTop: number, size = 12, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
+    this.ops.push(`${rgb} rg BT /${bold ? 'F4' : 'F3'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
+  }
+  serifWidth(s: string, size: number, bold = false, spacing = 0) {
+    return s.length * (size * (bold ? 0.52 : 0.48) + spacing);
+  }
+  centerSerif(s: string, yTop: number, size = 12, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
+    const width = this.serifWidth(s, size, bold, spacing);
+    this.serif(s, Math.max(24, (this.w - width) / 2), yTop, size, bold, rgb, spacing);
   }
   rect(x: number, yTop: number, w: number, h: number, fill: string, stroke?: string) {
     this.ops.push(`${fill} rg ${fmt(x)} ${fmt(this.Y(yTop + h))} ${fmt(w)} ${fmt(h)} re f`);
@@ -634,79 +647,95 @@ export const CERTIFICATE_SIGNATURE: CertificateSignature = {
 export function buildCertificatePdf(
   cert: CourseCertificate,
   studentName: string,
-  options?: { signature?: CertificateSignature; hArt?: PdfArt; track?: string },
+  options?: { signature?: CertificateSignature; hArt?: PdfArt; bgArt?: PdfArt; track?: string },
 ): Uint8Array {
   const signature = options?.signature ?? CERTIFICATE_SIGNATURE;
-  const track = options?.track || 'Trilha Tech · Oficina';
-  const issued = new Date(cert.issuedAt).toLocaleDateString('pt-BR');
+  const track = options?.track || trackForCertificate(cert.courseId);
+  const issued = new Date(cert.issuedAt).toLocaleDateString('pt-BR',
+    { day: 'numeric', month: 'long', year: 'numeric' });
   const verifyUrl = `educa.heniza.com/?certificado=${cert.code}`;
   const p = new Page(842, 595);
-  const GOLD = '0.85 0.65 0.13';
-  const INK = '0.05 0.09 0.07';
-  const MUTED = '0.36 0.42 0.38';
-  const NEON = '0.1 0.85 0.4';
-  // Fundo escuro da casa + painel claro: bonito impresso e na tela,
-  // sem poluição. H padrão novo no topo, na arte enviada pelo Natan.
-  p.rect(0, 0, 842, 595, '0.02 0.08 0.05');
-  p.rect(26, 26, 790, 543, '0.99 0.995 0.99', GOLD);
-  p.ops.push(`${NEON} RG 1.4 w 38 ${595 - 557} 766 519 re S`);
-  // Cantos de circuito discretos
-  for (const [cx, cy, dx, dy] of [[58, 58, 1, 1], [784, 58, -1, 1], [58, 537, 1, -1], [784, 537, -1, -1]] as const) {
-    p.line(cx, cy, cx + dx * 34, cy, NEON, 1.6);
-    p.line(cx, cy, cx, cy + dy * 34, NEON, 1.6);
-    p.circle(cx + dx * 34, cy, 3.2, NEON);
-    p.circle(cx, cy + dy * 34, 3.2, GOLD);
-  }
-  if (options?.hArt) {
-    p.rect(376, 44, 90, 90, '0.02 0.08 0.05', GOLD);
-    p.image(378, 46, 86, 86, 0);
+  const GOLD = '0.92 0.78 0.45';
+  const GOLD_DIM = '0.78 0.62 0.3';
+  const CREAM = '0.98 0.94 0.85';
+  const MUTED = '0.85 0.88 0.8';
+  const bg = options?.bgArt ?? options?.hArt;
+  // Visual aprovado pelo Natan: diploma clássico, fundo verde
+  // tecnológico sem robô, H do logo no nome, ramos nas laterais e
+  // selo inferior, sem logo/medalhao no topo, página preenchida.
+  if (bg) {
+    p.image(0, 0, 842, 595, 0);
   } else {
-    p.branchH(421, 89, 34, 'GS100');
+    // Sem a arte de fundo, o certificado sai mesmo assim no mesmo tom.
+    p.rect(0, 0, 842, 595, '0.01 0.16 0.09');
+    p.ops.push(`${GOLD_DIM} RG 2 w 18 ${595 - 577} 806 559 re S`);
+    p.ops.push(`${GOLD} RG 0.8 w 30 ${595 - 565} 782 535 re S`);
+    p.branchH(185, 96, 34, 'GS100');
   }
-  p.center('H E N I Z A   E D U C A', 158, 17, true, INK);
-  p.center('Formar, treinar e certificar no padrão HENIZA', 178, 10.5, false, MUTED);
-  p.line(331, 192, 511, 192, GOLD, 2);
-  p.center('CERTIFICADO DE CONCLUSÃO', 226, 29, true, INK);
-  p.center('Certificamos que', 254, 12.5, false, MUTED);
+  // Nome da instituição: H do logo (na arte) + letras grandes
+  p.serif('ENIZA EDUCA', 248, 118, 47, true, CREAM, 7);
+  p.centerSerif('FORMAÇÃO  ·  TECNOLOGIA  ·  OFICINA', 152, 12.5, true, GOLD, 4);
+  const rule = (y: number) => {
+    p.line(118, y, 398, y, GOLD_DIM, 1);
+    p.line(444, y, 724, y, GOLD_DIM, 1);
+    p.polygon([[421, y - 5], [428, y], [421, y + 5], [414, y]], GOLD);
+  };
+  rule(172);
+  p.centerSerif('Certificado de Conclusão', 218, 40, true, GOLD);
+  rule(240);
+  p.centerSerif('Conferimos este certificado a', 270, 14, false, MUTED);
   const name = (studentName || cert.name || 'Aluno').trim();
-  const nameSize = name.length > 34 ? 22 : name.length > 26 ? 26 : 31;
-  p.center(name, 290, nameSize, true, '0 0.42 0.2');
-  p.line(271, 302, 571, 302, GOLD, 1.4);
-  p.center('concluiu o curso livre de qualificação profissional', 326, 12.5, false, MUTED);
-  let y = 356;
-  for (const line of wrap(cert.courseTitle, 54).slice(0, 2)) {
-    p.center(line, y, 19, true, INK); y += 25;
+  const nameSize = name.length > 36 ? 26 : name.length > 28 ? 32 : 40;
+  p.centerSerif(name, 314, nameSize, true, GOLD);
+  p.centerSerif('pela conclusão, com aproveitamento, do curso', 342, 14, false, MUTED);
+  let y = 374;
+  for (const line of wrap(cert.courseTitle, 52).slice(0, 2)) {
+    p.centerSerif(line, y, 20, true, CREAM); y += 26;
   }
-  // Trilha, carga e data em três caixas legíveis no celular e no papel
-  const chips: Array<[string, string]> = [
+  // Trilha, carga e data em três colunas, como no modelo aprovado
+  const hoursText = formatHoursPdf(cert.hours).replace(/h$/, cert.hours === 1 ? ' hora' : ' horas');
+  const cols: Array<[string, string]> = [
     ['TRILHA', track],
-    ['CARGA HORÁRIA', formatHoursPdf(cert.hours)],
-    ['EMISSÃO', issued],
+    ['CARGA HORÁRIA', hoursText],
+    ['DATA DE CONCLUSÃO', issued],
   ];
-  chips.forEach(([label, value], i) => {
-    const x = 151 + i * 186;
-    p.rect(x, y + 8, 174, 46, '0.93 0.98 0.94', '0.55 0.8 0.62');
-    const labelW = label.length * 8 * 0.55;
-    p.text(label, x + (174 - labelW) / 2, y + 26, 8, true, MUTED);
-    const valueSize = value.length > 22 ? 10.5 : 12.5;
-    const valueW = value.length * valueSize * 0.54;
-    p.text(value, x + Math.max(6, (174 - valueW) / 2), y + 45, valueSize, true, INK);
+  const colY = Math.max(y + 16, 424);
+  cols.forEach(([label, value], i) => {
+    const cx = 196 + i * 225;
+    if (i > 0) p.line(cx - 112, colY - 4, cx - 112, colY + 34, GOLD_DIM, 1);
+    const labelW = label.length * (10 * 0.58 + 1.5);
+    p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(cx - labelW / 2)} ${fmt(595 - colY)} Td (${esc(label)}) Tj ET`);
+    const valueSize = value.length > 24 ? 13 : 16;
+    const valueW = p.serifWidth(value, valueSize, true);
+    p.serif(value, cx - valueW / 2, colY + 28, valueSize, true, CREAM);
   });
-  const footY = y + 82;
-  // Assinatura configurável (sem pessoa inventada)
-  p.line(96, footY + 22, 336, footY + 22, MUTED, 1);
+  // Assinatura configurável (sem pessoa inventada), à esquerda
+  p.line(104, 516, 310, 516, GOLD_DIM, 1);
   const signer = signature.name?.trim() || 'HENIZA EDUCA';
-  p.text(signer, 216 - (signer.length * 12 * 0.58) / 2, footY + 40, 12, true, INK);
+  p.serif(signer, 207 - p.serifWidth(signer, 14, true) / 2, 536, 14, true, CREAM);
   const role = signature.role?.trim() || 'Responsável pela formação';
-  p.text(role, 216 - (role.length * 10 * 0.52) / 2, footY + 56, 10, false, MUTED);
-  // Conferência pública
-  p.rect(486, footY - 8, 280, 68, '0.02 0.08 0.05', GOLD);
-  p.text('CONFERÊNCIA PÚBLICA', 506, footY + 12, 8.5, true, NEON);
-  p.text(cert.code, 506, footY + 34, 15, true, WHITE);
-  p.text(verifyUrl, 506, footY + 52, 9.5, false, '0.82 0.9 0.84');
-  p.center('Curso livre de qualificação profissional — certificado de conclusão.', 534, 9.5, false, MUTED);
-  p.center('A HENIZA EDUCA não é universidade formal: não emite diploma nem tem reconhecimento do MEC.', 556, 9.5, true, MUTED);
-  return buildPdf(842, 595, [p.ops], options?.hArt);
+  p.serif(role, 207 - p.serifWidth(role, 11.5) / 2, 554, 11.5, false, MUTED);
+  // Código de verificação, à direita do selo inferior (na arte)
+  const codeCx = 640;
+  const codeLabel = 'CÓDIGO DE VERIFICAÇÃO';
+  const codeLabelW = codeLabel.length * (10 * 0.58 + 1.5);
+  p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(codeCx - codeLabelW / 2)} ${fmt(595 - 508)} Td (${esc(codeLabel)}) Tj ET`);
+  p.serif(cert.code, codeCx - p.serifWidth(cert.code, 17, true) / 2, 534, 17, true, CREAM);
+  p.serif(verifyUrl, codeCx - p.serifWidth(verifyUrl, 10.5) / 2, 554, 10.5, false, MUTED);
+  p.centerSerif(
+    'Curso livre de qualificação profissional. A HENIZA EDUCA não é universidade formal, não emite diploma e não possui reconhecimento do MEC.',
+    576, 8.5, false, MUTED);
+  return buildPdf(842, 595, [p.ops], bg);
+}
+
+/** Trilha exibida no certificado, pelo curso concluído. */
+function trackForCertificate(courseId: string): string {
+  const id = (courseId || '').toLowerCase();
+  if (id.includes('cult')) return 'Cult';
+  if (id.includes('art')) return 'Art';
+  if (id.includes('sante') || id.includes('saude')) return 'Santé';
+  if (id.includes('ia-tech')) return 'Tech · IA';
+  return 'Tech · Oficina';
 }
 
 export function downloadPdf(bytes: Uint8Array, filename: string) {
