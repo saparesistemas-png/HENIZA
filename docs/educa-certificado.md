@@ -7,8 +7,12 @@ progresso, prova ou códigos já emitidos.
 
 ## O que sai no certificado
 
-- H padrão HENIZA (arte enviada pelo Natan, `/icon-512.svg?v=2`)
-- Nome do aluno, curso, trilha (Tech · Oficina), carga horária e data
+- Visual de diploma aprovado pelo Natan: fundo verde tecnológico sem robô
+  (`/certificado-fundo.svg`), H do logo no nome HENIZA EDUCA com letras
+  grandes, traços dourados, ramos nas laterais e selo inferior, sem
+  logo/medalhao no topo, layout preenchendo a página A4 paisagem
+- Nome do aluno, curso, trilha do curso, carga horária declarada pelo
+  sistema (calculada do conteúdo, sem edição manual) e data de conclusão
 - Código de verificação e conferência pública em
   `educa.heniza.com/?certificado=<código>`
 - Botões no AVA: imprimir, baixar PDF e compartilhar (arquivo PDF no
