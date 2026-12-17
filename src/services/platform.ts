@@ -626,7 +626,7 @@ export function startCourseExam(token: string, courseId: string, kind: 'section'
 }
 
 export function submitCourseExam(
-  token: string, courseId: string, kind: 'section' | 'final', sectionIndex: number, answers: number[]
+  token: string, courseId: string, kind: 'section' | 'final', sectionIndex: number, answers: number[], seed = 0
 ) {
-  return escolaPost(token, { action: 'exam-submit', courseId, kind, sectionIndex, answers });
+  return escolaPost(token, { action: 'exam-submit', courseId, kind, sectionIndex, answers, seed });
 }

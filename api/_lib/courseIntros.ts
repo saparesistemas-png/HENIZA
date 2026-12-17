@@ -141,4 +141,28 @@ export const SECTION_INTROS: SectionIntro[] = [
     erroEvita: 'Pátio cheio e caixa vazio no fim do mês, sem saber em que número a oficina empata.',
     comoSaber: 'Você calcula hora, margem e ponto de equilíbrio com números de treino — e depois com os da sua oficina — tirando nota mínima 60 na avaliação e partindo para a prova final.',
   },
+  { // 16 Comercial e jurídico (auditoria dos doutores)
+    perspectiva: 'Depois de aprender a fazer e a provar, esta seção fecha o lado que protege a oficina: garantia dentro da lei, documento certo, agenda que cabe e negociação sem empurrar serviço.',
+    competencias: ['Aplicar a garantia legal do CDC sem prometer menos que a lei', 'Emitir e guardar os documentos do serviço conforme o regime da oficina', 'Dimensionar agenda e capacidade antes de prometer prazo', 'Negociar objeção com prova e fazer follow-up de orçamento'],
+    importancia: 'Termo de garantia menor que o legal não protege ninguém, e prazo prometido sem capacidade vira discussão. Comercial bem feito é dinheiro diário e risco jurídico fechado.',
+    fluxo: 'Antes: gestão, preço e caixa. Depois: elétrica moderna, a frota que entra hoje na oficina.',
+    erroEvita: 'Cliente perdido por falta de retorno e garantia combinada no grito, sem registro.',
+    comoSaber: 'Você monta termo, agenda e roteiro de follow-up com o kit de implantação, com nota mínima 60 na avaliação sorteada da seção.',
+  },
+  { // 17 Elétrica moderna e injeção flex (auditoria dos doutores)
+    perspectiva: 'A frota brasileira de 2015 a 2026 vive de rede CAN, chave presencial, carga inteligente e flex. Esta seção forma para o carro que entra hoje, com segurança primeiro.',
+    competencias: ['Reconhecer alta tensão de híbrido/EV, parar e encaminhar', 'Diagnosticar falta de comunicação em rede CAN sem trocar módulo no palpite', 'Usar osciloscópio em rotação, injetor e bobina', 'Ler trims, lambda e aprendizagem de AF no flex', 'Entender turbo e injeção direta sem procedimento perigoso'],
+    importancia: 'Quem só conhece elétrica convencional para no primeiro carro que não comunica. Elétrica moderna é onde a oficina perde dinheiro hoje.',
+    fluxo: 'Antes: comercial e jurídico fechados. Depois: sistemas completos e operação da equipe.',
+    erroEvita: 'Condenar módulo, alternador ou bateria bons por não conhecer carga inteligente e rede.',
+    comoSaber: 'Você entrega prática com evidência e tira nota mínima 60 na avaliação sorteada da seção.',
+  },
+  { // 18 Sistemas e operação (auditoria dos doutores)
+    perspectiva: 'Fecha o curso completando sistemas e operação: freio com EPB e ABS/ESP, ar-condicionado seguro, motor e câmbio por tipo, equipe, pós-venda e compras com rotina.',
+    competencias: ['Serviço de freio completo com modo de serviço do EPB e calibrações', 'Diagnosticar ar-condicionado sem abrir circuito sem recolhimento', 'Separar automático, CVT, DSG e automatizado antes de condenar', 'Contratar, treinar e dar feedback com método', 'Rodar pós-venda D+2/D+30 e indicadores com rotina'],
+    importancia: 'Sistema completo sem operação vira retrabalho; operação sem sistema vira promessa. Esta seção amarra os dois antes da prova final.',
+    fluxo: 'Antes: elétrica moderna e injeção. Depois: prova final integradora e certificado.',
+    erroEvita: 'Forçar êmbolo de EPB, abrir circuito de refrigerante sem equipamento e equipe sem onboarding.',
+    comoSaber: 'Você conclui as práticas com evidência e tira nota mínima 60 na avaliação sorteada da seção, partindo para a prova final.',
+  },
 ];

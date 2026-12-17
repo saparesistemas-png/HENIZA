@@ -610,7 +610,7 @@ export function buildApostilaPdf(
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
   end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.', 48, 74, 12, 18);
   end.y += 12;
-  end.para('Curso livre de aperfeiçoamento profissional: certificado de conclusão online, não é diploma tecnico nem reconhecimento do MEC. Prática guiada recomendada e não conferida não entra na carga certificada.', 48, 74, 11, 16, true);
+  end.para('Curso livre de aperfeiçoamento profissional: certificado de conclusão online, não é diploma tecnico nem reconhecimento do MEC. Prática guiada evidenciada e autoavaliada, não supervisionada, não entra na carga certificada.', 48, 74, 11, 16, true);
   pages.push(end);
   // Marca d'água: H tecnológico gigante cobrindo a folha toda, ramos
   // até as bordas, 95% de transparência (GS05), atrás do conteúdo.
@@ -726,8 +726,8 @@ export function buildCertificatePdf(
   if (practiceHours) {
     p.centerSerif(
       cert.hours > 8
-        ? 'Carga registrada na emissão; a prática guiada recomendada não foi conferida pelo AVA.'
-        : `Mais até ${formatHoursPdf(practiceHours)} de prática guiada recomendada, não conferida pelo AVA e fora da carga certificada.`,
+        ? 'Carga registrada na emissão; a prática guiada é evidenciada e autoavaliada, não supervisionada.'
+        : `Mais até ${formatHoursPdf(practiceHours)} de prática guiada evidenciada e autoavaliada, não supervisionada pelo AVA e fora da carga certificada.`,
       562, 9.5, false, MUTED);
   }
   p.centerSerif(

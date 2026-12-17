@@ -17,7 +17,7 @@ const TRAILS = [
     door: 'Tech · Oficina e IA',
     color: '#00FF66',
     ready: true,
-    text: 'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 8h online certificadas + prática guiada recomendada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h online certificadas + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
   },
   {
     door: 'Cult · Música e Teoria',

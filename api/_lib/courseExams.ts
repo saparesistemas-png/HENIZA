@@ -26,6 +26,9 @@ import { IA_MID_SECTION_EXAMS, IA_MID_FINAL_EXAM } from './courseExamsIAIntermed
 import { IA_MID_COURSE_ID } from './courseIAIntermediarioTech.js';
 import { IA_ADV_SECTION_EXAMS, IA_ADV_FINAL_EXAM } from './courseExamsIAAvancado.js';
 import { IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
+import { comercialExam } from './courseComercial.js';
+import { modernaExam } from './courseEletricaModerna.js';
+import { sistemasOperacaoExam } from './courseSistemasOperacao.js';
 
 export const PASS_SCORE = 60;
 
@@ -367,6 +370,18 @@ export const FINAL_EXAMS: Record<string, ExamQuestion[]> = {
  * Índice = ordem dos módulos em COMPLETE_COURSE (courseCatalog.ts).
  */
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
+
+/** Bancos das seções novas da auditoria (15-21 questões; sorteia 5). */
+type RawQ = { id: string; q: string; options: readonly string[]; answer: number; explain: string };
+const convBank = (bank: RawQ[], lessonOf: (id: string) => string): ExamQuestion[] =>
+  bank.map((x) => ({ id: x.id, lessonId: `curso:${lessonOf(x.id)}`, stem: x.q,
+    options: [...x.options], correctIndex: x.answer, explanation: x.explain }));
+const AUDIT_BANKS: Record<string, ExamQuestion[]> = {
+  'comercial': convBank(comercialExam, (id) => `comercial-${Math.min(5, Math.ceil(Number(id.replace(/\D/g, '')) / 3) || 1)}`),
+  'moderna': convBank(modernaExam, (id) => `moderna-${Math.min(8, Math.ceil(Number(id.replace(/\D/g, '')) / 3) || 1)}`),
+  'sistemas': convBank(sistemasOperacaoExam, (id) => `sistemas-${Math.min(7, Math.ceil(Number(id.replace(/\D/g, '')) / 3) || 1)}`),
+};
+
 const COMPLETE_SECTION_SOURCES: (string)[] = [
   'recepcao-atendimento-video:0', // 0 Recepção e atendimento
   'triagem',                       // 1 Triagem e diagnóstico (novo)
@@ -383,6 +398,9 @@ const COMPLETE_SECTION_SOURCES: (string)[] = [
   'eletrica-injecao-scanner:2',    // 12 Entrega e fechar o caso
   'recepcao-atendimento-video:1',  // 13 Vídeo e marketing
   'gestao',                        // 14 Administração, finanças e gestão (novo)
+  'comercial',                     // 15 Comercial e jurídico (auditoria)
+  'moderna',                       // 16 Elétrica moderna e injeção flex (auditoria)
+  'sistemas',                      // 17 Sistemas e operação (auditoria)
 ];
 
 export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0): ExamQuestion[] {
@@ -417,16 +435,39 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
     if (kind === 'final') return NEW_FINAL_EXAM;
     const source = COMPLETE_SECTION_SOURCES[sectionIndex];
     if (!source) return [];
-    return NEW_SECTION_EXAMS[source] || SECTION_EXAMS[source] || [];
+    return AUDIT_BANKS[source] || NEW_SECTION_EXAMS[source] || SECTION_EXAMS[source] || [];
   }
   return kind === 'final'
     ? (FINAL_EXAMS[courseId] || [])
     : (SECTION_EXAMS[`${courseId}:${sectionIndex}`] || []);
 }
 
+/** Sorteio determinístico por semente: banco maior que a prova sorteia
+ *  questões; ordem e alternativas embaralham a cada tentativa. */
+function seededPick(questions: ExamQuestion[], kind: ExamKind, seed: number): ExamQuestion[] {
+  let h = (seed >>> 0) || 1;
+  const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; };
+  const arr = [...questions];
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(rnd() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  const take = kind === 'final' ? Math.min(10, arr.length) : Math.min(5, arr.length);
+  return arr.slice(0, take).map((q) => {
+    const idx = q.options.map((_, i) => i);
+    for (let i = idx.length - 1; i > 0; i--) {
+      const j = Math.floor(rnd() * (i + 1));
+      [idx[i], idx[j]] = [idx[j], idx[i]];
+    }
+    return { ...q, options: idx.map((i) => q.options[i]), correctIndex: idx.indexOf(q.correctIndex) };
+  });
+}
+
 /** Questões sem gabarito para o front. */
-export function publicQuestions(courseId: string, kind: ExamKind, sectionIndex = 0) {
-  return examQuestions(courseId, kind, sectionIndex).map(({ id, stem, options }) => ({ id, stem, options }));
+export function publicQuestions(courseId: string, kind: ExamKind, sectionIndex = 0, seed = 0) {
+  const qs = seed ? seededPick(examQuestions(courseId, kind, sectionIndex), kind, seed)
+    : examQuestions(courseId, kind, sectionIndex);
+  return qs.map(({ id, stem, options }) => ({ id, stem, options }));
 }
 
 export type GradeResult = {
@@ -435,9 +476,10 @@ export type GradeResult = {
 };
 
 export function gradeExam(
-  courseId: string, kind: ExamKind, sectionIndex: number, answers: unknown
+  courseId: string, kind: ExamKind, sectionIndex: number, answers: unknown, seed = 0
 ): GradeResult | null {
-  const questions = examQuestions(courseId, kind, sectionIndex);
+  const questions = seed ? seededPick(examQuestions(courseId, kind, sectionIndex), kind, seed)
+    : examQuestions(courseId, kind, sectionIndex);
   if (!questions.length || !Array.isArray(answers)) return null;
   let correct = 0;
   const review: GradeResult['review'] = [];
