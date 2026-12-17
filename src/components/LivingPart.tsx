@@ -114,6 +114,7 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
   const [angle, setAngle] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [tilt, setTilt] = useState(0);
+  const rootRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; t: number; moved: number } | null>(null);
   const lastTap = useRef(0);
 
@@ -137,7 +138,18 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
   const frac = pos - Math.floor(pos);
   const next = frames.length ? (base + 1) % frames.length : 0;
 
-  const go = (m: Mode) => { setMode(m); setAngle(0); setZoom(1); setTilt(0); };
+  // Sem rolar para cima e para baixo: ao abrir/trocar de peça, o
+  // visualizador inteiro (imagem + botões + cartão) volta para o
+  // topo da tela de uma vez, se ele tiver saído de vista.
+  const bringIntoView = () => {
+    const el = rootRef.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    if (r.top < 0 || r.top > window.innerHeight * 0.35) {
+      el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+    }
+  };
+  const go = (m: Mode) => { setMode(m); setAngle(0); setZoom(1); setTilt(0); bringIntoView(); };
   const selectPart = (p: LivingPartFicha) => { setPart(p); go('part'); };
 
   const onPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
@@ -182,27 +194,27 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
   if (mode === 'part' && part) crumbs.push({ label: part.name, mode: 'part' });
 
   return (
-    <div>
-      <nav className="mb-2 flex flex-wrap items-center gap-1.5" aria-label="Onde você está">
+    <div ref={rootRef} className="scroll-mt-2">
+      <nav className="mb-1.5 flex flex-wrap items-center gap-1.5" aria-label="Onde você está">
         {crumbs.map((c, i) => (
           <React.Fragment key={c.mode}>
             {i > 0 && <span className="text-slate-500">›</span>}
             <button type="button" onClick={() => go(c.mode)} aria-current={mode === c.mode ? 'page' : undefined}
-              className={`min-h-[40px] rounded-full px-3.5 py-1.5 text-xs font-black ${mode === c.mode ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+              className={`min-h-[36px] rounded-full px-3 py-1 text-xs font-black ${mode === c.mode ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
               {c.label}
             </button>
           </React.Fragment>
         ))}
       </nav>
 
-      <div className="overflow-hidden rounded-xl border border-tech-borda bg-[#05070a]">
+      <div className="sticky top-2 z-20 overflow-hidden rounded-xl border border-tech-borda bg-[#05070a] shadow-[0_10px_28px_rgba(0,0,0,.55)]">
         <div
           className="relative mx-auto w-full touch-pan-y select-none overflow-hidden"
           style={{
             aspectRatio: mode === 'open' ? '4/3' : '1/1',
             // Imagem inteira, sem corte: a largura respeita a altura
             // disponivel em vez de estourar e ser cortada pelo maxHeight.
-            width: mode === 'open' ? 'min(100%, 96dvh)' : 'min(100%, 72dvh)',
+            width: mode === 'open' ? 'min(100%, 62dvh)' : 'min(100%, 46dvh)',
             cursor: 'grab',
           }}
           onPointerDown={onPointerDown} onPointerMove={onPointerMove}
@@ -244,7 +256,7 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
           <div className="h-full bg-emerald-400 transition-[width] duration-75"
             style={{ width: mode === 'open' ? '100%' : `${(norm / 360) * 100}%` }} />
         </div>
-        <div className="flex items-center justify-between gap-2 bg-[#121a23] px-3 py-2 text-xs font-semibold text-slate-300">
+        <div className="flex items-center justify-between gap-2 bg-[#121a23] px-3 py-1.5 text-xs font-semibold text-slate-300">
           <span>{mode === 'open'
             ? (part ? `${part.name} selecionada` : 'Interior aberto — toque numa peça')
             : labels[Math.round(pos) % Math.max(labels.length, 1)]}</span>
@@ -252,64 +264,62 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
         </div>
       </div>
 
-      <div className="mt-2.5 grid grid-cols-2 gap-1.5 sm:flex sm:flex-wrap">
-        <button type="button"
+      <div className="mt-2 grid grid-cols-4 gap-1.5">
+        <button type="button" aria-label={mode === 'assembled' ? system.openLabel : mode === 'open' ? 'Montar de volta' : 'Ver interior aberto'}
           onClick={() => go(mode === 'assembled' ? 'open' : mode === 'open' ? 'assembled' : 'open')}
-          className="min-h-[48px] rounded-xl bg-tech-destaque px-3 py-2 text-[13px] font-black text-tech-fundo">
-          {mode === 'assembled' ? system.openLabel : mode === 'open' ? 'Montar de volta' : 'Ver interior aberto'}
+          className="min-h-[44px] rounded-xl bg-tech-destaque px-1.5 py-1.5 text-xs font-black leading-tight text-tech-fundo">
+          {mode === 'assembled' ? 'Abrir' : mode === 'open' ? 'Montar' : 'Interior'}
         </button>
         <button type="button" disabled={mode === 'assembled'}
           onClick={() => go(mode === 'part' ? 'open' : 'assembled')}
-          className="min-h-[48px] rounded-xl border border-tech-borda px-3 py-2 text-[13px] font-black text-slate-200 disabled:opacity-40">
+          className="min-h-[44px] rounded-xl border border-tech-borda px-1.5 py-1.5 text-xs font-black leading-tight text-slate-200 disabled:opacity-40">
           Voltar
         </button>
         <button type="button" onClick={() => setZoom((z) => Math.min(2.4, +(z + 0.25).toFixed(2)))}
-          className="min-h-[48px] rounded-xl border border-tech-borda px-3 py-2 text-[13px] font-black text-slate-200">Aproximar +</button>
+          className="min-h-[44px] rounded-xl border border-tech-borda px-1.5 py-1.5 text-xs font-black leading-tight text-slate-200">Zoom +</button>
         <button type="button" onClick={() => setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2)))}
-          className="min-h-[48px] rounded-xl border border-tech-borda px-3 py-2 text-[13px] font-black text-slate-200">Afastar −</button>
+          className="min-h-[44px] rounded-xl border border-tech-borda px-1.5 py-1.5 text-xs font-black leading-tight text-slate-200">Zoom −</button>
       </div>
-      <p className="mt-1.5 text-xs text-slate-400">
+      <p className="mt-1.5 text-[11px] leading-snug text-slate-400">
         {mode === 'open'
-          ? 'Toque direto na peça para abrir ela sozinha. Nenhum marcador sobre a imagem.'
-          : 'Arraste para os lados para girar a volta completa, inclusive ver por trás. Para rolar a lição, arraste para cima ou para baixo. Toque duplo aproxima.'}
+          ? 'Toque direto na peça ou escolha pelo nome abaixo.'
+          : 'Arraste para os lados para girar · para cima/baixo rola a lição · toque duplo aproxima.'}
       </p>
 
-      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Peças">
+      <div className="mt-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]" aria-label="Peças">
         {system.parts.map((p) => (
           <button key={p.id} type="button" onClick={() => selectPart(p)} aria-pressed={part?.id === p.id}
-            className={`min-h-[44px] rounded-full px-3.5 py-2 text-[13px] font-bold ${part?.id === p.id && mode === 'part' ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[40px] shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${part?.id === p.id && mode === 'part' ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
             {p.name}
           </button>
         ))}
       </div>
 
-      <div className="mt-2 rounded-xl border border-tech-destaque/40 bg-tech-destaque/5 p-3.5 text-sm leading-relaxed text-slate-200">
+      <div className="mt-2 rounded-xl border border-tech-destaque/40 bg-tech-destaque/5 p-3 text-[13px] leading-snug text-slate-200">
         {mode === 'assembled' && (
           <>
             <p className="font-black text-white">{system.label} montado</p>
-            <p className="mt-1">Gire para ver frente, lados e trás. Quando quiser, abra e veja o interior peça a peça.</p>
+            <p className="mt-0.5">Gire para ver frente, lados e trás. Quando quiser, abra e veja o interior peça a peça.</p>
           </>
         )}
         {mode === 'open' && !part && (
           <>
             <p className="font-black text-white">Interior aberto</p>
-            <p className="mt-1">Toque direto numa peça da imagem ou escolha pelo nome abaixo dela. A peça abre sozinha e também gira.</p>
+            <p className="mt-0.5">Toque direto numa peça ou escolha pelo nome acima. Ela abre sozinha e também gira.</p>
           </>
         )}
         {part && mode !== 'assembled' && (
           <>
             <p className="font-black text-white">{part.name}</p>
-            <p className="mt-1"><strong>Função:</strong> {part.fn}</p>
-            <p className="mt-1 text-amber-200"><strong>Quando falha:</strong> {part.symptom}</p>
-            <p className="mt-1 text-tech-destaque"><strong>Teste de bancada:</strong> {part.test}</p>
-            {mode === 'part' && <p className="mt-1">Arraste para girar esta peça e ver frente, lados e trás.</p>}
+            <p className="mt-0.5"><strong>Função:</strong> {part.fn}</p>
+            <p className="mt-0.5 text-amber-200"><strong>Quando falha:</strong> {part.symptom}</p>
+            <p className="mt-0.5 text-tech-destaque"><strong>Teste de bancada:</strong> {part.test}</p>
+            {mode === 'part' && <p className="mt-0.5">Arraste para girar esta peça.</p>}
           </>
         )}
       </div>
-      <p className="mt-2 text-[11px] leading-relaxed text-slate-500">
-        Ilustração gerada representativa do conjunto, sem marca — não é foto da peça exata de
-        nenhum modelo. Giro horizontal completo; vista fiel de cima/baixo e de cada modelo
-        pede modelo fiel ou fotogrametria da peça real.
+      <p className="mt-1.5 text-[10px] leading-snug text-slate-500">
+        Ilustração gerada representativa, sem marca — não é foto da peça exata de nenhum modelo.
       </p>
     </div>
   );

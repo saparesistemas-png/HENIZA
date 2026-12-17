@@ -185,21 +185,21 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
   return (
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
-      <p className="mt-0.5 text-xs leading-relaxed text-slate-400">
+      <p className="mt-0.5 hidden text-xs leading-relaxed text-slate-400 sm:block">
         Escolha o sistema e mexa na peça: arraste para girar a volta completa, abra e veja o interior peça a peça. A imagem é ilustração gerada representativa
         do conjunto — não é foto da peça exata de nenhum modelo. Torque, medida e fluido
         são sempre os do manual do veículo.
       </p>
-      <div className="mt-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Sistema">
+      <div className="mt-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] sm:mt-3 sm:flex-wrap sm:overflow-visible" role="tablist" aria-label="Sistema">
         {SYSTEMS.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === systemId}
             onClick={() => { setSystemId(s.id); setSelected(0); }}
-            className={`min-h-[48px] flex-1 basis-[30%] rounded-xl px-2.5 py-2 text-[13px] font-black sm:flex-none sm:px-3.5 ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[44px] shrink-0 rounded-xl px-3 py-1.5 text-[13px] font-black sm:px-3.5 ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
             {s.label}
           </button>
         ))}
       </div>
-      <div className="mt-3" />
+      
       {system.living ? (
         <div className="mt-2" key={systemId}>
           <LivingPartViewer systemId={system.living} />
