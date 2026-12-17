@@ -13,9 +13,10 @@ progresso, prova ou códigos já emitidos.
   logo/medalhao no topo, layout preenchendo a página A4 paisagem
 - Nome do aluno, curso, trilha do curso, carga ONLINE certificada e
   data de conclusão. Fase 0 da auditoria dos doutores (17/12/2026):
-  no curso Oficina são 8h online certificadas + até 14,8h de prática
-  guiada recomendada e NÃO conferida pelo AVA, declarada à parte no
-  certificado e na conferência — prática não entra na carga certificada
+  no curso Oficina são 16,7h online certificadas + até 28,9h de
+  prática guiada evidenciada e autoavaliada, não supervisionada,
+  declarada à parte no certificado e na conferência — prática não
+  entra na carga certificada (Fases 1-3, 57 lições/18 seções)
 - Categoria honesta: curso livre de aperfeiçoamento em método e
   processo de oficina (não formação completa de mecânico)
 - Códigos novos nascem com prefixo EDU-; códigos legados UNI- já

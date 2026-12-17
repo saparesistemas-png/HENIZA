@@ -342,11 +342,21 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
           return res.status(403).json({ ok: false, error: 'Prova final liberada após concluir as aulas e aprovar em todas as seções (nota mínima 60).' });
         }
       }
-      if (action === 'exam-start') {
-        return res.status(200).json({ ok: true, courseId, kind, sectionIndex,
-          passScore: PASS_SCORE, questions: publicQuestions(courseId, kind, sectionIndex) });
+      // Espera após reprovações repetidas: revisar antes de tentar de novo.
+      const mine = attempts.filter((a) => a.courseId === courseId && a.kind === kind && a.sectionIndex === sectionIndex);
+      const fails = mine.filter((a) => !a.passed);
+      const lastFail = fails[fails.length - 1];
+      if (action === 'exam-start' && fails.length >= 2 && lastFail
+        && Date.now() - new Date(lastFail.createdAt).getTime() < 10 * 60 * 1000) {
+        return res.status(429).json({ ok: false,
+          error: 'Duas reprovações seguidas: revise as lições indicadas e tente de novo em 10 minutos. A prova sorteia questões novas a cada tentativa.' });
       }
-      const grade = gradeExam(courseId, kind, sectionIndex, body.answers);
+      if (action === 'exam-start') {
+        const seed = Math.floor(Math.random() * 2147483647) + 1;
+        return res.status(200).json({ ok: true, courseId, kind, sectionIndex, seed,
+          passScore: PASS_SCORE, questions: publicQuestions(courseId, kind, sectionIndex, seed) });
+      }
+      const grade = gradeExam(courseId, kind, sectionIndex, body.answers, Number(body.seed) || 0);
       if (!grade) return res.status(400).json({ ok: false, error: 'Respostas inválidas.' });
       const attempt = await recordAttempt(session.email, session.workshopId,
         { courseId, kind, sectionIndex, score: grade.score, passed: grade.passed });
@@ -439,7 +449,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     examAttempts,
     passScore: PASS_SCORE,
     courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
-    courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 8h online certificadas após prova final aprovada (nota mínima 60) + até 14,8h de prática guiada recomendada e não conferida. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
+    courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 16,7h online certificadas após prova final aprovada (nota mínima 60) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),
           exams: await examAggregate(session.platformAdmin ? null : session.workshopId) } } : {}),

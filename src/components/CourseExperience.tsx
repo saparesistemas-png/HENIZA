@@ -79,6 +79,7 @@ export function ExamPanel({
 }) {
   const [questions, setQuestions] = useState<ExamQuestionPublic[] | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
+  const [seed, setSeed] = useState(0);
   const [result, setResult] = useState<ExamResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -91,13 +92,13 @@ export function ExamPanel({
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
     const qs = (r.data.questions as ExamQuestionPublic[]) || [];
-    setQuestions(qs);
+    setQuestions(qs); setSeed(Number(r.data.seed) || 0);
     setAnswers(new Array(qs.length).fill(-1));
   };
   const submit = async () => {
     if (!questions || answers.some((a) => a < 0)) { setError('Responda todas as questões.'); return; }
     setBusy(true); setError('');
-    const r = await submitCourseExam(token, course.id, kind, sectionIndex, answers);
+    const r = await submitCourseExam(token, course.id, kind, sectionIndex, answers, seed);
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
     setResult(r.data as unknown as ExamResult);
@@ -120,7 +121,7 @@ export function ExamPanel({
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
         {kind === 'final'
           ? '10 questões de todo o curso. Aprovando com 60 ou mais, o certificado HENIZA EDUCA é liberado para imprimir e compartilhar.'
-          : '5 questões desta seção. Com 60 ou mais você avança; abaixo disso, revise as lições indicadas e tente de novo.'}
+          : '5 questões sorteadas do banco desta seção. Com 60 ou mais você avança; abaixo disso, revise as lições indicadas — após duas reprovações, espera de 10 minutos.'}
       </p>
       {passed && !result && (
         <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-tech-destaque">

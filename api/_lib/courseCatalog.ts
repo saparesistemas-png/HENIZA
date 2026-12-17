@@ -20,6 +20,9 @@ import { CROCHET_COURSE, CROCHET_COURSE_ID } from './courseCrocheArt.js';
 import { IA_BASIC_COURSE, IA_BASIC_COURSE_ID } from './courseIAInicianteTech.js';
 import { IA_MID_COURSE, IA_MID_COURSE_ID } from './courseIAIntermediarioTech.js';
 import { IA_ADV_COURSE, IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
+import { comercialLessons } from './courseComercial.js';
+import { modernaLessons } from './courseEletricaModerna.js';
+import { sistemasOperacaoLessons } from './courseSistemasOperacao.js';
 
 export { MUSIC_COURSE, MUSIC_COURSE_ID, PAINT_COURSE, PAINT_COURSE_ID, PHOTO_COURSE, PHOTO_COURSE_ID, THEORY_COURSE, THEORY_COURSE_ID, EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID, CROCHET_COURSE, CROCHET_COURSE_ID, IA_BASIC_COURSE, IA_BASIC_COURSE_ID, IA_MID_COURSE, IA_MID_COURSE_ID, IA_ADV_COURSE, IA_ADV_COURSE_ID };
 
@@ -324,6 +327,11 @@ export const COMPLETE_COURSE: FreeCourse = {
          'Equipe se forma com método e placar: prova da peça, retorno, prazo cumprido e vídeo do serviço provado trazendo cliente que já confia.'],
         ['Estoque mínimo das peças de giro definido', 'Indicadores revisados com a equipe', 'Retorno de garantia registrado e tratado']),
     ]},
+    // Seções novas da auditoria dos doutores (17/12/2026), ao final para
+    // preservar índices, progresso e provas das seções existentes.
+    { title: 'Comercial e jurídico: garantia, agenda e negociação', lessons: comercialLessons.map((l) => L(l.id, l.title, l.minutes, l.body, l.checklist)) },
+    { title: 'Elétrica moderna e injeção flex: a frota de hoje', lessons: modernaLessons.map((l) => L(l.id, l.title, l.minutes, l.body, l.checklist)) },
+    { title: 'Sistemas e operação: freio completo, motor, câmbio e equipe', lessons: sistemasOperacaoLessons.map((l) => L(l.id, l.title, l.minutes, l.body, l.checklist)) },
   ],
 };
 
@@ -391,9 +399,10 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
  * o certificado declara só a carga ONLINE de conteúdo e avaliações.
  * A prática guiada é recomendada e NÃO conferida pelo AVA, então sai
  * separada (recommendedPracticeHours) e nunca entra na carga
- * certificada. No curso Oficina a carga online certificada é 8h
- * (tempo real de tela medido na auditoria), com até 14,8h de prática
- * guiada recomendada à parte — não 26,5h certificadas.
+ * certificada. Com as 20 lições das Fases 1-3, o curso Oficina
+ * (57 lições, 18 seções) mede 1.003 min online = 16,7h certificadas,
+ * com até 28,9h de prática guiada evidenciada e autoavaliada à
+ * parte, não supervisionada.
  */
 export const SECTION_EXAM_MINUTES = 10;
 export const SCENE_STUDY_MINUTES = 5;
@@ -461,9 +470,9 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
   const recommendedPracticeMinutes = modules.reduce((sum, m) =>
     sum + m.lessons.reduce((s2, l) => s2 + (l.practiceMinutes || 0), 0), 0);
   const onlineMinutes = totalMinutes - recommendedPracticeMinutes;
-  // Oficina: 8h online certificadas (auditoria). Demais cursos: só o
-  // tempo online calculado, sem a prática não conferida.
-  const hours = c.id === COMPLETE_COURSE_ID ? 8 : Math.round(onlineMinutes / 6) / 10;
+  // Só o tempo online calculado entra na carga certificada; a prática
+  // evidenciada e autoavaliada é declarada à parte, não supervisionada.
+  const hours = Math.round(onlineMinutes / 6) / 10;
   return { ...c, modules, totalMinutes, onlineMinutes, recommendedPracticeMinutes,
     recommendedPracticeHours: Math.round(recommendedPracticeMinutes / 6) / 10, hours };
 };
@@ -548,7 +557,7 @@ export async function updateCourse(courseId: string, patch: Partial<FreeCourse>)
 }
 
 /** Emite (ou devolve) certificado: lições concluídas + prova final aprovada (nota ≥ 60). */
-/** Prática guiada recomendada (não conferida) do curso, para o certificado declarar à parte. */
+/** Prática guiada evidenciada e autoavaliada do curso, para o certificado declarar à parte. */
 export function practiceHoursFor(courseId: string): number | undefined {
   const base = [COMPLETE_COURSE, MUSIC_COURSE, PAINT_COURSE, PHOTO_COURSE, THEORY_COURSE,
     EMBROIDERY_COURSE, CROCHET_COURSE, IA_BASIC_COURSE, IA_MID_COURSE, IA_ADV_COURSE]

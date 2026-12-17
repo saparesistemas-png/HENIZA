@@ -30,6 +30,7 @@ import { ApostilaButton, CertificateActions, ExamPanel, InteractiveDiagram } fro
 import { SchematicDiagram } from './CourseSchematic';
 import { fieldCls } from './WorkshopFormFields';
 import OficIAAssistant from './OficIAAssistant';
+import { CargoTrackPicker, InitialDiagnostic, LessonAudio, PracticeEvidence, SpacedReview, TRACK_SECTIONS, loadCargoTrack, scheduleReview, type CargoTrack } from './EducaLearningCycle';
 import HenizaConnectedBackground from './HenizaConnectedBackground';
 
 /**
@@ -354,6 +355,7 @@ export default function EscolaAVA() {
   const [aggregate, setAggregate] = useState<{ students: number; lessonsCompleted: number;
     exams?: { attempts: number; passed: number; avgScore: number; finalsPassed: number } } | undefined>(undefined);
   const [openCourse, setOpenCourse] = useState('');
+  const [cargoTrack, setCargoTrack] = useState<CargoTrack>(() => loadCargoTrack());
   const [openLesson, setOpenLesson] = useState('');
   const verifyCode = new URLSearchParams(window.location.search).get('certificado') || '';
   const [verifyState, setVerifyState] = useState<'loading' | 'valid' | 'not-found' | 'error'>('loading');
@@ -571,7 +573,7 @@ export default function EscolaAVA() {
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Curso</dt>
                     <dd className="font-bold text-white">{verifiedCert.courseTitle}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Carga online certificada</dt>
-                    <dd className="font-bold text-white">{formatHours(verifiedCert.hours)}{verifiedCert.practiceHours ? ` + até ${formatHours(verifiedCert.practiceHours)} de prática guiada recomendada, não conferida` : ''}</dd></div>
+                    <dd className="font-bold text-white">{formatHours(verifiedCert.hours)}{verifiedCert.practiceHours ? ` + até ${formatHours(verifiedCert.practiceHours)} de prática guiada evidenciada e autoavaliada, não supervisionada` : ''}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Emissão</dt>
                     <dd className="font-bold text-white">{new Date(verifiedCert.issuedAt).toLocaleDateString('pt-BR')}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Código</dt>
@@ -682,7 +684,7 @@ export default function EscolaAVA() {
                 <div className="mt-5">
                   <h3 className="text-base font-black text-white">Cursos livres por trilha</h3>
                   <p className="text-xs leading-relaxed text-slate-400">
-                    Escolha a trilha e o curso: cada um tem perspectiva por seção, prática guiada recomendada (não conferida),
+                    Escolha a trilha e o curso: cada um tem perspectiva por seção, prática guiada evidenciada e autoavaliada (não supervisionada),
                     avaliação em cada seção com nota mínima 60 para avançar e prova final que libera o
                     certificado HENIZA EDUCA imprimível, só no final. Não é diploma técnico nem reconhecimento do MEC.
                     {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>
@@ -694,7 +696,7 @@ export default function EscolaAVA() {
                         <div key={cert.code} className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5 text-sm">
                           <p className="font-black text-white">🏆 Certificado do curso concluído — {cert.courseTitle}</p>
                           <p className="text-xs leading-relaxed text-slate-300">
-                            {formatHours(cert.hours)} online certificadas{cert.practiceHours ? ` + até ${formatHours(cert.practiceHours)} de prática recomendada não conferida` : ''} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
+                            {formatHours(cert.hours)} online certificadas{cert.practiceHours ? ` + até ${formatHours(cert.practiceHours)} de prática evidenciada e autoavaliada, não supervisionada` : ''} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
                             <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
                           </p>
                           <a className="text-xs font-bold text-tech-destaque hover:underline"
@@ -735,7 +737,7 @@ export default function EscolaAVA() {
                           {course.subtitle && <p className="mt-1 text-sm font-bold text-tech-destaque">{course.subtitle}</p>}
                           <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
                           <p className="mt-1 text-xs text-slate-400">
-                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga online certificada calculada do conteúdo e das avaliações; prática guiada recomendada à parte, não conferida pelo AVA
+                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga online certificada calculada do conteúdo e das avaliações; prática guiada evidenciada à parte, autoavaliada e não supervisionada
                             {!course.published && ' · OCULTO (admin)'}
                           </p>
                           <div className="mt-2 h-2 overflow-hidden rounded-full bg-tech-cartao">
@@ -781,6 +783,20 @@ export default function EscolaAVA() {
                           {open && token && (
                             <div className="mt-4 space-y-4">
                               {course.id === 'diagnostico-automotivo-essencial' && (
+                                <>
+                                  <InitialDiagnostic onPick={setCargoTrack} />
+                                  <CargoTrackPicker value={cargoTrack} onChange={setCargoTrack} />
+                                  <SpacedReview
+                                    sections={course.modules.map((m, i) => ({ key: `${course.id}:${i}`, title: m.title }))
+                                      .filter((_, i) => sectionOk(i))}
+                                    onReview={(key) => {
+                                      const i = Number(key.split(':').pop());
+                                      const first = course.modules[i]?.lessons[0];
+                                      if (first) reviewLesson(first.id);
+                                    }} />
+                                </>
+                              )}
+                              {course.id === 'diagnostico-automotivo-essencial' && (
                                 <div role="alert" className="rounded-xl border-2 border-red-500/60 bg-red-950/50 p-3.5 text-sm leading-relaxed text-red-100">
                                   <p className="font-black text-white">⛔ Regra de parada — antes de qualquer prática</p>
                                   <p className="mt-1"><strong>Híbrido, elétrico ou 48 V:</strong> cabo ou conector laranja é alta tensão. Reconheça e não toque: não solte conector, não meça e não desmonte sem formação e procedimento do fabricante.</p>
@@ -794,7 +810,7 @@ export default function EscolaAVA() {
                                 return (
                                 <div key={mod.title} className={locked ? 'opacity-70' : ''}>
                                   <p className="text-xs font-black uppercase tracking-wide text-tech-destaque">
-                                    Seção {mi + 1} — {mod.title}
+                                    Seção {mi + 1} — {mod.title}{TRACK_SECTIONS[cargoTrack]?.includes(mi) ? ' · ★ sua trilha' : ''}
                                     {locked && ' · 🔒 aprove na seção anterior (nota ≥ 60) para avançar'}
                                     {sectionOk(mi) && ' · ✓ aprovada'}
                                   </p>
@@ -851,6 +867,7 @@ export default function EscolaAVA() {
                                           {lOpen && (
                                             <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
                                               {lesson.body.map((para, i) => <p key={i}>{para}</p>)}
+                                              <LessonAudio title={lesson.title} paragraphs={lesson.body} />
                                               <DeepLesson lesson={lesson} />
                                               {(lesson.schematics || []).map((schematic) => (
                                                 <div key={schematic.id}>
@@ -866,6 +883,11 @@ export default function EscolaAVA() {
                                                 <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5 text-tech-destaque">
                                                   <strong>Dica de bancada:</strong> {lesson.tip}
                                                 </p>
+                                              )}
+                                              {lesson.deep && (
+                                                <PracticeEvidence lessonId={lesson.id}
+                                                  practice={lesson.deep.practice}
+                                                  practiceMinutes={lesson.deep.practiceMinutes} />
                                               )}
                                               <ul className="space-y-1">
                                                 {lesson.checklist.map((item) => (
@@ -902,6 +924,9 @@ export default function EscolaAVA() {
                                       onDone={(attempts, certs) => {
                                         setExamAttempts(attempts);
                                         if (certs) setCourseCerts(certs);
+                                        if (attempts.some((a) => a.courseId === course.id && a.kind === 'section' && a.sectionIndex === mi && a.passed)) {
+                                          scheduleReview(`${course.id}:${mi}`);
+                                        }
                                       }} />
                                   </div>
                                 </div>
