@@ -439,7 +439,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     examAttempts,
     passScore: PASS_SCORE,
     courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
-    courseNote: 'Curso livre completo de qualificação profissional, da recepção à entrega: certificado de conclusão após prova final aprovada (nota mínima 60), não é diploma técnico nem reconhecimento do MEC.',
+    courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 8h online certificadas após prova final aprovada (nota mínima 60) + até 14,8h de prática guiada recomendada e não conferida. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),
           exams: await examAggregate(session.platformAdmin ? null : session.workshopId) } } : {}),
@@ -508,7 +508,7 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
     });
   }
   const prompt =
-    'Você é o Assistente OficIA, o assistente oficial que tira dúvidas de USO do sistema OficIA e da Universidade OficIA. ' +
+    'Você é o Assistente OficIA, o assistente oficial que tira dúvidas de USO do sistema OficIA e da HENIZA EDUCA. ' +
     'Responda em português, linguagem de oficina, curto e em passo a passo dizendo onde clicar. ' +
     'Use SOMENTE a base oficial abaixo; se a dúvida não estiver nela, diga que não sabe e sugira a pergunta rápida mais próxima — nunca invente função, tela, botão, preço ou prazo. ' +
     'Você não executa ação, não aprova orçamento, não acessa dados de oficina/cliente/placa/CPF e não faz diagnóstico de carro (isso é na tela de Diagnóstico). ' +
@@ -559,7 +559,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const cert = await verifyCertificate(String(req.query?.code || ''));
     if (!cert) return res.status(404).json({ ok: false, error: 'Certificado não encontrado. Confira o código.' });
     return res.status(200).json({ ok: true, certificate: cert,
-      note: 'Curso livre de qualificação profissional — certificado de conclusão, não é diploma técnico.' });
+      note: 'Curso livre de aperfeiçoamento — certificado de conclusão online, não é diploma técnico.' });
   }
 
   if (r === 'escola') {

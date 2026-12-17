@@ -11,13 +11,21 @@ progresso, prova ou códigos já emitidos.
   (`/certificado-fundo.svg`), H do logo no nome HENIZA EDUCA com letras
   grandes, traços dourados, ramos nas laterais e selo inferior, sem
   logo/medalhao no topo, layout preenchendo a página A4 paisagem
-- Nome do aluno, curso, trilha do curso, carga horária declarada pelo
-  sistema (calculada do conteúdo, sem edição manual) e data de conclusão
+- Nome do aluno, curso, trilha do curso, carga ONLINE certificada e
+  data de conclusão. Fase 0 da auditoria dos doutores (17/12/2026):
+  no curso Oficina são 8h online certificadas + até 14,8h de prática
+  guiada recomendada e NÃO conferida pelo AVA, declarada à parte no
+  certificado e na conferência — prática não entra na carga certificada
+- Categoria honesta: curso livre de aperfeiçoamento em método e
+  processo de oficina (não formação completa de mecânico)
+- Códigos novos nascem com prefixo EDU-; códigos legados UNI- já
+  emitidos continuam verificáveis, com a carga registrada na emissão
+  deles (emissões futuras usam a carga honesta nova)
 - Código de verificação e conferência pública em
   `educa.heniza.com/?certificado=<código>`
 - Botões no AVA: imprimir, baixar PDF e compartilhar (arquivo PDF no
   celular; sem suporte a compartilhar arquivo, copia o link público)
-- Rodapé honesto: curso livre de qualificação profissional; a HENIZA
+- Rodapé honesto: curso livre de aperfeiçoamento profissional; a HENIZA
   EDUCA não é universidade formal, não emite diploma e não tem
   reconhecimento do MEC
 

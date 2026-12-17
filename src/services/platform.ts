@@ -337,11 +337,13 @@ export interface SectionIntro {
 }
 export interface FreeCourse {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
-  hours: number; totalMinutes?: number; prerequisite: string; published: boolean;
+  hours: number; totalMinutes?: number; onlineMinutes?: number;
+  recommendedPracticeMinutes?: number; recommendedPracticeHours?: number;
+  category?: string; prerequisite: string; published: boolean;
   modules: { title: string; intro?: SectionIntro; introMinutes?: number; lessons: FreeCourseLesson[] }[];
 }
 export interface CourseCertificate {
-  code: string; name: string; courseId: string; courseTitle: string; hours: number; issuedAt: string;
+  code: string; name: string; courseId: string; courseTitle: string; hours: number; practiceHours?: number; issuedAt: string;
 }
 export interface EscolaData {
   courses?: FreeCourse[];
@@ -549,7 +551,7 @@ export async function fetchEscola(
       error:
         (typeof json?.error === 'string' && json.error) ||
         (typeof json?.message === 'string' && json.message) ||
-        'Não deu para carregar a Universidade OficIA.',
+        'Não deu para carregar a HENIZA EDUCA.',
     };
   }
   const rawLessons = json.lessons ?? json.licoes ?? json.items ?? [];

@@ -35,8 +35,9 @@ import HenizaConnectedBackground from './HenizaConnectedBackground';
 /**
  * HENIZA EDUCA — AVA da filha de formação da Holding (educa.heniza.com).
  * Login próprio do AVA com o mesmo e-mail/senha do usuário da oficina;
- * sessão guardada só neste endereço. Lições nascem de casos reais
- * fechados e anonimizados da rede (mínimo de 3 casos parecidos).
+ * sessão guardada só neste endereço. O material complementar de casos
+ * só mostra caso real fechado e anonimizado (mínimo de 3 parecidos);
+ * os casos dentro das lições são exemplos ilustrativos de bancada.
  */
 
 const AVA_TOKEN_KEY = 'universidade_ava_token';
@@ -569,8 +570,8 @@ export default function EscolaAVA() {
                     <dd className="font-bold text-white">{verifiedCert.name}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Curso</dt>
                     <dd className="font-bold text-white">{verifiedCert.courseTitle}</dd></div>
-                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Carga horária</dt>
-                    <dd className="font-bold text-white">{formatHours(verifiedCert.hours)}</dd></div>
+                  <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Carga online certificada</dt>
+                    <dd className="font-bold text-white">{formatHours(verifiedCert.hours)}{verifiedCert.practiceHours ? ` + até ${formatHours(verifiedCert.practiceHours)} de prática guiada recomendada, não conferida` : ''}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Emissão</dt>
                     <dd className="font-bold text-white">{new Date(verifiedCert.issuedAt).toLocaleDateString('pt-BR')}</dd></div>
                   <div><dt className="text-xs font-black uppercase tracking-wide text-slate-400">Código</dt>
@@ -579,7 +580,7 @@ export default function EscolaAVA() {
                     <dd className="font-bold text-white">{verifiedCert.courseTitle.startsWith('IA Tech') ? 'Tech · IA' : verifiedCert.courseTitle.includes('Cult') ? 'Cult' : verifiedCert.courseTitle.includes('Art') ? 'Art' : 'Tech · Oficina'}</dd></div>
                 </dl>
                 <p className="mt-3 text-xs leading-relaxed text-slate-400">
-                  Curso livre de qualificação profissional — certificado de conclusão da HENIZA EDUCA.
+                  Curso livre de aperfeiçoamento profissional — certificado de conclusão das lições e avaliações online da HENIZA EDUCA. A prática guiada é recomendada e não foi conferida pelo AVA, por isso não entra na carga certificada.
                   Não é diploma técnico, não é universidade formal e não tem reconhecimento do MEC.
                 </p>
               </>
@@ -643,7 +644,7 @@ export default function EscolaAVA() {
               Sem acesso? Peça à HENIZA ou ao gestor da sua equipe para cadastrar seu usuário. Usuário desativado não entra.
             </p>
             <p className="mt-4 rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 text-center text-xs leading-relaxed text-slate-300">
-              Cursos livres completos por trilha — Tech, Cult, Art e SANTÉ — com certificado de conclusão.
+              Cursos livres de aperfeiçoamento por trilha — Tech, Cult, Art e SANTÉ — com certificado de conclusão online. A prática guiada é recomendada à parte e não é conferida pelo AVA.
               Não é diploma técnico nem reconhecimento do MEC. Quem já é da rede entra com o login acima;
               quem é de fora pode pedir acesso à HENIZA.{' '}
               <a className="font-bold text-tech-destaque hover:underline"
@@ -681,7 +682,7 @@ export default function EscolaAVA() {
                 <div className="mt-5">
                   <h3 className="text-base font-black text-white">Cursos livres por trilha</h3>
                   <p className="text-xs leading-relaxed text-slate-400">
-                    Escolha a trilha e o curso: cada um é completo, com perspectiva por seção, prática guiada,
+                    Escolha a trilha e o curso: cada um tem perspectiva por seção, prática guiada recomendada (não conferida),
                     avaliação em cada seção com nota mínima 60 para avançar e prova final que libera o
                     certificado HENIZA EDUCA imprimível, só no final. Não é diploma técnico nem reconhecimento do MEC.
                     {aggregate && <> Alunos ativos: <strong className="text-tech-destaque">{aggregate.students}</strong> · aulas concluídas: <strong className="text-tech-destaque">{aggregate.lessonsCompleted}</strong>
@@ -693,7 +694,7 @@ export default function EscolaAVA() {
                         <div key={cert.code} className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5 text-sm">
                           <p className="font-black text-white">🏆 Certificado do curso concluído — {cert.courseTitle}</p>
                           <p className="text-xs leading-relaxed text-slate-300">
-                            {formatHours(cert.hours)} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
+                            {formatHours(cert.hours)} online certificadas{cert.practiceHours ? ` + até ${formatHours(cert.practiceHours)} de prática recomendada não conferida` : ''} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
                             <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
                           </p>
                           <a className="text-xs font-bold text-tech-destaque hover:underline"
@@ -729,12 +730,12 @@ export default function EscolaAVA() {
                         <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-3 sm:p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
-                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)}</span>
+                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)} online certificadas{course.recommendedPracticeHours ? ` + até ${formatHours(course.recommendedPracticeHours)} prática recomendada` : ''}</span>
                           </div>
                           {course.subtitle && <p className="mt-1 text-sm font-bold text-tech-destaque">{course.subtitle}</p>}
                           <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
                           <p className="mt-1 text-xs text-slate-400">
-                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga calculada do conteúdo (leitura + prática guiada + avaliações)
+                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga online certificada calculada do conteúdo e das avaliações; prática guiada recomendada à parte, não conferida pelo AVA
                             {!course.published && ' · OCULTO (admin)'}
                           </p>
                           <div className="mt-2 h-2 overflow-hidden rounded-full bg-tech-cartao">
@@ -767,7 +768,7 @@ export default function EscolaAVA() {
                               <button type="button" onClick={async () => {
                                   if (!token) return;
                                   const title = window.prompt('Título do curso', course.title); if (!title) return;
-                                  // Carga horária é calculada do conteúdo (leitura + prática + avaliações), não editável.
+                                  // Carga online certificada é calculada do conteúdo/avaliações; prática recomendada fica à parte. Não editável.
                                   const objective = window.prompt('Descrição/objetivo', course.objective) || course.objective;
                                   const r = await adminUpdateCourse(token, course.id, { title, objective });
                                   if (r.ok && Array.isArray(r.data.courses)) setCourses(r.data.courses as FreeCourse[]);
@@ -779,6 +780,14 @@ export default function EscolaAVA() {
                           </div>
                           {open && token && (
                             <div className="mt-4 space-y-4">
+                              {course.id === 'diagnostico-automotivo-essencial' && (
+                                <div role="alert" className="rounded-xl border-2 border-red-500/60 bg-red-950/50 p-3.5 text-sm leading-relaxed text-red-100">
+                                  <p className="font-black text-white">⛔ Regra de parada — antes de qualquer prática</p>
+                                  <p className="mt-1"><strong>Híbrido, elétrico ou 48 V:</strong> cabo ou conector laranja é alta tensão. Reconheça e não toque: não solte conector, não meça e não desmonte sem formação e procedimento do fabricante.</p>
+                                  <p className="mt-1"><strong>Airbag e pré-tensionador:</strong> não meça resistência, não solte conector com bateria ligada e respeite o tempo de descarga e a cinta do volante do manual. Sem preparo, não toque.</p>
+                                  <p className="mt-1"><strong>Elevador:</strong> confira capacidade, pontos de apoio do modelo, travas engatadas e área livre antes de subir; nunca trabalhe sob carro só no macaco.</p>
+                                </div>
+                              )}
                               {course.modules.map((mod, mi) => {
                                 const locked = mi > 0 && !sectionOk(mi - 1);
                                 const modDone = mod.lessons.every((l) => progressByLesson.get(l.id)?.completedAt);
@@ -933,11 +942,12 @@ export default function EscolaAVA() {
 
               <details className="mt-6 rounded-2xl border border-tech-borda bg-tech-fundo/40 p-3 sm:p-4">
                 <summary className="min-h-[44px] cursor-pointer text-base font-black text-white">
-                  Tech · Oficina — material complementar: lições de casos reais da rede
+                  Tech · Oficina — material complementar: casos reais fechados da rede, quando houver
                 </summary>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                  Dentro da trilha Tech · Oficina, sem competir com os cursos: casos reais fechados e
-                  anonimizados — sem placa, cliente ou nome da oficina.
+                  Dentro da trilha Tech · Oficina, sem competir com os cursos: só aparece caso real
+                  fechado e anonimizado da rede (mínimo de 3 parecidos) — sem placa, cliente ou nome
+                  da oficina. Os casos escritos dentro das lições do curso são exemplos ilustrativos.
                 </p>
               <div className="mt-4">
                 <div className="flex items-center justify-between text-xs font-bold text-slate-300">
@@ -1050,7 +1060,7 @@ export default function EscolaAVA() {
                   <p className="mt-3 text-sm font-semibold leading-relaxed text-slate-200">
                     {searchedQuery
                       ? `Nenhuma lição para “${searchedQuery}” ainda.`
-                      : 'A universidade aprende com casos fechados — feche o primeiro caso com causa real.'}
+                      : 'A EDUCA aprende com casos fechados — feche o primeiro caso com causa real.'}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-400">
                     Cada carro fechado com a causa de verdade vira lição para a rede inteira, sem

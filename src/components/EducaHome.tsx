@@ -17,19 +17,19 @@ const TRAILS = [
     door: 'Tech · Oficina e IA',
     color: '#00FF66',
     ready: true,
-    text: 'Quatro cursos livres completos: OficIA — da recepção à entrega e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 8h online certificadas + prática guiada recomendada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
   },
   {
     door: 'Cult · Música e Teoria',
     color: '#E879F9',
     ready: true,
-    text: 'Dois cursos livres completos: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.',
+    text: 'Dois cursos livres: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.',
   },
   {
     door: 'Art · Pintura, Fotografia, Bordado e Crochê',
     color: '#FB923C',
     ready: true,
-    text: 'Quatro cursos livres completos: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
   },
   {
     door: 'SANTÉ',
@@ -63,7 +63,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             A HENIZA EDUCA é a filha da Holding que forma pessoas para todas as portas —
             Tech, Cult, Art e Santé — e também para quem vem de fora. Ela forma, treina e
             certifica no padrão HENIZA. Não é universidade formal e não emite diploma:
-            entrega qualificação de verdade, com certificado de conclusão.
+            entrega aperfeiçoamento com certificado de conclusão verificável.
           </p>
           <button
             type="button"
@@ -145,7 +145,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             <Users className="h-6 w-6 text-[#FACC15]" />
             <h3 className="mt-2 text-sm font-black text-white">Para quem é</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
-              Equipes das portas HENIZA e gente de fora que quer se qualificar no padrão
+              Equipes das portas HENIZA e gente de fora que quer se aperfeiçoar no padrão
               da casa, escolhendo a trilha Tech, Cult, Art ou SANTÉ.
             </p>
           </div>
