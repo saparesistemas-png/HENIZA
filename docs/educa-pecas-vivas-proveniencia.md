@@ -45,3 +45,15 @@ Resumo de proveniência/licença para incorporação:
   Base DTC local (OBDex traduzida), catálogo RENAVAM/VehiclesDB na
   Recepção e demais fontes são etapa seguinte, nesta ordem, custo zero —
   para não atrasar as lições vivas.
+
+## Peça aberta 2025+ (2026-12-17)
+- Arquitetura aprovada pelo Natan na prova do alternador inteligente e
+  aplicada no AVA, escalada para motor turbo injeção direta flex,
+  câmbio automático/CVT, freio com EPB, direção elétrica EPS e
+  suspensão atual: camadas sistema → peça aberta → macro, micropeças
+  com função/sintoma/teste/cuidado e missões de bancada.
+- Imagens geradas realistas, sem marca de terceiro, representativas da
+  tecnologia 2025+ — não são foto nem peça fiel de nenhum modelo.
+  Medida, torque, tensão alvo e procedimento só com o manual do
+  veículo. Peça fiel por modelo segue pedindo modelo comprado ou
+  fotogrametria da peça real da bancada.

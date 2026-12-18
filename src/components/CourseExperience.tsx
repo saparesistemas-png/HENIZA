@@ -58,7 +58,7 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
     {system && !showLiving && (
       <button type="button" onClick={() => setShowLiving(true)}
         className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[#FACC15]/60 bg-[#FACC15]/10 px-4 py-3 text-sm font-black text-[#FACC15]">
-        🧩 Abrir a peça viva — girar, abrir e ver o interior
+        🧩 Abrir a peça aberta 2025+ — camadas, micropeças e missões
       </button>
     )}
     {system && showLiving && <BrandModelLibrary initialSystem={system} />}
