@@ -2,6 +2,7 @@ import React, { useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { COURSE_SCENES, type ScenePart } from './courseScenes';
 import { LivingPartViewer, type LivingSystemId } from './LivingPart';
+import { OpenPart2025Viewer, type Open2025Id } from './OpenPart2025';
 
 /**
  * Biblioteca interativa por sistema da HENIZA EDUCA.
@@ -15,15 +16,16 @@ import { LivingPartViewer, type LivingSystemId } from './LivingPart';
  * inventada: torque, medida e fluido são sempre os do manual.
  */
 
-export type SystemId = 'alternador' | 'freio' | 'motor' | 'cambio-manual' | 'cambio-automatico' | 'suspensao';
+export type SystemId = 'alternador' | 'freio' | 'motor' | 'cambio-manual' | 'cambio-automatico' | 'suspensao' | 'direcao';
 
-const SYSTEMS: { id: SystemId; label: string; scene?: string; living?: LivingSystemId; emBreve?: boolean }[] = [
-  { id: 'alternador', label: 'Alternador', living: 'alternador' },
-  { id: 'freio', label: 'Freio', scene: 'freio', living: 'freio' },
-  { id: 'motor', label: 'Motor', scene: 'motor-interno', living: 'motor' },
+const SYSTEMS: { id: SystemId; label: string; scene?: string; living?: LivingSystemId; open2025?: Open2025Id }[] = [
+  { id: 'alternador', label: 'Alternador 2025+', open2025: 'alternador' },
+  { id: 'motor', label: 'Motor turbo flex 2025+', open2025: 'motor' },
+  { id: 'cambio-automatico', label: 'Câmbio automático/CVT 2025+', open2025: 'cambio' },
+  { id: 'freio', label: 'Freio EPB 2025+', open2025: 'freio' },
+  { id: 'direcao', label: 'Direção EPS 2025+', open2025: 'direcao' },
+  { id: 'suspensao', label: 'Suspensão 2025+', open2025: 'suspensao' },
   { id: 'cambio-manual', label: 'Câmbio manual', scene: 'cambio', living: 'cambio-manual' },
-  { id: 'cambio-automatico', label: 'Câmbio automático', emBreve: true },
-  { id: 'suspensao', label: 'Suspensão', scene: 'suspensao', living: 'suspensao' },
 ];
 
 type Brand = {
@@ -42,6 +44,7 @@ const BRANDS: Brand[] = [
       'cambio-manual': 'Caixa manual com embreagem por atuador hidráulico nas versões recentes: pedal e atuador entram no teste antes de baixar a caixa.',
       'cambio-automatico': 'Automático convencional nas versões 1.6/TSI: fluido e código de falha antes de condenar; troca de fluido só pelo procedimento do manual.',
       suspensao: 'McPherson na frente e eixo de torção atrás nos populares: coxim, batente e bieleta são os ruídos de todo dia.',
+      direcao: 'EPS na linha atual: ângulo de direção calibrado após geometria; alimentação e códigos antes de condenar a caixa.',
     },
   },
   {
@@ -54,6 +57,7 @@ const BRANDS: Brand[] = [
       'cambio-manual': 'Manual com comando por cabos: folga e regulagem do comando imitam defeito interno — confira cabos e articulação primeiro.',
       'cambio-automatico': 'Automático e CVT convivem na linha conforme modelo/ano: o fluido de um não serve no outro. Identifique a caixa pelo manual antes de abrir.',
       suspensao: 'Nos utilitários a suspensão traseira muda (feixe de molas na Strada): o conjunto se avalia pelo uso do carro, carga inclusa.',
+      direcao: 'EPS nos modelos atuais: assistência desigual pede sensor de torque e calibração conferidos antes de trocar a caixa.',
     },
   },
   {
@@ -66,6 +70,7 @@ const BRANDS: Brand[] = [
       'cambio-manual': 'Manual do HB20: embreagem e comando se testam antes de baixar; ruído em neutro com pedal solto/apertado separa rolamento de engrenagem.',
       'cambio-automatico': 'Automático do Creta/HB20: fluido, códigos e adaptação pelo scanner antes de qualquer condenação interna.',
       suspensao: 'McPherson na frente: coxim e batente fazem o ruído ao esterçar parado; bieleta denuncia em lombada.',
+      direcao: 'EPS no HB20/Creta: luz ESP após geometria costuma ser ângulo sem calibrar, não defeito de caixa.',
     },
   },
   {
@@ -78,6 +83,7 @@ const BRANDS: Brand[] = [
       'cambio-manual': 'Manual de seis marchas em parte da linha: óleo correto e comando conferidos antes de abrir a caixa.',
       'cambio-automatico': 'Automático de seis marchas: fluido e códigos primeiro; tranco se investiga com parâmetro ao vivo, não no achismo.',
       suspensao: 'McPherson na frente e eixo de torção atrás: bucha de bandeja e bieleta lideram o ruído; geometria depois de qualquer troca.',
+      direcao: 'EPS no Onix/Tracker: bateria e queda de tensão derrubam a assistência e imitam defeito de caixa.',
     },
   },
 ];
@@ -186,7 +192,7 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
       <p className="mt-0.5 hidden text-xs leading-relaxed text-slate-400 sm:block">
-        Escolha o sistema e mexa na peça: arraste para girar a volta completa, abra e veja o interior peça a peça. A imagem é ilustração gerada representativa
+        Peças de carros de 2025 para cá, abertas em camadas: sistema, peça aberta e macro, com missões de bancada até parafuso, arruela, sensor e conector. A imagem é ilustração gerada representativa
         do conjunto — não é foto da peça exata de nenhum modelo. Torque, medida e fluido
         são sempre os do manual do veículo.
       </p>
@@ -200,18 +206,13 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
         ))}
       </div>
       
-      {system.living ? (
+      {system.open2025 ? (
+        <div className="mt-2" key={systemId}>
+          <OpenPart2025Viewer systemId={system.open2025} />
+        </div>
+      ) : system.living ? (
         <div className="mt-2" key={systemId}>
           <LivingPartViewer systemId={system.living} />
-        </div>
-      ) : system.emBreve ? (
-        <div className="mt-2 rounded-xl border border-tech-borda bg-tech-fundo/40 p-4 text-sm leading-relaxed text-slate-300" key={systemId}>
-          <p className="font-black text-white">Peça viva do câmbio automático: em breve</p>
-          <p className="mt-1">
-            Ainda não há vistas consistentes deste conjunto para girar e abrir peça a peça
-            sem fingir imagem. Enquanto isso, valem as observações de bancada por marca
-            abaixo — e o câmbio manual, ao lado, já está vivo.
-          </p>
         </div>
       ) : scene && (
         <div className="mt-2" key={systemId}>
@@ -219,7 +220,7 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
             parts={scene.parts} selected={selected} onSelect={setSelected} />
         </div>
       )}
-      {!system.living && !system.emBreve && (
+      {!system.living && !system.open2025 && (
       <div className="mt-2 flex flex-wrap gap-1.5">
         {scene?.parts.map((p, i) => (
           <button key={p.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}
@@ -229,7 +230,7 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
         ))}
       </div>
       )}
-      {!system.living && !system.emBreve && part && (
+      {!system.living && !system.open2025 && part && (
         <div className="mt-3 rounded-xl border border-tech-destaque/40 bg-tech-destaque/5 p-3.5 text-sm leading-relaxed text-slate-200">
           <p className="font-black text-white">{part.name} <span className="font-bold text-tech-destaque">· {part.where}</span></p>
           <p className="mt-1"><strong>Função:</strong> {part.fn}.</p>
