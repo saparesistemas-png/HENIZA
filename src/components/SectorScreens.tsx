@@ -3,6 +3,7 @@ import { Camera, Car, Loader2, Plus, RefreshCw, Search, Send, X } from 'lucide-r
 import { authHeaders } from '../services/onlineSession';
 import RecAgent, { type RecOrganized } from './RecAgent';
 import FinAgent, { type FinDraft } from './FinAgent';
+import GesAgent from './GesAgent';
 
 /**
  * Telas por setor: Recepção abre o carro com o relato do cliente e
@@ -904,6 +905,294 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
               </div>
             )
         )
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Gestão (Fase 3): oficina inteira numa tela — onboarding, convites por
+// setor (inclui Gestão), indicadores reais dos setores e o agente GES.
+// Gestão lê agregado; não abre carro nem diagnostica no fluxo normal.
+// ---------------------------------------------------------------------------
+
+const STAGE_ORDER = ['recepcao', 'diagnostico', 'orcamento', 'aprovacao', 'execucao', 'pagamento', 'entrega'];
+const INVITE_SCREENS = [
+  { sector: 'recepcao', label: 'Recepção' },
+  { sector: 'diagnostico', label: 'Oficina (mecânico)' },
+  { sector: 'orcamento', label: 'Financeiro' },
+  { sector: 'gestor', label: 'Gestão' },
+];
+
+function Bar({ label, value, max, suffix }: { label: string; value: number; max: number; suffix: string; key?: React.Key }) {
+  const pct = max > 0 ? Math.max(2, Math.round((value / max) * 100)) : 0;
+  return (
+    <div className="space-y-1">
+      <div className="flex items-baseline justify-between gap-2 text-sm">
+        <span className="font-bold text-slate-200">{label}</span>
+        <strong className="text-white">{value}{suffix}</strong>
+      </div>
+      <div className="h-3 overflow-hidden rounded-full bg-tech-fundo" role="img" aria-label={`${label}: ${value}${suffix}`}>
+        <div className="h-full rounded-full bg-tech-destaque" style={{ width: `${pct}%` }} />
+      </div>
+    </div>
+  );
+}
+
+export function GestaoScreen({ setSuccessToast, workshopName }: Props & { workshopName?: string | null }) {
+  const [items, setItems] = useState<OsItem[]>([]);
+  const [users, setUsers] = useState<{ id: string; name: string; sector: string; active: boolean }[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [inviteSector, setInviteSector] = useState('recepcao');
+  const [inviteCode, setInviteCode] = useState<{ code: string; screen: string } | null>(null);
+  const [inviting, setInviting] = useState(false);
+
+  const load = useCallback(async () => {
+    try {
+      setItems(await fetchOs());
+      const res = await fetch('/api/users', { headers: authHeaders() });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.ok) setUsers(json.items || []);
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui carregar a Gestão.');
+    } finally {
+      setLoading(false);
+    }
+  }, [setSuccessToast]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const now = Date.now();
+  const ativos = items.filter((o) => o.stage !== 'entregue' && o.status !== 'entregue');
+  const entregues = items.filter((o) => o.stage === 'entregue' || o.status === 'entregue');
+  const stageSinceH = (o: OsItem) => {
+    const last = o.history[o.history.length - 1];
+    const t = Date.parse(last?.at || o.updatedAt || o.createdAt);
+    return Number.isFinite(t) ? Math.max(0, (now - t) / 3600_000) : 0;
+  };
+  const porEtapa = STAGE_ORDER.map((stage) => {
+    const cars = ativos.filter((o) => o.stage === stage);
+    return {
+      stage, label: STAGE_LABEL[stage], carros: cars.length,
+      tempoMedio: cars.length
+        ? Math.round((cars.reduce((s, o) => s + stageSinceH(o), 0) / cars.length) * 10) / 10
+        : null,
+    };
+  });
+  const decisoes = items.filter((o) => o.budget?.clientDecision);
+  const aprovados = decisoes.filter((o) => o.budget!.clientDecision!.decision === 'aprovado').length;
+  const recusados = decisoes.length - aprovados;
+  const vencidos = ativos.filter(isOverdue);
+  const aReceber = ativos
+    .filter((o) => o.budget && !['pago', 'recusado'].includes(o.budget.status))
+    .reduce((s, o) => s + budgetTotalOf(o), 0);
+  const vencidoTotal = vencidos.reduce((s, o) => s + budgetTotalOf(o), 0);
+  const pagos = items.filter((o) => o.budget?.payment && o.budget.payment.amount > 0);
+  const ticketMedio = pagos.length
+    ? pagos.reduce((s, o) => s + o.budget!.payment!.amount, 0) / pagos.length
+    : null;
+  const travados = ativos.filter((o) => o.status === 'travado');
+  const equipeAtiva = users.filter((u) => u.active);
+  const onboarding = [
+    { done: Boolean(workshopName?.trim()), label: `Oficina identificada${workshopName ? `: ${workshopName}` : ''}` },
+    { done: equipeAtiva.length > 1, label: equipeAtiva.length > 1
+        ? `Equipe com login próprio (${equipeAtiva.length} pessoas)`
+        : 'Convidar a equipe (cada pessoa cai na tela do setor dela)' },
+    { done: items.length > 0, label: items.length > 0
+        ? `Primeiro carro andando no fluxo (${items.length} registrado(s))`
+        : 'Abrir o primeiro carro com a Recepção' },
+    { done: entregues.length > 0, label: entregues.length > 0
+        ? `Primeira entrega concluída (${entregues.length} no total)`
+        : 'Levar um carro até a Entrega, sem pular etapa' },
+  ];
+  const onboardingDone = onboarding.every((s) => s.done);
+
+  const createInvite = async () => {
+    setInviting(true);
+    try {
+      const res = await fetch('/api/users', {
+        method: 'POST', headers: authHeaders(),
+        body: JSON.stringify({ action: 'create-sector-invite', sector: inviteSector }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não deu para gerar o convite agora.');
+      setInviteCode({ code: json.invite.code, screen: json.invite.screen });
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não deu para gerar o convite agora.');
+    } finally {
+      setInviting(false);
+    }
+  };
+
+  const kpi = (label: string, value: string, alert = false) => (
+    <div className="rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+      <p className="text-xs font-bold text-slate-400">{label}</p>
+      <p className={`mt-1 text-xl font-black ${alert ? 'text-red-300' : 'text-white'}`}>{value}</p>
+    </div>
+  );
+
+  return (
+    <section className="mx-auto max-w-3xl space-y-4 px-1 sm:px-0">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-black text-white">Gestão</h2>
+          <p className="text-xs text-slate-400">
+            A oficina inteira numa tela: carros por etapa, gargalos, dinheiro e o GES.
+          </p>
+        </div>
+        <button
+          type="button" onClick={() => void load()}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-borda bg-tech-cartao px-3.5 py-2 text-xs font-black text-slate-200"
+        >
+          <RefreshCw className="h-4 w-4" /> Atualizar
+        </button>
+      </header>
+
+      {loading ? (
+        <p className="flex items-center gap-2 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin" /> Carregando a oficina...
+        </p>
+      ) : (
+        <>
+          {!onboardingDone && (
+            <div className="space-y-2 rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4">
+              <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+                Primeiros passos da oficina
+              </h3>
+              {onboarding.map((step) => (
+                <p key={step.label} className="flex items-start gap-2 text-sm text-slate-200">
+                  <span aria-hidden className={step.done ? 'text-emerald-300' : 'text-slate-500'}>
+                    {step.done ? '✓' : '○'}
+                  </span>
+                  <span className={step.done ? 'text-slate-400 line-through' : ''}>{step.label}</span>
+                </p>
+              ))}
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {kpi('Carros no pátio', String(ativos.length))}
+            {kpi('Travados', String(travados.length), travados.length > 0)}
+            {kpi('A receber', brl(aReceber))}
+            {kpi('Vencido', brl(vencidoTotal), vencidoTotal > 0)}
+            {kpi('Ticket médio', ticketMedio != null ? brl(ticketMedio) : 'ainda sem dados')}
+            {kpi('Aprovação de orçamento',
+              decisoes.length ? `${Math.round((aprovados / decisoes.length) * 100)}%` : 'ainda sem dados')}
+            {kpi('Entregas (total)', String(entregues.length))}
+            {kpi('Equipe com login', String(equipeAtiva.length))}
+          </div>
+
+          <GesAgent setSuccessToast={setSuccessToast} onApplied={() => void load()} />
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Carros por etapa agora
+            </h3>
+            {ativos.length === 0 ? (
+              <p className="text-sm text-slate-400">Ainda sem dados: nenhum carro no pátio.</p>
+            ) : (
+              porEtapa.map((e) => (
+                <Bar key={e.stage} label={e.label} value={e.carros}
+                  max={Math.max(...porEtapa.map((x) => x.carros))} suffix={e.carros === 1 ? ' carro' : ' carros'} />
+              ))
+            )}
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Tempo médio na etapa atual
+            </h3>
+            {ativos.length === 0 ? (
+              <p className="text-sm text-slate-400">Ainda sem dados para medir tempo por etapa.</p>
+            ) : (
+              porEtapa.filter((e) => e.tempoMedio != null).map((e) => (
+                <Bar key={e.stage} label={e.label} value={e.tempoMedio!}
+                  max={Math.max(...porEtapa.map((x) => x.tempoMedio || 0))} suffix="h" />
+              ))
+            )}
+            <p className="text-[11px] text-slate-500">
+              Medido do último registro de cada carro até agora — número do sistema, sem estimativa inventada.
+            </p>
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Orçamento: cliente aprovou × recusou
+            </h3>
+            {decisoes.length === 0 ? (
+              <p className="text-sm text-slate-400">Ainda sem dados: nenhuma decisão de cliente registrada.</p>
+            ) : (
+              <>
+                <Bar label="Aprovados" value={aprovados} max={Math.max(aprovados, recusados)} suffix="" />
+                <Bar label="Recusados" value={recusados} max={Math.max(aprovados, recusados)} suffix="" />
+              </>
+            )}
+          </div>
+
+          {travados.length > 0 && (
+            <div className="space-y-3">
+              <h3 className="text-sm font-black uppercase tracking-wide text-red-300">
+                Travados — cobrar o gargalo certo ({travados.length})
+              </h3>
+              {travados.map((os) => <CarCard key={os.id} os={os} />)}
+            </div>
+          )}
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Convidar pessoa da equipe
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Escolhe a tela da pessoa e gera o código de uso único (vale 7 dias). Ela abre a OficIA,
+              toca em “Tenho convite”, cria o login dela e cai direto na tela do setor — inclusive Gestão.
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+              <select
+                value={inviteSector}
+                onChange={(e) => { setInviteSector(e.target.value); setInviteCode(null); }}
+                className={`${inputCls} min-h-[52px]`}
+                aria-label="Tela da pessoa convidada"
+              >
+                {INVITE_SCREENS.map((s) => (
+                  <option key={s.sector} value={s.sector}>{s.label}</option>
+                ))}
+              </select>
+              <button
+                type="button" disabled={inviting} onClick={() => void createInvite()}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-tech-destaque px-5 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+              >
+                {inviting ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                Gerar convite
+              </button>
+            </div>
+            {inviteCode && (
+              <div className="rounded-xl border border-tech-destaque/40 bg-tech-fundo p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                  Código para a tela {inviteCode.screen} — aparece só agora, copia e manda para a pessoa
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <code className="break-all font-mono text-base font-black text-tech-destaque">{inviteCode.code}</code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(inviteCode.code)
+                        .then(() => setSuccessToast('Código copiado. Manda para a pessoa.'))
+                        .catch(() => setSuccessToast('Não consegui copiar. Copia o código na mão.'));
+                    }}
+                    className="min-h-[44px] rounded-xl border border-tech-borda bg-tech-cartao px-4 py-2 text-sm font-black text-slate-100"
+                  >
+                    Copiar
+                  </button>
+                </div>
+              </div>
+            )}
+            {equipeAtiva.length > 0 && (
+              <p className="text-xs text-slate-400">
+                Equipe atual: {equipeAtiva.map((u) => `${u.name} (${SECTOR_SCREEN[u.sector] || u.sector})`).join(' · ')}
+              </p>
+            )}
+          </div>
+        </>
       )}
     </section>
   );

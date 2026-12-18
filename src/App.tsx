@@ -23,7 +23,7 @@ import {
 } from 'lucide-react';
 
 import OficIAWorkspace from './components/OficIAWorkspace';
-import { FinanceiroScreen, ReceptionScreen } from './components/SectorScreens';
+import { FinanceiroScreen, GestaoScreen, ReceptionScreen } from './components/SectorScreens';
 import OficIAHome, { type OficiaScreen } from './components/OficIAHome';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './components/HenizaBrand';
 import TechHome from './components/TechHome';
@@ -869,6 +869,14 @@ function AppMain() {
               {(sectorScreen === 'financeiro' || (isManager && !fullInterface && activeModule === 'oficia')) && (
                 <div className={currentScreen === 'financeiro' ? '' : 'hidden'}>
                   <FinanceiroScreen setSuccessToast={setSuccessToast} />
+                </div>
+              )}
+              {isManager && !fullInterface && activeModule === 'oficia' && (
+                <div className={currentScreen === 'gestao' ? '' : 'hidden'}>
+                  <GestaoScreen
+                    setSuccessToast={setSuccessToast}
+                    workshopName={authUser.workshopName || authUser.workshop}
+                  />
                 </div>
               )}
               {(fullInterface || currentScreen === 'oficina' || activeModule !== 'oficia') && (

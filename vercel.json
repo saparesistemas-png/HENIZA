@@ -67,6 +67,10 @@
       "destination": "/api/misc?r=fin"
     },
     {
+      "source": "/api/ges",
+      "destination": "/api/misc?r=ges"
+    },
+    {
       "source": "/api/sectors",
       "destination": "/api/misc?r=sectors"
     },
