@@ -1,6 +1,6 @@
 /* HENIZA OficIA - service worker PWA */
-const CACHE = 'heniza-v2';
-const PRECACHE = ['/', '/index.html', '/manifest.json?v=2', '/favicon.svg?v=2', '/icon-192.svg?v=2', '/icon-512.svg?v=2', '/icon-maskable-512.svg?v=2', '/apple-touch-icon.svg?v=2'];
+const CACHE = 'heniza-v3';
+const PRECACHE = ['/', '/index.html', '/manifest.json?v=3', '/favicon-32.png?v=3', '/icon-192.png?v=3', '/icon-512.png?v=3', '/icon-maskable-512.png?v=3', '/apple-touch-icon.png?v=3'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
