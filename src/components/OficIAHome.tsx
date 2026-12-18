@@ -2,16 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BarChart3, ClipboardList, Play, Users, Wallet, Wrench } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 
-export type OficiaScreen = 'home' | 'oficina' | 'recepcao' | 'financeiro';
+export type OficiaScreen = 'home' | 'oficina' | 'recepcao' | 'financeiro' | 'gestao';
 
 type SectorCard = {
-  id: OficiaScreen | 'equipe' | 'gestao';
+  id: OficiaScreen | 'equipe';
   name: string;
   agent: string;
   phrase: string;
   icon: React.ReactNode;
   ready: boolean;
-  countKey?: 'oficina' | 'recepcao' | 'financeiro';
+  countKey?: 'oficina' | 'recepcao' | 'financeiro' | 'gestao';
   countLabel?: (n: number) => string;
 };
 
@@ -40,8 +40,9 @@ const CARDS: SectorCard[] = [
     icon: <Users className="h-7 w-7" />,
   },
   {
-    id: 'gestao', name: 'Gestão', agent: 'GES', ready: false,
+    id: 'gestao', name: 'Gestão', agent: 'GES', ready: true, countKey: 'gestao',
     phrase: 'A oficina inteira, gráficos e gargalos',
+    countLabel: (n) => (n === 1 ? '1 carro no pátio' : `${n} carros no pátio`),
     icon: <BarChart3 className="h-7 w-7" />,
   },
 ];
@@ -63,7 +64,7 @@ type Props = {
 /**
  * Tela principal da OficIA: os setores em botões grandes, sem poluição.
  * Só o gestor/dono vê o mapa completo — quem é de um setor cai direto
- * na tela dele. Equipe e Gestão aparecem honestos, como "em breve".
+ * na tela dele. Equipe aparece honesta, como "em breve"; Gestão/GES no ar (Fase 3).
  */
 export default function OficIAHome({ workshopName, userName, onOpen, onBackToTech }: Props) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
@@ -84,11 +85,12 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
         const res = await fetch('/api/sectors', { headers: authHeaders() });
         const json = await res.json().catch(() => null);
         if (cancelled || !res.ok || !json?.ok) return;
-        const next: Record<string, number> = { oficina: 0, recepcao: 0, financeiro: 0 };
+        const next: Record<string, number> = { oficina: 0, recepcao: 0, financeiro: 0, gestao: 0 };
         for (const item of json.items || []) {
           if (item.status === 'entregue') continue;
           const screen = SCREEN_OF_STAGE[item.stage || item.sector];
           if (screen) next[screen] += 1;
+          next.gestao += 1;
         }
         setCounts(next);
       } catch {
