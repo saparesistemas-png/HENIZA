@@ -242,13 +242,15 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
           setBusy(true); setError('');
           try {
             const arts: Record<string, PdfArt> = {};
+            // Capa aprovada: motor e, na OficIA, o motor aberto ao
+            // fundo (85% de transparência) entram mesmo sem lição.
+            const extraIds = ['motor', ...(/oficia/i.test(course.title) ? ['motor-interno'] : [])]
+              .filter((id) => !sceneIds.includes(id));
             await Promise.all([
-              ...sceneIds.map(async (id) => {
+              ...[...sceneIds, ...extraIds].map(async (id) => {
                 const scene = COURSE_SCENES[id];
                 if (!scene) throw new Error(`Cena ilustrada não encontrada: ${id}.`);
-                const bytes = scene.image.endsWith('.jpg')
-                  ? await fetchJpeg(scene.image)
-                  : await rasterizeSvg(scene.image, 1280, 800, 0.85);
+                const bytes = await loadSceneArt(scene.image);
                 arts[id] = { bytes, width: 1280, height: 800 };
               }),
               ...generated.map(async (spec) => {
@@ -256,7 +258,7 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
                 arts[spec.id] = { bytes, width: 960, height: 600 };
               }),
             ]);
-            const expected = sceneIds.length + generated.length;
+            const expected = sceneIds.length + extraIds.length + generated.length;
             if (Object.keys(arts).length !== expected) {
               throw new Error('Nem todas as ilustrações carregaram. Tente gerar a apostila de novo.');
             }
@@ -276,6 +278,30 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
       {error && <span role="alert" className="max-w-sm text-xs font-bold text-red-300">{error}</span>}
     </span>
   );
+}
+
+/**
+ * Arte da cena para o PDF. As cenas realistas são SVG com um JPEG
+ * embutido: extrair esse JPEG direto é confiável, enquanto desenhar
+ * o SVG num canvas pode sair em branco (a imagem interna do SVG nem
+ * sempre decodifica a tempo) — era o que deixava as páginas
+ * ilustradas como caixa escura só com os números. SVG só vetorial
+ * (bancada) segue rasterizando no canvas.
+ */
+async function loadSceneArt(src: string): Promise<Uint8Array> {
+  if (src.endsWith('.jpg') || src.endsWith('.jpeg')) return fetchJpeg(src);
+  const response = await fetch(src);
+  if (!response.ok) throw new Error(`Não foi possível carregar a ilustração ${src}.`);
+  const svg = await response.text();
+  const embedded = svg.match(/data:image\/jpeg;base64,([A-Za-z0-9+/=]+)/);
+  if (embedded) {
+    const binary = atob(embedded[1]);
+    const bytes = new Uint8Array(binary.length);
+    for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+    assertJpeg(bytes, src);
+    return bytes;
+  }
+  return rasterizeSvg(svg, 1280, 800, 0.85);
 }
 
 async function fetchJpeg(src: string): Promise<Uint8Array> {

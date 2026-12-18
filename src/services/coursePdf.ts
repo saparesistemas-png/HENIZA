@@ -17,6 +17,94 @@ const enc = (s: string): Uint8Array => {
 };
 const esc = (s: string) => s.replace(/\\/g, '\\\\').replace(/\(/g, '\\(').replace(/\)/g, '\\)');
 
+/**
+ * Larguras reais dos glifos (unidades/1000em, códigos 32-255) das
+ * fontes base do PDF — Helvetica e Times, métricas padrão Adobe.
+ * Sem isso, centralizar por estimativa desloca cada linha para um
+ * lado (foi o desalinhamento da capa: até 55pt fora do centro).
+ */
+const FONT_WIDTHS: Record<string, number[]> = {
+  helvetica: [
+    278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+    1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+    333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+    556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    278, 333, 556, 556, 556, 556, 260, 556, 333, 737, 370, 556, 584, 333, 737, 552,
+    400, 549, 333, 333, 333, 576, 537, 333, 333, 333, 365, 556, 834, 834, 834, 611,
+    667, 667, 667, 667, 667, 667, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+    722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+    556, 556, 556, 556, 556, 556, 889, 500, 556, 556, 556, 556, 278, 278, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 549, 611, 556, 556, 556, 556, 500, 556, 500,
+  ],
+  helveticaBold: [
+    278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+    975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+    667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+    333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+    611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    278, 333, 556, 556, 556, 556, 280, 556, 333, 737, 370, 556, 584, 333, 737, 552,
+    400, 549, 333, 333, 333, 576, 556, 333, 333, 333, 365, 556, 834, 834, 834, 611,
+    722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 278, 278, 278, 278,
+    722, 722, 778, 778, 778, 778, 778, 584, 778, 722, 722, 722, 722, 667, 667, 611,
+    556, 556, 556, 556, 556, 556, 889, 556, 556, 556, 556, 556, 278, 278, 278, 278,
+    611, 611, 611, 611, 611, 611, 611, 549, 611, 611, 611, 611, 611, 556, 611, 556,
+  ],
+  times: [
+    250, 333, 408, 500, 500, 833, 778, 180, 333, 333, 500, 564, 250, 333, 250, 278,
+    500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 278, 278, 564, 564, 564, 444,
+    921, 722, 667, 667, 722, 611, 556, 722, 722, 333, 389, 722, 611, 889, 722, 722,
+    556, 722, 667, 556, 611, 722, 722, 944, 722, 722, 611, 333, 278, 333, 469, 500,
+    333, 444, 500, 444, 500, 444, 333, 500, 500, 278, 278, 500, 278, 778, 500, 500,
+    500, 500, 333, 389, 278, 500, 500, 722, 500, 500, 444, 480, 200, 480, 541, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    250, 333, 500, 500, 500, 500, 200, 500, 333, 760, 276, 500, 564, 333, 760, 500,
+    400, 549, 300, 300, 333, 576, 453, 333, 333, 300, 310, 500, 750, 750, 750, 444,
+    722, 722, 722, 722, 722, 722, 889, 667, 611, 611, 611, 611, 333, 333, 333, 333,
+    722, 722, 722, 722, 722, 722, 722, 564, 722, 722, 722, 722, 722, 722, 556, 500,
+    444, 444, 444, 444, 444, 444, 667, 444, 444, 444, 444, 444, 278, 278, 278, 278,
+    500, 500, 500, 500, 500, 500, 500, 549, 500, 500, 500, 500, 500, 500, 500, 500,
+  ],
+  timesBold: [
+    250, 333, 555, 500, 500, 1000, 833, 278, 333, 333, 500, 570, 250, 333, 250, 278,
+    500, 500, 500, 500, 500, 500, 500, 500, 500, 500, 333, 333, 570, 570, 570, 500,
+    930, 722, 667, 722, 722, 667, 611, 778, 778, 389, 500, 778, 667, 944, 722, 778,
+    611, 778, 722, 556, 667, 722, 722, 1000, 722, 722, 667, 333, 278, 333, 581, 500,
+    333, 500, 556, 444, 556, 444, 333, 500, 556, 278, 333, 556, 278, 833, 556, 500,
+    556, 556, 444, 389, 333, 556, 500, 722, 500, 500, 444, 394, 220, 394, 520, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 556,
+    250, 333, 500, 500, 500, 500, 220, 500, 333, 747, 300, 500, 570, 333, 747, 500,
+    400, 549, 300, 300, 333, 576, 540, 333, 333, 300, 330, 500, 750, 750, 750, 500,
+    722, 722, 722, 722, 722, 722, 1000, 722, 667, 667, 667, 667, 389, 389, 389, 389,
+    722, 722, 778, 778, 778, 778, 778, 570, 778, 722, 722, 722, 722, 722, 611, 556,
+    500, 500, 500, 500, 500, 500, 722, 444, 444, 444, 444, 444, 278, 278, 278, 278,
+    500, 556, 500, 500, 500, 500, 500, 549, 500, 556, 556, 556, 556, 500, 556, 500,
+  ],
+};
+
+/** Largura visual do texto já normalizado como o enc() grava no PDF. */
+function measureText(s: string, size: number, bold = false, serif = false, spacing = 0): number {
+  const clean = s.replace(/[“”]/g, '"').replace(/[‘’]/g, "'").replace(/—|–/g, '-')
+    .replace(/•/g, '-').replace(/→/g, '->').replace(/×/g, 'x').replace(/≥/g, '>=').replace(/✓/g, 'ok')
+    .replace(/[^\x00-\xFF]/g, '?');
+  const widths = FONT_WIDTHS[serif ? (bold ? 'timesBold' : 'times') : (bold ? 'helveticaBold' : 'helvetica')];
+  let units = 0;
+  for (const ch of clean) {
+    const code = ch.charCodeAt(0);
+    units += code >= 32 && code < 256 ? widths[code - 32] : 556;
+  }
+  // Tc espaça depois de cada glifo; visualmente o último não conta.
+  return (units / 1000) * size + spacing * Math.max(0, clean.length - 1);
+}
+
 export type PdfArt = { bytes: Uint8Array; width: number; height: number };
 
 function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt | PdfArt[], sharedOps?: string[]): Uint8Array {
@@ -58,7 +146,7 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
   ];
   pages.forEach((ops, i) => {
     add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
-      `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${xobjects.length ? ` /XObject << ${xobjects.join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
+      `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS15 << /Type /ExtGState /ca 0.15 /CA 0.15 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${xobjects.length ? ` /XObject << ${xobjects.join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
     const tail = enc('\nendstream');
@@ -107,19 +195,19 @@ class Page {
   y = 56;
   constructor(public w = 595, public h = 842) {}
   private Y(yTop: number) { return this.h - yTop; }
-  text(s: string, x: number, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
-    this.ops.push(`${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
+  text(s: string, x: number, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
+    this.ops.push(`${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
   }
-  center(s: string, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1') {
-    const width = s.length * size * (bold ? 0.58 : 0.52);
-    this.text(s, Math.max(24, (this.w - width) / 2), yTop, size, bold, rgb);
+  center(s: string, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
+    const width = measureText(s, size, bold, false, spacing);
+    this.text(s, Math.max(24, (this.w - width) / 2), yTop, size, bold, rgb, spacing);
   }
   /** Texto serifado de diploma (Times), com espaçamento entre letras opcional. */
   serif(s: string, x: number, yTop: number, size = 12, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
     this.ops.push(`${rgb} rg BT /${bold ? 'F4' : 'F3'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
   }
   serifWidth(s: string, size: number, bold = false, spacing = 0) {
-    return s.length * (size * (bold ? 0.52 : 0.48) + spacing);
+    return measureText(s, size, bold, true, spacing);
   }
   centerSerif(s: string, yTop: number, size = 12, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
     const width = this.serifWidth(s, size, bold, spacing);
@@ -155,7 +243,7 @@ class Page {
    * camadas de profundidade em gradiente neon. Na marca d'água tudo
    * fica a 95% de transparência (GS05), atrás do conteúdo.
    */
-  branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false, watermark = false) {
+  branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false, watermark = false, spread = 1) {
     const neon = faint ? '0.25 0.8 0.45' : '0.12 1 0.45';
     const cyan = faint ? '0.3 0.75 0.85' : '0 0.9 1';
     const mint = faint ? '0.55 0.95 0.7' : '0.55 1 0.75';
@@ -172,7 +260,11 @@ class Page {
       [[0.42, 0.45], [0.9, 0.84], [1.4, 0.72]],
       [[0, -0.12], [-0.18, -0.9], [0.28, -1.28]],
       [[0, 0.12], [0.2, 0.92], [-0.24, 1.3]],
-    ];
+    ].map((branch) => branch.map(([bx, by]): [number, number] =>
+      // spread < 1 encurta os ramos laterais: no nome HENIZA o H fica
+      // colado ao E sem os ramos cruzarem a letra seguinte.
+      [Math.abs(bx) > 0.46 ? Math.sign(bx) * (0.46 + (Math.abs(bx) - 0.46) * spread) : bx, by],
+    ) as [[number, number], [number, number], [number, number]]);
     const X = (v: number) => cx + v * scale;
     const Y = (v: number) => cy + v * scale;
     if (tech) {
@@ -313,6 +405,9 @@ export const formatHoursPdf = (h: number) =>
   `${String(Math.round(h * 10) / 10).replace('.', ',').replace(',0', '')}h`;
 const DARK = '0.03 0.05 0.04';
 const WHITE = '1 1 1';
+const GOLD = '0.92 0.78 0.45';
+const GOLD_DIM = '0.72 0.56 0.26';
+const CREAM = '0.98 0.94 0.85';
 
 
 const EDGE_RGB: Record<string, string> = {
@@ -437,6 +532,11 @@ export function buildApostilaPdf(
     m.lessons.flatMap((l) => (l.schematics || []).map((schematic) => schematic.id))))];
   const illustrationTotal = generatedIllustrations.length + sceneIds.length + schematicIds.length;
   const isWorkshopCourse = course.id === 'diagnostico-automotivo-essencial' || sceneIds.length > 0 || schematicIds.length > 0;
+  if (!sceneIds.includes('motor')) sceneIds.unshift('motor');
+  const isOficIA = /oficia/i.test(course.title);
+  // A capa da apostila OficIA usa o motor aberto ao fundo; garante a
+  // arte mesmo se nenhuma lição trouxer essa cena.
+  if (isOficIA && !sceneIds.includes('motor-interno')) sceneIds.push('motor-interno');
   const artIndex = new Map<string, number>();
   const arts: PdfArt[] = [];
   for (const id of [...sceneIds, ...generatedIllustrations.map((spec) => spec.id)]) {
@@ -444,37 +544,223 @@ export function buildApostilaPdf(
     if (art) { artIndex.set(id, arts.length); arts.push(art); }
   }
   const pages: Page[] = [];
-  // Capa: H grande com ramos de conexão em 3D translúcido
+  // Capa: o H icônico gigante, protagonista tomando a capa inteira,
+  // com os ramos de conexão tecnológicos — circuito e rede saindo
+  // do H, sem ramos de louro dourados. HENIZA EDUCA e o título
+  // ligado ao OficIA presentes sem competir, sem letrinha
+  // (detalhe vai para a ficha).
   const cover = new Page();
-  cover.rect(0, 0, 595, 842, DARK);
-  cover.rect(0, 0, 595, 12, GREEN);
-  cover.rect(0, 830, 595, 12, GREEN);
-  // H gigante de fundo, ramos até as bordas, bem translúcido
-  cover.branchH(297, 421, 400, 'GS05', true, true);
-  cover.branchH(92, 112, 42, 'GS18');
-  cover.branchH(505, 726, 46, 'GS18');
-  cover.center('H E N I Z A', 76, 25, true, WHITE);
-  cover.center('HENIZA EDUCA', 104, 13, true, '0.2 1 0.5');
-  cover.line(218, 120, 377, 120, GREEN, 2);
-  cover.branchH(297, 292, 118, 'GS100');
-  cover.center((course.category || 'Curso livre de aperfeiçoamento profissional').toUpperCase(), 478, 10, true, '0.8 0.85 0.8');
-  cover.y = 522;
-  for (const line of wrap(course.title, 27)) { cover.center(line, cover.y, 31, true, WHITE); cover.y += 39; }
-  if (course.subtitle) {
-    cover.y += 2;
-    for (const line of wrap(course.subtitle, 52).slice(0, 2)) {
-      cover.center(line, cover.y, 14, true, '0.2 1 0.5'); cover.y += 20;
+  cover.rect(0, 0, 595, 842, '0.01 0.16 0.09');
+  // Motor aberto ao fundo pegando a capa inteira, de ponta a ponta,
+  // a 85% de transparência (15% de opacidade): presença sutil atrás
+  // do H, sem competir com ele nem com as letras. A arte é 1280x800
+  // (1,6:1) e a página é 595x842: para cobrir a página toda sem
+  // distorcer, escala pela altura (842 x 1,6 = 1347 de largura) e
+  // centraliza — o excedente lateral sai pelas bordas, sem faixa
+  // vazia em cima nem embaixo.
+  const coverMotorIdx = isOficIA ? artIndex.get('motor-interno') : undefined;
+  if (coverMotorIdx !== undefined) {
+    cover.alpha('GS15');
+    cover.image(-376, 0, 1347, 842, coverMotorIdx);
+    cover.alpha('GS100');
+  }
+  const frame = (m: number, w: number, rgb: string) => {
+    cover.line(m, m, 595 - m, m, rgb, w);
+    cover.line(m, 842 - m, 595 - m, 842 - m, rgb, w);
+    cover.line(m, m, m, 842 - m, rgb, w);
+    cover.line(595 - m, m, 595 - m, 842 - m, rgb, w);
+  };
+  const rule = (y: number, half = 150) => {
+    cover.line(297 - half, y, 297 - 14, y, GOLD_DIM, 1);
+    cover.line(297 + 14, y, 297 + half, y, GOLD_DIM, 1);
+    cover.polygon([[297, y - 5], [304, y], [297, y + 5], [290, y]], GOLD);
+  };
+  // Nós de conexão nas laterais do H (sem ramos de louro dourados):
+  // só rede e circuito abraçando o H.
+  for (const side of [1, -1]) {
+    for (let i = 0; i < 12; i++) {
+      const t = i / 11;
+      const theta = (-72 + t * 144) * (Math.PI / 180);
+      const x = 297 + side * (202 + 20 * Math.cos(theta));
+      const y = 388 + 252 * Math.sin(theta);
+      if (i % 3 === 1) {
+        cover.line(x, y, x + side * 26, y - 14, '0.12 1 0.45', 1.4);
+        cover.circle(x + side * 30, y - 16, 4.5, '0.12 1 0.45');
+        cover.circle(x + side * 30, y - 16, 2, '0.92 1 0.95');
+      }
+    }
+  }
+  // Rede de conexões saindo do H: linhas, nós e trilhas de circuito
+  const nodes: Array<[number, number, number, number]> = [
+    // [deX, deY, nóX, nóY]
+    [205, 250, 108, 196], [205, 388, 92, 388], [205, 520, 112, 578],
+    [390, 250, 488, 196], [390, 388, 504, 388], [390, 520, 484, 578],
+    [240, 218, 196, 168], [355, 218, 402, 168],
+    [240, 552, 198, 602], [355, 552, 400, 602],
+  ];
+  for (const [x1, y1, x2, y2] of nodes) {
+    cover.alpha('GS55');
+    cover.line(x1, y1, x2, y2, '0.12 1 0.45', 1.6);
+    cover.line(x2, y2, x2 + (x2 < 297 ? -34 : 34), y2, '0 0.9 1', 1.2);
+    cover.alpha('GS35');
+    cover.circle(x2, y2, 15, '0.55 1 0.75');
+    cover.alpha('GS100');
+    cover.circle(x2, y2, 6, '0.12 1 0.45');
+    cover.circle(x2, y2, 2.6, '0.92 1 0.95');
+  }
+  // Trilhas ortogonais de circuito nas laterais
+  const traces: Array<Array<[number, number]>> = [
+    [[190, 300], [132, 300], [132, 262], [92, 262]],
+    [[190, 470], [140, 470], [140, 512], [98, 512]],
+    [[406, 300], [464, 300], [464, 262], [504, 262]],
+    [[406, 470], [456, 470], [456, 512], [498, 512]],
+  ];
+  for (const trace of traces) {
+    cover.alpha('GS55');
+    for (let i = 0; i + 1 < trace.length; i++) {
+      cover.line(trace[i][0], trace[i][1], trace[i + 1][0], trace[i + 1][1], '0 0.9 1', 1.4);
+    }
+    cover.alpha('GS100');
+    const [px, py] = trace[trace.length - 1];
+    cover.circle(px, py, 5, '0 0.9 1');
+    cover.circle(px, py, 2.2, '0.01 0.16 0.09');
+  }
+  // O H icônico gigante: haste esquerda verde neon, haste direita
+  // prata, nó de conexão no centro — o logo tomando a capa.
+  const hShape: Array<[number, number]> = [
+    [188, 212], [256, 212], [256, 356], [340, 356], [340, 212],
+    [408, 212], [408, 564], [340, 564], [340, 420], [256, 420],
+    [256, 564], [188, 564],
+  ];
+  // Brilho em camadas atrás do H
+  for (const [dx, dy, gs] of [[16, -14, 'GS35'], [10, -9, 'GS55'], [5, -4, 'GS80']] as Array<[number, number, string]>) {
+    cover.alpha(gs);
+    cover.polygon(hShape.map(([x, y]): [number, number] => [x + dx, y + dy]),
+      '0.02 0.3 0.16', '0.12 1 0.45', 2);
+  }
+  cover.alpha('GS100');
+  cover.polygon(hShape, '0.02 0.14 0.08', '0.12 1 0.45', 4);
+  // Haste esquerda: verde neon tecnológico com pontos de circuito
+  cover.polygon([[198, 224], [246, 224], [246, 552], [198, 552]], '0.03 0.35 0.16', '0.3 1 0.55', 2);
+  cover.line(222, 240, 222, 536, '0.3 1 0.55', 2.4);
+  for (const py of [268, 330, 446, 508]) {
+    cover.circle(222, py, 5, '0.92 1 0.95');
+    cover.circle(222, py, 2.4, '0.03 0.35 0.16');
+  }
+  // Haste direita: prata escovada em faixas
+  cover.polygon([[350, 224], [398, 224], [398, 552], [350, 552]], '0.72 0.78 0.82', '0.92 0.96 0.98', 2);
+  cover.polygon([[350, 224], [368, 224], [368, 552], [350, 552]], '0.88 0.92 0.95');
+  cover.polygon([[384, 224], [398, 224], [398, 552], [384, 552]], '0.45 0.52 0.58');
+  cover.line(374, 240, 374, 536, '0.55 0.62 0.68', 2);
+  // Barra central e nó de conexão
+  cover.polygon([[246, 366], [350, 366], [350, 410], [246, 410]], '0.03 0.3 0.15', '0.12 1 0.45', 2.4);
+  cover.line(222, 388, 374, 388, '0 0.9 1', 3);
+  cover.alpha('GS35');
+  cover.circle(297, 388, 40, '0.12 1 0.45');
+  cover.alpha('GS100');
+  cover.circle(297, 388, 27, '0.02 0.2 0.1');
+  cover.circle(297, 388, 20, '0.12 1 0.45');
+  cover.circle(297, 388, 12, '0.02 0.25 0.12');
+  cover.circle(297, 388, 5.5, '0.92 1 0.95');
+  frame(18, 1.6, GOLD_DIM); frame(26, 0.8, GOLD); frame(32, 1, GOLD_DIM);
+  // Instituição no topo, palavra única e uniforme
+  cover.centerSerif('HENIZA EDUCA', 104, 38, true, CREAM, 4);
+  cover.center('FORMAÇÃO · TECNOLOGIA · OFICINA', 136, 12, true, GOLD, 2.5);
+  rule(158, 170);
+  // Título do curso ligado ao projeto central, na base, sem competir
+  rule(628, 170);
+  if (isOficIA) {
+    cover.center('APOSTILA ILUSTRADA', 668, 13, true, GOLD, 7);
+    cover.centerSerif('OficIA', 730, 66, true, CREAM);
+    cover.centerSerif('Formação da Oficina Inteligente — da recepção à entrega', 762, 17, true, GOLD);
+  } else {
+    cover.y = 690;
+    for (const line of wrap(course.title.replace(' - ', ' — '), 24)) {
+      cover.centerSerif(line, cover.y, 34, true, CREAM); cover.y += 42;
     }
   }
   const lessonsTotal = course.modules.reduce((n, m) => n + m.lessons.length, 0);
-  cover.center(`Apostila ilustrada  ·  ${illustrationTotal} ilustrações  ·  ${course.modules.length} seções  ·  ${lessonsTotal} lições`, 640, 11.5, true, WHITE);
-  cover.center(`${formatHoursPdf(course.hours)} online certificadas${course.recommendedPracticeHours ? ` + até ${formatHoursPdf(course.recommendedPracticeHours)} prática recomendada` : ''}`, 660, 11.5, true, WHITE);
-  cover.y = 684;
-  for (const line of wrap(course.objective, 74).slice(0, 3)) { cover.center(line, cover.y, 10.5, false, '0.82 0.87 0.82'); cover.y += 16; }
-  cover.center('Certificado HENIZA EDUCA após prova final aprovada (nota mínima 60).', 748, 10, false, '0.8 0.85 0.8');
-  cover.center('Não é diploma técnico nem reconhecimento do MEC.', 766, 10, false, '0.8 0.85 0.8');
-  cover.center('educa.heniza.com', 798, 12, true, '0.2 1 0.5');
+  cover.center(`${course.modules.length} seções · ${lessonsTotal} lições · ${formatHoursPdf(course.hours)} online · educa.heniza.com`, 792, 14, true, CREAM);
   pages.push(cover);
+  // Abertura: o método em uma página — o "tchan" que faltava entre
+  // a capa e o sumário. Vende o jeito HENIZA de trabalhar e ensina
+  // a usar a apostila na bancada, não só a ler.
+  const open = new Page();
+  open.rect(0, 0, 595, 842, '0.01 0.13 0.07');
+  open.rect(0, 0, 595, 10, GOLD_DIM);
+  open.rect(0, 832, 595, 10, GOLD_DIM);
+  open.branchH(500, 110, 40, 'GS35');
+  open.text('ANTES DE TROCAR A PEÇA,', 48, 120, 27, true, WHITE);
+  open.text('PROVE.', 48, 154, 27, true, '0.2 1 0.5');
+  open.line(48, 172, 250, 172, GOLD, 2.5);
+  open.y = 204;
+  const openPara = (t: string, bold = false, rgb = '0.88 0.92 0.88') => {
+    for (const line of wrap(t, 68)) { open.text(line, 48, open.y, 12, bold, rgb); open.y += 18; }
+    open.y += 8;
+  };
+  openPara('Esta apostila não forma trocador de peças. Forma quem recebe o carro, escuta o cliente, testa antes de condenar, orça com prova, executa com registro e entrega sem retrabalho.');
+  openPara('O carro anda em sete etapas, sempre nesta ordem:', true, GOLD);
+  const stages = ['Recepção', 'Diagnóstico', 'Orçamento', 'Aprovação', 'Execução', 'Pagamento', 'Entrega'];
+  stages.forEach((stage, i) => {
+    const x = 48 + i * 72;
+    open.circle(x + 24, open.y + 16, 17, i % 2 ? GOLD : GREEN);
+    open.text(String(i + 1), x + 20, open.y + 21, 12, true, DARK);
+    const w = stage.length * 4.6;
+    open.text(stage, x + 24 - w / 2, open.y + 52, 8.5, true, WHITE);
+    if (i < stages.length - 1) open.line(x + 44, open.y + 16, x + 68, open.y + 16, GOLD_DIM, 1.5);
+  });
+  open.y += 86;
+  openPara('Como usar na bancada', true, GOLD);
+  const uses: Array<[string, string]> = [
+    ['Leia a lição', 'sintoma, causas baratas primeiro e o teste que decide.'],
+    ['Meça e anote', 'cada lição tem espaço de medição e anotação. Número anotado vale mais que memória.'],
+    ['Use o cartão da seção', 'checklist destacável ao fim de cada seção: imprima, leve para o carro, risque à mão.'],
+    ['Prove no AVA', 'peças vivas, esquemas tocáveis, prática evidenciada e prova em educa.heniza.com.'],
+  ];
+  for (const [t, d] of uses) openPara(`${t}: ${d}`);
+  open.y += 6;
+  open.rect(48, open.y - 16, 499, 74, '0.03 0.2 0.11', GOLD_DIM);
+  open.y += 8;
+  for (const line of wrap('REGRA DE PARADA: híbrido/alta tensão, airbag e elevador sem procedimento = pare e chame quem é habilitado. Nenhum diagnóstico vale um acidente.', 66)) {
+    open.text(line, 64, open.y, 11.5, true, GOLD); open.y += 17;
+  }
+  open.y += 34;
+  openPara('O que você leva desta apostila', true, GOLD);
+  const gains = ['Diagnóstico com prova, não com palpite', 'Orçamento que o cliente aprova entendendo', 'Execução sem retrabalho e entrega sem volta', 'Cartões de bancada para usar no carro real'];
+  gains.forEach((g, i) => {
+    const x = 48 + (i % 2) * 256; const y = open.y + Math.floor(i / 2) * 74;
+    open.rect(x, y, 243, 62, '0.03 0.2 0.11', GOLD_DIM);
+    open.circle(x + 24, y + 24, 11, GREEN);
+    open.text('ok', x + 18, y + 28, 8, true, DARK);
+    let ly = y + 22;
+    for (const line of wrap(g, 26)) { open.text(line, x + 44, ly, 10.5, true, WHITE); ly += 14; }
+  });
+  open.center('HENIZA EDUCA · educa.heniza.com', 792, 11, true, '0.2 1 0.5');
+  pages.push(open);
+  // Ficha do curso: tudo que saiu da capa mora aqui, por dentro —
+  // categoria, carga detalhada, objetivo, público e certificado.
+  const ficha = new Page();
+  ficha.rect(0, 0, 595, 10, GOLD_DIM);
+  ficha.branchH(512, 92, 34, 'GS35');
+  ficha.text('Ficha do curso', 48, 92, 24, true, '0.02 0.3 0.14');
+  ficha.line(48, 110, 220, 110, GOLD, 2.2);
+  ficha.y = 146;
+  const fichaRow = (label: string, value: string) => {
+    ficha.para(label.toUpperCase(), 48, 72, 10, 14, true, GOLD_DIM);
+    ficha.para(value, 48, 70, 12.5, 17, false, '0.12 0.16 0.12');
+    ficha.y += 14;
+  };
+  fichaRow('Curso', course.title.replace(' - ', ' — '));
+  fichaRow('Categoria', course.category || 'Curso livre de aperfeiçoamento profissional');
+  if (course.system) fichaRow('Trilha', course.system);
+  fichaRow('Conteúdo', `${course.modules.length} seções · ${lessonsTotal} lições, com esquemas, peças vivas no AVA e cartão de bancada ao fim de cada seção.`);
+  fichaRow('Carga horária', `${formatHoursPdf(course.hours)} online certificadas${course.recommendedPracticeHours ? ` + até ${formatHoursPdf(course.recommendedPracticeHours)} de prática guiada recomendada à parte, evidenciada e autoavaliada, não supervisionada` : ''}.`);
+  fichaRow('Objetivo', course.objective);
+  fichaRow('Para quem', course.audience);
+  fichaRow('Pré-requisito', course.prerequisite);
+  fichaRow('Certificado', 'Certificado HENIZA EDUCA após as lições e a prova final aprovada (nota mínima 60), com código de verificação pública. Curso livre de qualificação: não é diploma técnico nem tem reconhecimento do MEC.');
+  fichaRow('Onde estudar', 'educa.heniza.com — lições, peças vivas, prática evidenciada e provas no AVA.');
+  pages.push(ficha);
   // Sumário (paginado: curso completo tem muitas seções)
   let toc = new Page(); toc.y = 70;
   toc.text('Sumário', 48, toc.y, 20, true); toc.y += 36;
@@ -500,6 +786,7 @@ export function buildApostilaPdf(
   if (isWorkshopCourse) {
     toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
   }
+  toc.para('Ao fim de cada seção: cartão de bancada destacável (checklist + medições). Ao fim da apostila: glossário consolidado e índice de códigos citados.', 48, 72, 11, 16, true);
   toc.para(`Carga online certificada: ${formatHoursPdf(course.hours)} de conteúdo e avaliações online. A prática guiada das lições (até ${formatHoursPdf(course.recommendedPracticeHours || 0)}) é recomendada e não é conferida pelo AVA, por isso não entra na carga certificada. Os tempos por lição no sumário somam leitura e prática recomendada.`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Cenas ilustradas 3D: uma página por cena, na seção da lição
@@ -608,6 +895,27 @@ export function buildApostilaPdf(
   // duas seções gerava página de lição duplicada no PDF)
   const seenScenePages = new Set<string>();
   course.modules.forEach((mod, mi) => {
+    // Divisória de seção: página escura de respiro, como livro de verdade
+    const divider = new Page();
+    divider.rect(0, 0, 595, 842, '0.01 0.13 0.07');
+    divider.rect(0, 0, 595, 10, GOLD_DIM);
+    divider.rect(0, 832, 595, 10, GOLD_DIM);
+    divider.branchH(492, 716, 44, 'GS35');
+    divider.text(String(mi + 1).padStart(2, '0'), 48, 250, 92, true, '0.05 0.35 0.18');
+    divider.text(`SEÇÃO ${mi + 1} DE ${course.modules.length}`, 52, 292, 13, true, GOLD);
+    divider.y = 344;
+    for (const line of wrap(mod.title, 30)) { divider.text(line, 48, divider.y, 30, true, WHITE); divider.y += 38; }
+    divider.line(48, divider.y + 4, 250, divider.y + 4, GOLD, 2.5);
+    divider.y += 44;
+    divider.text('Nesta seção:', 48, divider.y, 12, true, GOLD); divider.y += 26;
+    for (const l of mod.lessons) {
+      for (const line of wrap(`- ${l.title} (${l.minutes} min)`, 64)) {
+        divider.text(line, 64, divider.y, 11.5, false, '0.88 0.92 0.88'); divider.y += 17;
+      }
+    }
+    divider.y += 14;
+    divider.text('Ao fim: avaliação da seção (nota mínima 60) e cartão de bancada destacável.', 48, divider.y, 11, true, '0.2 1 0.5');
+    pages.push(divider);
     const head = new Page(); head.y = 90;
     head.rect(0, 0, 595, 10, GREEN);
     head.text(`Seção ${mi + 1}`, 48, head.y, 14, true, '0 0.45 0.2'); head.y += 34;
@@ -712,13 +1020,93 @@ export function buildApostilaPdf(
       for (let i = 0; i < 4 && p.y < 780; i++) { p.line(48, p.y, 547, p.y); p.y += 26; }
       pages.push(p);
     }
+    // Cartão de bancada destacável da seção: imprimir, levar ao carro
+    const card = new Page(); card.y = 64;
+    card.rect(0, 0, 595, 10, GOLD_DIM);
+    card.text(`CARTÃO DE BANCADA — Seção ${mi + 1}`, 48, card.y, 16, true, '0 0.4 0.18'); card.y += 24;
+    card.para(mod.title, 48, 64, 13, 17, true); card.y += 4;
+    card.para('Imprima esta página ou copie à mão. Risque cada item no carro; medição sem anotação não é prova.', 48, 74, 10.5, 14, false, '0.4 0.45 0.4');
+    card.y += 10;
+    for (const lesson of mod.lessons) {
+      if (card.y > 700) break;
+      card.para(lesson.title, 48, 70, 11.5, 15, true, '0 0.45 0.2');
+      for (const item of lesson.checklist.slice(0, 4)) {
+        if (card.y > 740) break;
+        card.rect(56, card.y - 10, 12, 12, WHITE, '0 0.45 0.2');
+        card.para(item, 78, 68, 10.5, 14);
+      }
+      card.y += 6;
+    }
+    if (card.y < 640) {
+      card.y += 8;
+      card.text('MEDIÇÕES DESTA SEÇÃO', 48, card.y, 12, true, '0 0.4 0.18'); card.y += 22;
+      const cols: Array<[string, number]> = [['O que medi', 48], ['Esperado', 250], ['Medido', 360], ['Decisão', 452]];
+      for (const [t, x] of cols) card.text(t, x, card.y, 10, true, '0.4 0.45 0.4');
+      card.y += 10; card.line(48, card.y, 547, card.y, GOLD_DIM, 1.2); card.y += 30;
+      for (let r = 0; r < 5 && card.y < 770; r++) {
+        for (const [, x] of cols.slice(1)) card.line(x - 8, card.y, x - 8, card.y - 24, '0.8 0.85 0.8', 0.7);
+        card.line(48, card.y, 547, card.y, '0.8 0.85 0.8', 0.7); card.y += 30;
+      }
+    }
+    card.text('✂ - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - - -', 48, 796, 9, false, '0.6 0.65 0.6');
+    pages.push(card);
   });
+  // Glossário consolidado + índice de códigos citados
+  const glossary = new Map<string, string>();
+  const codeIndex = new Map<string, Set<string>>();
+  for (const mod of course.modules) for (const lesson of mod.lessons) {
+    for (const [term, meaning] of lesson.deep?.glossary || []) if (!glossary.has(term)) glossary.set(term, meaning);
+    const hay = [lesson.title, ...lesson.body, ...(lesson.deep?.causes || []), lesson.deep?.caseStudy || ''].join(' ');
+    for (const m of hay.matchAll(/\b[PBCU][0-9]{4}\b/g)) {
+      if (!codeIndex.has(m[0])) codeIndex.set(m[0], new Set());
+      codeIndex.get(m[0])!.add(lesson.title);
+    }
+  }
+  if (glossary.size) {
+    let g = new Page(); g.y = 64;
+    g.rect(0, 0, 595, 10, GOLD_DIM);
+    g.text('Glossário consolidado', 48, g.y, 20, true); g.y += 30;
+    g.para('Todos os termos das lições, num lugar só, para consultar na bancada.', 48, 74, 11, 15, false, '0.4 0.45 0.4'); g.y += 12;
+    for (const [term, meaning] of [...glossary.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
+      if (g.y > 740) { pages.push(g); g = new Page(); g.y = 64; g.text('Glossário (continuação)', 48, g.y, 16, true); g.y += 34; }
+      g.para(`${term}: ${meaning}`, 48, 76, 10.5, 14);
+      g.y += 3;
+    }
+    pages.push(g);
+  }
+  if (codeIndex.size) {
+    let c = new Page(); c.y = 64;
+    c.rect(0, 0, 595, 10, GOLD_DIM);
+    c.text('Índice de códigos citados', 48, c.y, 20, true); c.y += 30;
+    c.para('Código de falha não é diagnóstico: é o começo do teste. Volte à lição indicada e prove antes de trocar.', 48, 74, 11, 15, true, '0 0.45 0.2'); c.y += 12;
+    for (const [code, titles] of [...codeIndex.entries()].sort()) {
+      if (c.y > 740) { pages.push(c); c = new Page(); c.y = 64; c.text('Índice de códigos (continuação)', 48, c.y, 16, true); c.y += 34; }
+      c.para(`${code} — ${[...titles].join('; ')}`, 48, 76, 10.5, 14);
+      c.y += 3;
+    }
+    pages.push(c);
+  }
   const end = new Page(); end.y = 90;
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
   end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.', 48, 74, 12, 18);
   end.y += 12;
   end.para('Curso livre de aperfeiçoamento profissional: certificado de conclusão online, não é diploma tecnico nem reconhecimento do MEC. Prática guiada evidenciada e autoavaliada, não supervisionada, não entra na carga certificada.', 48, 74, 11, 16, true);
+  end.y += 18;
+  end.para('Próximo passo', 48, 64, 16, 20, true, '0 0.45 0.2');
+  end.para('1. Faça a prova final no AVA e emita seu certificado verificável. 2. Leve um cartão de bancada para o próximo carro real e registre a medição. 3. Traga o caso para a OficIA: diagnóstico aprovado vira conhecimento da sua oficina na OricIA. 4. Escolha a próxima trilha por cargo na EDUCA — Recepção, Oficina ou Gestão.', 48, 74, 12, 18);
   pages.push(end);
+  // Contracapa
+  const back = new Page();
+  back.rect(0, 0, 595, 842, '0.01 0.13 0.07');
+  back.rect(0, 0, 595, 10, GOLD_DIM);
+  back.rect(0, 832, 595, 10, GOLD_DIM);
+  back.branchH(297, 330, 120, 'GS100');
+  back.center('HENIZA EDUCA', 540, 20, true, WHITE, 8);
+  back.center('Formar gente é o negócio.', 576, 14, true, GOLD);
+  back.center('Antes de trocar a peça, prove.', 606, 12, false, '0.88 0.92 0.88');
+  back.center('educa.heniza.com', 720, 13, true, '0.2 1 0.5');
+  back.center('Curso livre de aperfeiçoamento profissional. Não é diploma técnico nem reconhecimento do MEC.', 756, 9, false, '0.75 0.8 0.75');
+  pages.push(back);
   // Marca d'água: H tecnológico gigante cobrindo a folha toda, ramos
   // até as bordas, 95% de transparência (GS05), atrás do conteúdo.
   // Vai como XObject compartilhado: um desenho só para o PDF inteiro.
@@ -726,7 +1114,7 @@ export function buildApostilaPdf(
   wm.branchH(297, 421, 460, 'GS05', true, true);
   // Rodapé e numeração (menos capa)
   pages.forEach((p, i) => {
-    if (i === 0) return;
+    if (i === 0 || i === pages.length - 1) return;
     // Páginas escuras (esquema): marca depois do fundo, antes do conteúdo
     const darkBg = p.ops[0]?.includes(`${DARK} rg 0 0 595 842 re f`);
     if (darkBg) p.ops.splice(2, 0, '/Wm Do');
@@ -810,7 +1198,7 @@ export function buildCertificatePdf(
   cols.forEach(([label, value], i) => {
     const cx = 196 + i * 225;
     if (i > 0) p.line(cx - 112, colY - 4, cx - 112, colY + 34, GOLD_DIM, 1);
-    const labelW = label.length * (10 * 0.58 + 1.5);
+    const labelW = measureText(label, 10, true, false, 1.5);
     p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(cx - labelW / 2)} ${fmt(595 - colY)} Td (${esc(label)}) Tj ET`);
     const valueSize = value.length > 24 ? 13 : 16;
     const valueW = p.serifWidth(value, valueSize, true);
@@ -825,7 +1213,7 @@ export function buildCertificatePdf(
   // Código de verificação, à direita do selo inferior (na arte)
   const codeCx = 640;
   const codeLabel = 'CÓDIGO DE VERIFICAÇÃO';
-  const codeLabelW = codeLabel.length * (10 * 0.58 + 1.5);
+  const codeLabelW = measureText(codeLabel, 10, true, false, 1.5);
   p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(codeCx - codeLabelW / 2)} ${fmt(595 - 508)} Td (${esc(codeLabel)}) Tj ET`);
   p.serif(cert.code, codeCx - p.serifWidth(cert.code, 17, true) / 2, 534, 17, true, CREAM);
   p.serif(verifyUrl, codeCx - p.serifWidth(verifyUrl, 10.5) / 2, 554, 10.5, false, MUTED);
