@@ -17,6 +17,7 @@ import { CROCHET_DEEP } from './courseCrocheArt.js';
 import { IA_BASIC_DEEP } from './courseIAInicianteTech.js';
 import { IA_MID_DEEP } from './courseIAIntermediarioTech.js';
 import { IA_ADV_DEEP } from './courseIAAvancadoTech.js';
+import { ESTETICA_DEEP } from './courseEsteticaSante.js';
 import { comercialDeep } from './courseComercial.js';
 import { modernaDeep } from './courseEletricaModerna.js';
 import { sistemasOperacaoDeep } from './courseSistemasOperacao.js';
@@ -50,6 +51,7 @@ const ALL: Record<string, LessonDeep> = {
   ...IA_BASIC_DEEP,
   ...IA_MID_DEEP,
   ...IA_ADV_DEEP,
+  ...ESTETICA_DEEP,
   ...comercialDeep,
   ...modernaDeep,
   ...sistemasOperacaoDeep,

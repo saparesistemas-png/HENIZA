@@ -532,8 +532,8 @@ export function buildApostilaPdf(
     m.lessons.flatMap((l) => (l.schematics || []).map((schematic) => schematic.id))))];
   const illustrationTotal = generatedIllustrations.length + sceneIds.length + schematicIds.length;
   const isWorkshopCourse = course.id === 'diagnostico-automotivo-essencial' || sceneIds.length > 0 || schematicIds.length > 0;
-  if (!sceneIds.includes('motor')) sceneIds.unshift('motor');
-  const isOficIA = /oficia/i.test(course.title);
+  const isOficIA = course.id === 'diagnostico-automotivo-essencial';
+  if (isOficIA && !sceneIds.includes('motor')) sceneIds.unshift('motor');
   // A capa da apostila OficIA usa o motor aberto ao fundo; garante a
   // arte mesmo se nenhuma lição trouxer essa cena.
   if (isOficIA && !sceneIds.includes('motor-interno')) sceneIds.push('motor-interno');
@@ -665,7 +665,7 @@ export function buildApostilaPdf(
   frame(18, 1.6, GOLD_DIM); frame(26, 0.8, GOLD); frame(32, 1, GOLD_DIM);
   // Instituição no topo, palavra única e uniforme
   cover.centerSerif('HENIZA EDUCA', 104, 38, true, CREAM, 4);
-  cover.center('FORMAÇÃO · TECNOLOGIA · OFICINA', 136, 12, true, GOLD, 2.5);
+  cover.center(isOficIA ? 'FORMAÇÃO · TECNOLOGIA · OFICINA' : 'HENIZA EDUCA · CURSO LIVRE', 136, 12, true, GOLD, 2.5);
   rule(158, 170);
   // Título do curso ligado ao projeto central, na base, sem competir
   rule(628, 170);
@@ -690,17 +690,21 @@ export function buildApostilaPdf(
   open.rect(0, 0, 595, 10, GOLD_DIM);
   open.rect(0, 832, 595, 10, GOLD_DIM);
   open.branchH(500, 110, 40, 'GS35');
-  open.text('ANTES DE TROCAR A PEÇA,', 48, 120, 27, true, WHITE);
-  open.text('PROVE.', 48, 154, 27, true, '0.2 1 0.5');
+  open.text(isOficIA ? 'ANTES DE TROCAR A PEÇA,' : 'APRENDER, PRATICAR,', 48, 120, 27, true, WHITE);
+  open.text(isOficIA ? 'PROVE.' : 'PROVAR.', 48, 154, 27, true, '0.2 1 0.5');
   open.line(48, 172, 250, 172, GOLD, 2.5);
   open.y = 204;
   const openPara = (t: string, bold = false, rgb = '0.88 0.92 0.88') => {
     for (const line of wrap(t, 68)) { open.text(line, 48, open.y, 12, bold, rgb); open.y += 18; }
     open.y += 8;
   };
-  openPara('Esta apostila não forma trocador de peças. Forma quem recebe o carro, escuta o cliente, testa antes de condenar, orça com prova, executa com registro e entrega sem retrabalho.');
-  openPara('O carro anda em sete etapas, sempre nesta ordem:', true, GOLD);
-  const stages = ['Recepção', 'Diagnóstico', 'Orçamento', 'Aprovação', 'Execução', 'Pagamento', 'Entrega'];
+  openPara(isOficIA
+    ? 'Esta apostila não forma trocador de peças. Forma quem recebe o carro, escuta o cliente, testa antes de condenar, orça com prova, executa com registro e entrega sem retrabalho.'
+    : 'Esta apostila acompanha o curso no AVA: perspectiva, ilustração, lições, prática registrada e avaliação em cada seção, com prova final e certificado só no final.');
+  openPara(isOficIA ? 'O carro anda em sete etapas, sempre nesta ordem:' : 'Cada seção anda no mesmo ciclo, sempre nesta ordem:', true, GOLD);
+  const stages = isOficIA
+    ? ['Recepção', 'Diagnóstico', 'Orçamento', 'Aprovação', 'Execução', 'Pagamento', 'Entrega']
+    : ['Perspectiva', 'Ilustração', 'Lições', 'Prática', 'Avaliação', 'Prova final', 'Certificado'];
   stages.forEach((stage, i) => {
     const x = 48 + i * 72;
     open.circle(x + 24, open.y + 16, 17, i % 2 ? GOLD : GREEN);
@@ -710,23 +714,32 @@ export function buildApostilaPdf(
     if (i < stages.length - 1) open.line(x + 44, open.y + 16, x + 68, open.y + 16, GOLD_DIM, 1.5);
   });
   open.y += 86;
-  openPara('Como usar na bancada', true, GOLD);
-  const uses: Array<[string, string]> = [
+  openPara(isOficIA ? 'Como usar na bancada' : 'Como usar esta apostila', true, GOLD);
+  const uses: Array<[string, string]> = isOficIA ? [
     ['Leia a lição', 'sintoma, causas baratas primeiro e o teste que decide.'],
     ['Meça e anote', 'cada lição tem espaço de medição e anotação. Número anotado vale mais que memória.'],
     ['Use o cartão da seção', 'checklist destacável ao fim de cada seção: imprima, leve para o carro, risque à mão.'],
     ['Prove no AVA', 'peças vivas, esquemas tocáveis, prática evidenciada e prova em educa.heniza.com.'],
+  ] : [
+    ['Veja a ilustração', 'os pontos numerados e a legenda de cada seção mostram o que olhar antes das lições.'],
+    ['Leia e pratique', 'cada lição tem prática guiada com tempo e espaço de anotação. Registro vale mais que memória.'],
+    ['Use o cartão da seção', 'checklist destacável ao fim de cada seção: imprima, leve para a prática, risque à mão.'],
+    ['Prove no AVA', 'avaliação por seção com nota mínima 60, prova final e certificado em educa.heniza.com.'],
   ];
   for (const [t, d] of uses) openPara(`${t}: ${d}`);
   open.y += 6;
   open.rect(48, open.y - 16, 499, 74, '0.03 0.2 0.11', GOLD_DIM);
   open.y += 8;
-  for (const line of wrap('REGRA DE PARADA: híbrido/alta tensão, airbag e elevador sem procedimento = pare e chame quem é habilitado. Nenhum diagnóstico vale um acidente.', 66)) {
+  for (const line of wrap(isOficIA
+    ? 'REGRA DE PARADA: híbrido/alta tensão, airbag e elevador sem procedimento = pare e chame quem é habilitado. Nenhum diagnóstico vale um acidente.'
+    : 'REGRA DA CASA: segurança e limite do próprio escopo acima de pressa e de venda. Na dúvida, pare, confira a fonte certa e registre a evidência.', 66)) {
     open.text(line, 64, open.y, 11.5, true, GOLD); open.y += 17;
   }
   open.y += 34;
   openPara('O que você leva desta apostila', true, GOLD);
-  const gains = ['Diagnóstico com prova, não com palpite', 'Orçamento que o cliente aprova entendendo', 'Execução sem retrabalho e entrega sem volta', 'Cartões de bancada para usar no carro real'];
+  const gains = isOficIA
+    ? ['Diagnóstico com prova, não com palpite', 'Orçamento que o cliente aprova entendendo', 'Execução sem retrabalho e entrega sem volta', 'Cartões de bancada para usar no carro real']
+    : ['Perspectiva e ilustração por seção', 'Prática guiada com registro', 'Avaliação com nota mínima 60', 'Certificado só no final'];
   gains.forEach((g, i) => {
     const x = 48 + (i % 2) * 256; const y = open.y + Math.floor(i / 2) * 74;
     open.rect(x, y, 243, 62, '0.03 0.2 0.11', GOLD_DIM);
@@ -753,13 +766,13 @@ export function buildApostilaPdf(
   fichaRow('Curso', course.title.replace(' - ', ' — '));
   fichaRow('Categoria', course.category || 'Curso livre de aperfeiçoamento profissional');
   if (course.system) fichaRow('Trilha', course.system);
-  fichaRow('Conteúdo', `${course.modules.length} seções · ${lessonsTotal} lições, com esquemas, peças vivas no AVA e cartão de bancada ao fim de cada seção.`);
+  fichaRow('Conteúdo', isOficIA ? `${course.modules.length} seções · ${lessonsTotal} lições, com esquemas, peças vivas no AVA e cartão de bancada ao fim de cada seção.` : `${course.modules.length} seções · ${lessonsTotal} lições, com ilustração por seção e cartão de prática ao fim de cada seção.`);
   fichaRow('Carga horária', `${formatHoursPdf(course.hours)} online certificadas${course.recommendedPracticeHours ? ` + até ${formatHoursPdf(course.recommendedPracticeHours)} de prática guiada recomendada à parte, evidenciada e autoavaliada, não supervisionada` : ''}.`);
   fichaRow('Objetivo', course.objective);
   fichaRow('Para quem', course.audience);
   fichaRow('Pré-requisito', course.prerequisite);
   fichaRow('Certificado', 'Certificado HENIZA EDUCA após as lições e a prova final aprovada (nota mínima 60), com código de verificação pública. Curso livre de qualificação: não é diploma técnico nem tem reconhecimento do MEC.');
-  fichaRow('Onde estudar', 'educa.heniza.com — lições, peças vivas, prática evidenciada e provas no AVA.');
+  fichaRow('Onde estudar', isOficIA ? 'educa.heniza.com — lições, peças vivas, prática evidenciada e provas no AVA.' : 'educa.heniza.com — lições, ilustrações, prática evidenciada e provas no AVA.');
   pages.push(ficha);
   // Sumário (paginado: curso completo tem muitas seções)
   let toc = new Page(); toc.y = 70;
@@ -786,7 +799,7 @@ export function buildApostilaPdf(
   if (isWorkshopCourse) {
     toc.para('Especificação de modelo se confere sempre no manual do veículo.', 48, 72, 11, 16);
   }
-  toc.para('Ao fim de cada seção: cartão de bancada destacável (checklist + medições). Ao fim da apostila: glossário consolidado e índice de códigos citados.', 48, 72, 11, 16, true);
+  toc.para(isOficIA ? 'Ao fim de cada seção: cartão de bancada destacável (checklist + medições). Ao fim da apostila: glossário consolidado e índice de códigos citados.' : 'Ao fim de cada seção: cartão de prática destacável (checklist + registro). Ao fim da apostila: glossário consolidado.', 48, 72, 11, 16, true);
   toc.para(`Carga online certificada: ${formatHoursPdf(course.hours)} de conteúdo e avaliações online. A prática guiada das lições (até ${formatHoursPdf(course.recommendedPracticeHours || 0)}) é recomendada e não é conferida pelo AVA, por isso não entra na carga certificada. Os tempos por lição no sumário somam leitura e prática recomendada.`, 48, 72, 11, 16, true);
   pages.push(toc);
   // Cenas ilustradas 3D: uma página por cena, na seção da lição
@@ -850,8 +863,12 @@ export function buildApostilaPdf(
       + (compText ? 4 + wrap(compText, 70).length * 14.5 : 0) + 18;
     const restH = 34 + wrap(spec.caption, 74).length * 17 + 10 + 26
       + spec.points.length * 24 + 8 + studyH + 18 + 30;
-    const boxX = 48; const boxY = page.y; const boxW = 499;
+    // Arte 960x600 (8:5): altura menor encolhe a largura junto,
+    // centralizada — nunca esticar a imagem em caixa variável.
+    const boxY = page.y;
     const boxH = Math.max(200, Math.min(312, 772 - boxY - restH));
+    const boxW = Math.min(499, boxH * 8 / 5);
+    const boxX = 48 + (499 - boxW) / 2;
     page.image(boxX, boxY, boxW, boxH, artIndex.get(spec.id));
     page.y = boxY + boxH + 34;
     page.para(spec.caption, 48, 74, 12, 17, true, '0.12 0.2 0.14');
@@ -914,7 +931,7 @@ export function buildApostilaPdf(
       }
     }
     divider.y += 14;
-    divider.text('Ao fim: avaliação da seção (nota mínima 60) e cartão de bancada destacável.', 48, divider.y, 11, true, '0.2 1 0.5');
+    divider.text(isOficIA ? 'Ao fim: avaliação da seção (nota mínima 60) e cartão de bancada destacável.' : 'Ao fim: avaliação da seção (nota mínima 60) e cartão de prática destacável.', 48, divider.y, 11, true, '0.2 1 0.5');
     pages.push(divider);
     const head = new Page(); head.y = 90;
     head.rect(0, 0, 595, 10, GREEN);
@@ -1023,9 +1040,9 @@ export function buildApostilaPdf(
     // Cartão de bancada destacável da seção: imprimir, levar ao carro
     const card = new Page(); card.y = 64;
     card.rect(0, 0, 595, 10, GOLD_DIM);
-    card.text(`CARTÃO DE BANCADA — Seção ${mi + 1}`, 48, card.y, 16, true, '0 0.4 0.18'); card.y += 24;
+    card.text(`${isOficIA ? 'CARTÃO DE BANCADA' : 'CARTÃO DE PRÁTICA'} — Seção ${mi + 1}`, 48, card.y, 16, true, '0 0.4 0.18'); card.y += 24;
     card.para(mod.title, 48, 64, 13, 17, true); card.y += 4;
-    card.para('Imprima esta página ou copie à mão. Risque cada item no carro; medição sem anotação não é prova.', 48, 74, 10.5, 14, false, '0.4 0.45 0.4');
+    card.para(isOficIA ? 'Imprima esta página ou copie à mão. Risque cada item no carro; medição sem anotação não é prova.' : 'Imprima esta página ou copie à mão. Risque cada item ao praticar; prática sem registro não vira evidência.', 48, 74, 10.5, 14, false, '0.4 0.45 0.4');
     card.y += 10;
     for (const lesson of mod.lessons) {
       if (card.y > 700) break;
@@ -1039,8 +1056,8 @@ export function buildApostilaPdf(
     }
     if (card.y < 640) {
       card.y += 8;
-      card.text('MEDIÇÕES DESTA SEÇÃO', 48, card.y, 12, true, '0 0.4 0.18'); card.y += 22;
-      const cols: Array<[string, number]> = [['O que medi', 48], ['Esperado', 250], ['Medido', 360], ['Decisão', 452]];
+      card.text(isOficIA ? 'MEDIÇÕES DESTA SEÇÃO' : 'REGISTRO DA PRÁTICA DESTA SEÇÃO', 48, card.y, 12, true, '0 0.4 0.18'); card.y += 22;
+      const cols: Array<[string, number]> = isOficIA ? [['O que medi', 48], ['Esperado', 250], ['Medido', 360], ['Decisão', 452]] : [['O que pratiquei', 48], ['Esperado', 250], ['Resultado', 360], ['Próximo passo', 452]];
       for (const [t, x] of cols) card.text(t, x, card.y, 10, true, '0.4 0.45 0.4');
       card.y += 10; card.line(48, card.y, 547, card.y, GOLD_DIM, 1.2); card.y += 30;
       for (let r = 0; r < 5 && card.y < 770; r++) {
@@ -1066,7 +1083,7 @@ export function buildApostilaPdf(
     let g = new Page(); g.y = 64;
     g.rect(0, 0, 595, 10, GOLD_DIM);
     g.text('Glossário consolidado', 48, g.y, 20, true); g.y += 30;
-    g.para('Todos os termos das lições, num lugar só, para consultar na bancada.', 48, 74, 11, 15, false, '0.4 0.45 0.4'); g.y += 12;
+    g.para(isOficIA ? 'Todos os termos das lições, num lugar só, para consultar na bancada.' : 'Todos os termos das lições, num lugar só, para consultar durante a prática.', 48, 74, 11, 15, false, '0.4 0.45 0.4'); g.y += 12;
     for (const [term, meaning] of [...glossary.entries()].sort((a, b) => a[0].localeCompare(b[0]))) {
       if (g.y > 740) { pages.push(g); g = new Page(); g.y = 64; g.text('Glossário (continuação)', 48, g.y, 16, true); g.y += 34; }
       g.para(`${term}: ${meaning}`, 48, 76, 10.5, 14);
@@ -1093,7 +1110,7 @@ export function buildApostilaPdf(
   end.para('Curso livre de aperfeiçoamento profissional: certificado de conclusão online, não é diploma tecnico nem reconhecimento do MEC. Prática guiada evidenciada e autoavaliada, não supervisionada, não entra na carga certificada.', 48, 74, 11, 16, true);
   end.y += 18;
   end.para('Próximo passo', 48, 64, 16, 20, true, '0 0.45 0.2');
-  end.para('1. Faça a prova final no AVA e emita seu certificado verificável. 2. Leve um cartão de bancada para o próximo carro real e registre a medição. 3. Traga o caso para a OficIA: diagnóstico aprovado vira conhecimento da sua oficina na OricIA. 4. Escolha a próxima trilha por cargo na EDUCA — Recepção, Oficina ou Gestão.', 48, 74, 12, 18);
+  end.para(isOficIA ? '1. Faça a prova final no AVA e emita seu certificado verificável. 2. Leve um cartão de bancada para o próximo carro real e registre a medição. 3. Traga o caso para a OficIA: diagnóstico aprovado vira conhecimento da sua oficina na OricIA. 4. Escolha a próxima trilha por cargo na EDUCA — Recepção, Oficina ou Gestão.' : '1. Faça a prova final no AVA e emita seu certificado verificável. 2. Refaça a prática final registrando o resultado. 3. Escolha o próximo curso da sua trilha na EDUCA.', 48, 74, 12, 18);
   pages.push(end);
   // Contracapa
   const back = new Page();
@@ -1103,7 +1120,7 @@ export function buildApostilaPdf(
   back.branchH(297, 330, 120, 'GS100');
   back.center('HENIZA EDUCA', 540, 20, true, WHITE, 8);
   back.center('Formar gente é o negócio.', 576, 14, true, GOLD);
-  back.center('Antes de trocar a peça, prove.', 606, 12, false, '0.88 0.92 0.88');
+  back.center(isOficIA ? 'Antes de trocar a peça, prove.' : 'Prática registrada, certificado verificável.', 606, 12, false, '0.88 0.92 0.88');
   back.center('educa.heniza.com', 720, 13, true, '0.2 1 0.5');
   back.center('Curso livre de aperfeiçoamento profissional. Não é diploma técnico nem reconhecimento do MEC.', 756, 9, false, '0.75 0.8 0.75');
   pages.push(back);
@@ -1169,7 +1186,7 @@ export function buildCertificatePdf(
   }
   // Nome da instituição: H do logo (na arte) + letras grandes
   p.serif('ENIZA EDUCA', 248, 118, 47, true, CREAM, 7);
-  p.centerSerif('FORMAÇÃO  ·  TECNOLOGIA  ·  OFICINA', 152, 12.5, true, GOLD, 4);
+  p.centerSerif(track === 'Tech · Oficina' ? 'FORMAÇÃO  ·  TECNOLOGIA  ·  OFICINA' : 'HENIZA EDUCA · CURSO LIVRE', 152, 12.5, true, GOLD, 4);
   const rule = (y: number) => {
     p.line(118, y, 398, y, GOLD_DIM, 1);
     p.line(444, y, 724, y, GOLD_DIM, 1);
@@ -1217,12 +1234,10 @@ export function buildCertificatePdf(
   p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(codeCx - codeLabelW / 2)} ${fmt(595 - 508)} Td (${esc(codeLabel)}) Tj ET`);
   p.serif(cert.code, codeCx - p.serifWidth(cert.code, 17, true) / 2, 534, 17, true, CREAM);
   p.serif(verifyUrl, codeCx - p.serifWidth(verifyUrl, 10.5) / 2, 554, 10.5, false, MUTED);
-  const practiceHours = cert.practiceHours ?? (cert.courseId === 'diagnostico-automotivo-essencial' ? 14.8 : undefined);
+  const practiceHours = cert.practiceHours;
   if (practiceHours) {
     p.centerSerif(
-      cert.hours > 8
-        ? 'Carga registrada na emissão; a prática guiada é evidenciada e autoavaliada, não supervisionada.'
-        : `Mais até ${formatHoursPdf(practiceHours)} de prática guiada evidenciada e autoavaliada, não supervisionada pelo AVA e fora da carga certificada.`,
+      `Mais até ${formatHoursPdf(practiceHours)} de prática guiada evidenciada e autoavaliada, não supervisionada pelo AVA e fora da carga certificada.`,
       562, 9.5, false, MUTED);
   }
   p.centerSerif(

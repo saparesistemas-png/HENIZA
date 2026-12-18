@@ -32,10 +32,10 @@ const TRAILS = [
     text: 'Quatro cursos livres: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
   },
   {
-    door: 'SANTÉ',
+    door: 'SANTÉ · Gestão de clínicas de estética',
     color: '#2DD4BF',
-    ready: false,
-    text: 'Formação para quem cuida: tecnologia, dados e rastreabilidade a favor da saúde.',
+    ready: true,
+    text: 'Um curso livre: Gestão para Clínicas de Estética SANTÉ — do portão ao lixo (chegada e acessibilidade, agenda, triagem e anamnese, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, precificação, marketing ético, intercorrências, pós-atendimento, resíduos e PGRSS, licenças e indicadores), com prova final e certificado de conclusão. Não habilita procedimento nem substitui responsável técnico ou licença.',
   },
 ];
 

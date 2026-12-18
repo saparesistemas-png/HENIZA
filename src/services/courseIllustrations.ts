@@ -151,6 +151,26 @@ const ENTRIES: Record<string, Entry[]> = {
     ['productai', 'Produto de IA precisa de confiança', 'Métrica de valor, experiência honesta, preço e suporte sustentam adoção.', 'Valor medido', 'Confiança', 'Suporte'],
     ['governance', 'Governança transforma risco em responsabilidade', 'Risco mapeado, dono definido e projeto final arquitetural fecham a escada.', 'Risco', 'Responsável', 'Projeto final'],
   ],
+  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': [
+    ['clinicgate', 'Do portão à espera, sem barreira e sem exposição', 'Caminho sinalizado, acesso livre e recepção discreta abrem a jornada da clínica.', 'Acesso livre', 'Recepção discreta', 'Espera acolhedora'],
+    ['clinicagenda', 'Agenda com tempo real de limpeza e registro', 'Vaga que inclui preparo, troca e margem não atrasa nem atropela a segurança.', 'Tempo real', 'Limpeza na grade', 'Margem de imprevisto'],
+    ['clinictriage', 'Anamnese e consentimento antes de tocar', 'Perguntar, registrar e explicar risco e alternativa decidem se pode atender.', 'Anamnese completa', 'Sinal de alerta', 'Consentimento entendido'],
+    ['clinicrecord', 'Prontuário completo, foto protegida', 'Lote, parâmetro e evolução registrados; imagem clínica fora da rede social.', 'Registro na hora', 'Foto com autorização', 'Acesso controlado'],
+    ['clinicplan', 'Plano por etapas, sem promessa de resultado', 'Objetivo, custo, intervalo e critério de parada alinham expectativa com verdade.', 'Avaliação honesta', 'Etapas e custo', 'Reavaliação'],
+    ['clinicflow', 'Sala com fluxo limpo e sujo separados', 'Material limpo protegido, usado saindo sem cruzar e resíduo no lugar certo.', 'Área limpa', 'Caminho do usado', 'Resíduo identificado'],
+    ['clinicbio', 'Mãos higienizadas e EPI pelo risco', 'Barreira certa para cada tarefa, trocada a cada cliente sem passear pela clínica.', 'Higiene das mãos', 'EPI pelo risco', 'Descarte correto'],
+    ['clinicsterile', 'Do instrumental sujo ao pacote estéril provado', 'Limpeza, embalagem, indicador e registro fecham o ciclo sem atalho.', 'Limpeza primeiro', 'Indicador no pacote', 'Registro do ciclo'],
+    ['clinicstock', 'Estoque com validade, lote e rastreio', 'Receber conferindo, girar pelo vencimento e responder qual lote foi usado em quem.', 'Validade conferida', 'Giro do estoque', 'Lote rastreável'],
+    ['clinicdevice', 'Equipamento mantido, calibrado e com dono', 'Manual, manutenção preventiva e interdição de defeito protegem a dose certa.', 'Manual e inventário', 'Calibração em dia', 'Defeito interditado'],
+    ['clinicteam', 'Equipe dentro do escopo, responsabilidade presente', 'Quem pode fazer o quê, com formação conferida e supervisão de verdade.', 'Matriz de escopos', 'Responsável técnico', 'Competência observada'],
+    ['clinicmoney', 'Preço com conta aberta e contrato claro', 'Custo completo, margem sobre o preço e pacote com saldo registrado.', 'Custo completo', 'Margem certa', 'Contrato sem letra miúda'],
+    ['clinicmarketing', 'Marketing ético, antes-e-depois autorizado', 'Processo e limite divulgados sem promessa, imagem só com autorização específica.', 'Sem promessa', 'Imagem autorizada', 'Comparação honesta'],
+    ['clinicemergency', 'Intercorrência reconhecida cedo e conduzida', 'Interromper, proteger, acionar, registrar e acompanhar até resolver.', 'Parar e proteger', 'Emergência acionada', 'Registro e acompanhamento'],
+    ['clinicafter', 'Pós-atendimento que continua em casa', 'Orientação escrita, sinais de alerta e retorno programado pelo plano.', 'Orientação escrita', 'Sinal de alerta', 'Retorno e reavaliação'],
+    ['clinicwaste', 'Resíduo segregado do recipiente à coleta', 'Perfurocortante rígido, químico fora do ralo e coleta com comprovante: o lixo sério.', 'Segregar na origem', 'Recipiente rígido', 'Coleta comprovada'],
+    ['cliniclicense', 'Licença vigente conferida na fonte oficial', 'Mapa de licenças, calendário de renovação e fiscalização recebida sem pânico.', 'Mapa de licenças', 'Validade em dia', 'Fonte oficial'],
+    ['clinicindicators', 'Indicadores e auditoria fecham o ciclo', 'Segurança, agenda, retorno e caixa revisados; correção por risco, do portão ao lixo.', 'Painel revisado', 'Auditoria com evidência', 'Correção por risco'],
+  ],
 };
 
 const FAMILY: Record<string, string> = {
@@ -161,6 +181,7 @@ const FAMILY: Record<string, string> = {
   'fotografia-art-do-olhar-ao-portfolio': 'foto',
   'bordado-art-do-risco-a-peca': 'bordado',
   'croche-art-do-fio-a-peca': 'croche',
+  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': 'sante',
 };
 
 export function illustrationForSection(
@@ -199,6 +220,7 @@ const PALETTES: Record<string, Palette> = {
   bordado: { bg1: '#2a0f1d', bg2: '#4c1d35', accent: '#fb7185', accent2: '#34d399', gold: '#fde68a', cream: '#fff7f2', ink: '#35101f', panel: '#3b1729' },
   croche: { bg1: '#211006', bg2: '#47220f', accent: '#fb923c', accent2: '#2dd4bf', gold: '#fde68a', cream: '#fff8ec', ink: '#2b1608', panel: '#351b0d' },
   ia: { bg1: '#04140f', bg2: '#0b2b24', accent: '#00e065', accent2: '#00c2ff', gold: '#c4b5fd', cream: '#f2fff8', ink: '#04140f', panel: '#0a211b' },
+  sante: { bg1: '#04211d', bg2: '#0a3d36', accent: '#2dd4bf', accent2: '#f472b6', gold: '#fde68a', cream: '#f0fdfa', ink: '#04211d', panel: '#08302a' },
   educa: { bg1: '#07130c', bg2: '#17301f', accent: '#00e065', accent2: '#ffd166', gold: '#ffd166', cream: '#f7fff8', ink: '#07130c', panel: '#0d2016' },
 };
 
@@ -1143,6 +1165,166 @@ const MOTIFS: Record<string, MotifFn> = {
     + circ(760, 300, 78, p.gold) + text(760, 322, '✓', 68, p.ink, 900)
     + rr(675, 410, 170, 52, 26, p.cream) + text(760, 445, 'registrado', 23, p.ink, 900),
     [[145, 255], [480, 285], [700, 240]]),
+  clinicgate: (p) => R(
+    panel(90, 120, 300, 330, p, '#0a3d36')
+    + rr(130, 170, 90, 280, 10, p.cream) + rr(245, 170, 90, 280, 10, p.accent)
+    + circ(205, 320, 12, p.gold) + circ(262, 320, 12, p.gold)
+    + path('M 90 120 L 240 55 L 390 120 Z', p.gold)
+    + text(240, 100, 'SANTÉ', 30, p.ink, 900)
+    + strokePath('M 420 450 L 560 450 L 560 405 L 700 405 L 700 360 L 845 360', p.cream, 14)
+    + [0, 1, 2].map((i) => circ(470 + i * 140, 428 - i * 45, 26, i === 1 ? p.gold : p.accent)
+      + text(470 + i * 140, 437 - i * 45, String(i + 1), 24, p.ink, 900)).join('')
+    + rr(640, 130, 230, 110, 24, p.cream) + text(755, 178, 'recepção', 28, p.ink, 900)
+    + text(755, 212, 'sem exposição', 22, p.ink, 700)
+    + leaf(455, 250, 0.8, p.accent) + leaf(790, 300, 0.7, p.accent2, -140),
+    [[240, 285], [610, 405], [700, 360]]),
+  clinicagenda: (p) => R(
+    panel(110, 80, 520, 400, p, p.cream)
+    + rr(110, 80, 520, 64, 28, p.accent) + text(370, 122, 'AGENDA DO DIA', 30, '#fff', 900)
+    + [0, 1, 2, 3].map((i) => rr(145, 175 + i * 72, 150, 48, 12, i % 2 ? p.gold : p.accent2, 'opacity=".9"')
+      + rr(320, 175 + i * 72, 270 - i * 35, 48, 12, '#d7f5ee')
+      + text(220, 207 + i * 72, ['9h', '10h', '11h', '12h'][i], 24, p.ink, 900)).join('')
+    + circ(760, 210, 105, p.cream) + circ(760, 210, 88, 'none', `stroke="${p.accent}" stroke-width="8"`)
+    + line(760, 210, 760, 145, p.ink, 10) + line(760, 210, 815, 240, p.accent2, 10) + circ(760, 210, 13, p.gold)
+    + rr(660, 360, 210, 90, 22, p.accent) + text(765, 398, 'limpeza', 27, '#fff', 900) + text(765, 430, '+ registro', 23, '#fff', 800),
+    [[370, 250], [760, 210], [665, 365]]),
+  clinictriage: (p) => R(
+    checklist(105, 105, 300, p, ['alergias', 'remédios', 'histórico', 'alerta'])
+    + documentArt(470, 95, 250, 340, p, 'CONSENTIR')
+    + shield(795, 250, 0.85, p)
+    + rr(690, 400, 220, 62, 31, p.gold) + text(800, 440, 'entendeu?', 26, p.ink, 900)
+    + strokePath('M 410 270 L 465 270 M 725 270 L 745 270', p.gold, 9),
+    [[150, 150], [595, 265], [795, 250]]),
+  clinicrecord: (p) => R(
+    documentArt(105, 85, 300, 390, p, 'PRONTUÁRIO')
+    + panel(465, 100, 250, 330, p, '#0b2b4a')
+    + circ(590, 215, 62, p.cream) + path('M 490 400 C 520 320 660 320 690 400 Z', p.accent2)
+    + rr(500, 405, 180, 20, 10, p.cream, 'opacity=".6"')
+    + shield(800, 215, 0.8, p, 'lock')
+    + rr(700, 370, 190, 66, 33, p.accent) + text(795, 412, 'LGPD', 30, '#fff', 900),
+    [[255, 280], [590, 260], [800, 215]]),
+  clinicplan: (p) => R(
+    [0, 1, 2, 3].map((i) => panel(105 + i * 195, 330 - i * 72, 170, 130, p, i === 3 ? p.accent : '#0a3d36')
+      + circ(190 + i * 195, 375 - i * 72, 34, p.gold)
+      + text(190 + i * 195, 388 - i * 72, String(i + 1), 32, p.ink, 900)
+      + text(190 + i * 195, 435 - i * 72, ['avaliar', 'etapas', 'reavaliar', 'alta'][i], 22, '#fff', 900)).join('')
+    + strokePath('M 190 300 C 330 220 560 170 775 130', p.gold, 8, 'stroke-dasharray="14 11"')
+    + rr(300, 70, 360, 62, 31, p.cream) + text(480, 110, 'sem promessa de resultado', 25, p.ink, 900),
+    [[190, 375], [580, 230], [775, 160]]),
+  clinicflow: (p) => R(
+    panel(85, 95, 360, 360, p, '#0a3d36') + text(265, 145, 'ÁREA LIMPA', 28, p.accent, 900)
+    + [0, 1, 2].map((i) => rr(130 + i * 95, 200, 72, 120, 14, p.cream)
+      + rr(142 + i * 95, 225, 48, 16, 8, p.accent)).join('')
+    + rr(130, 365, 270, 34, 17, p.accent)
+    + panel(545, 95, 330, 360, p, '#3d2a0a') + text(710, 145, 'USADO / RESÍDUO', 27, p.gold, 900)
+    + path('M 640 200 L 780 200 L 755 410 L 665 410 Z', '#f59e0b')
+    + rr(625, 178, 170, 30, 12, '#b45309') + text(710, 320, 'sai', 34, '#fff', 900)
+    + strokePath('M 450 275 L 540 275', p.gold, 12) + path('M 540 275 L 512 255 L 512 295 Z', p.gold),
+    [[265, 270], [710, 300], [495, 240]]),
+  clinicbio: (p) => R(
+    circ(300, 255, 130, p.cream)
+    + [0, 1, 2, 3].map((i) => ell(235 + i * 44, 165, 20, 52, p.cream)).join('')
+    + path('M 205 300 C 230 400 380 400 400 295 L 385 430 L 220 430 Z', p.cream)
+    + [0, 1, 2].map((i) => circ(255 + i * 48, 300 + (i % 2) * 40, 17, p.accent, 'opacity=".85"')).join('')
+    + shield(610, 240, 1.0, p)
+    + rr(730, 150, 150, 200, 24, p.accent2) + rr(758, 118, 94, 44, 16, p.cream)
+    + text(805, 240, 'EPI', 36, '#fff', 900) + text(805, 282, 'pelo risco', 21, '#fff', 800)
+    + rr(520, 400, 300, 58, 29, p.gold) + text(670, 438, 'trocar a cada cliente', 24, p.ink, 900),
+    [[300, 280], [610, 240], [745, 165]]),
+  clinicsterile: (p) => R(
+    panel(90, 150, 300, 280, p, '#334155')
+    + rr(130, 205, 220, 150, 20, '#0f172a') + circ(240, 280, 58, p.accent, 'opacity=".8"')
+    + rr(130, 380, 220, 24, 12, p.gold) + text(240, 185, 'AUTOCLAVE', 25, p.cream, 900)
+    + [0, 1, 2].map((i) => rr(465 + i * 28, 160 + i * 78, 250, 62, 14, p.cream)
+      + rr(490 + i * 28, 180 + i * 78, 90, 22, 11, i === 1 ? p.accent2 : p.accent)
+      + circ(675 + i * 28, 191 + i * 78, 17, p.gold)).join('')
+    + checklist(745, 330, 160, p, ['ciclo', 'lote'])
+    + strokePath('M 395 290 L 455 290', p.gold, 11) + path('M 455 290 L 428 270 L 428 310 Z', p.gold),
+    [[240, 280], [590, 270], [760, 345]]),
+  clinicstock: (p) => R(
+    [0, 1, 2].map((r) => line(110, 205 + r * 120, 610, 205 + r * 120, p.cream, 10, 'opacity=".7"')
+      + [0, 1, 2, 3].map((c) => rr(140 + c * 118, 118 + r * 120, 82, 82, 14, [p.accent, p.accent2, p.gold, p.cream][(r + c) % 4])
+        + rr(155 + c * 118, 148 + r * 120, 52, 18, 9, '#fff', 'opacity=".85"')).join('')).join('')
+    + magnifier(745, 235, 92, p)
+    + rr(650, 390, 230, 70, 22, p.accent) + text(765, 420, 'validade', 27, '#fff', 900)
+    + text(765, 448, 'lote rastreável', 21, '#fff', 800),
+    [[300, 220], [745, 235], [660, 400]]),
+  clinicdevice: (p) => R(
+    panel(120, 110, 380, 320, p, '#0b2b4a')
+    + rr(165, 155, 290, 130, 20, '#071826') + waveform(190, 220, 240, 80, p, 22)
+    + [0, 1, 2].map((i) => circ(205 + i * 105, 350, 34, [p.accent, p.gold, p.accent2][i])).join('')
+    + strokePath('M 500 300 C 590 300 590 390 680 390', p.cream, 12)
+    + rr(650, 355, 190, 52, 24, p.accent2) + circ(845, 381, 24, p.gold)
+    + checklist(690, 95, 190, p, ['manual', 'calibrar', 'revisar']),
+    [[310, 260], [745, 385], [705, 110]]),
+  clinicteam: (p) => R(
+    [[240, 'gestão'], [480, 'técnica'], [720, 'equipe']].map(([x, label], i) =>
+      circ(Number(x), 205, 72, ['#c98a5e', '#8d5524', '#e0ac69'][i])
+      + path(`M ${Number(x) - 88} 430 C ${Number(x) - 70} 320 ${Number(x) + 70} 320 ${Number(x) + 88} 430 Z`, [p.accent, p.accent2, p.gold][i])
+      + rr(Number(x) - 78, 445, 156, 44, 22, p.cream)
+      + text(Number(x), 474, String(label), 23, p.ink, 900)).join('')
+    + shield(480, 105, 0.55, p)
+    + strokePath('M 330 250 L 390 250 M 570 250 L 630 250', p.gold, 9, 'stroke-dasharray="12 9"'),
+    [[240, 280], [480, 200], [720, 280]]),
+  clinicmoney: (p) => R(
+    panel(100, 90, 400, 380, p, p.cream)
+    + text(300, 145, 'CONTA ABERTA', 28, p.ink, 900)
+    + [['insumo', 'R$'], ['tempo', 'R$'], ['sala+resíduo', 'R$'], ['margem', '%']].map(([a, b], i) =>
+      rr(140, 180 + i * 62, 220, 20, 10, i === 3 ? p.accent : '#bfe9df')
+      + text(140, 172 + i * 62, a, 20, p.ink, 800, 'start')
+      + text(455, 200 + i * 62, b, 24, p.ink, 900)).join('')
+    + circ(690, 215, 110, p.gold) + circ(690, 215, 88, 'none', `stroke="#b45309" stroke-width="7"`)
+    + text(690, 242, 'R$', 62, p.ink, 900)
+    + documentArt(625, 345, 230, 130, p, 'CONTRATO'),
+    [[300, 280], [625, 150], [640, 360]]),
+  clinicmarketing: (p) => R(
+    panel(95, 105, 300, 340, p, '#475569') + text(245, 155, 'ANTES', 28, p.cream, 900)
+    + circ(245, 265, 72, '#cbd5e1') + path('M 165 445 C 190 360 300 360 325 445 Z', '#94a3b8')
+    + panel(455, 105, 300, 340, p, '#0a3d36') + text(605, 155, 'DEPOIS', 28, p.accent, 900)
+    + circ(605, 265, 72, '#e0ac69') + path('M 525 445 C 550 360 660 360 685 445 Z', p.accent2)
+    + shield(825, 215, 0.72, p)
+    + rr(720, 360, 190, 70, 22, p.gold) + text(815, 390, 'autorizado', 25, p.ink, 900)
+    + text(815, 418, 'sem promessa', 20, p.ink, 800),
+    [[245, 280], [605, 280], [825, 215]]),
+  clinicemergency: (p) => R(
+    circ(330, 270, 150, '#dc2626') + rr(285, 185, 90, 170, 14, '#fff') + rr(245, 225, 170, 90, 14, '#fff')
+    + panel(555, 110, 320, 180, p, p.cream)
+    + text(715, 168, 'PARAR', 36, '#dc2626', 900) + text(715, 212, 'proteger · acionar', 24, p.ink, 800)
+    + text(715, 250, 'registrar', 24, p.ink, 800)
+    + rr(555, 340, 320, 92, 24, p.accent) + text(715, 380, 'acompanhar', 29, '#fff', 900)
+    + text(715, 412, 'até resolver', 23, '#fff', 800),
+    [[330, 270], [575, 130], [575, 360]]),
+  clinicafter: (p) => R(
+    documentArt(100, 85, 290, 390, p, 'ORIENTAÇÃO PÓS')
+    + phone(470, 70, 230, 420, p)
+    + rr(500, 130, 170, 64, 20, p.accent) + text(585, 170, 'como você', 23, '#fff', 900)
+    + rr(500, 215, 140, 64, 20, p.cream) + text(570, 255, 'está?', 23, p.ink, 900)
+    + rr(500, 300, 170, 64, 20, p.gold) + text(585, 340, 'retorno', 24, p.ink, 900)
+    + circ(805, 215, 82, p.accent2) + text(805, 232, '!', 76, '#fff', 900)
+    + rr(715, 340, 190, 76, 22, p.cream) + text(810, 372, 'sinal de', 23, p.ink, 900)
+    + text(810, 400, 'alerta', 23, p.ink, 900),
+    [[245, 280], [500, 105], [805, 215]]),
+  clinicwaste: (p) => R(
+    [[180, '#64748b', 'comum'], [400, '#f59e0b', 'infectante'], [620, '#dc2626', 'perfuro'], [815, '#7c3aed', 'químico']].map(([x, color, label]) =>
+      path(`M ${Number(x) - 78} 190 L ${Number(x) + 78} 190 L ${Number(x) + 58} 440 L ${Number(x) - 58} 440 Z`, String(color))
+      + rr(Number(x) - 88, 160, 176, 34, 14, '#1f2937')
+      + text(Number(x), 330, String(label), 23, '#fff', 900)).join('')
+    + strokePath('M 585 120 L 650 185', p.cream, 9) + circ(578, 112, 15, p.gold)
+    + rr(300, 462, 360, 46, 23, p.accent) + text(480, 492, 'coleta com comprovante', 24, '#fff', 900),
+    [[400, 225], [620, 225], [325, 470]]),
+  cliniclicense: (p) => R(
+    documentArt(110, 80, 320, 400, p, 'LICENÇA')
+    + circ(360, 405, 58, p.gold) + circ(360, 405, 42, 'none', `stroke="#b45309" stroke-width="6"`)
+    + text(360, 422, '✓', 48, p.ink, 900)
+    + checklist(520, 100, 300, p, ['alvará', 'sanitária', 'resp. técnica', 'validade'])
+    + rr(545, 425, 280, 56, 28, p.accent) + text(685, 461, 'fonte oficial', 26, '#fff', 900),
+    [[270, 270], [545, 125], [560, 445]]),
+  clinicindicators: (p) => R(
+    panel(95, 90, 520, 380, p, '#0b2b4a') + chart(145, 140, 420, 240, p)
+    + text(355, 445, 'segurança · agenda · retorno · caixa', 23, p.cream, 800)
+    + magnifier(745, 225, 95, p)
+    + checklist(680, 360, 205, p, ['auditar', 'corrigir']),
+    [[355, 260], [745, 225], [695, 375]]),
 };
 
 function wrapLabel(label: string): string[] {

@@ -143,6 +143,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
 
       {id === 'cult' && <CultCatalog color={daughter.color} />}
       {id === 'art' && <ArtCourses color={daughter.color} />}
+      {id === 'sante' && <SanteCourse color={daughter.color} />}
 
       <a
         href={`mailto:${daughter.email}`}
@@ -213,6 +214,49 @@ function ArtCourses({ color }: { color: string }) {
           </a>
         </div>
       ))}
+    </section>
+  );
+}
+
+/**
+ * Curso da HENIZA SANTÉ na EDUCA: gestão de clínica de estética,
+ * curso livre completo com prova final e certificado de conclusão.
+ * Produto SANTÉ segue em desenvolvimento, sem invenção.
+ */
+function SanteCourse({ color }: { color: string }) {
+  return (
+    <section className="border-t border-tech-borda pt-6">
+      <h2 className="text-xl font-black text-white font-display">Curso da SANTÉ na EDUCA</h2>
+      <div
+        className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+        style={{ borderColor: `${color}66` }}
+      >
+        <p className="text-base font-black text-white font-display">
+          Curso de gestão para clínicas de estética <span style={{ color }}>SANTÉ</span>
+        </p>
+        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+          Gestão para Clínicas de Estética SANTÉ — do portão ao lixo: curso livre completo
+          na HENIZA EDUCA, com chegada e acessibilidade, agenda, triagem e anamnese,
+          consentimento, prontuário e LGPD, avaliação sem promessa, salas e fluxo
+          limpo-sujo, biossegurança, esterilização, estoque e rastreabilidade, equipamentos,
+          equipe e escopos, precificação e contratos, marketing ético, intercorrências,
+          pós-atendimento, resíduos de saúde e PGRSS, licenças e indicadores. Prova final e
+          certificado de conclusão — curso livre, sem diploma, sem habilitar procedimento e
+          sem substituir responsável técnico, conselho profissional ou licença.
+        </p>
+        <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+          HENIZA EDUCA • trilha SANTÉ • no ar
+        </p>
+        <a
+          href="https://educa.heniza.com"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+          style={{ backgroundColor: color }}
+        >
+          Começar o curso — educa.heniza.com
+        </a>
+      </div>
     </section>
   );
 }

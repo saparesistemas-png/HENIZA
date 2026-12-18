@@ -81,8 +81,9 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
   if (!d) return null;
   const musica = lesson.id.startsWith('curso:musica-');
   const arte = ['curso:pintura-', 'curso:fotografia-', 'curso:bordado-', 'curso:croche-'].some((p) => lesson.id.startsWith(p));
+  const sante = lesson.id.startsWith('curso:estetica-');
   const ia = lesson.id.startsWith('curso:ia-');
-  const aluno = musica || arte || ia || lesson.id.startsWith('curso:teoria-');
+  const aluno = musica || arte || ia || sante || lesson.id.startsWith('curso:teoria-');
   const head = 'text-xs font-black uppercase tracking-wide text-tech-destaque';
   return (
     <div className="space-y-4">
@@ -133,10 +134,10 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
         </div>
       </div>
       <p className="rounded-lg border border-amber-500/50 bg-amber-500/10 p-2.5 text-amber-100">
-        <strong>{musica ? '🎧 Cuidado:' : arte ? '🦺 Segurança e cuidado:' : ia ? '🛡️ Segurança e cuidado:' : '🦺 Segurança:'}</strong> {d.safety.join(' ')}
+        <strong>{musica ? '🎧 Cuidado:' : arte || sante ? '🦺 Segurança e cuidado:' : ia ? '🛡️ Segurança e cuidado:' : '🦺 Segurança:'}</strong> {d.safety.join(' ')}
       </p>
       <p className="rounded-lg border border-tech-borda bg-tech-fundo/50 p-2.5">
-        <strong className="text-white">{musica ? '🎛️ Caso de estúdio:' : arte ? '🎨 Caso de ateliê:' : ia ? '💡 Caso prático:' : '🔧 Caso de bancada:'}</strong> {d.caseStudy}
+        <strong className="text-white">{musica ? '🎛️ Caso de estúdio:' : arte ? '🎨 Caso de ateliê:' : sante ? '🏥 Caso da clínica:' : ia ? '💡 Caso prático:' : '🔧 Caso de bancada:'}</strong> {d.caseStudy}
       </p>
       <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5">
         <strong className="text-tech-destaque">✋ Prática guiada ({d.practiceMinutes} min):</strong> {d.practice}
@@ -732,6 +733,7 @@ export default function EscolaAVA() {
                         <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-3 sm:p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
+                            {course.system && <span className="rounded-full border border-tech-destaque/40 px-2.5 py-1 text-[11px] font-black text-slate-200">{course.system}</span>}
                             <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)} online certificadas{course.recommendedPracticeHours ? ` + até ${formatHours(course.recommendedPracticeHours)} prática recomendada` : ''}</span>
                           </div>
                           {course.subtitle && <p className="mt-1 text-sm font-bold text-tech-destaque">{course.subtitle}</p>}
@@ -893,7 +895,8 @@ export default function EscolaAVA() {
                                               {lesson.deep && (
                                                 <PracticeEvidence lessonId={lesson.id}
                                                   practice={lesson.deep.practice}
-                                                  practiceMinutes={lesson.deep.practiceMinutes} />
+                                                  practiceMinutes={lesson.deep.practiceMinutes}
+                                                  workshop={course.id === 'diagnostico-automotivo-essencial'} />
                                               )}
                                               <ul className="space-y-1">
                                                 {lesson.checklist.map((item) => (

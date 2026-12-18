@@ -26,6 +26,8 @@ import { IA_MID_SECTION_EXAMS, IA_MID_FINAL_EXAM } from './courseExamsIAIntermed
 import { IA_MID_COURSE_ID } from './courseIAIntermediarioTech.js';
 import { IA_ADV_SECTION_EXAMS, IA_ADV_FINAL_EXAM } from './courseExamsIAAvancado.js';
 import { IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
+import { ESTETICA_SECTION_EXAMS, ESTETICA_FINAL_EXAM } from './courseExamsEstetica.js';
+import { ESTETICA_COURSE_ID } from './courseEsteticaSante.js';
 import { comercialExam } from './courseComercial.js';
 import { modernaExam } from './courseEletricaModerna.js';
 import { sistemasOperacaoExam } from './courseSistemasOperacao.js';
@@ -430,6 +432,9 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
   }
   if (courseId === IA_ADV_COURSE_ID) {
     return kind === 'final' ? IA_ADV_FINAL_EXAM : (IA_ADV_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === ESTETICA_COURSE_ID) {
+    return kind === 'final' ? ESTETICA_FINAL_EXAM : (ESTETICA_SECTION_EXAMS[sectionIndex] || []);
   }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;

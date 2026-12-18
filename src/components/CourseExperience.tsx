@@ -244,7 +244,7 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
             const arts: Record<string, PdfArt> = {};
             // Capa aprovada: motor e, na OficIA, o motor aberto ao
             // fundo (85% de transparência) entram mesmo sem lição.
-            const extraIds = ['motor', ...(/oficia/i.test(course.title) ? ['motor-interno'] : [])]
+            const extraIds = (course.id === 'diagnostico-automotivo-essencial' ? ['motor', 'motor-interno'] : [])
               .filter((id) => !sceneIds.includes(id));
             await Promise.all([
               ...[...sceneIds, ...extraIds].map(async (id) => {

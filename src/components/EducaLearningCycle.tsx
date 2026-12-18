@@ -41,16 +41,24 @@ export const RUBRIC = [
   'A conclusão combina com a medição, sem palpite',
   'Deixei o carro/bancada como encontrei e avisei o responsável',
 ];
+export const RUBRIC_GERAL = [
+  'Segui a segurança e os cuidados da lição',
+  'Pratiquei antes de concluir, sem pular a etapa',
+  'Registrei o resultado e a condição da prática',
+  'A conclusão combina com o resultado, sem palpite',
+  'Deixei o material/espaço como encontrei',
+];
 
 /** Entrega estruturada da prática de uma lição, com rubrica. */
-export function PracticeEvidence({ lessonId, practice, practiceMinutes }: {
-  lessonId: string; practice: string; practiceMinutes: number;
+export function PracticeEvidence({ lessonId, practice, practiceMinutes, workshop = false }: {
+  lessonId: string; practice: string; practiceMinutes: number; workshop?: boolean;
 }) {
+  const rubricItems = workshop ? RUBRIC : RUBRIC_GERAL;
   const [records, setRecords] = useState<Record<string, PracticeRecord>>(() => load(PRACTICE_KEY, {}));
   const existing = records[lessonId];
   const [measured, setMeasured] = useState(existing?.measured || '');
   const [conclusion, setConclusion] = useState(existing?.conclusion || '');
-  const [rubric, setRubric] = useState<boolean[]>(existing?.rubric || RUBRIC.map(() => false));
+  const [rubric, setRubric] = useState<boolean[]>(existing?.rubric || rubricItems.map(() => false));
   const [savedAt, setSavedAt] = useState(existing?.at || 0);
   const complete = measured.trim().length >= 3 && conclusion.trim().length >= 10 && rubric.every(Boolean);
 
@@ -70,7 +78,7 @@ export function PracticeEvidence({ lessonId, practice, practiceMinutes }: {
       <label className="mt-3 block text-xs font-bold text-slate-300">
         Valor medido / resultado do teste (com unidade e condição)
         <input value={measured} onChange={(e) => setMeasured(e.target.value)}
-          placeholder="Ex.: queda no positivo 0,18 V com partida acionada"
+          placeholder={workshop ? 'Ex.: queda no positivo 0,18 V com partida acionada' : 'Ex.: resultado obtido, com condição da prática'}
           className="mt-1 min-h-[44px] w-full rounded-lg border border-tech-borda bg-tech-fundo px-3 py-2 text-sm text-white" />
       </label>
       <label className="mt-2 block text-xs font-bold text-slate-300">
@@ -82,7 +90,7 @@ export function PracticeEvidence({ lessonId, practice, practiceMinutes }: {
       <fieldset className="mt-2">
         <legend className="text-xs font-bold text-slate-300">Rubrica — confira antes de entregar</legend>
         <div className="mt-1.5 space-y-1.5">
-          {RUBRIC.map((item, i) => (
+          {rubricItems.map((item, i) => (
             <label key={item} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-lg border border-tech-borda bg-tech-fundo/60 px-3 py-2 text-sm text-slate-200">
               <input type="checkbox" checked={rubric[i]}
                 onChange={(e) => setRubric(rubric.map((v, j) => (j === i ? e.target.checked : v)))} />
