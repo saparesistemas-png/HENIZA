@@ -82,14 +82,14 @@ export function OpenPart2025Viewer({ systemId }: { systemId: Open2025Id }) {
   };
 
   return (
-    <div ref={rootRef} className="scroll-mt-2">
+    <div ref={rootRef} className="w-full min-w-0 max-w-full scroll-mt-2">
       <p className="text-sm font-black text-white">{data.title} <span className="ml-1 rounded-full bg-[#FACC15] px-2 py-0.5 text-[11px] font-black text-black">2025+</span></p>
       <p className="mt-0.5 text-xs leading-relaxed text-slate-400">{data.intro}</p>
 
       <div className="sticky top-2 z-20 mt-2 overflow-hidden rounded-xl border border-tech-borda bg-[#05070a] shadow-[0_10px_28px_rgba(0,0,0,.55)]">
         <div
           className="relative mx-auto w-full touch-pan-y select-none overflow-hidden"
-          style={{ aspectRatio: '4/3', width: 'min(100%, 62dvh)', cursor: 'grab' }}
+          style={{ aspectRatio: '4/3', width: 'min(100%, 56dvh)', cursor: 'grab' }}
           aria-label={`${data.title} — ${layer.title}`}
           onPointerDown={(e) => { (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId); drag.current = { x: e.clientX, y: e.clientY }; }}
           onPointerMove={(e) => {
@@ -119,17 +119,17 @@ export function OpenPart2025Viewer({ systemId }: { systemId: Open2025Id }) {
         Exploração: {found.size} de {total} micropeças conhecidas · arraste para os lados para explorar a vista · para cima/baixo rola a lição · toque duplo aproxima.
       </p>
 
-      <div className="mt-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]" aria-label="Camadas">
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Camadas">
         {data.layers.map((l) => (
           <button key={l.id} type="button" onClick={() => goLayer(l.id)} aria-pressed={l.id === layer.id}
-            className={`min-h-[44px] shrink-0 rounded-xl px-3 py-1.5 text-xs font-black ${l.id === layer.id ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[44px] min-w-0 rounded-xl px-3 py-1.5 text-xs font-black ${l.id === layer.id ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
             {l.title.split('—')[0].trim()}
           </button>
         ))}
         <button type="button" onClick={() => setZoom((z) => Math.min(2.4, +(z + 0.25).toFixed(2)))}
-          className="min-h-[44px] shrink-0 rounded-xl border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Zoom +</button>
+          className="min-h-[44px] min-w-0 rounded-xl border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Zoom +</button>
         <button type="button" onClick={() => { setZoom((z) => Math.max(1, +(z - 0.25).toFixed(2))); setPan(0); }}
-          className="min-h-[44px] shrink-0 rounded-xl border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Zoom −</button>
+          className="min-h-[44px] min-w-0 rounded-xl border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">Zoom −</button>
       </div>
 
       <div className="mt-2 rounded-xl border border-[#FACC15]/50 bg-[#FACC15]/5 p-3 text-[13px] leading-snug text-slate-200">

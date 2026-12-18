@@ -189,18 +189,18 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
   const part = scene?.parts[selected];
 
   return (
-    <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
+    <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
       <p className="mt-0.5 hidden text-xs leading-relaxed text-slate-400 sm:block">
         Peças de carros de 2025 para cá, abertas em camadas: sistema, peça aberta e macro, com missões de bancada até parafuso, arruela, sensor e conector. A imagem é ilustração gerada representativa
         do conjunto — não é foto da peça exata de nenhum modelo. Torque, medida e fluido
         são sempre os do manual do veículo.
       </p>
-      <div className="mt-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch] sm:mt-3 sm:flex-wrap sm:overflow-visible" role="tablist" aria-label="Sistema">
+      <div className="mt-2 grid grid-cols-2 gap-1.5 sm:mt-3 sm:flex sm:flex-wrap" role="tablist" aria-label="Sistema">
         {SYSTEMS.map((s) => (
           <button key={s.id} type="button" role="tab" aria-selected={s.id === systemId}
             onClick={() => { setSystemId(s.id); setSelected(0); }}
-            className={`min-h-[44px] shrink-0 rounded-xl px-3 py-1.5 text-[13px] font-black sm:px-3.5 ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[44px] min-w-0 rounded-xl px-2 py-1.5 text-[12.5px] font-black leading-tight sm:px-3.5 sm:text-[13px] ${s.id === systemId ? 'bg-[#FACC15] text-black' : 'border border-tech-borda text-slate-200'}`}>
             {s.label}
           </button>
         ))}
