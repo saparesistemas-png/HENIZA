@@ -286,10 +286,10 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
           : 'Arraste para os lados para girar · para cima/baixo rola a lição · toque duplo aproxima.'}
       </p>
 
-      <div className="mt-2 flex flex-nowrap gap-1.5 overflow-x-auto pb-1 [-webkit-overflow-scrolling:touch]" aria-label="Peças">
+      <div className="mt-2 flex flex-wrap gap-1.5" aria-label="Peças">
         {system.parts.map((p) => (
           <button key={p.id} type="button" onClick={() => selectPart(p)} aria-pressed={part?.id === p.id}
-            className={`min-h-[40px] shrink-0 rounded-full px-3 py-1.5 text-xs font-bold ${part?.id === p.id && mode === 'part' ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
+            className={`min-h-[40px] min-w-0 rounded-full px-3 py-1.5 text-xs font-bold ${part?.id === p.id && mode === 'part' ? 'bg-tech-destaque text-tech-fundo' : 'border border-tech-borda text-slate-200'}`}>
             {p.name}
           </button>
         ))}
