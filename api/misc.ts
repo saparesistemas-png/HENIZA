@@ -40,6 +40,7 @@ import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verif
 import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, normalizeAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
+import { ICON_PNG_BASE64 } from './_lib/iconAssets.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -551,6 +552,16 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
+
+  if (r === 'icon') {
+    // PNG real do icone padrao HENIZA. O Android/Chrome nao usa icone SVG
+    // do manifest para o atalho instalado; sem PNG ele gera um H simples.
+    const name = String(req.query?.name || 'icon512');
+    const b64 = ICON_PNG_BASE64[name] || ICON_PNG_BASE64.icon512;
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+    return res.status(200).send(Buffer.from(b64, 'base64'));
+  }
 
 
   if (r === 'localiza') {

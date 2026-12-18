@@ -11,6 +11,26 @@
   },
   "rewrites": [
     {
+      "source": "/icon-192.png",
+      "destination": "/api/misc?r=icon&name=icon192"
+    },
+    {
+      "source": "/icon-512.png",
+      "destination": "/api/misc?r=icon&name=icon512"
+    },
+    {
+      "source": "/icon-maskable-512.png",
+      "destination": "/api/misc?r=icon&name=iconMaskable512"
+    },
+    {
+      "source": "/apple-touch-icon.png",
+      "destination": "/api/misc?r=icon&name=appleTouchIcon"
+    },
+    {
+      "source": "/favicon-32.png",
+      "destination": "/api/misc?r=icon&name=favicon32"
+    },
+    {
       "source": "/api/localiza",
       "destination": "/api/misc?r=localiza"
     },
