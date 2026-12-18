@@ -192,7 +192,7 @@ export function BrandModelLibrary({ initialSystem = 'freio' }: { initialSystem?:
     <div className="w-full min-w-0 max-w-full overflow-hidden rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🚗 Sistemas do carro</p>
       <p className="mt-0.5 hidden text-xs leading-relaxed text-slate-400 sm:block">
-        Peças de carros de 2025 para cá, abertas em camadas: sistema, peça aberta e macro, com missões de bancada até parafuso, arruela, sensor e conector. A imagem é ilustração gerada representativa
+        Peças vivas de carros de 2025 para cá: gire o conjunto montado, desmonte peça por peça para a bandeja e pegue cada peça na mão para ver frente, lados, trás, cima e baixo. A imagem é ilustração gerada representativa
         do conjunto — não é foto da peça exata de nenhum modelo. Torque, medida e fluido
         são sempre os do manual do veículo.
       </p>
