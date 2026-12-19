@@ -231,11 +231,11 @@ export const ASSISTANT_KB: AssistantEntry[] = [
   {
     id: 'equipe-logins',
     sectors: ['gestor', 'plataforma'],
-    keywords: ['equipe', 'login da equipe', 'cadastrar usuario', 'senha do funcionario', 'desativar usuario', 'redefinir senha'],
+    keywords: ['equipe', 'pes', 'login da equipe', 'cadastrar usuario', 'senha do funcionario', 'desativar usuario', 'redefinir senha', 'escala', 'cobertura', 'convidar pessoa', 'quem esta em cada setor'],
     question: 'Como cadastro a equipe e os logins?',
     answer:
-      'Gestor: no pátio por setores, botão "Equipe e logins".\n' +
-      'Cadastre nome, e-mail, setor e senha própria de cada pessoa. Cada um entra com o seu login e só mexe no carro do seu setor; você, gestor, vê tudo.\n' +
+      'Gestor: na tela de setores do OficIA, botão "Equipe" (agente PES).\n' +
+      'Lá você vê quem está em cada setor, se a fila tem cobertura, gera convite de uso único por tela e cadastra nome, e-mail, setor e senha própria de cada pessoa. Cada um entra com o seu login e só mexe no carro do seu setor; você, gestor, vê tudo. O PES sugere convite, reativação ou mensagem pronta — nada muda sem o seu toque.\n' +
       'Dá para desativar/reativar e redefinir a senha de quem esqueceu. Usuário desativado não entra nem no OficIA nem na EDUCA.',
   },
   {
@@ -257,7 +257,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     question: 'Onde ajusto os dados da minha oficina?',
     answer:
       'Gestor: botão "Minha oficina" no topo do OficIA — dados da oficina e o consentimento de contribuir casos anonimizados para a base da rede (oficina nova entra sem consentir; desligar para contribuições futuras).\n' +
-      'A chave Pix do link do cliente fica no painel "Link do cliente · aprovação + Pix", salva no aparelho. Equipe e logins ficam no pátio por setores.',
+      'A chave Pix do link do cliente fica no painel "Link do cliente · aprovação + Pix", salva no aparelho. Equipe e logins ficam na tela Equipe (PES), nos setores do OficIA.',
     shortcut: { label: 'Abrir Minha oficina', action: 'painel' },
   },
   {

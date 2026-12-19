@@ -2,16 +2,16 @@ import React, { useEffect, useState } from 'react';
 import { ArrowLeft, ArrowRight, BarChart3, ClipboardList, Play, Users, Wallet, Wrench } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 
-export type OficiaScreen = 'home' | 'oficina' | 'recepcao' | 'financeiro' | 'gestao';
+export type OficiaScreen = 'home' | 'oficina' | 'recepcao' | 'financeiro' | 'equipe' | 'gestao';
 
 type SectorCard = {
-  id: OficiaScreen | 'equipe';
+  id: OficiaScreen;
   name: string;
   agent: string;
   phrase: string;
   icon: React.ReactNode;
   ready: boolean;
-  countKey?: 'oficina' | 'recepcao' | 'financeiro' | 'gestao';
+  countKey?: 'oficina' | 'recepcao' | 'financeiro' | 'equipe' | 'gestao';
   countLabel?: (n: number) => string;
 };
 
@@ -35,9 +35,10 @@ const CARDS: SectorCard[] = [
     countLabel: (n) => (n === 1 ? '1 orçamento em aberto' : `${n} orçamentos em aberto`),
   },
   {
-    id: 'equipe', name: 'Equipe', agent: 'PES', ready: false,
-    phrase: 'Escala, férias e treinamento das pessoas',
+    id: 'equipe', name: 'Equipe', agent: 'PES', ready: true, countKey: 'equipe',
+    phrase: 'Quem está em cada setor, cobertura da fila e logins',
     icon: <Users className="h-7 w-7" />,
+    countLabel: (n) => (n === 1 ? '1 pessoa com login ativo' : `${n} pessoas com login ativo`),
   },
   {
     id: 'gestao', name: 'Gestão', agent: 'GES', ready: true, countKey: 'gestao',
@@ -64,7 +65,7 @@ type Props = {
 /**
  * Tela principal da OficIA: os setores em botões grandes, sem poluição.
  * Só o gestor/dono vê o mapa completo — quem é de um setor cai direto
- * na tela dele. Equipe aparece honesta, como "em breve"; Gestão/GES no ar (Fase 3).
+ * na tela dele. Equipe/PES e Gestão/GES no ar, só para o gestor.
  */
 export default function OficIAHome({ workshopName, userName, onOpen, onBackToTech }: Props) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
@@ -85,14 +86,21 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
         const res = await fetch('/api/sectors', { headers: authHeaders() });
         const json = await res.json().catch(() => null);
         if (cancelled || !res.ok || !json?.ok) return;
-        const next: Record<string, number> = { oficina: 0, recepcao: 0, financeiro: 0, gestao: 0 };
+        const next: Record<string, number> = { oficina: 0, recepcao: 0, financeiro: 0, equipe: 0, gestao: 0 };
         for (const item of json.items || []) {
           if (item.status === 'entregue') continue;
           const screen = SCREEN_OF_STAGE[item.stage || item.sector];
           if (screen) next[screen] += 1;
           next.gestao += 1;
         }
-        setCounts(next);
+        try {
+          const usersRes = await fetch('/api/users', { headers: authHeaders() });
+          const usersJson = await usersRes.json().catch(() => null);
+          if (!cancelled && usersRes.ok && usersJson?.ok) {
+            next.equipe = (usersJson.items || []).filter((u: { active?: boolean }) => u.active).length;
+          }
+        } catch { /* sem número inventado */ }
+        if (!cancelled) setCounts(next);
       } catch {
         /* sem número inventado: se não carregou, o cartão fica sem contagem */
       }
@@ -182,7 +190,9 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
                 <span className="mt-0.5 block text-sm leading-snug text-slate-400">{card.phrase}</span>
                 {card.ready && count !== null && card.countLabel && (
                   <span className="mt-1 block text-xs font-bold text-tech-destaque">
-                    {count === 0 ? 'Nenhum carro agora' : card.countLabel(count)}
+                    {count === 0
+                      ? (card.countKey === 'equipe' ? 'Nenhuma pessoa com login ainda' : 'Nenhum carro agora')
+                      : card.countLabel(count)}
                   </span>
                 )}
               </span>

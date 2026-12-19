@@ -35,6 +35,7 @@ import { localizaHandler } from './_lib/localizaHandler.js';
 import { recHandler } from './_lib/recAgent.js';
 import { finHandler } from './_lib/finAgent.js';
 import { gesHandler } from './_lib/gesAgent.js';
+import { pesHandler } from './_lib/pesAgent.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
@@ -1072,6 +1073,13 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
     const session = await requireAiSession(req, res, 30);
     if (!session) return;
     return gesHandler(req, res, session);
+  }
+
+  if (r === 'pes') {
+    // PES, agente da Equipe: login obrigatório + limite de IA por usuário.
+    const session = await requireAiSession(req, res, 30);
+    if (!session) return;
+    return pesHandler(req, res, session);
   }
 
   if (r === 'sectors' || r === 'users') {

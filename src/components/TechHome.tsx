@@ -186,8 +186,9 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               <p className="mt-2 text-sm leading-relaxed text-slate-400">
                 O gestor comercial do TrindIA é flexível e muda de nome conforme
                 a operação. Aqui ele se chama OficIA porque a operação é a
-                oficina: Recepção, Oficina e Financeiro, cada setor com sua tela
-                e seu agente especialista — REC, OFI e FIN — e o carro passando por
+                oficina: Recepção, Oficina, Financeiro, Equipe e Gestão, cada
+                setor com sua tela e seu agente especialista — REC, OFI, FIN, PES
+                e GES — e o carro passando por
                 diagnóstico, orçamento, aprovação do cliente, execução e
                 pagamento até a entrega, sem pular etapa. Em outra área, outro nome, mesma função.
               </p>
@@ -300,8 +301,9 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
           ))}
         </div>
         <p className="mx-auto mt-2 max-w-2xl text-center text-xs leading-relaxed text-slate-500">
-          Cada setor com sua tela e seu agente especialista. Equipe/PES e
-          Gestão/GES entram nas próximas fases.
+          Cada setor com sua tela e seu agente especialista — inclusive
+          Equipe/PES, que cuida de quem está em cada setor e dos logins, e
+          Gestão/GES, que lê a oficina inteira.
         </p>
 
         {/* OficIA sozinha + treinamento: também são da oficina, ficam aqui dentro */}

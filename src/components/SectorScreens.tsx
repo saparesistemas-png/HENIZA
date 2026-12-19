@@ -4,6 +4,7 @@ import { authHeaders } from '../services/onlineSession';
 import RecAgent, { type RecOrganized } from './RecAgent';
 import FinAgent, { type FinDraft } from './FinAgent';
 import GesAgent from './GesAgent';
+import PesAgent, { type PesSuggestion } from './PesAgent';
 import VisualDiagnosis from './VisualDiagnosis';
 
 /**
@@ -1160,6 +1161,305 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
                 Equipe atual: {equipeAtiva.map((u) => `${u.name} (${SECTOR_SCREEN[u.sector] || u.sector})`).join(' · ')}
               </p>
             )}
+          </div>
+        </>
+      )}
+    </section>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Equipe (PES) — quem está em cada setor, cobertura da fila e logins.
+// Reaproveita os endpoints que já existem (/api/users + convite por
+// setor); o PES sugere, o gestor toca. Só gestor chega aqui (App) e o
+// servidor barra outro setor em /api/users e /api/pes.
+// ---------------------------------------------------------------------------
+
+type TeamUser = { id: string; name: string; email: string; sector: string; active: boolean };
+
+const TEAM_SCREENS = [
+  { id: 'recepcao', label: 'Recepção', agent: 'REC', roles: ['recepcao', 'entrega'], stages: ['recepcao', 'entrega'] },
+  { id: 'oficina', label: 'Oficina', agent: 'OFI', roles: ['triagem', 'diagnostico', 'execucao'], stages: ['diagnostico', 'execucao'] },
+  { id: 'financeiro', label: 'Financeiro', agent: 'FIN', roles: ['orcamento'], stages: ['orcamento', 'aprovacao', 'pagamento'] },
+  { id: 'gestao', label: 'Gestão', agent: 'GES', roles: ['gestor'], stages: [] as string[] },
+];
+const TEAM_SECTORS = [
+  { value: 'recepcao', label: 'Recepção' },
+  { value: 'triagem', label: 'Triagem' },
+  { value: 'diagnostico', label: 'Diagnóstico (Oficina)' },
+  { value: 'orcamento', label: 'Orçamento / Financeiro' },
+  { value: 'execucao', label: 'Execução (Oficina)' },
+  { value: 'entrega', label: 'Entrega / Pós' },
+  { value: 'gestor', label: 'Gestor' },
+];
+
+export function EquipeScreen({ setSuccessToast }: Props) {
+  const [items, setItems] = useState<OsItem[]>([]);
+  const [users, setUsers] = useState<TeamUser[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [busy, setBusy] = useState(false);
+  const [form, setForm] = useState({ name: '', email: '', sector: 'diagnostico', password: '' });
+  const [inviteSector, setInviteSector] = useState('diagnostico');
+  const [inviteCode, setInviteCode] = useState<{ code: string; screen: string } | null>(null);
+
+  const load = useCallback(async () => {
+    try {
+      const [os, res] = await Promise.all([
+        fetchOs(),
+        fetch('/api/users', { headers: authHeaders() }),
+      ]);
+      setItems(os);
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não consegui carregar a equipe.');
+      setUsers(json.items || []);
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui carregar a Equipe.');
+    } finally {
+      setLoading(false);
+    }
+  }, [setSuccessToast]);
+
+  useEffect(() => { void load(); }, [load]);
+
+  const postUsers = async (body: Record<string, unknown>) => {
+    const res = await fetch('/api/users', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não consegui salvar agora.');
+    return json;
+  };
+
+  const saveUser = async (body: Record<string, unknown>, done: string) => {
+    setBusy(true);
+    try {
+      const json = await postUsers(body);
+      if (Array.isArray(json.items)) setUsers(json.items);
+      else await load();
+      setSuccessToast(done);
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui salvar agora.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const createInvite = async (sector: string) => {
+    const json = await postUsers({ action: 'create-sector-invite', sector });
+    setInviteCode({ code: json.invite.code, screen: json.invite.screen });
+    setSuccessToast(`Convite da tela ${json.invite.screen} gerado. Copia e manda para a pessoa.`);
+  };
+
+  const approveSuggestion = async (s: PesSuggestion) => {
+    if (!s.action) return;
+    if (s.action.type === 'invite') {
+      await createInvite(s.action.sector);
+    } else if (s.action.type === 'reactivate') {
+      await saveUser(
+        { name: s.action.name, email: s.action.email, sector: s.action.sector, password: '', active: true },
+        `Login de ${s.action.name} reativado.`,
+      );
+    } else if (s.action.type === 'message') {
+      await navigator.clipboard?.writeText(s.action.text)
+        .then(() => setSuccessToast('Mensagem copiada. Você manda para a equipe.'))
+        .catch(() => setSuccessToast('Não consegui copiar. Copia a mensagem na mão.'));
+    }
+  };
+
+  const ativos = items.filter((o) => o.stage !== 'entregue' && o.status !== 'entregue');
+  const cobertura = TEAM_SCREENS.map((screen) => {
+    const people = users.filter((u) => screen.roles.includes(u.sector));
+    const activePeople = people.filter((u) => u.active);
+    const cars = ativos.filter((o) => screen.stages.includes(o.stage || ''));
+    return { ...screen, activePeople, inactive: people.length - activePeople.length, cars };
+  });
+  const semCobertura = cobertura.filter((t) => t.id !== 'gestao' && t.cars.length > 0 && t.activePeople.length === 0);
+
+  return (
+    <section className="mx-auto max-w-3xl space-y-4 px-1 sm:px-0">
+      <header className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-black text-white">Equipe</h2>
+          <p className="text-xs text-slate-400">
+            Quem está em cada setor, se a fila tem cobertura e os logins da oficina — com o PES.
+          </p>
+        </div>
+        <button
+          type="button" onClick={() => void load()}
+          className="inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-tech-borda bg-tech-cartao px-3.5 py-2 text-xs font-black text-slate-200"
+        >
+          <RefreshCw className="h-4 w-4" /> Atualizar
+        </button>
+      </header>
+
+      {loading ? (
+        <p className="flex items-center gap-2 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin" /> Carregando a equipe...
+        </p>
+      ) : (
+        <>
+          {semCobertura.length > 0 && (
+            <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
+              <p className="text-sm font-black text-red-300">Setor com fila e sem cobertura</p>
+              <p className="mt-1 text-sm text-red-100">
+                {semCobertura.map((t) => `${t.label} (${t.cars.length} carro(s))`).join(' · ')} — nenhuma
+                pessoa ativa com login nesse setor. Convida alguém aqui embaixo ou pede a sugestão do PES.
+              </p>
+            </div>
+          )}
+
+          <div className="grid grid-cols-2 gap-2">
+            {cobertura.map((t) => (
+              <div key={t.id} className="rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+                <p className="text-xs font-bold text-slate-400">
+                  {t.label} <span className="text-tech-destaque">· {t.agent}</span>
+                </p>
+                <p className="mt-1 text-xl font-black text-white">
+                  {t.activePeople.length} pessoa(s)
+                </p>
+                <p className="mt-0.5 text-xs text-slate-400">
+                  {t.activePeople.length
+                    ? t.activePeople.map((u) => u.name).join(', ')
+                    : 'ninguém ativo com login'}
+                  {t.inactive > 0 ? ` · ${t.inactive} desativado(s)` : ''}
+                </p>
+                {t.id !== 'gestao' && (
+                  <p className="mt-1 text-xs font-bold text-tech-destaque">
+                    {t.cars.length} carro(s) na fila
+                    {t.activePeople.length > 0 && t.cars.length > 0
+                      ? ` · ${(Math.round((t.cars.length / t.activePeople.length) * 10) / 10)} por pessoa`
+                      : ''}
+                  </p>
+                )}
+              </div>
+            ))}
+          </div>
+
+          <PesAgent setSuccessToast={setSuccessToast} onApproveSuggestion={approveSuggestion} />
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Convidar pessoa da equipe
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Código de uso único, vale 7 dias. A pessoa abre a OficIA, toca em “Tenho convite”,
+              cria o login dela com a senha dela e cai direto na tela do setor.
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-[1fr_auto]">
+              <select
+                value={inviteSector}
+                onChange={(e) => { setInviteSector(e.target.value); setInviteCode(null); }}
+                className={`${inputCls} min-h-[52px]`}
+                aria-label="Tela da pessoa convidada"
+              >
+                {INVITE_SCREENS.map((s) => (
+                  <option key={s.sector} value={s.sector}>{s.label}</option>
+                ))}
+              </select>
+              <button
+                type="button" disabled={busy}
+                onClick={() => { setBusy(true); void createInvite(inviteSector).catch((e) => setSuccessToast(e instanceof Error ? e.message : 'Não deu para gerar o convite.')).finally(() => setBusy(false)); }}
+                className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-tech-destaque px-5 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+              >
+                {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Plus className="h-4 w-4" />}
+                Gerar convite
+              </button>
+            </div>
+            {inviteCode && (
+              <div className="rounded-xl border border-tech-destaque/40 bg-tech-fundo p-3">
+                <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
+                  Código para a tela {inviteCode.screen} — aparece só agora, copia e manda para a pessoa
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  <code className="break-all font-mono text-base font-black text-tech-destaque">{inviteCode.code}</code>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      void navigator.clipboard?.writeText(inviteCode.code)
+                        .then(() => setSuccessToast('Código copiado. Manda para a pessoa.'))
+                        .catch(() => setSuccessToast('Não consegui copiar. Copia o código na mão.'));
+                    }}
+                    className="min-h-[44px] rounded-xl border border-tech-borda bg-tech-cartao px-4 py-2 text-sm font-black text-slate-100"
+                  >
+                    Copiar
+                  </button>
+                </div>
+              </div>
+            )}
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Logins da equipe — um por pessoa, cada um no seu setor
+            </h3>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="Nome" className={`${inputCls} min-h-[52px]`} />
+              <input value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="E-mail de login" className={`${inputCls} min-h-[52px]`} />
+              <select value={form.sector} onChange={(e) => setForm({ ...form, sector: e.target.value })} className={`${inputCls} min-h-[52px]`} aria-label="Setor da pessoa">
+                {TEAM_SECTORS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+              </select>
+              <input value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} placeholder="Senha inicial (6+)" type="password" className={`${inputCls} min-h-[52px]`} />
+            </div>
+            <button
+              type="button" disabled={busy || !form.name.trim() || !form.email.trim()}
+              onClick={() => void saveUser({ ...form }, `Login de ${form.name.trim()} salvo.`).then(() => setForm({ name: '', email: '', sector: 'diagnostico', password: '' }))}
+              className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
+            >
+              <Plus className="h-4 w-4" /> Cadastrar / atualizar login
+            </button>
+            <ul className="space-y-1.5">
+              {users.map((u) => (
+                <li key={u.id} className="space-y-2 rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2.5">
+                  <p className="text-sm text-slate-300">
+                    <strong className="text-white">{u.name}</strong> · {u.email}
+                    {u.active ? '' : <span className="font-black text-red-300"> · DESATIVADO</span>}
+                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <select
+                      value={u.sector}
+                      disabled={busy}
+                      aria-label={`Setor de ${u.name}`}
+                      onChange={(e) => void saveUser(
+                        { name: u.name, email: u.email, sector: e.target.value, password: '' },
+                        `${u.name} agora é do setor ${TEAM_SECTORS.find((s) => s.value === e.target.value)?.label || e.target.value}. Vale no próximo login dela.`,
+                      )}
+                      className="min-h-[44px] rounded-lg border border-tech-borda bg-tech-cartao px-2 py-2 text-xs font-bold text-slate-200"
+                    >
+                      {TEAM_SECTORS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
+                    </select>
+                    <button
+                      type="button" disabled={busy}
+                      className="min-h-[44px] rounded-lg border border-tech-borda px-3 py-2 text-xs font-black text-slate-300 disabled:opacity-50"
+                      onClick={() => {
+                        const p = window.prompt(`Nova senha para ${u.name} (6+):`);
+                        if (p) void saveUser({ name: u.name, email: u.email, sector: u.sector, password: p }, `Senha de ${u.name} redefinida.`);
+                      }}
+                    >
+                      Redefinir senha
+                    </button>
+                    <button
+                      type="button" disabled={busy}
+                      className="min-h-[44px] rounded-lg border border-tech-borda px-3 py-2 text-xs font-black text-slate-300 disabled:opacity-50"
+                      onClick={() => void saveUser(
+                        { name: u.name, email: u.email, sector: u.sector, password: '', active: !u.active },
+                        u.active ? `Login de ${u.name} desativado.` : `Login de ${u.name} reativado.`,
+                      )}
+                    >
+                      {u.active ? 'Desativar' : 'Reativar'}
+                    </button>
+                  </div>
+                </li>
+              ))}
+              {users.length === 0 && (
+                <li className="text-sm text-slate-500">
+                  Nenhum usuário cadastrado ainda — você entra como gestor pelo login atual. Convida a primeira pessoa aqui em cima.
+                </li>
+              )}
+            </ul>
+            <p className="text-[11px] leading-relaxed text-slate-500">
+              Troca de setor vale no próximo login da pessoa. Desativar barra o acesso na hora.
+              Cada passagem de setor do carro fica registrada com o nome de quem fez.
+            </p>
           </div>
         </>
       )}
