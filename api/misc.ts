@@ -39,6 +39,7 @@ import {
 } from './_lib/platformStore.js';
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { localizaHandler } from './_lib/localizaHandler.js';
+import { quoteHandler } from './_lib/quoteHandler.js';
 import { recHandler } from './_lib/recAgent.js';
 import { finHandler } from './_lib/finAgent.js';
 import { gesHandler } from './_lib/gesAgent.js';
@@ -864,6 +865,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   if (r === 'localiza') {
     return localizaHandler(req, res);
   }
+
+  if (r === 'quotes') return quoteHandler(req, res);
 
   if (r === 'platform') {
     return platformHandler(req, res);

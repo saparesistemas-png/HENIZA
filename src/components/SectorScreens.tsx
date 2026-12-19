@@ -6,6 +6,7 @@ import FinAgent, { type FinDraft } from './FinAgent';
 import GesAgent from './GesAgent';
 import PesAgent, { type PesSuggestion } from './PesAgent';
 import VisualDiagnosis from './VisualDiagnosis';
+import SupplierQuotesPanel from './SupplierQuotesPanel';
 
 /**
  * Telas por setor: Recepção abre o carro com o relato do cliente e
@@ -849,6 +850,24 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
       <p className="flex justify-between text-base font-black text-white">
         <span>Total do orçamento</span><span>{brl(draftTotal)}</span>
       </p>
+      <div key={os.id}>
+      <SupplierQuotesPanel
+        osId={os.id}
+        vehicle={os.vehicle}
+        draftItems={draftItems}
+        onApplyPrices={(prices) =>
+          setDraftItems((prev) =>
+            prev.map((item) => {
+              const price = prices[item.description] ?? prices[item.description.trim()];
+              return item.kind === 'peca' && price !== undefined
+                ? { ...item, unitPrice: price }
+                : item;
+            })
+          )
+        }
+        setSuccessToast={setSuccessToast}
+      />
+      </div>
       {draftItems.filter((i) => i.kind === 'peca' && i.description).map((item) => {
         const saved = os.budget?.items.find((x) => x.description === item.description);
         const condemned = saved?.proofStatus === 'condenada';

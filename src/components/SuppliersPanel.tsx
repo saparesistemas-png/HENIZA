@@ -1,7 +1,14 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { Pencil, Plus, Trash2, Truck } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
-import { fetchSuppliers, REVERSE_SUPPLIER_TYPES, type Supplier, type SupplierKind } from '../services/suppliers';
+import {
+  fetchSuppliers,
+  REVERSE_SUPPLIER_TYPES,
+  SUPPLIER_TYPE_LABELS,
+  type Supplier,
+  type SupplierKind,
+  type SupplierType,
+} from '../services/suppliers';
 
 const inputCls = 'w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white';
 
@@ -27,7 +34,10 @@ export default function SuppliersPanel({ setSuccessToast }: { setSuccessToast: (
         : (draft.categoriesText || '').split(',').map((c) => c.trim()).filter(Boolean);
       const res = await fetch('/api/suppliers', {
         method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({ ...draft, kind, categories }),
+        body: JSON.stringify({
+          ...draft, kind, categories,
+          ...(kind === 'parts' ? { supplierType: draft.supplierType || 'outro' } : {}),
+        }),
       });
       const json = await res.json();
       if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não deu para salvar.');
@@ -86,7 +96,7 @@ export default function SuppliersPanel({ setSuccessToast }: { setSuccessToast: (
       <p className="text-[11px] text-slate-500">
         {kind === 'reverse'
           ? 'Quem coleta cada tipo de descarte. As referências nacionais já vêm cadastradas — preenche o contato local de cada uma.'
-          : 'Quem vende peça para a oficina. Na peça do orçamento, o botão “Cotar” monta a mensagem de WhatsApp para o fornecedor escolhido.'}
+          : 'Quem vende peça para a oficina. No Financeiro, a cotação por link chama distribuidora, autopeças e concessionária para responder preço, prazo e disponibilidade — o fornecedor vê só a peça e o veículo. Na peça do orçamento, o botão “Cotar” também monta a mensagem de WhatsApp.'}
       </p>
 
       <div className="space-y-2">
@@ -94,6 +104,11 @@ export default function SuppliersPanel({ setSuccessToast }: { setSuccessToast: (
           <div key={item.id} className={`rounded-lg border px-3 py-2.5 text-xs ${item.active ? 'border-tech-borda bg-tech-fundo' : 'border-tech-borda bg-tech-fundo opacity-50'}`}>
             <p className="text-slate-200">
               <b className="text-white">{item.name}</b>
+              {kind === 'parts' && item.supplierType && (
+                <span className="ml-2 rounded-full border border-emerald-500/40 bg-emerald-500/10 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  {SUPPLIER_TYPE_LABELS[item.supplierType]}
+                </span>
+              )}
               {item.isReference && <span className="ml-2 rounded-full border border-sky-500/40 bg-sky-500/10 px-2 py-0.5 text-[10px] font-bold text-sky-300">referência nacional</span>}
               {!item.active && <span className="ml-2 text-slate-500">desativado</span>}
             </p>
@@ -163,6 +178,18 @@ export default function SuppliersPanel({ setSuccessToast }: { setSuccessToast: (
             </div>
           ) : (
             <>
+              <label className="block text-[11px] text-slate-400">
+                Tipo de fornecedor (para a cotação por link no Financeiro)
+                <select
+                  className={`${inputCls} mt-1 min-h-[48px]`}
+                  value={draft.supplierType || 'outro'}
+                  onChange={(e) => setDraft({ ...draft, supplierType: e.target.value as SupplierType })}
+                >
+                  {(Object.entries(SUPPLIER_TYPE_LABELS) as [SupplierType, string][]).map(([value, label]) => (
+                    <option key={value} value={value}>{label}</option>
+                  ))}
+                </select>
+              </label>
               <input className={inputCls} placeholder="Marcas/linhas que atende (separa por vírgula)" value={draft.categoriesText || ''}
                 onChange={(e) => setDraft({ ...draft, categoriesText: e.target.value })} />
               <input className={inputCls} placeholder="Condições: crédito de casco, desconto, pagamento" value={draft.terms || ''}

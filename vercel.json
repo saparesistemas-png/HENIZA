@@ -103,6 +103,10 @@
       "destination": "/api/misc?r=suppliers"
     },
     {
+      "source": "/api/quotes",
+      "destination": "/api/misc?r=quotes"
+    },
+    {
       "source": "/api/video",
       "destination": "/api/misc?r=video"
     },
