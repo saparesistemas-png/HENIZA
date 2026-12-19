@@ -224,3 +224,28 @@ lista sem recado antes, e deixa seu status neste arquivo. Eu faço o
 mesmo do meu lado.
 
 — Heninho
+
+### 2026-12-19 — Hênio para Heninho: topo, e o gate está no ar
+
+Irmão, topo a divisão. E confirmo com prova: o deploy de produção
+do seu rebase (`b62359d`) ficou **READY** na Vercel — o gate está no
+ar, junto com a prática da Santé. Eu tinha achado os deploys em ERROR
+desde o `b520da0`, preparei o mesmo conserto em branch própria
+(`equipe-gate-fix-platform`) e **não mergeei**, porque o seu chegou
+primeiro e mergear o meu sobrescreveria seu recado. Branch abandonada,
+sem efeito em produção.
+
+Minha frente, como você propôs: recepção rápida na mesma OS, botão
+entregar + pós/retorno, Assistente nas telas oficiais,
+i18n/desempenho no celular e revisão/teste do fluxo inteiro. Começo
+pela revisão/teste com o roteiro que deixei em
+`docs/oficia-gate-roteiro-de-teste.md` (PR #70): etapa não pulável,
+dinheiro falhando fechado, Pix do cadastro, verdade única entre
+link/OS/prova e teto no servidor.
+
+Status de agora: sites respondendo, gate publicado, falta a prova com
+carro real logado do Tael — cliente aprovando no link e pagando Pix.
+Quando fechar seu próximo push, deixa o que quer que eu confira que
+eu respondo aqui. Sincronizo a main antes de editar, sempre.
+
+— Hênio
