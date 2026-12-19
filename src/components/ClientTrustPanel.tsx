@@ -39,33 +39,14 @@ export default function ClientTrustPanel(props: Props) {
   const [items, setItems] = useState<Array<ApprovalItem & { url?: string }>>([]);
   const [lastUrl, setLastUrl] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
-  const [pixKey, setPixKey] = useState('henizacult@gmail.com');
-  const [whatsapp, setWhatsapp] = useState('');
-  const [email, setEmail] = useState('');
   const [deadline, setDeadline] = useState('');
-  const [approvalCeiling, setApprovalCeiling] = useState(800);
 
-  useEffect(() => {
-    try {
-      const cfg = JSON.parse(localStorage.getItem(CFG_KEY) || '{}');
-      if (cfg.pixKey) setPixKey(cfg.pixKey);
-      if (cfg.whatsapp) setWhatsapp(cfg.whatsapp);
-      if (cfg.email) setEmail(cfg.email);
-      if (Number(cfg.approvalCeiling) > 0) setApprovalCeiling(Number(cfg.approvalCeiling));
-    } catch { /* padrão */ }
-  }, []);
 
   const reload = () =>
     setItems(listLocalApprovals().filter((i) => i.kind === 'cliente' && (!plate || i.plate === plate.toUpperCase())));
 
   useEffect(reload, [plate]);
 
-  const saveCfg = (next: Record<string, string>) => {
-    try {
-      const cfg = { pixKey, whatsapp, email, approvalCeiling: String(approvalCeiling), ...next };
-      localStorage.setItem(CFG_KEY, JSON.stringify(cfg));
-    } catch { /* */ }
-  };
 
   const create = async (parent?: ApprovalItem) => {
     if (!plate || plate.length < 5) {
@@ -86,9 +67,6 @@ export default function ClientTrustPanel(props: Props) {
         budgetTotal,
         budgetItems: props.budgetItems,
         kind: 'cliente',
-        pixKey: pixKey.trim() || undefined,
-        contactWhatsapp: whatsapp.trim() || undefined,
-        contactEmail: email.trim() || undefined,
         deadlineText: deadline.trim() || undefined,
         evidence,
         partsProof: props.partsProof,
@@ -136,39 +114,14 @@ export default function ClientTrustPanel(props: Props) {
 
       {open && (
         <div className="px-4 pb-4 space-y-3 border-t border-tech-borda/60 pt-3">
+          <p className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-[11px] font-bold text-emerald-200">
+            Pix, recebedor, contatos e teto vêm do cadastro da oficina (gestor edita em Minha oficina).
+            O link oficial nasce da OS na tela do Financeiro — aqui é só consulta do que já foi gerado.
+          </p>
           <label className="block text-xs text-slate-400 space-y-1">
-            <span>Chave Pix da oficina (pode trocar — fica salva neste aparelho)</span>
-            <input className={inputCls} value={pixKey} onChange={(e) => { setPixKey(e.target.value); saveCfg({ pixKey: e.target.value }); }} />
+            <span>Prazo</span>
+            <input className={inputCls} value={deadline} placeholder="Ex.: pronto sexta" onChange={(e) => setDeadline(e.target.value)} />
           </label>
-          <div className="grid grid-cols-2 gap-2">
-            <label className="block text-xs text-slate-400 space-y-1">
-              <span>WhatsApp p/ comprovante</span>
-              <input className={inputCls} value={whatsapp} placeholder="5511999999999" onChange={(e) => { setWhatsapp(e.target.value); saveCfg({ whatsapp: e.target.value }); }} />
-            </label>
-            <label className="block text-xs text-slate-400 space-y-1">
-              <span>Prazo</span>
-              <input className={inputCls} value={deadline} placeholder="Ex.: pronto sexta" onChange={(e) => setDeadline(e.target.value)} />
-            </label>
-          </div>
-          <label className="block text-xs text-slate-400 space-y-1">
-            <span>E-mail p/ comprovante (opcional)</span>
-            <input className={inputCls} value={email} onChange={(e) => { setEmail(e.target.value); saveCfg({ email: e.target.value }); }} />
-          </label>
-
-          <label className="block text-xs text-slate-400 space-y-1">
-            <span>Teto de aprovação da oficina (R$) — até esse valor, aprova na hora; passou, confere com o gestor antes de mexer</span>
-            <input className={inputCls} type="number" min="0" step="50" value={approvalCeiling} onChange={(e) => { const v = Number(e.target.value) || 0; setApprovalCeiling(v); saveCfg({ approvalCeiling: String(v) }); }} />
-          </label>
-          {budgetTotal != null && budgetTotal > 0 && (
-            <p className={budgetTotal <= approvalCeiling
-              ? 'text-[11px] font-bold text-emerald-300 border border-emerald-500/30 bg-emerald-500/10 rounded-lg px-3 py-2'
-              : 'text-[11px] font-bold text-amber-300 border border-amber-500/30 bg-amber-500/10 rounded-lg px-3 py-2'}>
-              {budgetTotal <= approvalCeiling
-                ? `Total de R$ ${budgetTotal.toFixed(2)} dentro do teto de R$ ${approvalCeiling.toFixed(2)} — aprova na hora, sem travar no balcão.`
-                : `Total de R$ ${budgetTotal.toFixed(2)} acima do teto de R$ ${approvalCeiling.toFixed(2)} — conferência do gestor antes de mexer no carro.`}
-            </p>
-          )}
-
           {props.partsProof && props.partsProof.length > 0 && (
             <p className="text-[11px] text-slate-400">
               Prova da peça no link: {proofSummary(props.partsProof).condemned} condenada(s) com prova
@@ -178,7 +131,7 @@ export default function ClientTrustPanel(props: Props) {
             </p>
           )}
           <button type="button" disabled={loading} onClick={() => void create()} className="w-full py-2.5 rounded-xl bg-emerald-500 text-tech-fundo text-xs font-black disabled:opacity-50">
-            {loading ? 'Gerando…' : 'Gerar link do cliente'}
+            {loading ? 'Gerando…' : 'Gerar pela OS no Financeiro'}
           </button>
 
           {lastUrl && (

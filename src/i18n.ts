@@ -990,7 +990,10 @@ function applyTo(root: ParentNode, lang: HenizaLang) {
 export function applyLanguage(lang: HenizaLang): () => void {
   if (typeof document === 'undefined') return () => {};
   document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  // PT é o idioma nativo: zero varredura, zero observer no celular.
+  if (lang === 'pt') return () => {};
   let applying = false;
+  let scheduled = false;
   const run = () => {
     if (applying) return;
     applying = true;
@@ -1005,7 +1008,11 @@ export function applyLanguage(lang: HenizaLang): () => void {
     }
   };
   run();
-  const observer = new MutationObserver(() => run());
+  const observer = new MutationObserver(() => {
+    if (scheduled) return;
+    scheduled = true;
+    requestAnimationFrame(() => { scheduled = false; run(); });
+  });
   observer.observe(document.body, {
     childList: true,
     subtree: true,

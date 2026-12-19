@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, Suspense } from 'react';
 import { 
   Wrench, 
   Database, 
@@ -22,7 +22,8 @@ import {
   Smartphone
 } from 'lucide-react';
 
-import OficIAWorkspace from './components/OficIAWorkspace';
+const OficIAWorkspace = React.lazy(() => import('./components/OficIAWorkspace'));
+import OficIAAssistant from './components/OficIAAssistant';
 import { EquipeScreen, FinanceiroScreen, GestaoScreen, ReceptionScreen } from './components/SectorScreens';
 import OficIAHome, { type OficiaScreen } from './components/OficIAHome';
 import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './components/HenizaBrand';
@@ -33,8 +34,8 @@ import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
-import EscolaAVA from './components/EscolaAVA';
-import EducaHome from './components/EducaHome';
+const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
+const EducaHome = React.lazy(() => import('./components/EducaHome'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
@@ -83,7 +84,7 @@ export default function App() {
       return null;
     }
     if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
-      return inAva ? <EscolaAVA /> : <EducaHome onEnter={() => setInAva(true)} />;
+      return inAva ? <Suspense fallback={null}><EscolaAVA /></Suspense> : <EducaHome onEnter={() => setInAva(true)} />;
     }
   }
   return <AppMain />;
@@ -904,8 +905,16 @@ function AppMain() {
                   />
                 </div>
               )}
+              {!fullInterface && activeModule === 'oficia' && currentScreen !== 'home' && (
+                <OficIAAssistant
+                  sector={authUser.sector || 'gestor'}
+                  viewSector={currentScreen}
+                  platformAdmin={authUser.platformAdmin}
+                  onGoSector={(sector) => setOficiaScreen(sector as OficiaScreen)}
+                />
+              )}
               {(fullInterface || currentScreen === 'oficina' || activeModule !== 'oficia') && (
-              <OficIAWorkspace
+              <Suspense fallback={null}><OficIAWorkspace
                 activeTab={activeModule}
                 onTabChange={handleModuleChange}
                 lang={lang}
@@ -930,7 +939,7 @@ function AppMain() {
                 }
                 onWorkshopUpdated={handleWorkshopUpdated}
                 mechanicMode={mechanicMode}
-              />
+              /></Suspense>
               )}
             </div>
           )

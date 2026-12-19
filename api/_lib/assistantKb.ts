@@ -151,7 +151,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     keywords: ['teto', 'aprova na hora', 'limite de aprovacao', 'conferencia do gestor'],
     question: 'O que é o teto de aprovação?',
     answer:
-      'É o valor até onde o orçamento "aprova na hora", sem travar no balcão — o padrão é R$ 800 e cada oficina define o seu no painel do link do cliente.\n' +
+      'É o valor até onde o orçamento "aprova na hora", sem travar no balcão — o padrão é R$ 800 e cada oficina define o seu no cadastro da oficina (gestor, em Minha oficina); o servidor trava o envio acima do teto sem conferência do gestor.\n' +
       'Acima do teto, o sistema pede conferência do gestor antes de mexer no carro. O teto não aprova nada sozinho: quem aprova é o cliente, no link.',
     shortcut: { label: 'Ir para o Orçamento', action: 'sector:orcamento' },
   },
@@ -257,7 +257,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     question: 'Onde ajusto os dados da minha oficina?',
     answer:
       'Gestor: botão "Minha oficina" no topo do OficIA — dados da oficina e o consentimento de contribuir casos anonimizados para a base da rede (oficina nova entra sem consentir; desligar para contribuições futuras).\n' +
-      'A chave Pix do link do cliente fica no painel "Link do cliente · aprovação + Pix", salva no aparelho. Equipe e logins ficam na tela Equipe (PES), nos setores do OficIA.',
+      'A chave Pix, o recebedor e os contatos do link vêm do cadastro da oficina — só o gestor edita, em Minha oficina. O link nasce da OS na tela do Financeiro e a decisão do cliente move a mesma OS. Equipe e logins ficam na tela Equipe (PES), nos setores do OficIA.',
     shortcut: { label: 'Abrir Minha oficina', action: 'painel' },
   },
   {

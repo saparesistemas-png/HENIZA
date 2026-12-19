@@ -41,3 +41,10 @@ export function extractJson(text: string): Record<string, unknown> | null {
     }
   }
 }
+
+/** Cota/429: não retentar no segundo modelo (dobra a queima da cota grátis). */
+export function isQuotaError(err: unknown): boolean {
+  const msg = err instanceof Error ? err.message : String(err || '');
+  return /429|quota|rate.?limit|resource.?exhausted/i.test(msg);
+}
+export const AI_TIMEOUT_MS = 25_000;

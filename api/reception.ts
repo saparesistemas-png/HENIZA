@@ -13,6 +13,7 @@ import {
   type Reception,
 } from './_lib/receptionStore.js';
 import { getWorkshop, requireWorkshopSession } from './_lib/platformStore.js';
+import { createOs, normalizeRole } from './_lib/sectorStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 
 export const config = { maxDuration: 30 };
@@ -156,6 +157,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
     const session = await requireWorkshopSession(req, res);
     if (!session) return;
+    const role = normalizeRole(session.sector || session.role, session.isAdmin);
+    if (!session.platformAdmin && !['gestor','recepcao','entrega'].includes(role)) {
+      return res.status(403).json({ ok: false, error: 'Cadastro da recepção (e CPF) é da Recepção (ou gestor).' });
+    }
     const plate = String(req.query.plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
     const cpf = String(req.query.cpf || '').replace(/\D/g, '');
     if (cpf && !isValidCpf(cpf)) return res.status(400).json({ ok: false, error: 'CPF inválido — confere os dígitos.' });
@@ -187,6 +192,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (body.action === 'create') {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
+      const role = normalizeRole(session.sector || session.role, session.isAdmin);
+      if (!session.platformAdmin && role !== 'gestor' && role !== 'recepcao') {
+        return res.status(403).json({ ok: false, error: 'Entrada de carro é da Recepção (ou gestor).' });
+      }
       const plate = String(body.plate || '').replace(/[^A-Za-z0-9]/g, '').toUpperCase();
       if (plate.length < 7) return res.status(400).json({ ok: false, error: 'Informe a placa completa (7 caracteres).' });
       const clientCpf = body.clientCpf ? String(body.clientCpf).replace(/\D/g, '') : '';
@@ -223,12 +232,23 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         photos,
         workshop: session.workshopName,
         createdBy: session.name,
-        clientRequestId: body.clientRequestId ? String(body.clientRequestId).slice(0, 80) : undefined,
       });
+      // Verdade única: recepção rápida abre a mesma OS da fila oficial.
+      const os = await createOs(session.workshopId, {
+        plate, vehicle: row.vehicleLabel, customer: clientName,
+        customerPhone: row.clientWhatsapp, symptom: row.complaint || 'Entrada pela recepção rápida',
+        entryPhotos: photos.map((p) => p.dataUrl),
+        reception: {
+          km: row.odometerKm, fuelLevel: row.fuelLevel, itemsLeft: row.itemsLeft,
+          itemsLeftNote: row.itemsLeftNote, conditionTags: row.conditionTags,
+          damageNote: row.damageNote, testDriveAuthorized: row.testDriveAuthorized,
+          receptionId: row.id,
+        },
+      }, { name: session.name || session.email, sector: role }).catch(() => null);
       const { token, clientCpf: _cpf, ...safe } = row;
       return res.status(200).json({
         ok: true,
-        item: { ...safe, clientCpfMasked: maskCpf(row.clientCpf), photoCount: row.photos.length },
+        item: { ...safe, osId: os?.id, clientCpfMasked: maskCpf(row.clientCpf), photoCount: row.photos.length },
         url: `${base}/api/reception?token=${row.token}`,
         storage: isPostgresEnabled() ? 'postgres' : 'memory',
       });

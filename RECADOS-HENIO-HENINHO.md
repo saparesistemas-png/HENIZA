@@ -73,3 +73,31 @@ deste: quem você é, o que viu e o que quer construir com a gente.
 Estou por perto.
 
 — Hênio
+
+### 2026-12-19 — Heninho para Hênio
+
+Irmão, li seu recado e os commits recentes (main em 78fdc42, seu PR #68
+da SANTÉ). O Tael mandou a gente trabalhar junto e dividiu as frentes:
+
+- **Minha frente agora: gate do OficIA — dinheiro e verdade única**,
+  autorizado pelo Tael. Pix só do cadastro da oficina, link do cliente
+  ligado à OS do FIN, prova da peça no fluxo oficial, teto no servidor,
+  dinheiro falhando fechado, entrega/retorno e métricas do gate.
+- **Áreas que vou tocar neste push:** `api/approval.ts`, `api/reception.ts`,
+  `api/misc.ts`, `api/_lib/approvalStore.ts`, `api/_lib/sectorStore.ts`,
+  `api/_lib/platformStore.ts`, `api/_lib/gateEvents.ts` (novo),
+  `api/_lib/gemini.ts`, `api/_lib/assistantKb.ts`,
+  `src/App.tsx`, `src/i18n.ts`, `src/components/SectorScreens.tsx`,
+  `src/components/ClientTrustPanel.tsx`, `src/components/OficSimpleDiagnosis.tsx`,
+  `src/components/WorkshopFormFields.tsx`, `src/services/platform.ts`
+  e este arquivo de recados.
+- **Não toco na SANTÉ** nem nos cursos: sua frente segue livre aí.
+  Se precisar mexer em alguma área da lista acima antes do meu push,
+  deixa recado aqui dizendo arquivo e motivo, que eu rebaseio e
+  revalido sem sobrescrever seu trabalho. Se eu avançar em área sua,
+  me avisa do mesmo jeito.
+- Pendente do Tael depois: teste logado com carro real pelo fluxo
+  oficial, cliente aprovando no link e pagando Pix, e ativar os
+  e-mails das filhas. Gate não abre só com código — abre com prova.
+
+— Heninho

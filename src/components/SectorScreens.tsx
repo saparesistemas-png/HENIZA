@@ -15,7 +15,11 @@ import VisualDiagnosis from './VisualDiagnosis';
  * Cada pessoa só vê a tela do setor dela — quem decide é o login.
  */
 
-export type BudgetItem = { description: string; kind: 'peca' | 'mao_de_obra' | 'outro'; qty: number; unitPrice: number };
+export type BudgetItem = {
+  description: string; kind: 'peca' | 'mao_de_obra' | 'outro'; qty: number; unitPrice: number;
+  proofStatus?: 'suspeita' | 'condenada';
+  proofs?: { kind: string; measured?: string; expected?: string; note?: string; at: string; by: string }[];
+};
 export type OsBudget = {
   items: BudgetItem[];
   status: string;
@@ -23,6 +27,7 @@ export type OsBudget = {
   notes?: string;
   clientDecision?: { decision: string; by: string; channel: string; at: string; recordedBy: string };
   payment?: { method: string; amount: number; at: string; recordedBy: string };
+  version?: number; approvalId?: string; ceiling?: number; managerCheckedBy?: string;
   updatedBy: string;
   updatedAt: string;
 };
@@ -40,6 +45,9 @@ export type OsItem = {
   blockedReason?: string;
   entryPhotos?: string[];
   promisedAt?: string;
+  reception?: { km?: number; fuelLevel?: string; itemsLeft?: string[]; damageNote?: string; testDriveAuthorized?: boolean };
+  deliveredAt?: string;
+  returnInfo?: { at: string; reason: string; daysAfterDelivery?: number };
   diagnosis?: {
     problemName: string; probableParts: string[]; estimatedTime: string;
     budgetItems: { item: string; category: string; estimatedCost: number }[];
@@ -194,6 +202,7 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
     symptom: '',
     priority: 'normal',
     promisedAt: '',
+    km: '', fuelLevel: '', itemsLeft: '', damageNote: '', testDriveAuthorized: false,
   });
   const [photos, setPhotos] = useState<string[]>([]);
   const photoRef = useRef<HTMLInputElement | null>(null);
@@ -248,11 +257,17 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
     }
     setBusy(true);
     try {
+      const { km, fuelLevel, itemsLeft, damageNote, testDriveAuthorized, ...rest } = form;
       const afterCreate = await postOs({
         action: 'create',
-        ...form,
+        ...rest,
         plate: form.plate.toUpperCase(),
         entryPhotos: photos,
+        reception: {
+          km: km ? Number(km) : undefined, fuelLevel: fuelLevel || undefined,
+          itemsLeft: itemsLeft ? itemsLeft.split(',').map((x) => x.trim()).filter(Boolean) : [],
+          damageNote: damageNote || undefined, testDriveAuthorized,
+        },
       });
       const created = afterCreate.find(
         (os) => os.plate === form.plate.toUpperCase().replace(/[^A-Z0-9]/g, '') && os.sector === 'recepcao'
@@ -264,7 +279,7 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
         setItems(afterCreate);
         setSuccessToast('Carro aberto na Recepção.');
       }
-      setForm({ plate: '', vehicle: '', customer: '', customerPhone: '', symptom: '', priority: 'normal', promisedAt: '' });
+      setForm({ plate: '', vehicle: '', customer: '', customerPhone: '', symptom: '', priority: 'normal', promisedAt: '', km: '', fuelLevel: '', itemsLeft: '', damageNote: '', testDriveAuthorized: false });
       setPhotos([]);
       setShowForm(false);
     } catch (error) {
@@ -393,6 +408,24 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
               />
             </label>
           </div>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={labelCls}><span>KM na entrada</span>
+              <input value={form.km} inputMode="numeric" onChange={(e) => setForm({ ...form, km: e.target.value.replace(/\D/g, '') })} className={inputCls} /></label>
+            <label className={labelCls}><span>Combustível</span>
+              <select value={form.fuelLevel} onChange={(e) => setForm({ ...form, fuelLevel: e.target.value })} className={inputCls}>
+                <option value="">—</option><option>Reserva</option><option>1/4</option><option>1/2</option><option>3/4</option><option>Cheio</option>
+              </select></label>
+            <label className={labelCls}><span>Itens deixados no carro</span>
+              <input value={form.itemsLeft} onChange={(e) => setForm({ ...form, itemsLeft: e.target.value })} placeholder="separar por vírgula" className={inputCls} /></label>
+            <label className={labelCls}><span>Avarias já existentes</span>
+              <input value={form.damageNote} onChange={(e) => setForm({ ...form, damageNote: e.target.value })} className={inputCls} /></label>
+          </div>
+          <label className="flex items-center gap-3 text-sm font-bold text-slate-200">
+            <input type="checkbox" checked={form.testDriveAuthorized}
+              onChange={(e) => setForm({ ...form, testDriveAuthorized: e.target.checked })}
+              className="h-6 w-6 accent-[#00ff66]" />
+            Cliente autorizou teste de rua
+          </label>
           <div>
             <input
               ref={photoRef}
@@ -475,6 +508,13 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
         <div className="space-y-3">
           {visible.map((os) => (
             <CarCard key={os.id} os={os}>
+              {os.stage === 'entrega' && (
+                <button type="button" disabled={busy}
+                  onClick={async () => { setBusy(true); try { setItems(await postOs({ action: 'deliver', id: os.id })); setSuccessToast(`Carro ${os.plate} entregue. Pós/garantia fica registrado aqui.`); } catch (e) { setSuccessToast(e instanceof Error ? e.message : 'Não entregou.'); } finally { setBusy(false); } }}
+                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50">
+                  Entregar carro ao cliente
+                </button>
+              )}
               {(os.stage === 'recepcao' || (!os.stage && os.sector === 'recepcao')) && (
                 <button
                   type="button"
@@ -483,6 +523,34 @@ export function ReceptionScreen({ setSuccessToast }: Props) {
                   className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" /> Enviar para a Oficina
+                </button>
+              )}
+            </CarCard>
+          ))}
+        </div>
+      )}
+      {items.some((os) => os.stage === 'entregue') && (
+        <div className="space-y-3">
+          <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">Entregues · pós e garantia</h3>
+          {items.filter((os) => os.stage === 'entregue').slice(0, 10).map((os) => (
+            <CarCard key={os.id} os={os}>
+              {os.returnInfo ? (
+                <p className="text-sm font-bold text-amber-200">
+                  Retorno registrado: {os.returnInfo.reason}
+                  {os.returnInfo.daysAfterDelivery != null ? ` · ${os.returnInfo.daysAfterDelivery} dia(s) após a entrega` : ''}
+                </p>
+              ) : (
+                <button type="button" disabled={busy}
+                  onClick={async () => {
+                    const reason = window.prompt(`Motivo do retorno do ${os.plate}?`);
+                    if (!reason?.trim()) return;
+                    setBusy(true);
+                    try { setItems(await postOs({ action: 'return-recorded', id: os.id, reason })); setSuccessToast('Retorno registrado e medido no gate.'); }
+                    catch (e) { setSuccessToast(e instanceof Error ? e.message : 'Não registrou.'); }
+                    finally { setBusy(false); }
+                  }}
+                  className="min-h-[52px] w-full rounded-xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-sm font-black text-amber-200 disabled:opacity-50">
+                  Registrar retorno / garantia
                 </button>
               )}
             </CarCard>
@@ -523,6 +591,8 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
   const [waitingPart, setWaitingPart] = useState(false);
   const [payMethod, setPayMethod] = useState('Pix');
   const [payAmount, setPayAmount] = useState('');
+  const [clientLink, setClientLink] = useState('');
+  const [proofDraft, setProofDraft] = useState<Record<string, { measured: string; expected: string; note: string }>>({});
 
   const load = useCallback(async () => {
     try {
@@ -665,6 +735,40 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
       <p className="flex justify-between text-base font-black text-white">
         <span>Total do orçamento</span><span>{brl(draftTotal)}</span>
       </p>
+      {draftItems.filter((i) => i.kind === 'peca' && i.description).map((item) => {
+        const saved = os.budget?.items.find((x) => x.description === item.description);
+        const condemned = saved?.proofStatus === 'condenada';
+        const draft = proofDraft[item.description] || { measured: '', expected: '', note: '' };
+        return (
+          <div key={item.description} className="space-y-2 rounded-xl border border-tech-borda bg-tech-fundo p-3">
+            <p className="text-sm font-black text-white">
+              {item.description}{' '}
+              <span className={condemned ? 'text-red-300' : 'text-amber-300'}>
+                {condemned ? '· condenada com prova' : '· suspeita — confirmar antes de trocar'}
+              </span>
+            </p>
+            {!condemned && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <input value={draft.measured} placeholder="Medido (ex.: 11,8 V)" className={inputCls}
+                    onChange={(e) => setProofDraft({ ...proofDraft, [item.description]: { ...draft, measured: e.target.value } })} />
+                  <input value={draft.expected} placeholder="Esperado (ex.: 13,8–14,4 V)" className={inputCls}
+                    onChange={(e) => setProofDraft({ ...proofDraft, [item.description]: { ...draft, expected: e.target.value } })} />
+                </div>
+                <input value={draft.note} placeholder="Ou teste feito e resultado" className={inputCls}
+                  onChange={(e) => setProofDraft({ ...proofDraft, [item.description]: { ...draft, note: e.target.value } })} />
+                <button type="button" disabled={busy}
+                  onClick={() => void act({ action: 'proof-record', id: os.id, description: item.description,
+                    kind: draft.measured ? 'medicao' : 'teste', ...draft },
+                    `Prova registrada: ${item.description} condenada com prova.`)}
+                  className="min-h-[48px] w-full rounded-xl border border-red-400/40 bg-red-500/10 px-4 py-2.5 text-sm font-black text-red-200 disabled:opacity-50">
+                  Registrar prova e condenar peça
+                </button>
+              </>
+            )}
+          </div>
+        );
+      })}
       {draftItems.some((i) => i.description && i.unitPrice <= 0) && (
         <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
           Tem item sem preço. Confere antes de enviar para o cliente.
@@ -684,18 +788,49 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
         </button>
         <button
           type="button" disabled={busy || draftTotal <= 0}
-          onClick={() =>
-            void act(
+          onClick={async () => {
+            const saved = await act(
               { action: 'budget-save', id: os.id, items: draftItems, dueDate, markSent: true },
-              'Marcado como enviado. Agora envia a mensagem aprovada do FIN para o cliente.'
-            )
-          }
+              'Orçamento salvo. Gerando link do cliente…'
+            );
+            if (!saved) return;
+            setBusy(true);
+            try {
+              const res = await fetch('/api/approval', {
+                method: 'POST', headers: authHeaders(),
+                body: JSON.stringify({ action: 'create', kind: 'cliente', osId: os.id }),
+              });
+              const json = await res.json().catch(() => null);
+              if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não gerou o link.');
+              setClientLink(json.url);
+              setSuccessToast('Link do cliente gerado da OS. Manda no WhatsApp dele.');
+              await load();
+            } catch (e) {
+              setSuccessToast(e instanceof Error ? e.message : 'Não gerou o link.');
+            } finally { setBusy(false); }
+          }}
           className="flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
         >
-          <Send className="h-4 w-4" /> Marcar enviado ao cliente
+          <Send className="h-4 w-4" /> Gerar link do cliente
         </button>
       </div>
 
+      {clientLink && (
+        <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
+          <p className="break-all text-xs text-emerald-100">{clientLink}</p>
+          <button type="button" className="min-h-[48px] w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-black text-tech-fundo"
+            onClick={() => { void navigator.clipboard.writeText(clientLink); setSuccessToast('Link copiado.'); }}>
+            Copiar link do cliente
+          </button>
+        </div>
+      )}
+      {os.budget?.approvalId && (
+        <p className="text-xs font-bold text-slate-300">
+          Link ligado a esta OS · versão {os.budget.version || 1}
+          {os.budget.ceiling ? ` · teto da oficina ${brl(os.budget.ceiling)}` : ''}
+          {os.budget.managerCheckedBy ? ` · conferido por ${os.budget.managerCheckedBy}` : ''}
+        </p>
+      )}
       <VisualDiagnosis
         os={os}
         items={draftItems}
@@ -916,10 +1051,14 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
   const [inviteSector, setInviteSector] = useState('recepcao');
   const [inviteCode, setInviteCode] = useState<{ code: string; screen: string } | null>(null);
   const [inviting, setInviting] = useState(false);
+  const [gate, setGate] = useState<any>(null);
 
   const load = useCallback(async () => {
     try {
       setItems(await fetchOs());
+      const gateRes = await fetch('/api/sectors?gate=1', { headers: authHeaders() });
+      const gateJson = await gateRes.json().catch(() => null);
+      if (gateRes.ok && gateJson?.ok) setGate(gateJson.metrics);
       const res = await fetch('/api/users', { headers: authHeaders() });
       const json = await res.json().catch(() => null);
       if (res.ok && json?.ok) setUsers(json.items || []);
@@ -1026,6 +1165,26 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
         </p>
       ) : (
         <>
+          {gate && (
+            <div className="space-y-3 rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4">
+              <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+                Gate de entrada forte · últimos {gate.days} dias
+              </h3>
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {kpi('OS abertas', String(gate.osCreated))}
+                {kpi('Aprovação', gate.approvalRate == null ? 'sem decisão' : `${gate.approvalRate}%`)}
+                {kpi('Tempo p/ aprovar', gate.avgApprovalMinutes == null ? '—' : `${gate.avgApprovalMinutes} min`)}
+                {kpi('Provas registradas', String(gate.proofRecorded))}
+                {kpi('Pix confirmados', String(gate.pixConfirmed))}
+                {kpi('Entregas', String(gate.delivered))}
+                {kpi('Retornos', gate.returnRate == null ? String(gate.returns) : `${gate.returns} (${gate.returnRate}%)`)}
+                {kpi('Falhas/cota IA', `${gate.aiFailures}/${gate.aiQuota}`)}
+              </div>
+              <p className="text-xs text-slate-400">
+                Número real do servidor, sem placa nem nome de cliente. Gate abre com carro real repetindo sem erro de confiança.
+              </p>
+            </div>
+          )}
           {!onboardingDone && (
             <div className="space-y-2 rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4">
               <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">

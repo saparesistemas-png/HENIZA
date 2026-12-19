@@ -139,6 +139,14 @@ export function WorkshopFields({
           className={fieldCls}
         />
       </Field>
+      <Field label="Recebedor do Pix" hint="nome que o cliente confere no banco">
+        <input value={value.pixReceiver} onChange={set('pixReceiver')}
+          placeholder="Ex.: Mecânica Silva LTDA" className={fieldCls} />
+      </Field>
+      <Field label="Teto de aprovação (R$)" hint="acima dele, gestor confere antes de enviar">
+        <input value={value.approvalCeiling} onChange={set('approvalCeiling')}
+          inputMode="decimal" placeholder="800" className={fieldCls} />
+      </Field>
       <Field label="Cor da oficina" hint="identidade nos links do cliente">
         <div className="flex items-center gap-3">
           <input

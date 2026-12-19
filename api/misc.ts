@@ -7,8 +7,10 @@ import { closeLearningCase, learningStats, markReturned } from './_lib/learningS
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
 import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierStore.js';
 import { saveVideoMeta, videoStats } from './_lib/videoStore.js';
-import { SCREEN_LABELS, createOs, createSectorInvite, findShopUser, listOsFlow, listShopUsers, moveOs, normalizeRole, redeemSectorInvite, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
-import { GEMINI_MODELS, getGenAIClient, withTimeout } from './_lib/gemini.js';
+import { SCREEN_LABELS, createOs, createSectorInvite, findShopUser, listOsFlow, listShopUsers, moveOs, normalizeRole, redactOsForRole, redeemSectorInvite, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
+import { gateMetrics, recordGateEvent } from './_lib/gateEvents.js';
+import { revokePendingForOs } from './_lib/approvalStore.js';
+import { AI_TIMEOUT_MS, GEMINI_MODELS, getGenAIClient, isQuotaError, withTimeout } from './_lib/gemini.js';
 import {
   DEFAULT_WORKSHOP_ID,
   WORKSHOP_STATUSES,
@@ -37,7 +39,7 @@ import { finHandler } from './_lib/finAgent.js';
 import { gesHandler } from './_lib/gesAgent.js';
 import { pesHandler } from './_lib/pesAgent.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
-import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
+import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
@@ -318,18 +320,6 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
  */
 /** Versão/data da prova final aprovada mais recente, por curso,
  *  para congelar no certificado na emissão (legada = versão null). */
-/** Cursos cuja prática mínima conferida está completa no servidor
- *  (P0 Santé: condiciona o certificado novo, sem revogar o emitido). */
-function practiceCompleteSet(
-  courses: { id: string; practiceArtifacts?: { id: string }[] }[],
-  practice: { courseId: string; artifactId: string }[]
-): Set<string> {
-  const done = new Set(practice.map((x) => `${x.courseId}:${x.artifactId}`));
-  return new Set(courses
-    .filter((c) => (c.practiceArtifacts || []).every((a) => done.has(`${c.id}:${a.id}`)))
-    .map((c) => c.id));
-}
-
 function certificateExamInfo(attempts: ExamAttempt[]) {
   const info: Record<string, { examVersion: string | null; finalPassedAt: string }> = {};
   for (const a of attempts) {
@@ -414,13 +404,11 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ ok: true, score: grade.score, passed: grade.passed,
           correct: grade.correct, total: grade.total, review, attempt: grade.attempt,
           examAttempts: normalizeAttempts(allAttempts),
-          courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(allAttempts), practiceCompleteSet(courses, await listEscolaPractice(session.email))),
+          courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(allAttempts)),
           message: grade.passed
             ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado HENIZA EDUCA liberado para imprimir.`
                : `Aprovado com nota ${grade.score}. Próxima seção liberada.`)
-            : grade.redLineFailed
-              ? `Nota ${grade.score}, mas houve erro em questão de linha vermelha de segurança: segurança não compensa com acerto em outro tema. Revise as lições indicadas e tente de novo com questões sorteadas.`
-              : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
+            : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
       } catch (err) {
         if (err instanceof ExamError) {
           return res.status(err.status).json({ ok: false, error: err.message,
@@ -428,32 +416,6 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         }
         throw err;
       }
-    }
-    if (action === 'practice') {
-      const courses = await listCourses(session.platformAdmin);
-      const course = courses.find((c) => c.id === String(body.courseId || ''));
-      const artifact = course?.practiceArtifacts?.find((a) => a.id === String(body.artifactId || ''));
-      if (!course || !artifact) {
-        return res.status(404).json({ ok: false, error: 'Artefato de prática não encontrado neste curso.' });
-      }
-      const saved = await recordEscolaPractice(session.email, session.workshopId, course.id,
-        artifact.id, String(body.evidence || ''),
-        Array.isArray(body.rubric) ? body.rubric.map(Boolean) : []);
-      if (!saved) {
-        return res.status(400).json({ ok: false,
-          error: 'Evidência curta ou rubrica incompleta: escreva pelo menos 40 caracteres e confira os três itens, sem dado de cliente real.' });
-      }
-      const practice = await listEscolaPractice(session.email);
-      const progress = await listEscolaProgress(session.email);
-      const attempts = await listAttempts(session.email);
-      const finalSet = new Set(courses.filter((c) => finalPassed(attempts, c.id)).map((c) => c.id));
-      const complete = practiceCompleteSet(courses, practice).has(course.id);
-      return res.status(200).json({ ok: true, practice,
-        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId,
-          progress, finalSet, certificateExamInfo(attempts), practiceCompleteSet(courses, practice)),
-        message: complete
-          ? 'Prática mínima completa e registrada no servidor. Com aulas e provas aprovadas, o certificado é liberado.'
-          : 'Artefato registrado no servidor. Continue os demais artefatos da prática mínima.' });
     }
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
@@ -474,7 +436,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       const progress = await listEscolaProgress(session.email);
       const finalSet = new Set(courses.filter((c) => finalPassed(attempts, c.id)).map((c) => c.id));
       return res.status(200).json({ ok: true, progress,
-        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(attempts), practiceCompleteSet(courses, await listEscolaPractice(session.email))) });
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(attempts)) });
     }
     // Só lição real da base pode ser concluída/respondida.
     const { lessons } = await listLessons({});
@@ -522,16 +484,14 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     : undefined;
   const courses = await listCourses(session.platformAdmin);
   const examAttempts = normalizeAttempts(await listAttempts(session.email));
-  const practice = await listEscolaPractice(session.email);
   const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));
   const isGestor = normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
   return res.status(200).json({
     ok: true,
     courses,
     examAttempts,
-    practice,
     passScore: PASS_SCORE,
-    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(examAttempts), practiceCompleteSet(courses, practice)),
+    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(examAttempts)),
     courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 16,7h online certificadas após prova final aprovada (nota mínima 60) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),
@@ -585,6 +545,7 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
 
   const local = findAssistantAnswer(question);
   if (local) {
+    void recordGateEvent(session.workshopId, 'assistant_answered', { meta: { source: 'base-oficial' } });
     return res.status(200).json({ ok: true, answer: local.answer, shortcut: local.shortcut || null, source: 'base-oficial' });
   }
   if (!looksLikeSystemQuestion(question)) {
@@ -613,15 +574,18 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
     try {
       const response = await withTimeout(
         ai.models.generateContent({ model, contents: prompt }),
-        30_000
+        AI_TIMEOUT_MS
       );
       text = response.text?.trim() || '';
       if (text) break;
     } catch (err) {
       console.error('[assistant] model', model, err instanceof Error ? err.message : err);
+      void recordGateEvent(session.workshopId, isQuotaError(err) ? 'ai_quota' : 'ai_failure', { meta: { where: 'assistant' } });
+      if (isQuotaError(err)) break;
     }
   }
   if (!text) {
+    void recordGateEvent(session.workshopId, 'assistant_fallback');
     return res.status(200).json({
       ok: true,
       answer: 'Não consegui responder agora. Tente uma das perguntas rápidas — elas saem direto da base oficial do sistema.',
@@ -992,9 +956,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'reverse-logistics') {
-    // Fila de peças usadas da oficina: só com login, etiqueta PV por oficina.
     const session = await requireAiSession(req, res, 240);
     if (!session) return;
+    const role = normalizeRole(session.sector || session.role, session.isAdmin);
+    if (!session.platformAdmin && !['gestor','orcamento','diagnostico','execucao'].includes(role)) {
+      return res.status(403).json({ ok: false, error: 'Logística reversa é da Oficina ou do Financeiro (ou gestor).' });
+    }
     const wid = session.workshopId;
     if (req.method === 'GET') {
       return res.status(200).json({ ok: true, items: await listReverseItems(wid), stats: await reverseStats(wid) });
@@ -1028,9 +995,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'suppliers') {
-    // Fornecedores da oficina (referências próprias, sem compartilhar edição).
     const session = await requireAiSession(req, res, 240);
     if (!session) return;
+    const role = normalizeRole(session.sector || session.role, session.isAdmin);
+    if (req.method === 'POST' && !session.platformAdmin && role !== 'gestor' && role !== 'orcamento') {
+      return res.status(403).json({ ok: false, error: 'Cadastro de fornecedor é do Financeiro (ou gestor).' });
+    }
     const wid = session.workshopId;
     if (req.method === 'GET') {
       const kind = String(req.query?.kind || '');
@@ -1181,7 +1151,14 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
     if (req.method === 'GET') {
-      return res.status(200).json({ ok: true, sectors: SECTORS, labels: SECTOR_LABELS, actor, items: await listOsFlow(wid) });
+      if (String(req.query?.gate || '') === '1') {
+        if (actor.sector !== 'gestor' && !session.platformAdmin) {
+          return res.status(403).json({ ok: false, error: 'Métricas do gate são do gestor.' });
+        }
+        return res.status(200).json({ ok: true, metrics: await gateMetrics(wid, 30) });
+      }
+      const items = (await listOsFlow(wid)).map((os) => redactOsForRole(os, actor.sector));
+      return res.status(200).json({ ok: true, sectors: SECTORS, labels: SECTOR_LABELS, actor, items });
     }
     if (req.method === 'POST') {
       const body = (req.body || {}) as Record<string, unknown>;
@@ -1191,11 +1168,18 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
         }
         const item = await createOs(wid, body, actor);
         if (!item) return res.status(400).json({ ok: false, error: 'Informe a placa do carro.' });
-        return res.status(200).json({ ok: true, item, items: await listOsFlow(wid) });
+        const items = (await listOsFlow(wid)).map((os) => redactOsForRole(os, actor.sector));
+        return res.status(200).json({ ok: true, item: redactOsForRole(item, actor.sector), items });
       }
       const result = await moveOs(wid, body, actor);
       if (!result.os) return res.status(result.status).json({ ok: false, error: result.error });
-      return res.status(200).json({ ok: true, item: result.os, items: await listOsFlow(wid) });
+      // Nova versão durante aprovação revoga o link que o cliente viu.
+      if (body.action === 'budget-save' && result.os.budget && !result.os.budget.approvalId
+          && result.os.budget.status === 'aguardando_cliente') {
+        await revokePendingForOs(wid, result.os.id).catch(() => 0);
+      }
+      const items = (await listOsFlow(wid)).map((os) => redactOsForRole(os, actor.sector));
+      return res.status(200).json({ ok: true, item: redactOsForRole(result.os, actor.sector), items });
     }
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });

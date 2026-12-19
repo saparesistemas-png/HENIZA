@@ -10,6 +10,7 @@
  */
 import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
+import { recordGateEvent } from './gateEvents.js';
 import {
   DEFAULT_WORKSHOP_ID,
   ensurePlatformSchema,
@@ -55,12 +56,23 @@ export type OsDiagnosis = {
   budgetItems: { item: string; category: string; estimatedCost: number }[];
   approvedBy: string; approvedAt: string;
 };
-export type BudgetItem = { description: string; kind: 'peca' | 'mao_de_obra' | 'outro'; qty: number; unitPrice: number };
+export type PartProofEntry = {
+  kind: 'medicao' | 'foto' | 'teste'; measured?: string; expected?: string;
+  note?: string; photo?: string; at: string; by: string;
+};
+export type BudgetItem = {
+  description: string; kind: 'peca' | 'mao_de_obra' | 'outro'; qty: number; unitPrice: number;
+  /** Peça nasce suspeita; só vira condenada com prova registrada no servidor. */
+  proofStatus?: 'suspeita' | 'condenada'; proofs?: PartProofEntry[];
+};
 export type BudgetStatus = 'rascunho' | 'aguardando_cliente' | 'aprovado' | 'recusado' | 'aguardando_peca' | 'pronto_pagamento' | 'pago';
 export type OsBudget = {
   items: BudgetItem[]; status: BudgetStatus; dueDate?: string; notes?: string;
   clientDecision?: { decision: 'aprovado' | 'recusado'; by: string; channel: string; at: string; recordedBy: string };
   payment?: { method: string; amount: number; at: string; recordedBy: string };
+  /** Verdade única: versão do orçamento + link do cliente ligado a esta OS. */
+  version?: number; approvalId?: string; sentAt?: string;
+  ceiling?: number; managerCheckedBy?: string; managerCheckedAt?: string;
   updatedBy: string; updatedAt: string;
 };
 export const budgetTotal = (b?: OsBudget | null) =>
@@ -98,6 +110,14 @@ export type OsFlow = {
   diagnosis?: OsDiagnosis; budget?: OsBudget;
   priority: 'normal' | 'alta' | 'urgente'; sector: Sector; stage: Stage; status: 'na_fila' | 'em_andamento' | 'travado' | 'entregue';
   blockedReason?: string; history: OsHistoryEntry[]; createdAt: string; updatedAt: string;
+  /** Recepção rápida gravada na mesma OS oficial. */
+  reception?: {
+    km?: number; fuelLevel?: string; itemsLeft?: string[]; itemsLeftNote?: string;
+    conditionTags?: string[]; damageNote?: string; testDriveAuthorized?: boolean;
+    receptionId?: string; acceptedAt?: string;
+  };
+  deliveredAt?: string;
+  returnInfo?: { at: string; reason: string; recordedBy: string; daysAfterDelivery?: number };
 };
 
 declare global {
@@ -157,6 +177,7 @@ async function ensureSchema(): Promise<boolean> {
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS diagnosis JSONB;
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS budget JSONB;
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS stage TEXT;
+      ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS gate_data JSONB;
       ALTER TABLE heniza_shop_users ADD COLUMN IF NOT EXISTS session_version INT NOT NULL DEFAULT 1;
       CREATE TABLE IF NOT EXISTS heniza_sector_invites (
         id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE,
@@ -378,30 +399,34 @@ function osFromDb(r: Record<string, unknown>): OsFlow {
     history: Array.isArray(history) ? history : [],
     createdAt: new Date(r.created_at as string).toISOString(),
     updatedAt: new Date(r.updated_at as string).toISOString(),
+    ...((typeof r.gate_data === 'string' ? safeJson(r.gate_data) : r.gate_data) || {}),
   };
 }
 
-async function saveOs(os: OsFlow): Promise<OsFlow> {
+async function saveOs(os: OsFlow, strict = false): Promise<OsFlow | null> {
   if (!os.stage) os.stage = deriveStage(os.sector, os.status, os.budget);
   os.sector = STAGE_SECTOR[os.stage];
   os.updatedAt = now();
   if (await ensureSchema()) {
     const r = await query(
       `INSERT INTO heniza_os_flow
-         (id,plate,vehicle,customer,symptom,priority,sector,status,blocked_reason,history,created_at,updated_at,workshop_id,customer_phone,entry_photos,promised_at,diagnosis,budget,stage)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19)
+         (id,plate,vehicle,customer,symptom,priority,sector,status,blocked_reason,history,created_at,updated_at,workshop_id,customer_phone,entry_photos,promised_at,diagnosis,budget,stage,gate_data)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10::jsonb,$11,$12,$13,$14,$15::jsonb,$16,$17::jsonb,$18::jsonb,$19,$20::jsonb)
        ON CONFLICT (workshop_id, id) DO UPDATE SET
          plate=$2,vehicle=$3,customer=$4,symptom=$5,priority=$6,sector=$7,status=$8,
          blocked_reason=$9,history=$10::jsonb,updated_at=$12,
-         customer_phone=$14,entry_photos=$15::jsonb,promised_at=$16,diagnosis=$17::jsonb,budget=$18::jsonb,stage=$19
+         customer_phone=$14,entry_photos=$15::jsonb,promised_at=$16,diagnosis=$17::jsonb,budget=$18::jsonb,stage=$19,gate_data=$20::jsonb
        RETURNING *`,
       [os.id, os.plate, os.vehicle, os.customer, os.symptom, os.priority, os.sector, os.status,
        os.blockedReason || null, JSON.stringify(os.history.slice(-60)), os.createdAt, os.updatedAt, os.workshopId,
        os.customerPhone || null, JSON.stringify((os.entryPhotos || []).slice(0, 4)), os.promisedAt || null,
-       os.diagnosis ? JSON.stringify(os.diagnosis) : null, os.budget ? JSON.stringify(os.budget) : null, os.stage]
+       os.diagnosis ? JSON.stringify(os.diagnosis) : null, os.budget ? JSON.stringify(os.budget) : null, os.stage,
+       JSON.stringify({ reception: os.reception, deliveredAt: os.deliveredAt, returnInfo: os.returnInfo })]
     );
     if (r?.rows[0]) return osFromDb(r.rows[0] as Record<string, unknown>);
-  }
+    // Dinheiro falha fechado: com Postgres configurado, sem gravar não há sucesso.
+    if (strict) return null;
+  } else if (strict && isPostgresEnabled()) return null;
   const list = memOs();
   const i = list.findIndex((o) => o.id === os.id && (o.workshopId || DEFAULT_WORKSHOP_ID) === os.workshopId);
   if (i >= 0) list[i] = os; else list.unshift(os);
@@ -421,7 +446,7 @@ export async function listOsFlow(workshopId: string): Promise<OsFlow[]> {
     .map((o) => { if (!o.stage) o.stage = deriveStage(o.sector, o.status, o.budget); return o; });
 }
 
-async function getOs(workshopId: string, id: string): Promise<OsFlow | null> {
+export async function getOsFlow(workshopId: string, id: string): Promise<OsFlow | null> {
   if (await ensureSchema()) {
     const r = await query(
       'SELECT * FROM heniza_os_flow WHERE workshop_id=$1 AND id=$2',
@@ -464,8 +489,12 @@ export async function createOs(
     sector: 'recepcao', stage: 'recepcao', status: 'na_fila',
     history: [{ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entrou na recepção' }],
     createdAt: now(), updatedAt: now(),
+    reception: (input.reception && typeof input.reception === 'object')
+      ? (input.reception as OsFlow['reception']) : undefined,
   };
-  return saveOs(os);
+  const saved = await saveOs(os);
+  if (saved) void recordGateEvent(wid, 'os_created', { osId: saved.id, stage: saved.stage });
+  return saved;
 }
 
 export type MoveResult = { os?: OsFlow; error?: string; status: number };
@@ -479,7 +508,7 @@ export async function appendOsHistory(
   reason?: string
 ): Promise<boolean> {
   const wid = requireWorkshopId(workshopId);
-  const os = await getOs(wid, clean(id, 80));
+  const os = await getOsFlow(wid, clean(id, 80));
   if (!os) return false;
   os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: clean(action, 200), reason: reason ? clean(reason, 300) : undefined });
   await saveOs(os);
@@ -492,11 +521,12 @@ export async function moveOs(
   actor: { name: string; sector: Role }
 ): Promise<MoveResult> {
   const wid = requireWorkshopId(workshopId);
-  const os = await getOs(wid, clean(input.id, 80));
+  const os = await getOsFlow(wid, clean(input.id, 80));
   // ID de outra oficina = não encontrado (não vaza existência).
   if (!os) return { error: 'Carro não encontrado no pátio.', status: 404 };
   const action = String(input.action || 'next');
   const financeAction = ['budget-save','client-approved','client-refused','waiting-part','part-arrived','payment-recorded'].includes(action);
+  const moneyAction = financeAction;
   if (financeAction && actor.sector !== 'gestor' && actor.sector !== 'orcamento') {
     return { error: 'Orçamento, aprovação do cliente e pagamento são do Financeiro (ou gestor).', status: 403 };
   }
@@ -511,7 +541,7 @@ export async function moveOs(
     triagem: ['diagnostico', 'execucao'], diagnostico: ['diagnostico', 'execucao'],
     execucao: ['diagnostico', 'execucao'], orcamento: ['orcamento', 'aprovacao', 'pagamento'],
   };
-  if (!financeAction && action !== 'execution-ready' && actor.sector !== 'gestor' &&
+  if (!financeAction && !['execution-ready','proof-record','deliver','return-recorded'].includes(action) && actor.sector !== 'gestor' &&
       !(actorScreens[actor.sector] || []).includes(os.stage)) {
     return { error: `Este carro está na etapa ${STAGE_LABELS[os.stage]}. Só o setor dono dessa etapa (ou o gestor) movimenta.`, status: 403 };
   }
@@ -553,25 +583,58 @@ export async function moveOs(
       if (os.stage !== 'orcamento' && os.stage !== 'aprovacao' && !renegotiating) {
         return { error: `Orçamento só é montado depois do Diagnóstico (este carro está em ${STAGE_LABELS[os.stage]}).`, status: 400 };
       }
-      const items = (Array.isArray(input.items) ? input.items : []).slice(0, 40).map((x: any) => ({
-        description: clean(x?.description, 200),
-        kind: (['peca','mao_de_obra'].includes(String(x?.kind)) ? x.kind : 'outro') as BudgetItem['kind'],
-        qty: Math.max(0.01, Math.min(1000, Number(x?.qty) || 1)),
-        unitPrice: money(x?.unitPrice),
-      })).filter((x) => x.description);
       const prev = os.budget;
-      os.budget = {
-        items,
-        status: input.markSent ? 'aguardando_cliente' : (prev && ['aprovado','aguardando_peca','pronto_pagamento','pago'].includes(prev.status) ? prev.status : 'rascunho'),
-        dueDate: clean(input.dueDate, 20) || prev?.dueDate,
-        notes: clean(input.notes, 500) || undefined,
-        clientDecision: prev?.clientDecision, payment: prev?.payment,
-        updatedBy: actor.name, updatedAt: now(),
-      };
-      if (input.markSent && (items.length === 0 || budgetTotal(os.budget) <= 0)) {
+      const prevByDesc = new Map((prev?.items || []).map((x) => [x.description.toLowerCase(), x]));
+      const items = (Array.isArray(input.items) ? input.items : []).slice(0, 40).map((x: any) => {
+        const description = clean(x?.description, 200);
+        const kind = (['peca','mao_de_obra'].includes(String(x?.kind)) ? x.kind : 'outro') as BudgetItem['kind'];
+        const before = prevByDesc.get(description.toLowerCase());
+        return {
+          description, kind,
+          qty: Math.max(0.01, Math.min(1000, Number(x?.qty) || 1)),
+          unitPrice: money(x?.unitPrice),
+          proofStatus: kind === 'peca' ? (before?.proofStatus || 'suspeita') : undefined,
+          proofs: kind === 'peca' ? (before?.proofs || []) : undefined,
+        } as BudgetItem;
+      }).filter((x) => x.description);
+      const total = Math.round(items.reduce((sum, i) => sum + i.qty * i.unitPrice, 0) * 100) / 100;
+      if (input.markSent && (items.length === 0 || total <= 0)) {
         return { error: 'Monte o orçamento com itens e valores antes de enviar para aprovação.', status: 400 };
       }
-      os.stage = input.markSent ? 'aprovacao' : 'orcamento';
+      // Teto no servidor, por oficina: acima dele só com conferência do gestor.
+      const workshop = await getWorkshop(wid).catch(() => null);
+      const ceiling = workshop?.approvalCeiling ?? 800;
+      const overCeiling = total > ceiling;
+      if (input.markSent && overCeiling && actor.sector !== 'gestor' && !prev?.managerCheckedBy) {
+        return { error: `Total acima do teto de R$ ${ceiling.toFixed(2)} da oficina. O gestor precisa conferir antes de enviar ao cliente.`, status: 409 };
+      }
+      // Editar durante aprovação muda o que o cliente viu: nova versão,
+      // decisão anterior cai e o link antigo é revogado por quem chama.
+      const changedWhileSent = Boolean(prev && (os.stage === 'aprovacao' || prev.status === 'aguardando_cliente')
+        && JSON.stringify((prev.items || []).map((i) => [i.description, i.qty, i.unitPrice]))
+          !== JSON.stringify(items.map((i) => [i.description, i.qty, i.unitPrice])));
+      os.budget = {
+        items,
+        status: input.markSent || changedWhileSent ? 'aguardando_cliente'
+          : (prev && ['aprovado','aguardando_peca','pronto_pagamento','pago'].includes(prev.status) ? prev.status : 'rascunho'),
+        dueDate: clean(input.dueDate, 20) || prev?.dueDate,
+        notes: clean(input.notes, 500) || undefined,
+        clientDecision: changedWhileSent ? undefined : prev?.clientDecision,
+        payment: prev?.payment,
+        version: (prev?.version || 1) + (changedWhileSent ? 1 : 0),
+        approvalId: changedWhileSent ? undefined : prev?.approvalId,
+        sentAt: input.markSent ? now() : prev?.sentAt,
+        ceiling,
+        managerCheckedBy: overCeiling && actor.sector === 'gestor' ? actor.name : prev?.managerCheckedBy,
+        managerCheckedAt: overCeiling && actor.sector === 'gestor' ? now() : prev?.managerCheckedAt,
+        updatedBy: actor.name, updatedAt: now(),
+      };
+      if (changedWhileSent) {
+        os.history.push({ at: now(), by: actor.name, sector: actor.sector,
+          action: `Orçamento alterado durante a aprovação — nova versão ${os.budget.version}, cliente precisa aprovar de novo`,
+          reason: `Total R$ ${total.toFixed(2)}` });
+      }
+      os.stage = input.markSent || changedWhileSent ? 'aprovacao' : 'orcamento';
       os.status = 'na_fila';
       os.history.push({ at: now(), by: actor.name, sector: actor.sector,
         action: input.markSent ? 'Orçamento enviado — aguardando aprovação do cliente' : 'Financeiro salvou o orçamento',
@@ -633,7 +696,11 @@ export async function moveOs(
       if (os.stage !== 'pagamento' || !os.budget) {
         return { error: `Pagamento só é registrado na etapa Pagamento, depois da Execução (este carro está em ${STAGE_LABELS[os.stage]}).`, status: 400 };
       }
-      const amount = money(input.amount) || budgetTotal(os.budget);
+      const totalDue = budgetTotal(os.budget);
+      const amount = money(input.amount);
+      if (!amount || amount + 0.01 < totalDue) {
+        return { error: `Pagamento menor que o total não libera a entrega. Total R$ ${totalDue.toFixed(2)}; registre o valor recebido por inteiro ou deixe aguardando.`, status: 400 };
+      }
       os.budget.payment = {
         method: clean(input.method, 60) || 'registrado na oficina',
         amount, at: now(), recordedBy: actor.name,
@@ -645,6 +712,45 @@ export async function moveOs(
         action: 'Pagamento registrado pelo Financeiro',
         reason: `R$ ${amount.toFixed(2)} · ${os.budget.payment.method}` });
     }
+  } else if (action === 'proof-record') {
+    if (!['gestor','diagnostico','execucao','orcamento'].includes(actor.sector)) {
+      return { error: 'Prova da peça é da Oficina ou do Financeiro (ou gestor).', status: 403 };
+    }
+    if (!os.budget?.items?.length) return { error: 'Monte o orçamento antes de registrar a prova da peça.', status: 400 };
+    const desc = clean(input.description, 200).toLowerCase();
+    const item = os.budget.items.find((i) => i.kind === 'peca' && i.description.toLowerCase() === desc)
+      || os.budget.items.find((i) => i.kind === 'peca');
+    if (!item) return { error: 'Nenhuma peça no orçamento para provar.', status: 400 };
+    const kind = (['medicao','foto','teste'].includes(String(input.kind)) ? input.kind : 'teste') as PartProofEntry['kind'];
+    const photo = typeof input.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(input.photo) && input.photo.length < 750_000
+      ? input.photo : undefined;
+    const entry: PartProofEntry = {
+      kind, measured: clean(input.measured, 60) || undefined,
+      expected: clean(input.expected, 60) || undefined,
+      note: clean(input.note, 400) || undefined, photo, at: now(), by: actor.name,
+    };
+    if (!entry.measured && !entry.note && !entry.photo) {
+      return { error: 'Prova precisa de medição, foto do dano ou teste descrito. Sem isso a peça continua suspeita.', status: 400 };
+    }
+    item.proofs = [...(item.proofs || []), entry].slice(-4);
+    item.proofStatus = 'condenada';
+    os.budget.updatedBy = actor.name; os.budget.updatedAt = now();
+    os.history.push({ at: now(), by: actor.name, sector: actor.sector,
+      action: `Peça condenada com prova: ${item.description}`,
+      reason: entry.measured ? `Medido ${entry.measured} · esperado ${entry.expected || '—'}` : entry.note || 'Foto do dano' });
+    void recordGateEvent(wid, 'proof_recorded', { osId: os.id, stage: os.stage });
+  } else if (action === 'deliver') {
+    if (os.stage !== 'entrega') return { error: `Entrega só na etapa Entrega (este carro está em ${STAGE_LABELS[os.stage]}).`, status: 400 };
+    os.stage = 'entregue'; os.status = 'entregue'; os.deliveredAt = now();
+    os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entregue ao cliente', reason: reason || undefined });
+    void recordGateEvent(wid, 'delivered', { osId: os.id, stage: 'entregue' });
+  } else if (action === 'return-recorded') {
+    if (os.stage !== 'entregue') return { error: 'Retorno/garantia só depois da entrega.', status: 400 };
+    if (!reason) return { error: 'Descreva o motivo do retorno.', status: 400 };
+    const days = os.deliveredAt ? Math.max(0, Math.round((Date.now() - Date.parse(os.deliveredAt)) / 86400000)) : undefined;
+    os.returnInfo = { at: now(), reason, recordedBy: actor.name, daysAfterDelivery: days };
+    os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Retorno/garantia registrado', reason });
+    void recordGateEvent(wid, 'return_recorded', { osId: os.id, stage: 'entregue', meta: { daysAfterDelivery: days ?? -1 } });
   } else if (action === 'delete') {
     if (actor.sector !== 'gestor') return { error: 'Só o gestor apaga um carro do pátio.', status: 403 };
     if (await ensureSchema()) {
@@ -659,8 +765,9 @@ export async function moveOs(
     // etapas avançam pela ação própria, com registro (diagnóstico,
     // orçamento enviado, decisão do cliente, execução pronta, pagamento).
     if (os.stage === 'entrega') {
-      os.stage = 'entregue'; os.status = 'entregue';
+      os.stage = 'entregue'; os.status = 'entregue'; os.deliveredAt = now();
       os.history.push({ at: now(), by: actor.name, sector: actor.sector, action: 'Carro entregue ao cliente', reason: reason || undefined });
+      void recordGateEvent(wid, 'delivered', { osId: os.id, stage: 'entregue' });
     } else if (os.stage === 'entregue') {
       return { error: 'Este carro já foi entregue.', status: 400 };
     } else {
@@ -687,7 +794,99 @@ export async function moveOs(
   } else {
     return { error: 'Ação desconhecida.', status: 400 };
   }
-  return { os: await saveOs(os), status: 200 };
+  const saved = await saveOs(os, moneyAction);
+  if (!saved) return { error: 'Banco indisponível agora. Nada foi registrado — tenta de novo em instantes.', status: 503 };
+  void recordGateEvent(wid, 'os_stage', { osId: saved.id, stage: saved.stage, meta: { action } });
+  if (action === 'budget-save' && input.markSent) {
+    void recordGateEvent(wid, 'budget_sent', { osId: saved.id, stage: saved.stage, amount: budgetTotal(saved.budget) });
+  }
+  if (action === 'payment-recorded') {
+    void recordGateEvent(wid, 'payment_recorded', { osId: saved.id, amount: saved.budget?.payment?.amount });
+  }
+  return { os: saved, status: 200 };
+}
+
+/** Liga o link do cliente à OS (verdade única FIN × link). */
+export async function attachApprovalToOs(
+  workshopId: string, osId: string, approvalId: string
+): Promise<OsFlow | null> {
+  const wid = requireWorkshopId(workshopId);
+  const os = await getOsFlow(wid, clean(osId, 80));
+  if (!os?.budget) return null;
+  os.budget.approvalId = approvalId;
+  os.budget.sentAt = os.budget.sentAt || now();
+  os.budget.status = 'aguardando_cliente';
+  os.stage = 'aprovacao'; os.status = 'na_fila';
+  os.history.push({ at: now(), by: 'Financeiro', sector: 'orcamento', action: 'Link do cliente gerado e ligado a esta OS' });
+  return saveOs(os, true);
+}
+
+/** Decisão vinda do link move a mesma OS que o FIN enxerga. */
+export async function applyClientDecisionToOs(
+  workshopId: string, osId: string, decision: 'approved' | 'rejected',
+  by: string, note?: string, sentAt?: string
+): Promise<OsFlow | null> {
+  const wid = requireWorkshopId(workshopId);
+  const os = await getOsFlow(wid, clean(osId, 80));
+  if (!os?.budget) return null;
+  if (os.budget.clientDecision) return os; // já decidido: idempotente
+  const approved = decision === 'approved';
+  os.budget.clientDecision = {
+    decision: approved ? 'aprovado' : 'recusado', by: clean(by, 120) || os.customer || 'cliente',
+    channel: 'link do cliente', at: now(), recordedBy: 'link do cliente',
+  };
+  os.budget.updatedBy = 'link do cliente'; os.budget.updatedAt = now();
+  if (approved) {
+    os.budget.status = 'aprovado'; os.stage = 'execucao'; os.status = 'na_fila'; os.blockedReason = undefined;
+  } else {
+    os.budget.status = 'recusado'; os.stage = 'recepcao'; os.status = 'na_fila';
+  }
+  os.history.push({ at: now(), by: os.budget.clientDecision.by, sector: 'orcamento',
+    action: approved ? 'Cliente aprovou pelo link — execução liberada' : 'Cliente recusou pelo link — voltou para a Recepção',
+    reason: note ? clean(note, 300) : undefined });
+  const saved = await saveOs(os, true);
+  if (saved) {
+    void recordGateEvent(wid, approved ? 'client_approved' : 'client_refused', {
+      osId: saved.id, stage: saved.stage, amount: budgetTotal(saved.budget),
+      durationMs: sentAt ? Date.now() - Date.parse(sentAt) : undefined,
+    });
+  }
+  return saved;
+}
+
+/** Baixa do Pix confirmada reflete na OS (pagamento quando já executado). */
+export async function applyPixConfirmedToOs(
+  workshopId: string, osId: string, amount: number
+): Promise<OsFlow | null> {
+  const wid = requireWorkshopId(workshopId);
+  const os = await getOsFlow(wid, clean(osId, 80));
+  if (!os?.budget) return null;
+  if (amount + 0.01 < budgetTotal(os.budget)) return null;
+  os.budget.payment = { method: 'Pix', amount, at: now(), recordedBy: 'Financeiro (baixa do link)' };
+  if (os.stage === 'pagamento') {
+    os.budget.status = 'pago'; os.stage = 'entrega'; os.status = 'na_fila';
+  }
+  os.budget.updatedBy = 'Financeiro'; os.budget.updatedAt = now();
+  os.history.push({ at: now(), by: 'Financeiro', sector: 'orcamento',
+    action: 'Pix confirmado pelo link — baixa registrada', reason: `R$ ${amount.toFixed(2)}` });
+  const saved = await saveOs(os, true);
+  if (saved) void recordGateEvent(wid, 'pix_confirmed', { osId: saved.id, amount });
+  return saved;
+}
+
+/** Leitura por setor sem vazar dinheiro/telefone para quem não tem direito. */
+export function redactOsForRole(os: OsFlow, role: Role): OsFlow {
+  if (role === 'gestor' || role === 'orcamento') return os;
+  const copy: OsFlow = { ...os };
+  if (role !== 'recepcao' && role !== 'entrega') copy.customerPhone = undefined;
+  if (copy.budget) {
+    copy.budget = {
+      ...copy.budget,
+      items: copy.budget.items.map((i) => ({ ...i, unitPrice: 0 })),
+      payment: undefined,
+    };
+  }
+  return copy;
 }
 
 // ---------------------------------------------------------------------------

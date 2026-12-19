@@ -9,10 +9,14 @@ import {
   getByToken,
   listRecent,
   confirmPayment,
+  revokeApproval,
+  revokePendingForOs,
+  MoneyStoreUnavailable,
   healthPostgres,
   type ApprovalRequest,
 } from './_lib/approvalStore.js';
 import { getWorkshop, requireWorkshopSession } from './_lib/platformStore.js';
+import { applyClientDecisionToOs, applyPixConfirmedToOs, attachApprovalToOs, budgetTotal, getOsFlow, normalizeRole } from './_lib/sectorStore.js';
 import { publishFeedEvent } from './_lib/realtimeStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 import { cancelPlannedForRoot, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
@@ -120,7 +124,7 @@ function htmlPage(row: ApprovalRequest, base: string): string {
   const list = (arr: typeof items) => arr.map((i) => `<li><span>${escapeHtml(i.item)}</span><b>${brl(Number(i.estimatedCost || 0))}</b></li>`).join('');
   const evidence = (row.evidence || []).filter((e) => /^data:image\/(jpeg|png|webp);base64,/.test(e.dataUrl || '')).slice(0, 4)
     .map((e) => `<figure><img src="${e.dataUrl}" alt="${escapeHtml(e.label || 'Foto do defeito')}"/><figcaption>${escapeHtml(e.label || 'Foto do que foi encontrado')}</figcaption></figure>`).join('');
-  const statusLabel: Record<string, string> = { pending: 'Aguardando sua aprovação', approved: 'Aprovado', rejected: 'Não aprovado', expired: 'Link vencido' };
+  const statusLabel: Record<string, string> = { pending: 'Aguardando sua aprovação', approved: 'Aprovado', rejected: 'Não aprovado', expired: 'Link vencido', revoked: 'Link substituído' };
   const waDigits = String(row.contactWhatsapp || '').replace(/\D/g, '');
   const receiptText = encodeURIComponent(`Olá! Aprovei o serviço do ${row.vehicleLabel} (${maskPlate(row.plate)}), total ${brl(total)}. Segue o comprovante do Pix.`);
   const destLabel: Record<string, string> = {
@@ -172,6 +176,7 @@ function htmlPage(row: ApprovalRequest, base: string): string {
       ${row.paymentStatus === 'confirmed'
         ? `<p class="muted">Recebimento confirmado pela oficina em ${fmtDate(row.paymentConfirmedAt || row.updatedAt)}. Obrigado!</p>`
         : `<p class="muted">Valor: <b class="green">${brl(payable)}</b>${cascoConfirmed > 0 ? ` (total ${brl(total)} menos crédito confirmado do casco ${brl(cascoConfirmed)})` : ''}<br/>Chave Pix:</p>
+           ${row.pixReceiver ? `<p class="muted">Recebedor: <b>${escapeHtml(row.pixReceiver)}</b> — confere o nome no seu banco antes de confirmar.</p>` : ''}
            <div class="key" id="pixkey">${escapeHtml(row.pixKey)}</div>
            <button type="button" class="ok" onclick="navigator.clipboard.writeText(document.getElementById('pixkey').innerText).then(()=>this.innerText='Chave copiada ✓')">Copiar chave Pix</button>
            ${waDigits ? `<a class="btn whats" href="https://wa.me/${waDigits}?text=${receiptText}" target="_blank" rel="noreferrer">Enviar comprovante no WhatsApp</a>` : ''}
@@ -268,7 +273,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
     if (token) {
       const found = await getByToken(token);
-      if (!found) {
+      if (!found || found.linkExpired || found.status === 'revoked') {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(invalidPage('O link pode ter vencido ou sido copiado incompleto.'));
       }
@@ -284,12 +289,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (list) {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
+      const role = normalizeRole(session.sector || session.role, session.isAdmin);
+      if (!session.platformAdmin && role !== 'gestor' && role !== 'orcamento') {
+        return res.status(403).json({ ok: false, error: 'Links e Pix são do Financeiro (ou gestor).' });
+      }
       return res.status(200).json({ ok: true, items: await listRecent(session.workshopId, 50), mode: isPostgresEnabled() ? 'postgres' : 'memory' });
     }
 
     if (id) {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
+      const role = normalizeRole(session.sector || session.role, session.isAdmin);
+      if (!session.platformAdmin && role !== 'gestor' && role !== 'orcamento') {
+        return res.status(403).json({ ok: false, error: 'Links e Pix são do Financeiro (ou gestor).' });
+      }
       const row = await getById(id, session.workshopId);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
       return res.status(200).json({ ok: true, item: row });
@@ -320,6 +333,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         return res.send(invalidPage('Não encontramos este pedido.'));
       }
       await syncReverseOnDecision(row);
+      if (row.osId && (row.status === 'approved' || row.status === 'rejected')) {
+        await applyClientDecisionToOs(row.workshopId, row.osId, row.status, row.decidedBy || 'cliente', row.decisionNote, row.createdAt).catch(() => null);
+      }
       try {
         await publishFeedEvent({
           type: 'approval',
@@ -341,66 +357,125 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.send(htmlPage(owner ? { ...row, workshop: owner.name } : row, base));
     }
 
-    if (body.action === 'confirm-payment') {
+    if (body.action === 'confirm-payment' || body.action === 'revoke') {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
-      const row = await confirmPayment(String(body.id || ''), session.workshopId);
-      if (!row) return res.status(404).json({ ok: false, error: 'not found' });
-      return res.status(200).json({ ok: true, item: row });
+      const role = normalizeRole(session.sector || session.role, session.isAdmin);
+      if (!session.platformAdmin && role !== 'gestor' && role !== 'orcamento') {
+        return res.status(403).json({ ok: false, error: 'Baixa de Pix e revogação de link são do Financeiro (ou gestor).' });
+      }
+      if (body.action === 'revoke') {
+        const ok = await revokeApproval(String(body.id || ''), session.workshopId);
+        return res.status(ok ? 200 : 404).json({ ok, error: ok ? undefined : 'Link não encontrado ou já decidido.' });
+      }
+      try {
+        const amount = body.amount != null ? Number(body.amount) : undefined;
+        const row = await confirmPayment(String(body.id || ''), session.workshopId, amount);
+        if (!row) return res.status(404).json({ ok: false, error: 'not found' });
+        if (row.osId && amount != null) {
+          await applyPixConfirmedToOs(session.workshopId, row.osId, amount).catch(() => null);
+        }
+        return res.status(200).json({ ok: true, item: { ...row, token: '' } });
+      } catch (e) {
+        const status = e instanceof MoneyStoreUnavailable ? 503 : 400;
+        return res.status(status).json({ ok: false, error: e instanceof Error ? e.message : 'Não confirmou.' });
+      }
     }
 
     if (body.action === 'create' || body.create) {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
-      const row = await createApproval({
-        workshopId: session.workshopId,
-        caseId: body.caseId,
-        plate: String(body.plate || 'SEM-PLACA').toUpperCase(),
-        chassis: body.chassis ? String(body.chassis).toUpperCase() : undefined,
-        vehicleLabel: String(body.vehicleLabel || 'Veículo'),
-        // Nome/contatos da oficina vêm do registro, não do corpo (anti-spoof).
-        workshop: session.workshopName,
-        problemName: body.problemName,
-        diagnosticNotes: body.diagnosticNotes,
-        budgetTotal: body.budgetTotal != null ? Number(body.budgetTotal) : undefined,
-        budgetItems: Array.isArray(body.budgetItems) ? body.budgetItems : undefined,
-        requesterName: body.requesterName || session.name,
-        kind: body.kind === 'cliente' ? 'cliente' : 'locadora',
-        pixKey: body.pixKey ? String(body.pixKey).slice(0, 140) : session.workshop.pixKey,
-        contactWhatsapp: body.contactWhatsapp ? String(body.contactWhatsapp).slice(0, 30) : session.workshop.whatsapp,
-        contactEmail: body.contactEmail ? String(body.contactEmail).slice(0, 140) : session.workshop.email,
-        deadlineText: body.deadlineText ? String(body.deadlineText).slice(0, 120) : undefined,
-        evidence: Array.isArray(body.evidence)
-          ? body.evidence
-              .filter((e: any) => typeof e?.dataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(e.dataUrl) && e.dataUrl.length < 900_000)
-              .slice(0, 4)
-              .map((e: any) => ({ label: String(e.label || 'Foto do defeito').slice(0, 80), dataUrl: e.dataUrl }))
-          : undefined,
-        partsProof: sanitizePartsProof(body.partsProof),
-        cheapChecks: sanitizeCheapChecks(body.cheapChecks),
-        version: body.version != null ? Number(body.version) : 1,
-        parentId: body.parentId ? String(body.parentId) : undefined,
-        ttlHours: body.ttlHours != null ? Math.min(Number(body.ttlHours) || 72, 24 * 14) : 72,
-      });
+      const role = normalizeRole(session.sector || session.role, session.isAdmin);
+      if (!session.platformAdmin && role !== 'gestor' && role !== 'orcamento') {
+        return res.status(403).json({ ok: false, error: 'Link do cliente é do Financeiro (ou gestor).' });
+      }
+      // Verdade única: link de cliente nasce da OS do FIN. Itens, total e
+      // prova vêm do servidor; Pix/contatos só do cadastro da oficina
+      // (edição só do gestor em update-workshop). Corpo não sobrescreve.
+      const osId = body.osId ? String(body.osId).slice(0, 80) : undefined;
+      const kind = body.kind === 'cliente' ? 'cliente' : 'locadora';
+      let os = null as Awaited<ReturnType<typeof getOsFlow>>;
+      if (kind === 'cliente' && !osId) {
+        return res.status(400).json({ ok: false, error: 'Gere o link a partir da OS na tela do Financeiro — é ela a verdade do orçamento.' });
+      }
+      if (osId) {
+        os = await getOsFlow(session.workshopId, osId);
+        if (!os?.budget?.items?.length) {
+          return res.status(404).json({ ok: false, error: 'OS não encontrada ou sem orçamento montado.' });
+        }
+        if (!['orcamento', 'aprovacao'].includes(os.stage)) {
+          return res.status(400).json({ ok: false, error: 'Link só na etapa Orçamento/Aprovação.' });
+        }
+        await revokePendingForOs(session.workshopId, osId);
+      }
+      if (kind === 'cliente' && !session.workshop.pixKey) {
+        return res.status(400).json({ ok: false, error: 'Cadastre a chave Pix da oficina (gestor, em dados da oficina) antes de gerar o link.' });
+      }
+      const osItems = os?.budget?.items || [];
+      const partsProof = os
+        ? osItems.filter((i) => i.kind === 'peca').map((i) => ({
+            name: i.description, estimatedCost: i.qty * i.unitPrice,
+            proofs: (i.proofs || []).map((pr) => ({
+              kind: pr.kind, measured: pr.measured, expected: pr.expected,
+              note: pr.note, photo: pr.photo, at: pr.at,
+            })),
+          }))
+        : sanitizePartsProof(body.partsProof);
+      let row;
+      try {
+        row = await createApproval({
+          workshopId: session.workshopId,
+          osId,
+          caseId: body.caseId,
+          plate: (os?.plate || String(body.plate || 'SEM-PLACA')).toUpperCase(),
+          chassis: body.chassis ? String(body.chassis).toUpperCase() : undefined,
+          vehicleLabel: os?.vehicle || String(body.vehicleLabel || 'Veículo'),
+          workshop: session.workshopName,
+          problemName: os?.diagnosis?.problemName || body.problemName,
+          diagnosticNotes: body.diagnosticNotes,
+          budgetTotal: os ? budgetTotal(os.budget) : (body.budgetTotal != null ? Number(body.budgetTotal) : undefined),
+          budgetItems: os
+            ? osItems.map((i) => ({
+                item: i.description,
+                category: i.kind === 'peca' ? 'peça' : i.kind === 'mao_de_obra' ? 'mão de obra' : 'outro',
+                estimatedCost: Math.round(i.qty * i.unitPrice * 100) / 100,
+              }))
+            : (Array.isArray(body.budgetItems) ? body.budgetItems : undefined),
+          requesterName: session.name,
+          kind,
+          pixKey: session.workshop.pixKey,
+          pixReceiver: session.workshop.pixReceiver || session.workshopName,
+          contactWhatsapp: session.workshop.whatsapp,
+          contactEmail: session.workshop.email,
+          deadlineText: body.deadlineText ? String(body.deadlineText).slice(0, 120) : undefined,
+          evidence: Array.isArray(body.evidence)
+            ? body.evidence
+                .filter((e: any) => typeof e?.dataUrl === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(e.dataUrl) && e.dataUrl.length < 900_000)
+                .slice(0, 4)
+                .map((e: any) => ({ label: String(e.label || 'Foto do defeito').slice(0, 80), dataUrl: e.dataUrl }))
+            : undefined,
+          partsProof,
+          cheapChecks: sanitizeCheapChecks(body.cheapChecks),
+          version: os?.budget?.version || (body.version != null ? Number(body.version) : 1),
+          parentId: body.parentId ? String(body.parentId) : undefined,
+          ttlHours: 72,
+        });
+      } catch (e) {
+        const status = e instanceof MoneyStoreUnavailable ? 503 : 500;
+        return res.status(status).json({ ok: false, error: e instanceof Error ? e.message : 'Não gerou o link.' });
+      }
+      if (osId) await attachApprovalToOs(session.workshopId, osId, row.id).catch(() => null);
       const url = `${base}/api/approval?token=${row.token}`;
       try {
         await publishFeedEvent({
-          type: 'approval',
-          workshopId: session.workshopId,
-          plate: row.plate,
-          chassis: row.chassis,
-          caseId: row.caseId,
-          title: `Aguardando aprovação: ${row.plate}`,
-          body: row.problemName,
+          type: 'approval', workshopId: session.workshopId, plate: row.plate,
+          chassis: row.chassis, caseId: row.caseId,
+          title: `Aguardando aprovação: ${row.plate}`, body: row.problemName,
           authorName: row.requesterName,
         });
-      } catch {
-        /* */
-      }
+      } catch { /* feed é bônus */ }
       return res.status(200).json({
-        ok: true,
-        item: row,
-        url,
+        ok: true, item: { ...row, token: '' }, url,
         storage: isPostgresEnabled() ? 'postgres' : 'memory',
       });
     }
@@ -410,7 +485,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const row = await decide(String(body.token), decision, body.note, body.decidedBy);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
       await syncReverseOnDecision(row);
-      return res.status(200).json({ ok: true, item: row });
+      if (row.osId && (row.status === 'approved' || row.status === 'rejected')) {
+        await applyClientDecisionToOs(row.workshopId, row.osId, row.status, row.decidedBy || 'cliente', row.decisionNote, row.createdAt).catch(() => null);
+      }
+      return res.status(200).json({ ok: true, item: { ...row, token: '' } });
     }
 
     return res.status(400).json({ ok: false, error: 'ação inválida' });

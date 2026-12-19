@@ -36,6 +36,8 @@ export type Workshop = {
   whatsapp?: string;
   email?: string;
   pixKey?: string;
+  pixReceiver?: string;
+  approvalCeiling?: number;
   color?: string;
   /**
    * Consentimento para contribuir casos ANONIMIZADOS à base da plataforma
@@ -64,6 +66,8 @@ export type WorkshopInput = {
   whatsapp?: string;
   email?: string;
   pixKey?: string;
+  pixReceiver?: string;
+  approvalCeiling?: number;
   color?: string;
   contributeAnonymous?: boolean;
 };
@@ -127,9 +131,9 @@ export function sanitizeWorkshopInput(
     if (name.length < 2) return { value, error: 'Informe o nome da oficina.' };
     value.name = name;
   }
-  const optional: Array<[Exclude<keyof WorkshopInput, 'name' | 'state' | 'contributeAnonymous'>, number]> = [
+  const optional: Array<[Exclude<keyof WorkshopInput, 'name' | 'state' | 'contributeAnonymous' | 'approvalCeiling'>, number]> = [
     ['document', 20], ['city', 80], ['address', 240], ['whatsapp', 24],
-    ['email', 160], ['pixKey', 140], ['color', 16],
+    ['email', 160], ['pixKey', 140], ['pixReceiver', 120], ['color', 16],
   ];
   for (const [key, max] of optional) {
     if (!has(key)) continue;
@@ -157,6 +161,13 @@ export function sanitizeWorkshopInput(
   }
   if (value.document && !/^[\d.\-/ ]+$/.test(value.document)) {
     return { value, error: 'Documento da oficina inválido (CNPJ ou CPF).' };
+  }
+  if (has('approvalCeiling')) {
+    const ceiling = Number(input.approvalCeiling);
+    if (!Number.isFinite(ceiling) || ceiling < 0 || ceiling > 1000000) {
+      return { value, error: 'Teto de aprovação inválido.' };
+    }
+    value.approvalCeiling = Math.round(ceiling * 100) / 100;
   }
   if (has('contributeAnonymous')) {
     if (typeof input.contributeAnonymous !== 'boolean') {
@@ -219,6 +230,7 @@ function ensureMemoryPrincipal(): StoredWorkshop {
       name: derivePrincipalNameFromMemory(),
       status: 'ativa',
       contributeAnonymous: true,
+      approvalCeiling: 800,
       contributeConsentAt: nowIso(),
       createdAt: nowIso(),
       updatedAt: nowIso(),
@@ -379,6 +391,8 @@ async function ensurePlatformSchemaPg(): Promise<boolean> {
       ADD COLUMN IF NOT EXISTS contribute_anonymous BOOLEAN NOT NULL DEFAULT TRUE;
     ALTER TABLE heniza_workshops
       ADD COLUMN IF NOT EXISTS contribute_consent_at TIMESTAMPTZ;
+    ALTER TABLE heniza_workshops ADD COLUMN IF NOT EXISTS pix_receiver TEXT;
+    ALTER TABLE heniza_workshops ADD COLUMN IF NOT EXISTS approval_ceiling DOUBLE PRECISION NOT NULL DEFAULT 800;
     UPDATE heniza_workshops SET contribute_consent_at = NOW()
      WHERE contribute_anonymous = TRUE AND contribute_consent_at IS NULL;
   `);
@@ -438,6 +452,8 @@ function workshopFromDb(r: Record<string, unknown>): StoredWorkshop {
     whatsapp: r.whatsapp ? String(r.whatsapp) : undefined,
     email: r.email ? String(r.email) : undefined,
     pixKey: r.pix_key ? String(r.pix_key) : undefined,
+    pixReceiver: r.pix_receiver ? String(r.pix_receiver) : undefined,
+    approvalCeiling: r.approval_ceiling != null ? Number(r.approval_ceiling) : 800,
     color: r.color ? String(r.color) : undefined,
     contributeAnonymous: r.contribute_anonymous !== false,
     contributeConsentAt: r.contribute_consent_at
@@ -543,6 +559,8 @@ export async function createWorkshop(
     whatsapp: input.whatsapp,
     email: input.email,
     pixKey: input.pixKey,
+    pixReceiver: input.pixReceiver,
+    approvalCeiling: input.approvalCeiling ?? 800,
     color: input.color,
     contributeAnonymous: input.contributeAnonymous === true,
     contributeConsentAt: input.contributeAnonymous === true ? nowIso() : undefined,
@@ -555,15 +573,15 @@ export async function createWorkshop(
     const r = await query(
       `INSERT INTO heniza_workshops
          (id,name,document,city,state,address,whatsapp,email,pix_key,color,status,
-          contribute_anonymous,contribute_consent_at,created_at,updated_at)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14)
+          contribute_anonymous,contribute_consent_at,created_at,updated_at,pix_receiver,approval_ceiling)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15,$16)
        RETURNING *`,
       [
         workshop.id, workshop.name, workshop.document || null, workshop.city || null,
         workshop.state || null, workshop.address || null, workshop.whatsapp || null,
         workshop.email || null, workshop.pixKey || null, workshop.color || null,
         workshop.status, workshop.contributeAnonymous, workshop.contributeConsentAt || null,
-        workshop.createdAt,
+        workshop.createdAt, workshop.pixReceiver || null, workshop.approvalCeiling ?? 800,
       ]
     );
     if (r?.rows[0]) return publicWorkshop(workshopFromDb(r.rows[0] as Record<string, unknown>));
@@ -575,7 +593,8 @@ export async function createWorkshop(
 const WORKSHOP_COLUMNS: Record<keyof WorkshopInput, string> = {
   name: 'name', document: 'document', city: 'city', state: 'state',
   address: 'address', whatsapp: 'whatsapp', email: 'email',
-  pixKey: 'pix_key', color: 'color', contributeAnonymous: 'contribute_anonymous',
+  pixKey: 'pix_key', pixReceiver: 'pix_receiver', approvalCeiling: 'approval_ceiling',
+  color: 'color', contributeAnonymous: 'contribute_anonymous',
 };
 
 export async function updateWorkshop(

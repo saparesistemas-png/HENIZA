@@ -494,7 +494,7 @@ export default function OficSimpleDiagnosis({
       const json = await response.json().catch(() => null);
       if (!response.ok || !json?.ok) throw new Error(json?.error || 'sync');
       if (next === 'approved' && selectedOs?.id) {
-        await fetch('/api/sectors', {
+        const moveRes = await fetch('/api/sectors', {
           method: 'POST',
           headers: authHeaders(),
           body: JSON.stringify({
@@ -508,6 +508,10 @@ export default function OficSimpleDiagnosis({
             },
           }),
         }).catch(() => null);
+        const moveJson = moveRes ? await moveRes.json().catch(() => null) : null;
+        if (!moveRes?.ok || !moveJson?.ok) {
+          throw new Error(moveJson?.error || 'servidor não confirmou a movimentação');
+        }
         void loadQueue();
       }
       setDecisionSaved(true);
