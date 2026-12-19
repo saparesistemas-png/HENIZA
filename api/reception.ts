@@ -223,6 +223,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         photos,
         workshop: session.workshopName,
         createdBy: session.name,
+        clientRequestId: body.clientRequestId ? String(body.clientRequestId).slice(0, 80) : undefined,
       });
       const { token, clientCpf: _cpf, ...safe } = row;
       return res.status(200).json({
