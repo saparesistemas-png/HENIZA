@@ -520,8 +520,10 @@ function CultCatalog({ color }: { color: string }) {
             Sonora <span style={{ color }}>AI Studio</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            O estúdio de música da HENIZA Cult: composição com IA, arranjo em 6 pistas,
-            clonagem vocal e distribuição musical. É aqui dentro da Cult que a Sonora vive.
+            O estúdio de música da HENIZA Cult: música completa com IA em português —
+            letra automática, arranjo humanizado por gênero e produção profissional
+            HENIZA, com 3 músicas completas grátis por mês. É aqui dentro da Cult que
+            o Sonora vive.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
             Produto HENIZA Cult • no ar

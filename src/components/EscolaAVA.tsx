@@ -46,6 +46,20 @@ const AVA_TOKEN_EXP_KEY = 'universidade_ava_token_exp';
 const AVA_USER_KEY = 'universidade_ava_user';
 const STEP_LABELS = ['Sintoma', 'Teste', 'Prova', 'Causa'];
 
+/** Trilhas do AVA logado, na mesma ordem e nomes da entrada da EDUCA.
+ *  Só agrupa a lista com cabeçalho: não muda acesso nem ordem dentro
+ *  da trilha. Curso fora do mapa cai em "Outros cursos", nunca some. */
+const COURSE_TRAILS: { label: string; color: string; ids: string[] }[] = [
+  { label: 'Tech · Oficina e IA', color: '#00FF66', ids: ['diagnostico-automotivo-essencial', 'ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto', 'ia-tech-arquitetura-e-governanca'] },
+  { label: 'Cult · Música e Teoria', color: '#E879F9', ids: ['musica-cult-da-ideia-ao-lancamento', 'teoria-musical-cult-do-som-ao-arranjo'] },
+  { label: 'Art · Pintura, Fotografia, Bordado e Crochê', color: '#FB923C', ids: ['pintura-art-do-olhar-a-obra', 'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca', 'croche-art-do-fio-a-peca'] },
+  { label: 'SANTÉ · Gestão de clínicas de estética', color: '#2DD4BF', ids: ['gestao-clinicas-estetica-sante-do-portao-ao-lixo'] },
+];
+const trailIndexOf = (courseId: string) => {
+  const i = COURSE_TRAILS.findIndex((t) => t.ids.includes(courseId));
+  return i === -1 ? COURSE_TRAILS.length : i;
+};
+
 type AvaUser = { name?: string; email?: string; workshopName?: string; sector?: string };
 
 function getAvaToken(): string | null {
@@ -710,7 +724,13 @@ export default function EscolaAVA() {
                     </div>
                   )}
                   <div className="mt-3 grid gap-3">
-                    {courses.map((course) => {
+                    {[...courses]
+                      .sort((a, b) => trailIndexOf(a.id) - trailIndexOf(b.id))
+                      .map((course, courseIdx, orderedCourses) => {
+                      const trailIdx = trailIndexOf(course.id);
+                      const showTrailHeader =
+                        courseIdx === 0 || trailIndexOf(orderedCourses[courseIdx - 1].id) !== trailIdx;
+                      const trail = COURSE_TRAILS[trailIdx];
                       const ids = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
                       const doneIds = ids.filter((id) => progressByLesson.get(id)?.completedAt).length;
                       const open = openCourse === course.id;
@@ -730,7 +750,14 @@ export default function EscolaAVA() {
                           ?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 80);
                       };
                       return (
-                        <article key={course.id} className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-3 sm:p-4">
+                        <React.Fragment key={course.id}>
+                        {showTrailHeader && (
+                          <h4 className="mt-2 flex flex-wrap items-center gap-2 text-sm font-black uppercase tracking-wide text-white">
+                            <span aria-hidden className="inline-block h-2.5 w-2.5 rounded-full" style={{ background: trail?.color ?? '#94A3B8' }} />
+                            Trilha {trail?.label ?? 'Outros cursos'}
+                          </h4>
+                        )}
+                        <article className="rounded-2xl border border-tech-borda bg-tech-fundo/60 p-3 sm:p-4">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
                             {course.system && <span className="rounded-full border border-tech-destaque/40 px-2.5 py-1 text-[11px] font-black text-slate-200">{course.system}</span>}
@@ -968,8 +995,9 @@ export default function EscolaAVA() {
                             </div>
                           )}
                         </article>
+                        </React.Fragment>
                       );
-                    })}
+                      })}
                   </div>
                 </div>
               )}
