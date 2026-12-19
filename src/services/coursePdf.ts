@@ -1193,10 +1193,10 @@ export function buildApostilaPdf(
 export type CertificateSignature = { name?: string; role?: string };
 
 /**
- * Quem assina o certificado. Configurável sem mexer no fluxo:
+ * Quem assina o certificado: Natanael Souza, Fundador e CEO
+ * (definido por ele em 2026-12-18; a assinatura dele vai na arte
+ * de fundo). Configurável sem mexer no fluxo:
  * VITE_EDUCA_CERT_SIGNER_NAME / VITE_EDUCA_CERT_SIGNER_ROLE na Vercel.
- * Sem configuração, o certificado sai assinado pela casa
- * ("HENIZA EDUCA · Responsável pela formação"), sem inventar pessoa.
  */
 export const CERTIFICATE_SIGNATURE: CertificateSignature = {
   name: (import.meta as any).env?.VITE_EDUCA_CERT_SIGNER_NAME || '',
@@ -1219,37 +1219,29 @@ export function buildCertificatePdf(
   const CREAM = '0.98 0.94 0.85';
   const MUTED = '0.85 0.88 0.8';
   const bg = options?.bgArt ?? options?.hArt;
-  // Visual aprovado pelo Natan: diploma clássico, fundo verde
-  // tecnológico sem robô, H do logo no nome, ramos nas laterais e
-  // selo inferior, sem logo/medalhao no topo, página preenchida.
+  // Visual aprovado pelo Natan (2026-12-18): HENIZA EDUCA
+  // preenchendo toda a linha com letras trabalhadas conforme o
+  // logo, slogan CONECTAR PARA TRANSFORMAR, moldura ornamental
+  // sem linha quadrada interna, sem ramos laterais, assinatura
+  // dele e selo inferior — tudo na arte de fundo.
   if (bg) {
     p.image(0, 0, 842, 595, 0);
   } else {
     // Sem a arte de fundo, o certificado sai mesmo assim no mesmo tom.
     p.rect(0, 0, 842, 595, '0.01 0.16 0.09');
     p.ops.push(`${GOLD_DIM} RG 2 w 18 ${595 - 577} 806 559 re S`);
-    p.ops.push(`${GOLD} RG 0.8 w 30 ${595 - 565} 782 535 re S`);
-    p.branchH(185, 96, 34, 'GS100');
+    p.centerSerif('HENIZA EDUCA', 118, 47, true, CREAM, 4);
+    p.centerSerif('CONECTAR PARA TRANSFORMAR', 152, 12.5, true, GOLD, 4);
   }
-  // Nome da instituição: H do logo (na arte) + letras grandes
-  p.serif('ENIZA EDUCA', 248, 118, 47, true, CREAM, 7);
-  p.centerSerif(track === 'Tech · Oficina' ? 'FORMAÇÃO  ·  TECNOLOGIA  ·  OFICINA' : 'HENIZA EDUCA · CURSO LIVRE', 152, 12.5, true, GOLD, 4);
-  const rule = (y: number) => {
-    p.line(118, y, 398, y, GOLD_DIM, 1);
-    p.line(444, y, 724, y, GOLD_DIM, 1);
-    p.polygon([[421, y - 5], [428, y], [421, y + 5], [414, y]], GOLD);
-  };
-  rule(172);
-  p.centerSerif('Certificado de Conclusão', 218, 40, true, GOLD);
-  rule(240);
-  p.centerSerif('Conferimos este certificado a', 270, 14, false, MUTED);
+  p.centerSerif('Certificado de Conclusão', 232, 38, true, GOLD);
+  p.centerSerif('Conferimos este certificado a', 274, 14, false, MUTED);
   const name = (studentName || cert.name || 'Aluno').trim();
   const nameSize = name.length > 36 ? 26 : name.length > 28 ? 32 : 40;
-  p.centerSerif(name, 314, nameSize, true, GOLD);
+  p.centerSerif(name, 318, nameSize, true, GOLD);
   p.centerSerif('pela conclusão, com aproveitamento, do curso', 342, 14, false, MUTED);
-  let y = 374;
+  let y = 368;
   for (const line of wrap(cert.courseTitle, 52).slice(0, 2)) {
-    p.centerSerif(line, y, 20, true, CREAM); y += 26;
+    p.centerSerif(line, y, 20, true, CREAM); y += 24;
   }
   // Trilha, carga e data em três colunas, como no modelo aprovado
   const hoursText = formatHoursPdf(cert.hours).replace(/h$/, cert.hours === 1 ? ' hora' : ' horas');
@@ -1258,38 +1250,43 @@ export function buildCertificatePdf(
     ['CARGA ONLINE CERTIFICADA', hoursText],
     ['DATA DE CONCLUSÃO', issued],
   ];
-  const colY = Math.max(y + 16, 424);
+  const colY = Math.max(y + 16, 412);
   cols.forEach(([label, value], i) => {
-    const cx = 196 + i * 225;
-    if (i > 0) p.line(cx - 112, colY - 4, cx - 112, colY + 34, GOLD_DIM, 1);
+    const cx = 207 + i * 214;
+    if (i > 0) p.line(cx - 107, colY - 4, cx - 107, colY + 34, GOLD_DIM, 1);
     const labelW = measureText(label, 10, true, false, 1.5);
     p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(cx - labelW / 2)} ${fmt(595 - colY)} Td (${esc(label)}) Tj ET`);
     const valueSize = value.length > 24 ? 13 : 16;
     const valueW = p.serifWidth(value, valueSize, true);
     p.serif(value, cx - valueW / 2, colY + 28, valueSize, true, CREAM);
   });
-  // Assinatura configurável (sem pessoa inventada), à esquerda
-  p.line(104, 516, 310, 516, GOLD_DIM, 1);
-  const signer = signature.name?.trim() || 'HENIZA EDUCA';
-  p.serif(signer, 207 - p.serifWidth(signer, 14, true) / 2, 536, 14, true, CREAM);
-  const role = signature.role?.trim() || 'Responsável pela formação';
-  p.serif(role, 207 - p.serifWidth(role, 11.5) / 2, 554, 11.5, false, MUTED);
+  // Assinatura do fundador (na arte), nome e cargo abaixo da linha
+  p.line(110, 532, 304, 532, GOLD_DIM, 1);
+  const signer = signature.name?.trim() || 'Natanael Souza';
+  p.serif(signer, 207 - p.serifWidth(signer, 14, true) / 2, 550, 14, true, CREAM);
+  const role = signature.role?.trim() || 'Fundador e CEO';
+  p.serif(role, 207 - p.serifWidth(role, 11.5) / 2, 566, 11.5, false, GOLD);
   // Código de verificação, à direita do selo inferior (na arte)
-  const codeCx = 640;
+  const codeCx = 635;
   const codeLabel = 'CÓDIGO DE VERIFICAÇÃO';
   const codeLabelW = measureText(codeLabel, 10, true, false, 1.5);
-  p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(codeCx - codeLabelW / 2)} ${fmt(595 - 508)} Td (${esc(codeLabel)}) Tj ET`);
-  p.serif(cert.code, codeCx - p.serifWidth(cert.code, 17, true) / 2, 534, 17, true, CREAM);
-  p.serif(verifyUrl, codeCx - p.serifWidth(verifyUrl, 10.5) / 2, 554, 10.5, false, MUTED);
+  p.ops.push(`${GOLD} rg BT /F2 10 Tf 1.5 Tc ${fmt(codeCx - codeLabelW / 2)} ${fmt(595 - 492)} Td (${esc(codeLabel)}) Tj ET`);
+  p.serif(cert.code, codeCx - p.serifWidth(cert.code, 17, true) / 2, 518, 17, true, CREAM);
+  p.serif(verifyUrl, codeCx - p.serifWidth(verifyUrl, 10.5) / 2, 538, 10.5, false, MUTED);
   const practiceHours = cert.practiceHours;
   if (practiceHours) {
-    p.centerSerif(
-      `Mais até ${formatHoursPdf(practiceHours)} de prática guiada evidenciada e autoavaliada, não supervisionada pelo AVA e fora da carga certificada.`,
-      562, 9.5, false, MUTED);
+    // Sob o código, em duas linhas, sem invadir assinatura/selo.
+    const practiceLines = [
+      `Mais até ${formatHoursPdf(practiceHours)} de prática guiada evidenciada,`,
+      'autoavaliada, não supervisionada, fora da carga certificada.',
+    ];
+    practiceLines.forEach((line, i) => {
+      p.serif(line, codeCx - p.serifWidth(line, 8.5) / 2, 554 + i * 11, 8.5, false, MUTED);
+    });
   }
   p.centerSerif(
     'Curso livre de aperfeiçoamento profissional. A HENIZA EDUCA não é universidade formal, não emite diploma e não possui reconhecimento do MEC.',
-    576, 8.5, false, MUTED);
+    584, 8.5, false, MUTED);
   return buildPdf(842, 595, [{ ops: p.ops, tags: p.tags }], bg, undefined,
     `Certificado HENIZA EDUCA - ${cert.courseTitle}`);
 }
