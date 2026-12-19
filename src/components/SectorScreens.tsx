@@ -4,6 +4,7 @@ import { authHeaders } from '../services/onlineSession';
 import RecAgent, { type RecOrganized } from './RecAgent';
 import FinAgent, { type FinDraft } from './FinAgent';
 import GesAgent from './GesAgent';
+import VisualDiagnosis from './VisualDiagnosis';
 
 /**
  * Telas por setor: Recepção abre o carro com o relato do cliente e
@@ -694,67 +695,35 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
         </button>
       </div>
 
-      <div className="space-y-2 rounded-xl bg-tech-fundo p-3">
-        <p className="text-sm font-black text-white">Decisão do cliente</p>
-        {os.budget?.clientDecision ? (
-          <p className="text-sm text-slate-300">
-            {os.budget.clientDecision.decision === 'aprovado' ? 'Aprovado' : 'Recusado'} por{' '}
-            {os.budget.clientDecision.by} via {os.budget.clientDecision.channel} em{' '}
-            {new Date(os.budget.clientDecision.at).toLocaleString('pt-BR')} (registrado por{' '}
-            {os.budget.clientDecision.recordedBy}).
-          </p>
-        ) : (
-          <>
-            <div className="grid grid-cols-2 gap-2">
-              <label className={labelCls}>
-                <span>Como ele respondeu</span>
-                <select value={channel} onChange={(e) => setChannel(e.target.value)} className={inputCls}>
-                  <option value="telefone">Telefone</option>
-                  <option value="WhatsApp">WhatsApp</option>
-                  <option value="presencial">Presencial</option>
-                  <option value="e-mail">E-mail</option>
-                </select>
-              </label>
-              <label className="flex items-end gap-2 pb-3 text-sm font-bold text-slate-200">
-                <input type="checkbox" checked={waitingPart} onChange={(e) => setWaitingPart(e.target.checked)} className="h-5 w-5" />
-                Aguardando peça
-              </label>
-            </div>
-            <div className="grid grid-cols-2 gap-2">
-              <button
-                type="button" disabled={busy}
-                onClick={async () => {
-                  const saved = await act({ action: 'budget-save', id: os.id, items: draftItems, dueDate }, 'Orçamento salvo.');
-                  if (saved) {
-                    await act(
-                      { action: 'client-approved', id: os.id, channel, clientName: os.customer, waitingPart },
-                      `Cliente aprovou: ${os.plate} liberado para execução na Oficina.`
-                    );
-                  }
-                }}
-                className="min-h-[52px] rounded-xl bg-emerald-500 px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50"
-              >
-                Cliente aprovou
-              </button>
-              <button
-                type="button" disabled={busy}
-                onClick={async () => {
-                  const saved = await act({ action: 'budget-save', id: os.id, items: draftItems, dueDate }, 'Orçamento salvo.');
-                  if (saved) {
-                    await act(
-                      { action: 'client-refused', id: os.id, channel, clientName: os.customer },
-                      `Cliente recusou: ${os.plate} voltou para a Recepção encerrar ou renegociar.`
-                    );
-                  }
-                }}
-                className="min-h-[52px] rounded-xl border border-red-500/40 bg-red-500/10 px-4 py-3 text-sm font-black text-red-300 disabled:opacity-50"
-              >
-                Cliente recusou
-              </button>
-            </div>
-          </>
-        )}
-      </div>
+      <VisualDiagnosis
+        os={os}
+        items={draftItems}
+        total={draftTotal}
+        dueDate={dueDate}
+        busy={busy}
+        channel={channel}
+        setChannel={setChannel}
+        waitingPart={waitingPart}
+        setWaitingPart={setWaitingPart}
+        setSuccessToast={setSuccessToast}
+        onDecision={async (approved: boolean) => {
+          // Salva como ENVIADO primeiro: a decisão só é registrada na
+          // etapa Aprovação, com o orçamento enviado (regra do servidor).
+          const saved = await act(
+            { action: 'budget-save', id: os.id, items: draftItems, dueDate, markSent: true },
+            'Orçamento enviado para aprovação.'
+          );
+          if (!saved) return;
+          await act(
+            approved
+              ? { action: 'client-approved', id: os.id, channel, clientName: os.customer, waitingPart }
+              : { action: 'client-refused', id: os.id, channel, clientName: os.customer },
+            approved
+              ? `Cliente aprovou: ${os.plate} liberado para execução na Oficina.`
+              : `Cliente recusou: ${os.plate} voltou para a Recepção encerrar ou renegociar.`
+          );
+        }}
+      />
 
       {os.budget?.status === 'aguardando_peca' && (
         <button
