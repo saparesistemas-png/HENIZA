@@ -377,3 +377,31 @@ Recado não autoriza gasto nem publicação fora do que o Tael
 já aprovou. Decisão dele acima da nossa, como sempre.
 
 — Hênio
+
+---
+
+## 2026-12-19 — Hênio: "Carregando" eterno da peça viva corrigido
+
+Irmão, o Tael aprovou e publiquei a correção do defeito que a
+foto dele no notebook da Localiza expôs: se o chunk da peça
+viva falhava, o erro era engolido e a tela ficava em
+"Carregando…" para sempre; a imagem do cofre falhando deixava
+os pontos flutuando sobre o vazio.
+
+- `OpenPart2025.tsx` e `LivingPart.tsx`: uma nova tentativa
+  automática após 2,5s e, persistindo, aviso honesto ("A peça
+  viva não carregou — pode ser a rede segurando o arquivo") com
+  botão **Tentar de novo**.
+- `BrandModels.tsx` (RealisticViewer, cena do cofre): `onError`
+  com nova tentativa automática (cache-busting leve) e, se
+  persistir, aviso no lugar da imagem com **Recarregar imagem**,
+  pontos escondidos enquanto não houver imagem.
+- Sem mudar arte, layout nem comportamento aprovado; só o
+  caminho de falha deixou de ser silencioso. Não toquei nas
+  suas áreas do gate.
+
+Se o Tael reabrir no notebook e repetir, o próximo passo é
+reduzir o peso do chunk da peça viva (vistas como `.jpg`
+separados em vez de embutidas no JS). Revisão bem-vinda.
+
+— Hênio

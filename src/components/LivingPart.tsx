@@ -114,17 +114,31 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
   const [angle, setAngle] = useState(0);
   const [zoom, setZoom] = useState(1);
   const [tilt, setTilt] = useState(0);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const drag = useRef<{ x: number; y: number; t: number; moved: number } | null>(null);
   const lastTap = useRef(0);
 
   useEffect(() => {
     let alive = true;
-    setAssets(null); setMode('assembled'); setPart(null); setAngle(0); setZoom(1); setTilt(0);
-    system.load().then((m) => { if (alive) setAssets(m.LIVING_ASSETS as LivingAssets); }).catch(() => undefined);
-    return () => { alive = false; };
+    let timer: number | undefined;
+    setAssets(null); setMode('assembled'); setPart(null); setAngle(0); setZoom(1); setTilt(0); setLoadError(false);
+    // Falha de rede/filtro não pode virar "Carregando…" eterno:
+    // uma nova tentativa automática e, persistindo, aviso honesto.
+    const load = (n: number) => {
+      system.load()
+        .then((m) => { if (alive) setAssets(m.LIVING_ASSETS as LivingAssets); })
+        .catch(() => {
+          if (!alive) return;
+          if (n < 1) timer = window.setTimeout(() => { if (alive) load(n + 1); }, 2500);
+          else setLoadError(true);
+        });
+    };
+    load(0);
+    return () => { alive = false; window.clearTimeout(timer); };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [systemId]);
+  }, [systemId, attempt]);
 
   const frames: readonly string[] = !assets ? []
     : mode === 'part' && part
@@ -221,9 +235,19 @@ export function LivingPartViewer({ systemId }: { systemId: LivingSystemId }) {
           onPointerUp={onPointerUp} onPointerCancel={() => { drag.current = null; }}
           aria-label={`${system.label} interativo`}
         >
-          {!assets && (
+          {!assets && !loadError && (
             <div className="flex h-full min-h-[240px] items-center justify-center text-sm font-bold text-slate-400">
               Carregando a peça viva…
+            </div>
+          )}
+          {!assets && loadError && (
+            <div className="flex h-full min-h-[240px] flex-col items-center justify-center gap-3 px-4 text-center">
+              <p className="text-sm font-bold text-slate-300">A peça viva não carregou — pode ser a rede segurando o arquivo.</p>
+              <button type="button" onClick={() => setAttempt((a) => a + 1)}
+                onPointerDown={(e) => e.stopPropagation()}
+                className="min-h-[44px] rounded-xl bg-tech-destaque px-4 py-2 text-sm font-black text-tech-fundo">
+                Tentar de novo
+              </button>
             </div>
           )}
           {assets && mode === 'open' && (
