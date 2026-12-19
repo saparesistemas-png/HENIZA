@@ -5,9 +5,10 @@
  * certificado. Questão errada aponta a lição para revisar.
  * Curso livre de qualificação: sem promessa de diploma técnico/MEC.
  */
-import { isPostgresEnabled, query } from './pg.js';
+import crypto from 'crypto';
+import { isPostgresEnabled, query, withClient } from './pg.js';
 import { ensurePlatformSchema, requireWorkshopId } from './platformStore.js';
-import { NEW_SECTION_EXAMS, NEW_FINAL_EXAM } from './courseExamsCompleto.js';
+import { NEW_SECTION_EXAMS, NEW_FINAL_EXAM, type FinalGroup } from './courseExamsCompleto.js';
 import { MUSIC_SECTION_EXAMS, MUSIC_FINAL_EXAM } from './courseExamsMusica.js';
 import { MUSIC_COURSE_ID } from './courseMusicaCult.js';
 import { PAINT_SECTION_EXAMS, PAINT_FINAL_EXAM } from './courseExamsPintura.js';
@@ -33,16 +34,31 @@ import { modernaExam } from './courseEletricaModerna.js';
 import { sistemasOperacaoExam } from './courseSistemasOperacao.js';
 
 export const PASS_SCORE = 60;
+/** Versão do sistema/banco de provas gravada na tentativa e no
+ *  certificado. Tentativas e certificados antigos (sem versão)
+ *  continuam valendo: ninguém refaz prova por causa da troca. */
+export const EXAM_VERSION = 'sessao-servidor-v2-2026-12-19';
+export const EXAM_COOLDOWN_MS = 10 * 60 * 1000;
+export const EXAM_COOLDOWN_FAILS = 2;
 
 export type ExamQuestion = {
   id: string; lessonId: string; stem: string;
   options: string[]; correctIndex: number; explanation: string;
+  finalGroup?: FinalGroup;
 };
 export type ExamKind = 'section' | 'final';
 export type ExamAttempt = {
   courseId: string; kind: ExamKind; sectionIndex: number;
   score: number; passed: boolean; createdAt: string;
+  examVersion?: string | null;
 };
+
+export class ExamError extends Error {
+  status: number; retryAfterSeconds?: number;
+  constructor(status: number, message: string, retryAfterSeconds?: number) {
+    super(message); this.status = status; this.retryAfterSeconds = retryAfterSeconds;
+  }
+}
 
 const q = (
   id: string, lessonId: string, stem: string, correct: string,
@@ -380,7 +396,15 @@ const convBank = (bank: RawQ[], lessonOf: (id: string) => string): ExamQuestion[
     options: [...x.options], correctIndex: x.answer, explanation: x.explain }));
 const AUDIT_BANKS: Record<string, ExamQuestion[]> = {
   'comercial': convBank(comercialExam, (id) => `comercial-${Math.min(5, Math.ceil(Number(id.replace(/\D/g, '')) / 3) || 1)}`),
-  'moderna': convBank(modernaExam, (id) => `moderna-${Math.min(8, Math.ceil(Number(id.replace(/\D/g, '')) / 3) || 1)}`),
+  // Mapa questão→lição da Elétrica moderna é irregular: a lição 5
+  // (carga/dreno) tem 5 questões (q17–q21) e a 6 (TPMS) tem 3
+  // (q22–q24). Dividir por 3 ou por 4 desloca a lição de revisão.
+  'moderna': convBank(modernaExam, (id) => {
+    const n = Number(id.replace(/\D/g, '')) || 1;
+    const lesson = n <= 4 ? 1 : n <= 8 ? 2 : n <= 12 ? 3 : n <= 16 ? 4
+      : n <= 21 ? 5 : n <= 24 ? 6 : n <= 28 ? 7 : 8;
+    return `moderna-${lesson}`;
+  }),
   'sistemas': convBank(sistemasOperacaoExam, (id) => `sistemas-${Math.min(7, Math.ceil(Number(id.replace(/\D/g, '')) / 3) || 1)}`),
 };
 
@@ -447,113 +471,414 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
     : (SECTION_EXAMS[`${courseId}:${sectionIndex}`] || []);
 }
 
-/** Sorteio determinístico por semente: banco maior que a prova sorteia
- *  questões; ordem e alternativas embaralham a cada tentativa. */
-function seededPick(questions: ExamQuestion[], kind: ExamKind, seed: number): ExamQuestion[] {
-  let h = (seed >>> 0) || 1;
-  const rnd = () => { h = (h * 1103515245 + 12345) >>> 0; return h / 4294967296; };
-  const arr = [...questions];
-  for (let i = arr.length - 1; i > 0; i--) {
-    const j = Math.floor(rnd() * (i + 1));
-    [arr[i], arr[j]] = [arr[j], arr[i]];
+/**
+ * Sorteio NO SERVIDOR, sem semente para o cliente: a sessão de prova
+ * guarda o snapshot (questões e alternativas já embaralhadas) e a
+ * correção usa só esse snapshot. Cliente não recebe seed, gabarito,
+ * lição nem estrato — só id, enunciado e alternativas.
+ */
+function shuffled<T>(arr: readonly T[]): T[] {
+  const out = [...arr];
+  for (let i = out.length - 1; i > 0; i--) {
+    const j = crypto.randomInt(i + 1);
+    [out[i], out[j]] = [out[j], out[i]];
   }
-  const take = kind === 'final' ? Math.min(10, arr.length) : Math.min(5, arr.length);
-  return arr.slice(0, take).map((q) => {
-    const idx = q.options.map((_, i) => i);
-    for (let i = idx.length - 1; i > 0; i--) {
-      const j = Math.floor(rnd() * (i + 1));
-      [idx[i], idx[j]] = [idx[j], idx[i]];
-    }
-    return { ...q, options: idx.map((i) => q.options[i]), correctIndex: idx.indexOf(q.correctIndex) };
-  });
+  return out;
 }
 
-/** Questões sem gabarito para o front. */
-export function publicQuestions(courseId: string, kind: ExamKind, sectionIndex = 0, seed = 0) {
-  const qs = seed ? seededPick(examQuestions(courseId, kind, sectionIndex), kind, seed)
-    : examQuestions(courseId, kind, sectionIndex);
-  return qs.map(({ id, stem, options }) => ({ id, stem, options }));
+const shuffleOptions = (question: ExamQuestion): ExamQuestion => {
+  const idx = shuffled(question.options.map((_, i) => i));
+  return { ...question, options: idx.map((i) => question.options[i]),
+    correctIndex: idx.indexOf(question.correctIndex) };
+};
+
+/**
+ * Questões de uma tentativa nova. Seção: 5 do banco. Final: 10.
+ * Final do OficIA (curso completo) é estratificada a cada tentativa:
+ * 6 integrativas antigas + 1 comercial/jurídico + 2 de elétrica
+ * moderna (1 de segurança obrigatória) + 1 de sistemas/operação,
+ * sorteadas do banco de 26 sem repetir questão na mesma prova.
+ */
+export function pickExamQuestions(
+  courseId: string, kind: ExamKind, sectionIndex = 0
+): ExamQuestion[] {
+  const bank = examQuestions(courseId, kind, sectionIndex);
+  let picked: ExamQuestion[];
+  if (courseId === COMPLETE_COURSE_ID && kind === 'final') {
+    const byGroup = (g: FinalGroup) => bank.filter((x) => x.finalGroup === g);
+    const safety = shuffled(byGroup('moderna-seguranca')).slice(0, 1);
+    const modernaRest = shuffled(bank.filter((x) =>
+      (x.finalGroup === 'moderna' || x.finalGroup === 'moderna-seguranca')
+      && !safety.some((y) => y.id === x.id))).slice(0, 1);
+    picked = shuffled([
+      ...shuffled(byGroup('integrativa')).slice(0, 6),
+      ...shuffled(byGroup('comercial')).slice(0, 1),
+      ...safety, ...modernaRest,
+      ...shuffled(byGroup('sistemas')).slice(0, 1),
+    ]);
+  } else {
+    const take = kind === 'final' ? Math.min(10, bank.length) : Math.min(5, bank.length);
+    picked = shuffled(bank).slice(0, take);
+  }
+  return picked.map(shuffleOptions);
+}
+
+/** Questões do snapshot sem gabarito, lição, explicação ou estrato. */
+export function publicQuestions(snapshot: ExamQuestion[]) {
+  return snapshot.map(({ id, stem, options }) => ({ id, stem, options }));
 }
 
 export type GradeResult = {
   score: number; passed: boolean; correct: number; total: number;
-  review: { lessonId: string; explanation: string }[];
+  /** Reprovado: só a lição para revisar, sem explicação (sem oráculo).
+   *  Aprovado: explicação detalhada das que errou. */
+  review: { lessonId: string; explanation?: string }[];
 };
 
-export function gradeExam(
-  courseId: string, kind: ExamKind, sectionIndex: number, answers: unknown, seed = 0
-): GradeResult | null {
-  const questions = seed ? seededPick(examQuestions(courseId, kind, sectionIndex), kind, seed)
-    : examQuestions(courseId, kind, sectionIndex);
-  if (!questions.length || !Array.isArray(answers)) return null;
-  let correct = 0;
-  const review: GradeResult['review'] = [];
-  questions.forEach((question, i) => {
-    if (Number(answers[i]) === question.correctIndex) correct += 1;
-    else review.push({ lessonId: question.lessonId, explanation: question.explanation });
-  });
-  const score = Math.round((correct / questions.length) * 100);
-  return { score, passed: score >= PASS_SCORE, correct, total: questions.length, review };
+export function validAnswers(snapshot: ExamQuestion[], answers: unknown): answers is number[] {
+  return Array.isArray(answers) && answers.length === snapshot.length
+    && answers.every((a, i) => Number.isInteger(a) && a >= 0 && a < snapshot[i].options.length);
 }
 
-// --- Registro de tentativas/notas ---
+export function gradeSnapshot(snapshot: ExamQuestion[], answers: number[]): GradeResult {
+  let correct = 0;
+  const wrong: ExamQuestion[] = [];
+  snapshot.forEach((question, i) => {
+    if (answers[i] === question.correctIndex) correct += 1;
+    else wrong.push(question);
+  });
+  const score = Math.round((correct / snapshot.length) * 100);
+  const passed = score >= PASS_SCORE;
+  return { score, passed, correct, total: snapshot.length,
+    review: wrong.map((question) => passed
+      ? { lessonId: question.lessonId, explanation: question.explanation }
+      : { lessonId: question.lessonId }) };
+}
+
+/**
+ * Espera de 10 minutos após 2 reprovações seguidas, contada da
+ * ÚLTIMA reprovação (a lista vem da mais nova para a mais antiga).
+ * Vale antes de começar E antes de enviar: sessão aberta antes da
+ * espera não fura a espera na hora de submeter.
+ */
+export function cooldownInfo(
+  attempts: ExamAttempt[], courseId: string, kind: ExamKind,
+  sectionIndex: number, now = Date.now()
+): { retryAfterSeconds: number; lastFailAt: string } | null {
+  const mine = normalizeAttempts(attempts)
+    .filter((a) => a.courseId === courseId && a.kind === kind && a.sectionIndex === sectionIndex)
+    .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+  let consecutiveFails = 0;
+  for (const a of mine) {
+    if (a.passed) break;
+    consecutiveFails += 1;
+  }
+  if (consecutiveFails < EXAM_COOLDOWN_FAILS || !mine.length || mine[0].passed) return null;
+  const lastFailAt = mine[0].createdAt;
+  const elapsed = now - new Date(lastFailAt).getTime();
+  if (elapsed >= EXAM_COOLDOWN_MS) return null;
+  return { retryAfterSeconds: Math.max(1, Math.ceil((EXAM_COOLDOWN_MS - elapsed) / 1000)), lastFailAt };
+}
+
+export const cooldownError = (info: { retryAfterSeconds: number }) => new ExamError(429,
+  `Duas reprovações seguidas: revise as lições indicadas e tente de novo em ${Math.ceil(info.retryAfterSeconds / 60)} min. A prova sorteia questões novas a cada tentativa.`,
+  info.retryAfterSeconds);
+
+// --- Registro de tentativas/notas e sessões de prova ---
+/**
+ * Sessão de prova no servidor (integridade):
+ * - ID aleatório, snapshot das questões/alternativas sorteadas;
+ * - uma sessão ativa por aluno/curso/tipo/seção: começar de novo
+ *   devolve a MESMA sessão (não dá para pescar sorteio mais fácil);
+ * - uso único: submissão atômica consome a sessão e grava a
+ *   tentativa na mesma transação; replay sequencial ou paralelo
+ *   é recusado; sessão de outro aluno é recusada;
+ * - migração só aditiva: tentativas, aprovações e certificados
+ *   existentes continuam valendo, ninguém refaz prova.
+ * Com Postgres configurado, falha de banco fecha a prova (503) em
+ * vez de cair para memória e abrir brecha entre instâncias.
+ */
+type StoredSession = {
+  id: string; email: string; workshopId: string; courseId: string;
+  kind: ExamKind; sectionIndex: number; questions: ExamQuestion[];
+  status: 'active' | 'submitted'; createdAt: string;
+};
 declare global {
   // eslint-disable-next-line no-var
   var __henizaExamAttempts: (ExamAttempt & { email: string; workshopId: string })[] | undefined;
   // eslint-disable-next-line no-var
+  var __henizaExamSessions: Map<string, StoredSession> | undefined;
+  // eslint-disable-next-line no-var
   var __henizaExamSchema: boolean | undefined;
+  // eslint-disable-next-line no-var
+  var __henizaExamSchemaPromise: Promise<boolean> | undefined;
 }
 const mem = () => (global.__henizaExamAttempts ??= []);
+const memSessions = () => (global.__henizaExamSessions ??= new Map());
 
 async function ensureSchema(): Promise<boolean> {
   await ensurePlatformSchema();
   if (!isPostgresEnabled()) return false;
   if (global.__henizaExamSchema) return true;
-  const r = await query(`
-    CREATE TABLE IF NOT EXISTS heniza_course_exams (
-      id BIGSERIAL PRIMARY KEY,
-      email TEXT NOT NULL, workshop_id TEXT NOT NULL,
-      course_id TEXT NOT NULL, kind TEXT NOT NULL, section_index INT NOT NULL DEFAULT 0,
-      score INT NOT NULL, passed BOOLEAN NOT NULL,
-      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
-    CREATE INDEX IF NOT EXISTS idx_course_exams_email
-      ON heniza_course_exams (email, course_id, created_at DESC);
-    CREATE INDEX IF NOT EXISTS idx_course_exams_workshop
-      ON heniza_course_exams (workshop_id, created_at DESC);
-  `);
-  if (r) global.__henizaExamSchema = true;
-  return Boolean(r);
+  if (!global.__henizaExamSchemaPromise) {
+    global.__henizaExamSchemaPromise = (async () => {
+      const r = await query(`
+        CREATE TABLE IF NOT EXISTS heniza_course_exams (
+          id BIGSERIAL PRIMARY KEY,
+          email TEXT NOT NULL, workshop_id TEXT NOT NULL,
+          course_id TEXT NOT NULL, kind TEXT NOT NULL, section_index INT NOT NULL DEFAULT 0,
+          score INT NOT NULL, passed BOOLEAN NOT NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW());
+        ALTER TABLE heniza_course_exams ADD COLUMN IF NOT EXISTS exam_version TEXT;
+        ALTER TABLE heniza_course_exams ADD COLUMN IF NOT EXISTS session_id TEXT;
+        CREATE INDEX IF NOT EXISTS idx_course_exams_email
+          ON heniza_course_exams (email, course_id, created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_course_exams_workshop
+          ON heniza_course_exams (workshop_id, created_at DESC);
+        CREATE TABLE IF NOT EXISTS heniza_course_exam_sessions (
+          id TEXT PRIMARY KEY,
+          email TEXT NOT NULL, workshop_id TEXT NOT NULL,
+          course_id TEXT NOT NULL, kind TEXT NOT NULL, section_index INT NOT NULL DEFAULT 0,
+          questions JSONB NOT NULL, exam_version TEXT NOT NULL,
+          status TEXT NOT NULL DEFAULT 'active',
+          attempt_id BIGINT,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+          submitted_at TIMESTAMPTZ);
+        CREATE UNIQUE INDEX IF NOT EXISTS idx_exam_session_one_active
+          ON heniza_course_exam_sessions (email, course_id, kind, section_index)
+          WHERE status = 'active';
+        CREATE INDEX IF NOT EXISTS idx_exam_session_email
+          ON heniza_course_exam_sessions (email, created_at DESC);
+      `);
+      if (r) global.__henizaExamSchema = true;
+      return Boolean(r);
+    })().finally(() => { global.__henizaExamSchemaPromise = undefined; });
+  }
+  return global.__henizaExamSchemaPromise;
 }
 
-export async function recordAttempt(
-  email: string, workshopId: string, attempt: Omit<ExamAttempt, 'createdAt'>
-): Promise<ExamAttempt> {
-  const e = String(email || '').trim().toLowerCase().slice(0, 160);
+const normEmail = (email: string) => String(email || '').trim().toLowerCase().slice(0, 160);
+const normSection = (kind: ExamKind, sectionIndex: number) =>
+  kind === 'final' ? 0 : Math.max(0, Math.floor(sectionIndex) || 0);
+
+export type ExamSessionStart = {
+  sessionId: string; courseId: string; kind: ExamKind; sectionIndex: number;
+  passScore: number; examVersion: string;
+  questions: ReturnType<typeof publicQuestions>;
+};
+export type ExamSessionSubmit = GradeResult & { attempt: ExamAttempt };
+
+const startPayload = (s: StoredSession): ExamSessionStart => ({
+  sessionId: s.id, courseId: s.courseId, kind: s.kind, sectionIndex: s.sectionIndex,
+  passScore: PASS_SCORE, examVersion: EXAM_VERSION, questions: publicQuestions(s.questions),
+});
+
+/** Cooldown a partir das tentativas já carregadas (inclui legadas mapeadas). */
+function assertNoCooldown(attempts: ExamAttempt[], courseId: string, kind: ExamKind, sectionIndex: number) {
+  const info = cooldownInfo(attempts, courseId, kind, sectionIndex);
+  if (info) throw cooldownError(info);
+}
+
+export async function startExamSession(
+  email: string, workshopId: string, courseId: string, kind: ExamKind, sectionIndex: number
+): Promise<ExamSessionStart> {
+  const e = normEmail(email);
   const wid = requireWorkshopId(workshopId);
-  const createdAt = new Date().toISOString();
-  const full: ExamAttempt = { ...attempt, createdAt };
-  if (await ensureSchema()) {
-    const r = await query(
-      `INSERT INTO heniza_course_exams (email,workshop_id,course_id,kind,section_index,score,passed)
-       VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING created_at`,
-      [e, wid, attempt.courseId, attempt.kind, attempt.sectionIndex, attempt.score, attempt.passed]);
-    if (r?.rows[0]) return { ...full, createdAt: new Date(r.rows[0].created_at).toISOString() };
+  const section = normSection(kind, sectionIndex);
+  if (!examQuestions(courseId, kind, section).length) {
+    throw new ExamError(404, 'Avaliação não encontrada para este curso/seção.');
   }
-  mem().unshift({ ...full, email: e, workshopId: wid });
-  return full;
+  if (isPostgresEnabled()) {
+    if (!(await ensureSchema())) {
+      throw new ExamError(503, 'Avaliação indisponível agora. Tente de novo em alguns minutos.');
+    }
+    try {
+      const out = await withClient(async (client) => {
+        await client.query('BEGIN');
+        try {
+          // Serializa o "começar" do mesmo aluno/prova: duas abas ou
+          // dois aparelhos recebem a mesma sessão ativa.
+          await client.query('SELECT pg_advisory_xact_lock(hashtext($1))',
+            [`exam:${e}:${courseId}:${kind}:${section}`]);
+          const recent = await client.query(
+            `SELECT course_id,kind,section_index,score,passed,created_at,exam_version
+             FROM heniza_course_exams WHERE email=$1 ORDER BY created_at DESC, id DESC LIMIT 300`, [e]);
+          assertNoCooldown(recent.rows.map(rowToAttempt), courseId, kind, section);
+          const active = await client.query(
+            `SELECT id,email,workshop_id,course_id,kind,section_index,questions,status,created_at
+             FROM heniza_course_exam_sessions
+             WHERE email=$1 AND course_id=$2 AND kind=$3 AND section_index=$4 AND status='active'`,
+            [e, courseId, kind, section]);
+          if (active.rows[0]) {
+            const existing = rowToSession(active.rows[0]);
+            await client.query('COMMIT');
+            return startPayload(existing);
+          }
+          const session: StoredSession = {
+            id: crypto.randomUUID(), email: e, workshopId: wid, courseId, kind,
+            sectionIndex: section, questions: pickExamQuestions(courseId, kind, section),
+            status: 'active', createdAt: new Date().toISOString(),
+          };
+          await client.query(
+            `INSERT INTO heniza_course_exam_sessions
+               (id,email,workshop_id,course_id,kind,section_index,questions,exam_version)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+            [session.id, e, wid, courseId, kind, section,
+             JSON.stringify(session.questions), EXAM_VERSION]);
+          await client.query('COMMIT');
+          return startPayload(session);
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => undefined);
+          throw err;
+        }
+      });
+      if (!out) throw new ExamError(503, 'Avaliação indisponível agora. Tente de novo em alguns minutos.');
+      return out;
+    } catch (err) {
+      if (err instanceof ExamError) throw err;
+      console.error('[exams] start falhou:', (err as Error)?.message);
+      throw new ExamError(503, 'Avaliação indisponível agora. Tente de novo em alguns minutos.');
+    }
+  }
+  // Modo memória (sem Postgres): trecho síncrono, sem await entre
+  // conferir a sessão ativa e criar — não há corrida dentro do processo.
+  assertNoCooldown(mem().filter((a) => a.email === e), courseId, kind, section);
+  for (const s of memSessions().values()) {
+    if (s.email === e && s.courseId === courseId && s.kind === kind
+      && s.sectionIndex === section && s.status === 'active') return startPayload(s);
+  }
+  const session: StoredSession = {
+    id: crypto.randomUUID(), email: e, workshopId: wid, courseId, kind,
+    sectionIndex: section, questions: pickExamQuestions(courseId, kind, section),
+    status: 'active', createdAt: new Date().toISOString(),
+  };
+  memSessions().set(session.id, session);
+  return startPayload(session);
+}
+
+export async function submitExamSession(
+  email: string, workshopId: string,
+  input: { sessionId: string; courseId: string; kind: ExamKind; sectionIndex: number; answers: unknown }
+): Promise<ExamSessionSubmit> {
+  const e = normEmail(email);
+  const wid = requireWorkshopId(workshopId);
+  const section = normSection(input.kind, input.sectionIndex);
+  const sessionId = String(input.sessionId || '').trim().slice(0, 80);
+  if (!sessionId) {
+    throw new ExamError(400, 'Sessão de prova não informada. Comece a avaliação de novo.');
+  }
+  if (isPostgresEnabled()) {
+    if (!(await ensureSchema())) {
+      throw new ExamError(503, 'Avaliação indisponível agora. Tente de novo em alguns minutos.');
+    }
+    try {
+      const out = await withClient(async (client) => {
+        await client.query('BEGIN');
+        try {
+          const found = await client.query(
+            `SELECT id,email,workshop_id,course_id,kind,section_index,questions,status,created_at
+             FROM heniza_course_exam_sessions WHERE id=$1 FOR UPDATE`, [sessionId]);
+          const row = found.rows[0];
+          if (!row) throw new ExamError(409, 'Sessão de prova não encontrada ou expirada. Comece a avaliação de novo.');
+          const session = rowToSession(row);
+          if (session.email !== e) {
+            throw new ExamError(403, 'Esta sessão de prova não pertence ao seu login.');
+          }
+          if (session.courseId !== input.courseId || session.kind !== input.kind
+            || session.sectionIndex !== section) {
+            throw new ExamError(400, 'Sessão de prova não corresponde a esta avaliação.');
+          }
+          if (session.status !== 'active') {
+            throw new ExamError(409, 'Esta prova já foi enviada. Comece uma nova tentativa.');
+          }
+          const recent = await client.query(
+            `SELECT course_id,kind,section_index,score,passed,created_at,exam_version
+             FROM heniza_course_exams WHERE email=$1 ORDER BY created_at DESC, id DESC LIMIT 300`, [e]);
+          assertNoCooldown(recent.rows.map(rowToAttempt), session.courseId, session.kind, session.sectionIndex);
+          if (!validAnswers(session.questions, input.answers)) {
+            throw new ExamError(400, 'Respostas inválidas. Responda todas as questões.');
+          }
+          const grade = gradeSnapshot(session.questions, input.answers);
+          const inserted = await client.query(
+            `INSERT INTO heniza_course_exams
+               (email,workshop_id,course_id,kind,section_index,score,passed,exam_version,session_id)
+             VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9) RETURNING id,created_at`,
+            [e, wid, session.courseId, session.kind, session.sectionIndex,
+             grade.score, grade.passed, EXAM_VERSION, session.id]);
+          await client.query(
+            `UPDATE heniza_course_exam_sessions
+             SET status='submitted', submitted_at=NOW(), attempt_id=$2 WHERE id=$1`,
+            [session.id, inserted.rows[0].id]);
+          await client.query('COMMIT');
+          return { ...grade, attempt: {
+            courseId: session.courseId, kind: session.kind, sectionIndex: session.sectionIndex,
+            score: grade.score, passed: grade.passed, examVersion: EXAM_VERSION,
+            createdAt: new Date(inserted.rows[0].created_at).toISOString(),
+          } };
+        } catch (err) {
+          await client.query('ROLLBACK').catch(() => undefined);
+          throw err;
+        }
+      });
+      if (!out) throw new ExamError(503, 'Avaliação indisponível agora. Tente de novo em alguns minutos.');
+      return out;
+    } catch (err) {
+      if (err instanceof ExamError) throw err;
+      console.error('[exams] submit falhou:', (err as Error)?.message);
+      throw new ExamError(503, 'Avaliação indisponível agora. Tente de novo em alguns minutos.');
+    }
+  }
+  // Modo memória: conferir, corrigir e consumir sem nenhum await no
+  // meio — replay paralelo no mesmo processo não passa duas vezes.
+  const session = memSessions().get(sessionId);
+  if (!session) throw new ExamError(409, 'Sessão de prova não encontrada ou expirada. Comece a avaliação de novo.');
+  if (session.email !== e) throw new ExamError(403, 'Esta sessão de prova não pertence ao seu login.');
+  if (session.courseId !== input.courseId || session.kind !== input.kind
+    || session.sectionIndex !== section) {
+    throw new ExamError(400, 'Sessão de prova não corresponde a esta avaliação.');
+  }
+  if (session.status !== 'active') {
+    throw new ExamError(409, 'Esta prova já foi enviada. Comece uma nova tentativa.');
+  }
+  assertNoCooldown(mem().filter((a) => a.email === e), session.courseId, session.kind, session.sectionIndex);
+  if (!validAnswers(session.questions, input.answers)) {
+    throw new ExamError(400, 'Respostas inválidas. Responda todas as questões.');
+  }
+  const grade = gradeSnapshot(session.questions, input.answers);
+  session.status = 'submitted';
+  const attempt: ExamAttempt = {
+    courseId: session.courseId, kind: session.kind, sectionIndex: session.sectionIndex,
+    score: grade.score, passed: grade.passed, examVersion: EXAM_VERSION,
+    createdAt: new Date().toISOString(),
+  };
+  mem().unshift({ ...attempt, email: e, workshopId: wid });
+  return { ...grade, attempt };
+}
+
+function rowToAttempt(row: any): ExamAttempt {
+  return {
+    courseId: row.course_id, kind: row.kind, sectionIndex: row.section_index,
+    score: row.score, passed: Boolean(row.passed),
+    createdAt: new Date(row.created_at).toISOString(),
+    examVersion: row.exam_version ?? null,
+  };
+}
+function rowToSession(row: any): StoredSession {
+  return {
+    id: row.id, email: row.email, workshopId: row.workshop_id,
+    courseId: row.course_id, kind: row.kind, sectionIndex: row.section_index,
+    questions: (typeof row.questions === 'string' ? JSON.parse(row.questions) : row.questions) as ExamQuestion[],
+    status: row.status, createdAt: new Date(row.created_at).toISOString(),
+  };
 }
 
 export async function listAttempts(email: string): Promise<ExamAttempt[]> {
-  const e = String(email || '').trim().toLowerCase();
+  const e = normEmail(email);
   if (await ensureSchema()) {
     const r = await query(
-      `SELECT course_id,kind,section_index,score,passed,created_at
-       FROM heniza_course_exams WHERE email=$1 ORDER BY created_at DESC LIMIT 300`, [e]);
-    if (r) return r.rows.map((row: any) => ({
-      courseId: row.course_id, kind: row.kind, sectionIndex: row.section_index,
-      score: row.score, passed: Boolean(row.passed),
-      createdAt: new Date(row.created_at).toISOString(),
-    }));
+      `SELECT course_id,kind,section_index,score,passed,created_at,exam_version
+       FROM heniza_course_exams WHERE email=$1 ORDER BY created_at DESC, id DESC LIMIT 300`, [e]);
+    if (r) return r.rows.map(rowToAttempt);
   }
   return mem().filter((a) => a.email === e)
     .map(({ email: _e, workshopId: _w, ...a }) => a);

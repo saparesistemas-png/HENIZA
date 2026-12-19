@@ -38,7 +38,7 @@ import { gesHandler } from './_lib/gesAgent.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
-import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, normalizeAttempts, publicQuestions, recordAttempt, sectionPassed, type ExamKind } from './_lib/courseExams.js';
+import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
 import { ICON_PNG_BASE64 } from './_lib/iconAssets.js';
@@ -315,6 +315,19 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
  * (só após prova final aprovada; seção aprovada não gera certificado).
  * POST: concluir lição e responder quiz (correção no servidor).
  */
+/** Versão/data da prova final aprovada mais recente, por curso,
+ *  para congelar no certificado na emissão (legada = versão null). */
+function certificateExamInfo(attempts: ExamAttempt[]) {
+  const info: Record<string, { examVersion: string | null; finalPassedAt: string }> = {};
+  for (const a of attempts) {
+    if (a.kind !== 'final' || !a.passed) continue;
+    if (!info[a.courseId] || a.createdAt > info[a.courseId].finalPassedAt) {
+      info[a.courseId] = { examVersion: a.examVersion ?? null, finalPassedAt: a.createdAt };
+    }
+  }
+  return info;
+}
+
 async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   const session = await requireWorkshopSession(req, res);
   if (!session) return;
@@ -333,7 +346,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     if (action === 'exam-start' || action === 'exam-submit') {
       const courseId = String(body.courseId || '').slice(0, 80);
       const kind: ExamKind = body.kind === 'final' ? 'final' : 'section';
-      const sectionIndex = Math.max(0, Math.min(20, Number(body.sectionIndex) || 0));
+      const sectionIndex = kind === 'final' ? 0 : Math.max(0, Math.min(20, Number(body.sectionIndex) || 0));
       const courses = await listCourses(session.platformAdmin);
       const course = courses.find((c) => c.id === courseId);
       if (!course) return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
@@ -356,37 +369,50 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
           return res.status(403).json({ ok: false, error: 'Prova final liberada após concluir as aulas e aprovar em todas as seções (nota mínima 60).' });
         }
       }
-      // Espera após reprovações repetidas: revisar antes de tentar de novo.
-      const mine = attempts.filter((a) => a.courseId === courseId && a.kind === kind && a.sectionIndex === sectionIndex);
-      const fails = mine.filter((a) => !a.passed);
-      const lastFail = fails[fails.length - 1];
-      if (action === 'exam-start' && fails.length >= 2 && lastFail
-        && Date.now() - new Date(lastFail.createdAt).getTime() < 10 * 60 * 1000) {
-        return res.status(429).json({ ok: false,
-          error: 'Duas reprovações seguidas: revise as lições indicadas e tente de novo em 10 minutos. A prova sorteia questões novas a cada tentativa.' });
+      // Espera de 10 min após 2 reprovações seguidas, contada da
+      // última reprovação e conferida ao começar E ao enviar.
+      const cool = cooldownInfo(attempts, courseId, kind, sectionIndex);
+      if (cool) {
+        const err = cooldownError(cool);
+        return res.status(err.status).json({ ok: false, error: err.message,
+          retryAfterSeconds: err.retryAfterSeconds });
       }
-      if (action === 'exam-start') {
-        const seed = Math.floor(Math.random() * 2147483647) + 1;
-        return res.status(200).json({ ok: true, courseId, kind, sectionIndex, seed,
-          passScore: PASS_SCORE, questions: publicQuestions(courseId, kind, sectionIndex, seed) });
+      try {
+        if (action === 'exam-start') {
+          const started = await startExamSession(session.email, session.workshopId, courseId, kind, sectionIndex);
+          return res.status(200).json({ ok: true, ...started });
+        }
+        // Seed legada não corrige mais nada: sem sessão do servidor,
+        // sem nota. Cliente antigo em cache precisa começar de novo.
+        if ('seed' in body || !body.sessionId) {
+          return res.status(409).json({ ok: false,
+            error: 'Esta prova foi aberta na versão antiga. Comece a avaliação de novo para responder com segurança.' });
+        }
+        const grade = await submitExamSession(session.email, session.workshopId, {
+          sessionId: String(body.sessionId || ''), courseId, kind, sectionIndex,
+          answers: body.answers,
+        });
+        const lessonTitle = new Map(course.modules.flatMap((m) => m.lessons.map((l) => [l.id, l.title])));
+        const review = [...new Map(grade.review.map((r) => [r.lessonId, r])).values()]
+          .map((r) => ({ lessonId: r.lessonId, title: lessonTitle.get(r.lessonId) || 'Lição do curso',
+            ...(grade.passed && r.explanation ? { explanation: r.explanation } : {}) }));
+        const allAttempts = await listAttempts(session.email);
+        const finalSet = new Set(courses.filter((c) => finalPassed(allAttempts, c.id)).map((c) => c.id));
+        return res.status(200).json({ ok: true, score: grade.score, passed: grade.passed,
+          correct: grade.correct, total: grade.total, review, attempt: grade.attempt,
+          examAttempts: normalizeAttempts(allAttempts),
+          courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(allAttempts)),
+          message: grade.passed
+            ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado HENIZA EDUCA liberado para imprimir.`
+               : `Aprovado com nota ${grade.score}. Próxima seção liberada.`)
+            : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
+      } catch (err) {
+        if (err instanceof ExamError) {
+          return res.status(err.status).json({ ok: false, error: err.message,
+            ...(err.retryAfterSeconds ? { retryAfterSeconds: err.retryAfterSeconds } : {}) });
+        }
+        throw err;
       }
-      const grade = gradeExam(courseId, kind, sectionIndex, body.answers, Number(body.seed) || 0);
-      if (!grade) return res.status(400).json({ ok: false, error: 'Respostas inválidas.' });
-      const attempt = await recordAttempt(session.email, session.workshopId,
-        { courseId, kind, sectionIndex, score: grade.score, passed: grade.passed });
-      const lessonTitle = new Map(course.modules.flatMap((m) => m.lessons.map((l) => [l.id, l.title])));
-      const review = [...new Map(grade.review.map((r) => [r.lessonId, r])).values()]
-        .map((r) => ({ lessonId: r.lessonId, title: lessonTitle.get(r.lessonId) || 'Lição do curso',
-          explanation: r.explanation }));
-      const allAttempts = await listAttempts(session.email);
-      const finalSet = new Set(courses.filter((c) => finalPassed(allAttempts, c.id)).map((c) => c.id));
-      return res.status(200).json({ ok: true, ...grade, review, attempt,
-        examAttempts: normalizeAttempts(allAttempts),
-        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
-        message: grade.passed
-          ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado HENIZA EDUCA liberado para imprimir.`
-             : `Aprovado com nota ${grade.score}. Próxima seção liberada.`)
-          : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
     }
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
@@ -407,7 +433,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       const progress = await listEscolaProgress(session.email);
       const finalSet = new Set(courses.filter((c) => finalPassed(attempts, c.id)).map((c) => c.id));
       return res.status(200).json({ ok: true, progress,
-        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet) });
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(attempts)) });
     }
     // Só lição real da base pode ser concluída/respondida.
     const { lessons } = await listLessons({});
@@ -462,7 +488,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     courses,
     examAttempts,
     passScore: PASS_SCORE,
-    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet),
+    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(examAttempts)),
     courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 16,7h online certificadas após prova final aprovada (nota mínima 60) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),

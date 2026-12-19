@@ -329,7 +329,7 @@ export interface FreeCourseLesson { id: string; title: string; minutes: number; 
   readingMinutes?: number; practiceMinutes?: number;
   schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number }
 export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
-  score: number; passed: boolean; createdAt: string }
+  score: number; passed: boolean; createdAt: string; examVersion?: string | null }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }
 export interface SectionIntro {
   perspectiva: string; competencias: string[]; importancia: string;
@@ -344,6 +344,7 @@ export interface FreeCourse {
 }
 export interface CourseCertificate {
   code: string; name: string; courseId: string; courseTitle: string; hours: number; practiceHours?: number; issuedAt: string;
+  examVersion?: string | null;
 }
 export interface EscolaData {
   courses?: FreeCourse[];
@@ -626,7 +627,8 @@ export function startCourseExam(token: string, courseId: string, kind: 'section'
 }
 
 export function submitCourseExam(
-  token: string, courseId: string, kind: 'section' | 'final', sectionIndex: number, answers: number[], seed = 0
+  token: string, courseId: string, kind: 'section' | 'final', sectionIndex: number,
+  answers: number[], sessionId: string
 ) {
-  return escolaPost(token, { action: 'exam-submit', courseId, kind, sectionIndex, answers, seed });
+  return escolaPost(token, { action: 'exam-submit', courseId, kind, sectionIndex, answers, sessionId });
 }

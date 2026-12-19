@@ -68,7 +68,7 @@ export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; s
 
 type ExamResult = {
   score: number; passed: boolean; correct: number; total: number; message?: string;
-  review?: { lessonId: string; title: string; explanation: string }[];
+  review?: { lessonId: string; title: string; explanation?: string }[];
 };
 
 export function ExamPanel({
@@ -82,7 +82,7 @@ export function ExamPanel({
 }) {
   const [questions, setQuestions] = useState<ExamQuestionPublic[] | null>(null);
   const [answers, setAnswers] = useState<number[]>([]);
-  const [seed, setSeed] = useState(0);
+  const [sessionId, setSessionId] = useState('');
   const [result, setResult] = useState<ExamResult | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -95,13 +95,13 @@ export function ExamPanel({
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
     const qs = (r.data.questions as ExamQuestionPublic[]) || [];
-    setQuestions(qs); setSeed(Number(r.data.seed) || 0);
+    setQuestions(qs); setSessionId(String(r.data.sessionId || ''));
     setAnswers(new Array(qs.length).fill(-1));
   };
   const submit = async () => {
     if (!questions || answers.some((a) => a < 0)) { setError('Responda todas as questões.'); return; }
     setBusy(true); setError('');
-    const r = await submitCourseExam(token, course.id, kind, sectionIndex, answers, seed);
+    const r = await submitCourseExam(token, course.id, kind, sectionIndex, answers, sessionId);
     setBusy(false);
     if (!r.ok) { setError(r.error); return; }
     setResult(r.data as unknown as ExamResult);
@@ -174,9 +174,11 @@ export function ExamPanel({
             Nota {result.score} — {result.correct} de {result.total} acertos
           </p>
           {result.message && <p className="mt-1">{result.message}</p>}
-          {!result.passed && result.review && result.review.length > 0 && (
+          {result.review && result.review.length > 0 && (
             <div className="mt-2">
-              <p className="font-bold">Volte nestas lições antes de refazer:</p>
+              <p className="font-bold">{result.passed
+                ? 'Para fechar as que você errou, revise:'
+                : 'Volte nestas lições antes de refazer:'}</p>
               <div className="mt-1.5 flex flex-wrap gap-1.5">
                 {result.review.map((r) => (
                   <button key={r.lessonId} type="button" onClick={() => onReviewLesson(r.lessonId)}
@@ -185,9 +187,11 @@ export function ExamPanel({
                   </button>
                 ))}
               </div>
-              <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
-                {result.review.map((r) => <li key={r.lessonId}>{r.explanation}</li>)}
-              </ul>
+              {result.passed && (
+                <ul className="mt-2 list-disc space-y-1 pl-5 text-xs">
+                  {result.review.filter((r) => r.explanation).map((r) => <li key={r.lessonId}>{r.explanation}</li>)}
+                </ul>
+              )}
             </div>
           )}
         </div>

@@ -491,7 +491,12 @@ declare global {
 
 export type CourseCertificate = {
   code: string; email: string; name: string; courseId: string;
+  /** Título, carga e prática CONGELADOS na emissão: mudar o curso
+   *  depois não muda certificado já emitido nem o antigo. */
   courseTitle: string; hours: number; practiceHours?: number; issuedAt: string; workshopId: string;
+  /** Versão da prova final aprovada; null = certificado/prova de
+   *  antes do registro de versão (continua válido, sem refazer). */
+  examVersion?: string | null;
 };
 
 async function ensureSchema(): Promise<boolean> {
@@ -513,6 +518,8 @@ async function ensureSchema(): Promise<boolean> {
       course_id TEXT NOT NULL, course_title TEXT NOT NULL, hours NUMERIC(5,1) NOT NULL,
       workshop_id TEXT NOT NULL, issued_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       UNIQUE (email, course_id));
+    ALTER TABLE heniza_course_certificates ADD COLUMN IF NOT EXISTS practice_hours NUMERIC(5,1);
+    ALTER TABLE heniza_course_certificates ADD COLUMN IF NOT EXISTS exam_version TEXT;
   `);
   if (r) global.__henizaCourseSchema = true;
   return Boolean(r);
@@ -558,18 +565,21 @@ export async function updateCourse(courseId: string, patch: Partial<FreeCourse>)
   return (await listCourses(true)).find((c) => c.id === courseId) || null;
 }
 
-/** Emite (ou devolve) certificado: lições concluídas + prova final aprovada (nota ≥ 60). */
-/** Prática guiada evidenciada e autoavaliada do curso, para o certificado declarar à parte. */
-export function practiceHoursFor(courseId: string): number | undefined {
-  const base = [COMPLETE_COURSE, MUSIC_COURSE, PAINT_COURSE, PHOTO_COURSE, THEORY_COURSE,
-    EMBROIDERY_COURSE, CROCHET_COURSE, IA_BASIC_COURSE, IA_MID_COURSE, IA_ADV_COURSE, ESTETICA_COURSE]
-    .find((c) => c.id === courseId);
-  return base ? enrichCourse(base).recommendedPracticeHours : undefined;
-}
+export type CertificateExamInfo = { examVersion?: string | null; finalPassedAt?: string };
 
+/**
+ * Emite (ou devolve) certificado: lições concluídas + prova final
+ * aprovada (nota ≥ 60). Na emissão congela título, carga online e
+ * prática do curso naquele momento e registra a versão da prova.
+ * Certificado já emitido volta exatamente como foi emitido — título
+ * e horas gravados na linha, prática só se gravada (antigo sem
+ * prática gravada não exibe a prática atual do curso). Nada é
+ * revogado e ninguém refaz prova por mudança de versão.
+ */
 export async function issueCertificates(
   email: string, name: string, workshopId: string, progress: EscolaProgressItem[],
-  finalPassedCourseIds?: Set<string>
+  finalPassedCourseIds?: Set<string>,
+  examInfoByCourse?: Record<string, CertificateExamInfo>
 ): Promise<CourseCertificate[]> {
   const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
   const courses = await listCourses(true);
@@ -579,14 +589,20 @@ export async function issueCertificates(
   // continuam exibidos e verificáveis, sem apagar registro nenhum.
   const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID].includes(courseId))
     || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
+  const fromRow = (p: any): CourseCertificate => ({
+    code: p.code, email: email.toLowerCase(), name: p.name, courseId: p.course_id,
+    courseTitle: p.course_title, hours: Number(p.hours),
+    practiceHours: p.practice_hours === null || p.practice_hours === undefined
+      ? undefined : Number(p.practice_hours),
+    examVersion: p.exam_version ?? null,
+    issuedAt: new Date(p.issued_at).toISOString(), workshopId,
+  });
   if (await ensureSchema()) {
     const r = await query(
-      `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE email=$1`,
+      `SELECT code,name,course_id,course_title,hours,practice_hours,exam_version,issued_at
+       FROM heniza_course_certificates WHERE email=$1`,
       [email.toLowerCase()]);
-    if (r) for (const p of r.rows as any[]) if (finalOk(p.course_id)) certs.push({ code: p.code, email: email.toLowerCase(),
-      name: p.name, courseId: p.course_id,
-      courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours), practiceHours: practiceHoursFor(p.course_id),
-      issuedAt: new Date(p.issued_at).toISOString(), workshopId });
+    if (r) for (const p of r.rows as any[]) if (finalOk(p.course_id)) certs.push(fromRow(p));
   } else {
     for (const c of global.__henizaCourseCerts ?? [])
       if (c.email === email.toLowerCase() && finalOk(c.courseId)) certs.push(c);
@@ -596,27 +612,35 @@ export async function issueCertificates(
     if (finalPassedCourseIds && !finalPassedCourseIds.has(course.id)) continue;
     const ids = courseLessonIds(course);
     if (!ids.length || !ids.every((id) => done.has(id))) continue;
-    const issuedAt = progress.filter((p) => ids.includes(p.lessonId) && p.completedAt)
-      .map((p) => p.completedAt as string).sort().slice(-1)[0] || new Date().toISOString();
+    const examInfo = examInfoByCourse?.[course.id];
+    const issuedAt = [
+      ...progress.filter((p) => ids.includes(p.lessonId) && p.completedAt)
+        .map((p) => p.completedAt as string),
+      ...(examInfo?.finalPassedAt ? [examInfo.finalPassedAt] : []),
+    ].sort().slice(-1)[0] || new Date().toISOString();
     const code = 'EDU-' + crypto.createHash('sha256')
       .update(`heniza-universidade-v1:${email.toLowerCase()}:${course.id}:${issuedAt}`)
       .digest('hex').slice(0, 12).toUpperCase();
     const cert: CourseCertificate = { code, email: email.toLowerCase(), name: name || 'Aluno',
-      courseId: course.id, courseTitle: course.title, hours: course.hours, practiceHours: course.recommendedPracticeHours, issuedAt, workshopId };
+      courseId: course.id, courseTitle: course.title, hours: course.hours,
+      practiceHours: course.recommendedPracticeHours,
+      examVersion: examInfo?.examVersion ?? null, issuedAt, workshopId };
     if (await ensureSchema()) {
       const r = await query(
-        `INSERT INTO heniza_course_certificates (code,email,name,course_id,course_title,hours,workshop_id,issued_at)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8) ON CONFLICT (email, course_id) DO NOTHING
-         RETURNING code,name,course_id,course_title,hours,issued_at`,
-        [code, cert.email, cert.name, course.id, course.title, course.hours, workshopId, issuedAt]);
+        `INSERT INTO heniza_course_certificates
+           (code,email,name,course_id,course_title,hours,practice_hours,exam_version,workshop_id,issued_at)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) ON CONFLICT (email, course_id) DO NOTHING
+         RETURNING code,name,course_id,course_title,hours,practice_hours,exam_version,issued_at`,
+        [code, cert.email, cert.name, course.id, cert.courseTitle, cert.hours,
+         cert.practiceHours ?? null, cert.examVersion, workshopId, issuedAt]);
       if (r && !r.rows[0]) {
         const prev = await query(
-          `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates
-           WHERE email=$1 AND course_id=$2`, [cert.email, course.id]);
-        if (prev?.rows[0]) { const p: any = prev.rows[0];
-          certs.push({ ...cert, code: p.code, name: p.name, courseTitle: cert.courseTitle,
-            hours: Number(p.hours), practiceHours: practiceHoursFor(course.id), issuedAt: new Date(p.issued_at).toISOString() }); continue; }
+          `SELECT code,name,course_id,course_title,hours,practice_hours,exam_version,issued_at
+           FROM heniza_course_certificates WHERE email=$1 AND course_id=$2`,
+          [cert.email, course.id]);
+        if (prev?.rows[0]) { certs.push(fromRow(prev.rows[0])); continue; }
       }
+      if (!r) continue; // banco falhou: não inventa certificado em memória
     } else {
       global.__henizaCourseCerts ??= [];
       const prev = global.__henizaCourseCerts.find((c) => c.email === cert.email && c.courseId === course.id);
@@ -628,20 +652,24 @@ export async function issueCertificates(
   return certs;
 }
 
-/** Verificação pública: só dados mínimos do certificado. */
+/** Verificação pública: só dados mínimos, exatamente como emitidos. */
 export async function verifyCertificate(code: string) {
   const clean = String(code || '').trim().toUpperCase().slice(0, 40);
   if (!/^(EDU|UNI)-[A-F0-9]{12}$/.test(clean)) return null; // UNI- = código legado, continua verificável
   if (await ensureSchema()) {
     const r = await query(
-      `SELECT code,name,course_id,course_title,hours,issued_at FROM heniza_course_certificates WHERE code=$1`, [clean]);
+      `SELECT code,name,course_id,course_title,hours,practice_hours,exam_version,issued_at
+       FROM heniza_course_certificates WHERE code=$1`, [clean]);
     if (r?.rows[0]) { const p: any = r.rows[0];
-      return { code: p.code, name: p.name,
-        courseTitle: p.course_id === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : p.course_title, hours: Number(p.hours), practiceHours: practiceHoursFor(p.course_id),
+      return { code: p.code, name: p.name, courseTitle: p.course_title, hours: Number(p.hours),
+        practiceHours: p.practice_hours === null || p.practice_hours === undefined
+          ? undefined : Number(p.practice_hours),
+        examVersion: p.exam_version ?? null,
         issuedAt: new Date(p.issued_at).toISOString() }; }
     if (r) return null;
   }
   const found = (global.__henizaCourseCerts ?? []).find((c) => c.code === clean);
-  return found ? { code: found.code, name: found.name, courseTitle: found.courseId === COMPLETE_COURSE_ID ? COMPLETE_COURSE.title : found.courseTitle,
-    hours: found.hours, practiceHours: practiceHoursFor(found.courseId), issuedAt: found.issuedAt } : null;
+  return found ? { code: found.code, name: found.name, courseTitle: found.courseTitle,
+    hours: found.hours, practiceHours: found.practiceHours,
+    examVersion: found.examVersion ?? null, issuedAt: found.issuedAt } : null;
 }

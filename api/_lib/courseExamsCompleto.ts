@@ -6,20 +6,23 @@
  * para revisar. Curso livre de qualificação.
  */
 
+export type FinalGroup = 'integrativa' | 'comercial' | 'moderna' | 'moderna-seguranca' | 'sistemas';
 export type ExamQuestion = {
   id: string; lessonId: string; stem: string;
   options: string[]; correctIndex: number; explanation: string;
+  /** Só na prova final do OficIA: estrato do sorteio (nunca vai ao cliente). */
+  finalGroup?: FinalGroup;
 };
 
 const q = (
   id: string, lessonId: string, stem: string, correct: string,
-  wrong: [string, string, string], explanation: string
+  wrong: [string, string, string], explanation: string, finalGroup?: FinalGroup
 ): ExamQuestion => {
   const opts = [correct, ...wrong];
   const rot = id.split('').reduce((a, c) => a + c.charCodeAt(0), 0) % 4;
   const options = [...opts.slice(rot), ...opts.slice(0, rot)];
   return { id, lessonId: `curso:${lessonId}`, stem, options,
-    correctIndex: (4 - rot) % 4, explanation };
+    correctIndex: (4 - rot) % 4, explanation, ...(finalGroup ? { finalGroup } : {}) };
 };
 
 /** Provas das seções novas do curso completo: 5 questões cada. */
@@ -139,8 +142,12 @@ export const NEW_SECTION_EXAMS: Record<string, ExamQuestion[]> = {
   ],
 };
 
-/** Prova final do curso completo: 10 questões, nota mínima 60. */
-export const NEW_FINAL_EXAM: ExamQuestion[] = [
+/** Prova final do curso completo: banco de 26 questões, sorteia 10
+ *  estratificadas (6 integrativas antigas + 1 comercial/jurídico +
+ *  2 de elétrica moderna, 1 de segurança obrigatória + 1 de sistemas
+ *  e operação), nota mínima 60. As 10 primeiras são as integrativas
+ *  originais; depois vêm 4 buracos antigos e 12 das seções novas. */
+const FINAL_INTEGRATIVAS_ORIGINAIS: ExamQuestion[] = [
   q('n21', 'recep-1', 'Na recepção, qual registro protege oficina e cliente desde a chegada do carro?',
       'Ordem de serviço com queixa, quilometragem, estado do carro e fotos de entrada',
       ['Só o nome e o telefone do cliente', 'Apenas o valor combinado de boca', 'Nenhum, confiança basta'],
@@ -181,4 +188,87 @@ export const NEW_FINAL_EXAM: ExamQuestion[] = [
       'Sobraram R$ 1.500',
       ['Sobraram R$ 18.500', 'Faltaram R$ 1.500', 'Sobraram R$ 8.500'],
       'Resultado é o que entrou menos o que saiu: 10.000 menos 8.500 igual a 1.500.'),
+];
+
+/** 4 buracos antigos da final: serviço de freios, aprovação do
+ *  cliente, entrega e vídeo — seções que a final original não cobria. */
+const FINAL_BURACOS_ANTIGOS: ExamQuestion[] = [
+  q('n36', 'freios-3', 'Pastilha e disco novos montados, mas o freio voltou com ruído e pedal irregular. Qual fechamento de serviço faltou conferir?',
+    'Limpeza do cubo, pinos deslizantes livres e lubrificados, torque de roda, assentamento e teste de pedal/rua registrado',
+    ['Só trocar também as pastilhas traseiras', 'Completar o fluido até a boca e entregar', 'Apagar a luz do painel e liberar'],
+    'Freio silencioso e firme nasce da montagem completa e do teste registrado, não só da peça nova.', 'integrativa'),
+  q('n37', 'prova-4', 'No link do cliente, ele aprova o serviço no celular. Durante a execução aparece um item novo, fora do aprovado. Qual é a conduta certa?',
+    'Registrar a prova do item novo e pedir nova aprovação antes de executar e cobrar',
+    ['Executar e somar na conta, porque ele já aprovou uma vez', 'Esconder o item para não atrasar a entrega', 'Trocar a peça e avisar só se ele reclamar'],
+    'Aprovação vale para o que foi mostrado com prova, preço separado e prazo; item novo pede nova aprovação.', 'integrativa'),
+  q('n38', 'entrega-1', 'Na entrega, o cliente recusa um serviço de segurança recomendado e quer levar o carro assim mesmo. O que fecha a entrega com proteção para os dois lados?',
+    'Conferir o que foi feito, mostrar a peça velha ou o destino dela, explicar a garantia e registrar a recomendação recusada com aceite do cliente',
+    ['Entregar sem falar do risco para não criar conflito', 'Reter o carro até ele aprovar o serviço', 'Anotar a recusa só de memória, sem registro'],
+    'Entrega conferida, garantia clara e recusa registrada: o cliente decide sabendo o risco e a oficina prova o que recomendou.', 'integrativa'),
+  q('n39', 'recep-4', 'Um vídeo de 40 segundos do serviço foi gravado mostrando a placa do cliente e só a peça nova na caixa. O que o roteiro certo mostraria?',
+    'Gancho, sintoma, a prova na tela (medição, folga ou peça no fim), a peça velha e a chamada — com placa escondida e consentimento',
+    ['Preço gritado e a fachada da oficina', 'O documento do carro para dar credibilidade', 'Só o resultado final, sem mostrar defeito nenhum'],
+    'Vídeo que vende confiança mostra a prova do serviço e protege a privacidade do cliente.', 'integrativa'),
+];
+
+/** 12 questões das seções novas: 4 comercial/jurídico, 5 elétrica
+ *  moderna (2 de segurança) e 3 sistemas/operação. */
+const FINAL_SECOES_NOVAS: ExamQuestion[] = [
+  q('n40', 'comercial-1', 'O termo da oficina diz "garantia de 30 dias" e o cliente volta no dia 58 com vazamento do serviço executado. Qual é a leitura correta?',
+    'Serviço e peça duráveis têm piso legal de 90 dias no CDC; termo menor que a lei não reduz esse prazo',
+    ['Passou dos 30 dias do termo, a oficina não deve nada', 'Garantia só vale se o cliente tiver pago à vista', 'O prazo legal é de 7 dias para qualquer serviço'],
+    'Garantia legal de produto/serviço durável é de 90 dias; a contratual pode ampliar, nunca baixar o piso.', 'comercial'),
+  q('n41', 'comercial-2', 'Qual pacote de documentos prova um serviço bem fechado, do orçamento à entrega?',
+    'Orçamento prévio discriminado e aprovado, ordem de serviço com diagnóstico, registro das peças aplicadas, nota fiscal e termo de garantia/entrega',
+    ['Só o comprovante do Pix', 'Só a nota fiscal, sem orçamento nem ordem de serviço', 'Uma foto do carro pronto no WhatsApp'],
+    'Documento é a memória da oficina: orçamento aprovado, execução registrada, nota e garantia se amarram.', 'comercial'),
+  q('n42', 'comercial-3', 'Dois mecânicos produtivos, jornada de 8 horas e aproveitamento produtivo medido de 75%. Quantas horas vendáveis cabem no dia?',
+    '12 horas vendáveis',
+    ['16 horas vendáveis', '8 horas vendáveis', '20 horas vendáveis'],
+    'Capacidade é hora vendável: 2 × 8h × 75% = 12h. Agendar 15h de serviço nesse dia já nasce atrasado.', 'comercial'),
+  q('n43', 'comercial-5', 'A oficina quer encher a agenda com revisão preventiva usando a base de clientes. Qual caminho respeita o cliente e a LGPD?',
+    'Follow-up com quem já é cliente, com base legal, mensagem útil e opção clara de sair — sem comprar lista de telefones',
+    ['Comprar uma lista de números e disparar promoção para todos', 'Mandar mensagem todo dia até o cliente responder', 'Usar os dados de um cliente para abordar os contatos dele'],
+    'Follow-up bom lembra a revisão na hora certa e respeita consentimento e opt-out; lista comprada é spam e risco legal.', 'comercial'),
+  q('n44', 'moderna-1', 'Um híbrido entra para serviço comum e há cabo laranja perto do ponto de apoio do elevador. Qual é a conduta correta nesta formação?',
+    'Parar, conferir o ponto de apoio no manual e só seguir fora do sistema de alta tensão; se exigir tocar nele, encaminhar para profissional habilitado',
+    ['Desconectar o cabo laranja com luva comum e seguir', 'Medir a tensão do cabo com multímetro comum para confirmar', 'Cobrir o cabo com um pano e apoiar a sapata sobre ele'],
+    'Alta tensão aqui é reconhecer, parar e encaminhar: nunca tocar nem medir cabo laranja sem habilitação e procedimento.', 'moderna-seguranca'),
+  q('n45', 'moderna-8', 'Em um motor de injeção direta (GDI), a pressão do rail real está abaixo da desejada. O que nunca se faz para confirmar?',
+    'Abrir conexão de alta pressão ou medir com manômetro comum; lê-se desejado × real no scanner e segue-se o procedimento do manual',
+    ['Ler os dados desejado e real no scanner', 'Conferir alimentação e comando da bomba de baixa', 'Procurar código de falha e condição em que aparece'],
+    'Rail de GDI trabalha com pressão altíssima: abrir conexão sem despressurização e procedimento é risco grave.', 'moderna-seguranca'),
+  q('n46', 'moderna-2', 'O painel acende ABS, direção elétrica e câmbio juntos, com vários códigos U de comunicação. A interpretação mais provável é qual?',
+    'Um ponto comum de alimentação, massa ou rede interrompeu a comunicação entre módulos',
+    ['Três módulos quebraram ao mesmo tempo', 'O painel deve ser trocado primeiro', 'Falta de combustível gerando códigos'],
+    'Vários códigos U juntos apontam causa comum; trocar módulo por código U é o erro que a lição combate.', 'moderna'),
+  q('n47', 'moderna-5', 'Carro start-stop recebeu bateria comum no lugar da AGM especificada e o sistema parou de atuar. Qual é a correção?',
+    'Instalar a tecnologia especificada (AGM/EFB) e registrar/codificar a troca quando o modelo exige',
+    ['Desligar o start-stop no scanner e entregar', 'Aumentar a tensão do alternador para compensar', 'Trocar o motor de partida'],
+    'Start-stop exige a bateria especificada e, em muitos modelos, o registro da troca para a carga inteligente trabalhar certo.', 'moderna'),
+  q('n48', 'moderna-7', 'Em um flex, o ajuste de combustível de longo prazo (LTFT) está em +24% em marcha lenta e cai para +6% em rotação sustentada. A hipótese principal é qual?',
+    'Entrada falsa de ar, que pesa mais em marcha lenta',
+    ['Bomba de combustível fraca sob carga', 'Sonda lambda necessariamente morta', 'Combustível com octanagem alta demais'],
+    'Trim alto na lenta que melhora com rotação denuncia ar não medido entrando; confirma-se com teste antes de trocar peça.', 'moderna'),
+  q('n49', 'sistemas-1', 'Troca de pastilha traseira com freio de estacionamento elétrico (EPB), sem scanner compatível na oficina. O que fazer?',
+    'Parar: sem modo de serviço confirmado, não forçar o êmbolo; providenciar scanner ou encaminhar',
+    ['Forçar o êmbolo girando com alicate', 'Ligar 12 V direto no motor da pinça', 'Empurrar o êmbolo como em pinça comum'],
+    'Regra de parada do EPB: forçar destrói a pinça. Modo de serviço por scanner é pré-requisito do serviço.', 'sistemas'),
+  q('n50', 'sistemas-4', 'Um CVT patina, com fluido muito escuro e limalha. Vender só a troca de fluido como cura é o quê?',
+    'Promessa sem prova: fluido com limalha indica desgaste interno e pede diagnóstico antes de qualquer promessa',
+    ['O procedimento correto em todo CVT', 'Certo, desde que o fluido seja o mais caro', 'Certo, se apagar os códigos depois'],
+    'Fluido novo não reconstrói correia e polias desgastadas; limalha é prova de desgaste que muda a conversa com o cliente.', 'sistemas'),
+  q('n51', 'sistemas-6', 'Dois dias após a entrega (D+2), no contato de pós-venda, o cliente relata um ruído novo. Qual é a conduta certa?',
+    'Acolher, registrar o relato, agendar a conferência e tratar como possível retorno — sem culpar o cliente nem esconder o caso',
+    ['Dizer que ruído novo não tem relação com o serviço, sem olhar', 'Esperar o cliente voltar por conta própria', 'Cobrar um diagnóstico novo antes de ouvir o relato'],
+    'Pós-venda D+2 existe para pegar o retorno cedo: registro e conferência protegem o cliente e a reputação da oficina.', 'sistemas'),
+];
+
+/** Banco final completo do OficIA: 26 questões (14 integrativas +
+ *  4 comercial + 5 moderna + 3 sistemas). O sorteio estratificado
+ *  mora em courseExams.ts; aqui só o banco com gabarito no servidor. */
+export const NEW_FINAL_EXAM: ExamQuestion[] = [
+  ...FINAL_INTEGRATIVAS_ORIGINAIS.map((x) => ({ ...x, finalGroup: 'integrativa' as FinalGroup })),
+  ...FINAL_BURACOS_ANTIGOS,
+  ...FINAL_SECOES_NOVAS,
 ];
