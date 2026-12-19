@@ -203,6 +203,17 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               <p className="mt-2 text-[11px] text-slate-500">
                 Acesso com login da sua oficina, por setor.
               </p>
+              <div className="mt-4 rounded-2xl border border-tech-destaque/30 bg-tech-destaque/5 p-4">
+                <p className="text-base font-black text-white">
+                  Sem mensalidade. <span className="text-tech-destaque">2% do que passar pelo OficIA.</span>
+                </p>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Só entra na conta a OS aprovada pelo cliente, paga e entregue, com teto
+                  mensal de R$ 999 por oficina. Você recebe no Pix da sua oficina — a HENIZA
+                  não fica com o dinheiro do serviço. No fim do mês, extrato transparente
+                  OS por OS. Se não passar nada, não paga nada.
+                </p>
+              </div>
             </div>
             <div className="relative min-h-[200px] border-t border-tech-borda sm:border-l sm:border-t-0">
               {playing && videoUrl ? (

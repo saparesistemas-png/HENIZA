@@ -12,7 +12,8 @@ export type GateEventType =
   | 'os_created' | 'os_stage' | 'proof_recorded' | 'budget_sent'
   | 'client_approved' | 'client_refused' | 'pix_confirmed'
   | 'payment_recorded' | 'delivered' | 'return_recorded'
-  | 'assistant_answered' | 'assistant_fallback' | 'ai_failure' | 'ai_quota';
+  | 'assistant_answered' | 'assistant_fallback' | 'ai_failure' | 'ai_quota'
+  | 'fee_accrued' | 'fee_reversed' | 'fee_paid';
 
 export type GateEvent = {
   id: string; workshopId: string; type: GateEventType; osId?: string;

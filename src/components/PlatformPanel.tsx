@@ -110,6 +110,140 @@ const primaryBtn =
 const ghostBtn =
   'inline-flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-tech-borda bg-tech-fundo px-4 py-2.5 text-xs font-bold text-slate-200 transition hover:border-tech-destaque/50 hover:text-white disabled:cursor-not-allowed disabled:opacity-50';
 
+/**
+ * Caixa da HENIZA no modelo 2%: configurar Pix recebedor/alíquota/teto,
+ * ver por oficina/mês, fechar competência e registrar baixa manual.
+ * A chave Pix mora só no servidor — nunca no código.
+ */
+function FeeAdminCard({ setSuccessToast }: { setSuccessToast: (m: string) => void }) {
+  const [config, setConfig] = useState<any>(null);
+  const [rows, setRows] = useState<any[]>([]);
+  const [form, setForm] = useState({ rate: '2', cap: '999', pixKey: '', pixReceiver: '' });
+  const [payAmounts, setPayAmounts] = useState<Record<string, string>>({});
+  const [busy, setBusy] = useState(false);
+  const money = (c: number) => `R$ ${((c || 0) / 100).toFixed(2).replace('.', ',')}`;
+
+  const load = useCallback(async () => {
+    const res = await fetch('/api/platform?fee=1', { headers: authHeaders() });
+    const json = await res.json().catch(() => null);
+    if (res.ok && json?.ok) {
+      setConfig(json.config); setRows(json.rows || []);
+      setForm({
+        rate: String((json.config.rateBps || 200) / 100),
+        cap: String((json.config.capCents || 99900) / 100),
+        pixKey: json.config.pixKey || '', pixReceiver: json.config.pixReceiver || '',
+      });
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+
+  const post = async (body: Record<string, unknown>, okMsg: string) => {
+    setBusy(true);
+    try {
+      const res = await fetch('/api/platform', {
+        method: 'POST', headers: authHeaders(), body: JSON.stringify(body),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não deu agora.');
+      setSuccessToast(okMsg);
+      await load();
+    } catch (e) {
+      setSuccessToast(e instanceof Error ? e.message : 'Não deu agora.');
+    } finally { setBusy(false); }
+  };
+
+  return (
+    <div className="rounded-2xl border border-tech-destaque/40 bg-tech-destaque/5 p-4">
+      <h4 className="text-sm font-black text-white">
+        Caixa HENIZA · OficIA sem mensalidade, 2% do que passar
+      </h4>
+      <p className="mt-1 text-xs leading-relaxed text-slate-400">
+        Cada oficina recebe no Pix dela. Aqui você configura o Pix da HENIZA, a alíquota e o
+        teto mensal, fecha a competência e registra a baixa quando o Pix cair.
+      </p>
+      <div className="mt-3 grid gap-2 sm:grid-cols-2">
+        <label className={labelCls}>
+          <span>Chave Pix da HENIZA</span>
+          <input value={form.pixKey} onChange={(e) => setForm({ ...form, pixKey: e.target.value })}
+            placeholder="Chave que a oficina usa para pagar a HENIZA" className={fieldCls} />
+        </label>
+        <label className={labelCls}>
+          <span>Nome do recebedor (como aparece no banco)</span>
+          <input value={form.pixReceiver} onChange={(e) => setForm({ ...form, pixReceiver: e.target.value })}
+            placeholder="Nome exato do recebedor" className={fieldCls} />
+        </label>
+        <label className={labelCls}>
+          <span>Alíquota %</span>
+          <input value={form.rate} inputMode="decimal"
+            onChange={(e) => setForm({ ...form, rate: e.target.value })} className={fieldCls} />
+        </label>
+        <label className={labelCls}>
+          <span>Teto mensal por oficina (R$)</span>
+          <input value={form.cap} inputMode="decimal"
+            onChange={(e) => setForm({ ...form, cap: e.target.value })} className={fieldCls} />
+        </label>
+      </div>
+      <button type="button" disabled={busy} className={`${primaryBtn} mt-3`}
+        onClick={() => void post({
+          action: 'fee-config',
+          rateBps: Math.round((Number(form.rate.replace(',', '.')) || 0) * 100),
+          capCents: Math.round((Number(form.cap.replace(',', '.')) || 0) * 100),
+          pixKey: form.pixKey, pixReceiver: form.pixReceiver,
+        }, 'Configuração dos 2% salva.')}>
+        Salvar configuração
+      </button>
+      {config && !config.pixKey && (
+        <p className="mt-2 text-xs font-bold text-amber-200">
+          Pix da HENIZA ainda não configurado: o extrato da oficina mostra “aguardando configuração”.
+        </p>
+      )}
+      <div className="mt-4 space-y-2">
+        {rows.length === 0 ? (
+          <p className="text-sm text-slate-400">Nenhuma OS cobrável ainda — só entra OS aprovada, paga e entregue.</p>
+        ) : rows.map((r) => {
+          const key = `${r.workshopId}|${r.competence}`;
+          return (
+            <div key={key} className="rounded-xl border border-tech-borda bg-tech-fundo p-3 text-sm">
+              <p className="font-black text-white">
+                {r.workshopId} · {r.competence} · {r.status}
+              </p>
+              <p className="text-slate-300">
+                Passou {money(r.baseCents)} em {r.entries} OS · devido {money(r.dueCents)}
+                {' '}· pago {money(r.paidCents)} · saldo <strong className="text-tech-destaque">{money(r.balanceCents)}</strong>
+              </p>
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                {r.status === 'aberto' && (
+                  <button type="button" disabled={busy} className={ghostBtn}
+                    onClick={() => void post(
+                      { action: 'fee-close', workshopId: r.workshopId, competence: r.competence },
+                      'Competência fechada.')}>
+                    Fechar competência
+                  </button>
+                )}
+                {r.status === 'fechado' && (
+                  <>
+                    <input value={payAmounts[key] || ''} inputMode="decimal" aria-label="Valor recebido"
+                      placeholder="Valor recebido R$"
+                      onChange={(e) => setPayAmounts({ ...payAmounts, [key]: e.target.value })}
+                      className="min-h-[44px] w-40 rounded-xl border border-tech-borda bg-tech-cartao px-3 py-2 text-sm font-bold text-white" />
+                    <button type="button" disabled={busy} className={ghostBtn}
+                      onClick={() => void post({
+                        action: 'fee-payment', workshopId: r.workshopId, competence: r.competence,
+                        amount: Number((payAmounts[key] || '').replace(',', '.')) || 0,
+                      }, 'Baixa registrada.')}>
+                      Registrar baixa do Pix
+                    </button>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
 export default function PlatformPanel({ platformAdmin, onWorkshopUpdated, setSuccessToast }: Props) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -472,6 +606,8 @@ export default function PlatformPanel({ platformAdmin, onWorkshopUpdated, setSuc
               </button>
             ))}
           </div>
+
+          <FeeAdminCard setSuccessToast={setSuccessToast} />
 
           {/* Crescimento da base que aprende (anonimizada, sem oficina/cliente) */}
           {baseStats &&

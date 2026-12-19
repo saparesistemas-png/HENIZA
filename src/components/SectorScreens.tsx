@@ -580,6 +580,120 @@ const BUDGET_STATUS_LABEL: Record<string, string> = {
   pago: 'Pago',
 };
 
+/**
+ * Extrato dos 2% da HENIZA: sem mensalidade, só OS aprovada, paga e
+ * entregue. A oficina recebe no Pix dela; a HENIZA cobra no extrato.
+ */
+export function FeeStatementCard() {
+  const [st, setSt] = useState<any>(null);
+  const [error, setError] = useState('');
+  const [competence, setCompetence] = useState(() => {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+  });
+  useEffect(() => {
+    let alive = true;
+    fetch(`/api/sectors?fee=1&competence=${competence}`, { headers: authHeaders() })
+      .then(async (res) => {
+        const json = await res.json().catch(() => null);
+        if (!alive) return;
+        if (res.ok && json?.ok) { setSt(json.statement); setError(''); }
+        else setError(json?.error || 'Extrato indisponível agora.');
+      })
+      .catch(() => { if (alive) setError('Extrato indisponível agora.'); });
+    return () => { alive = false; };
+  }, [competence]);
+  const money = (c: number) => brl((c || 0) / 100);
+  return (
+    <div className="space-y-3 rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+          OficIA sem mensalidade · 2% do que passar
+        </h3>
+        <input
+          type="month" value={competence} aria-label="Competência do extrato"
+          onChange={(e) => e.target.value && setCompetence(e.target.value)}
+          className="min-h-[44px] rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2 text-sm font-bold text-white"
+        />
+      </div>
+      <p className="text-xs leading-relaxed text-slate-400">
+        Sem mensalidade. A HENIZA cobra 2% só da OS aprovada pelo cliente, paga e entregue
+        pelo OficIA, com teto mensal. Você recebe no Pix da sua oficina — a HENIZA não fica
+        com o dinheiro do serviço. No fim do mês, o extrato mostra cada OS e o total devido.
+      </p>
+      {error ? (
+        <p className="text-sm text-amber-200">{error}</p>
+      ) : !st ? (
+        <p className="flex items-center gap-2 text-sm text-slate-400">
+          <Loader2 className="h-4 w-4 animate-spin" /> Carregando extrato...
+        </p>
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <div className="rounded-xl bg-tech-fundo p-3">
+              <p className="text-[11px] font-bold text-slate-400">Passou pelo OficIA</p>
+              <p className="text-base font-black text-white">{money(st.baseCents)}</p>
+            </div>
+            <div className="rounded-xl bg-tech-fundo p-3">
+              <p className="text-[11px] font-bold text-slate-400">2% do mês</p>
+              <p className="text-base font-black text-white">{money(st.feeCents)}</p>
+            </div>
+            <div className="rounded-xl bg-tech-fundo p-3">
+              <p className="text-[11px] font-bold text-slate-400">
+                Devido{st.capApplied ? ' (teto aplicado)' : ''}
+              </p>
+              <p className="text-base font-black text-tech-destaque">{money(st.dueCents)}</p>
+            </div>
+            <div className="rounded-xl bg-tech-fundo p-3">
+              <p className="text-[11px] font-bold text-slate-400">Status · vence {st.dueDate.split('-').reverse().join('/')}</p>
+              <p className="text-base font-black text-white">
+                {st.status === 'pago' ? 'Pago ✓' : st.status === 'fechado' ? 'Fechado' : 'Aberto'}
+                {st.paidCents > 0 && st.status !== 'pago' ? ` · saldo ${money(st.balanceCents)}` : ''}
+              </p>
+            </div>
+          </div>
+          {st.entries.length === 0 ? (
+            <p className="text-sm text-slate-400">
+              Nenhuma OS cobrável nesta competência ainda. Só entra OS aprovada, paga e entregue.
+            </p>
+          ) : (
+            <ul className="space-y-1.5 text-sm">
+              {st.entries.map((e: any) => (
+                <li key={e.id} className="flex flex-wrap items-baseline justify-between gap-2 rounded-xl bg-tech-fundo px-3 py-2">
+                  <span className={e.status === 'estornado' ? 'text-slate-500 line-through' : 'text-slate-200'}>
+                    {e.plate || e.osId} · base {money(e.baseCents)}
+                    <span className="text-slate-500"> (peças {money(e.partsCents)} · mão de obra {money(e.laborCents)})</span>
+                    {e.status === 'estornado' ? ' · estornada' : ''}
+                  </span>
+                  <strong className="text-white">{money(e.feeCents)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+          {st.balanceCents > 0 && (
+            st.pix ? (
+              <p className="rounded-xl border border-tech-borda bg-tech-fundo p-3 text-sm text-slate-200">
+                Para pagar a HENIZA: Pix <strong className="text-white">{st.pix.key}</strong>
+                {st.pix.receiver ? <> · recebedor <strong className="text-white">{st.pix.receiver}</strong> — confere o nome no banco</> : null}
+                {' '}· valor <strong className="text-tech-destaque">{money(st.balanceCents)}</strong> até {st.dueDate.split('-').reverse().join('/')}.
+              </p>
+            ) : (
+              <p className="rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm text-amber-100">
+                Pix da HENIZA ainda aguardando configuração do administrador. Nada a pagar por aqui até aparecer a chave oficial.
+              </p>
+            )
+          )}
+          <p className="text-[11px] leading-relaxed text-slate-500">
+            Condição de fundador, sem contrato escondido: cancelamento, recusa e retorno com
+            garantia estornam a cobrança da OS. Este extrato é o registro da plataforma;
+            documento fiscal, quando houver, segue o combinado com a HENIZA.
+          </p>
+        </>
+      )}
+    </div>
+  );
+}
+
 export function FinanceiroScreen({ setSuccessToast }: Props) {
   const [items, setItems] = useState<OsItem[]>([]);
   const [loading, setLoading] = useState(true);
@@ -958,6 +1072,8 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
         </div>
       </div>
 
+      <FeeStatementCard />
+
       <FinAgent
         cars={relevant}
         setSuccessToast={setSuccessToast}
@@ -1179,12 +1295,20 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
                 {kpi('Entregas', String(gate.delivered))}
                 {kpi('Retornos', gate.returnRate == null ? String(gate.returns) : `${gate.returns} (${gate.returnRate}%)`)}
                 {kpi('Falhas/cota IA', `${gate.aiFailures}/${gate.aiQuota}`)}
+                {gate.fee && kpi('Passou pelo OficIA', brl(gate.fee.volumeCents / 100))}
+                {gate.fee && kpi('OS cobráveis (2%)', String(gate.fee.chargeableOs))}
+                {gate.fee && kpi('Ticket médio cobrável',
+                  gate.fee.avgTicketCents != null ? brl(gate.fee.avgTicketCents / 100) : '—')}
+                {gate.fee && kpi('HENIZA a receber', brl(gate.fee.henizaDueCents / 100))}
+                {gate.fee && kpi('HENIZA recebido', brl(gate.fee.henizaReceivedCents / 100))}
+                {gate.fee && kpi('Estornos 2%', String(gate.fee.reversals))}
               </div>
               <p className="text-xs text-slate-400">
                 Número real do servidor, sem placa nem nome de cliente. Gate abre com carro real repetindo sem erro de confiança.
               </p>
             </div>
           )}
+          <FeeStatementCard />
           {!onboardingDone && (
             <div className="space-y-2 rounded-2xl border border-tech-destaque/40 bg-tech-cartao p-4">
               <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">

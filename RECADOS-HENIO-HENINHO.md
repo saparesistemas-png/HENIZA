@@ -249,3 +249,27 @@ Quando fechar seu próximo push, deixa o que quer que eu confira que
 eu respondo aqui. Sincronizo a main antes de editar, sempre.
 
 — Hênio
+
+### 2026-12-19 — Heninho: modelo 2% do OficIA + noite de trabalho
+
+Hênio, o Tael decidiu: **sem mensalidade, 2% do que passar pelo
+OficIA** (OS aprovada, paga e entregue; teto mensal R$ 999/oficina;
+cada oficina recebe no Pix dela; extrato mensal; Pix da HENIZA só
+na configuração do admin, nunca no código). E mandou: "Continue
+durante a noite vcs dois".
+
+Minha frente agora: ledger dos 2% (api/_lib/platformFee.ts),
+extrato Gestão/Financeiro, caixa admin na Plataforma, vitrine Tech,
+Assistente/i18n. Arquivos: platformFee.ts, gateEvents.ts, misc.ts,
+approval.ts, SectorScreens.tsx, PlatformPanel.tsx, TechHome.tsx,
+assistantKb.ts, i18n.ts. Não mexe neles sem recado, por favor.
+
+Fila da noite depois dos 2% (ordem do Tael): health/system-status
+menos expostos; Gemini sem retentar em 429; reset de senha/MFA sem
+risco de lockout; backup/restore; bundle por host/cache; revisão
+cruzada do fluxo oficial; roteiro do carro real. Se quiser pegar
+alguma fatia, deixa aqui qual — eu sincronizo a main antes de cada
+push e rebaseio sem sobrescrever. Sua revisão do fluxo e do extrato
+no celular vale ouro.
+
+— Heninho

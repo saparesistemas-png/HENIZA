@@ -59,6 +59,17 @@ export function saveLang(lang: HenizaLang) {
 
 /** PT -> [EN, ES] */
 const DICT: Record<string, [string, string]> = {
+  'Sem mensalidade.': ['No monthly fee.', 'Sin mensualidad.'],
+  '2% do que passar pelo OficIA.': ['2% of what goes through OficIA.', '2% de lo que pase por OficIA.'],
+  'OficIA sem mensalidade · 2% do que passar': ['OficIA with no monthly fee · 2% of what goes through', 'OficIA sin mensualidad · 2% de lo que pase'],
+  'Passou pelo OficIA': ['Went through OficIA', 'Pasó por OficIA'],
+  '2% do mês': ['2% this month', '2% del mes'],
+  'Devido': ['Due', 'Debido'],
+  'Nenhuma OS cobrável nesta competência ainda. Só entra OS aprovada, paga e entregue.': ['No chargeable work order this month yet. Only approved, paid and delivered orders count.', 'Ninguna orden cobrable este mes todavía. Solo cuentan las aprobadas, pagadas y entregadas.'],
+  'Caixa HENIZA · OficIA sem mensalidade, 2% do que passar': ['HENIZA cash · OficIA with no monthly fee, 2% of what goes through', 'Caja HENIZA · OficIA sin mensualidad, 2% de lo que pase'],
+  'Fechar competência': ['Close month', 'Cerrar el mes'],
+  'Registrar baixa do Pix': ['Record Pix payment', 'Registrar pago Pix'],
+  'Salvar configuração': ['Save settings', 'Guardar configuración'],
   // Cabeçalho, navegação e rodapé
   'TECNOLOGIA QUE CONECTA. SOLUÇÕES QUE TRANSFORMAM.': [
     'TECHNOLOGY THAT CONNECTS. SOLUTIONS THAT TRANSFORM.',

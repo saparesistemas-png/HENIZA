@@ -17,6 +17,7 @@ import {
 } from './_lib/approvalStore.js';
 import { getWorkshop, requireWorkshopSession } from './_lib/platformStore.js';
 import { applyClientDecisionToOs, applyPixConfirmedToOs, attachApprovalToOs, budgetTotal, getOsFlow, normalizeRole } from './_lib/sectorStore.js';
+import { syncFeeForOs } from './_lib/platformFee.js';
 import { publishFeedEvent } from './_lib/realtimeStore.js';
 import { isPostgresEnabled } from './_lib/pg.js';
 import { cancelPlannedForRoot, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
@@ -373,7 +374,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const row = await confirmPayment(String(body.id || ''), session.workshopId, amount);
         if (!row) return res.status(404).json({ ok: false, error: 'not found' });
         if (row.osId && amount != null) {
-          await applyPixConfirmedToOs(session.workshopId, row.osId, amount).catch(() => null);
+          const os = await applyPixConfirmedToOs(session.workshopId, row.osId, amount).catch(() => null);
+          // Ledger dos 2%: se a OS já estava entregue, a cobrança nasce agora.
+          if (os) await syncFeeForOs(os);
         }
         return res.status(200).json({ ok: true, item: { ...row, token: '' } });
       } catch (e) {

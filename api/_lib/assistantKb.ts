@@ -141,9 +141,23 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     question: 'Como funciona o Pix no link do cliente?',
     answer:
       'Depois que o cliente aprova no link, aparece o bloco Pix com a chave da oficina para copiar, o valor e o botão de enviar o comprovante.\n' +
-      'A chave fica no painel "Link do cliente · aprovação + Pix" e pode ser trocada — fica salva no aparelho.\n' +
+      'A chave e o recebedor vêm do cadastro da oficina — só o gestor edita, em Minha oficina. Cada oficina cuida dos seus recebimentos.\n' +
       'A baixa é manual: o cliente manda o comprovante e você toca em "Confirmar recebimento do Pix". Não há cobrança automática nem integração com banco; nada é cobrado sem o cliente aprovar.',
     shortcut: { label: 'Ir para o Orçamento', action: 'sector:orcamento' },
+  },
+  {
+    id: 'modelo-2porcento',
+    sectors: ['orcamento', 'gestor'],
+    keywords: ['2%', 'dois por cento', 'mensalidade', 'quanto custa', 'preco do oficia', 'extrato', 'heniza cobra', 'teto mensal', 'comissao'],
+    question: 'Como a HENIZA cobra pelo OficIA?',
+    answer:
+      'Sem mensalidade: a HENIZA cobra 2% do que passar pelo OficIA.\\n' +
+      'Só entra na conta a OS aprovada pelo cliente, paga e entregue — com teto mensal de R$ 999 por oficina.\\n' +
+      'Você recebe no Pix da sua oficina; a HENIZA não fica com o dinheiro do serviço.\\n' +
+      'O extrato fica na Gestão e no Financeiro, OS por OS, com peças e mão de obra separados. ' +
+      'No fim do mês a HENIZA fecha a competência e você paga no Pix da HENIZA que aparece no extrato, até o dia 10 do mês seguinte.\\n' +
+      'Cancelamento, recusa e retorno com garantia estornam a cobrança daquela OS. Se não passar nada, não paga nada.',
+    shortcut: { label: 'Ir para a Gestão', action: 'sector:gestor' },
   },
   {
     id: 'teto',

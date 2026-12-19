@@ -9,6 +9,11 @@ import { deleteSupplier, listSuppliers, upsertSupplier } from './_lib/supplierSt
 import { saveVideoMeta, videoStats } from './_lib/videoStore.js';
 import { SCREEN_LABELS, createOs, createSectorInvite, findShopUser, listOsFlow, listShopUsers, moveOs, normalizeRole, redactOsForRole, redeemSectorInvite, SECTORS, SECTOR_LABELS, upsertShopUser } from './_lib/sectorStore.js';
 import { gateMetrics, recordGateEvent } from './_lib/gateEvents.js';
+import {
+  FeeError, closeFeeCompetence, competenceOf, feeAdminOverview, feeGateSummary,
+  feeStatement, getFeeConfig, listFeeAudit, registerFeePayment, reverseFeeForOs,
+  syncFeeForOs, updateFeeConfig,
+} from './_lib/platformFee.js';
 import { revokePendingForOs } from './_lib/approvalStore.js';
 import { AI_TIMEOUT_MS, GEMINI_MODELS, getGenAIClient, isQuotaError, withTimeout } from './_lib/gemini.js';
 import {
@@ -180,6 +185,15 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
   if (req.method === 'GET') {
     const session = await requireWorkshopSession(req, res, { allowSuspended: true });
     if (!session) return;
+    if (session.platformAdmin && String(req.query?.fee || '') === '1') {
+      // Modelo 2%: visão HENIZA por oficina/competência + configuração.
+      try {
+        return res.status(200).json({ ok: true, ...(await feeAdminOverview()) });
+      } catch (e) {
+        return res.status(e instanceof FeeError ? e.status : 500)
+          .json({ ok: false, error: e instanceof Error ? e.message : 'Falhou.' });
+      }
+    }
     if (session.platformAdmin) {
       const knowledge = await platformKnowledgeStats().catch(() => null);
       return res.status(200).json({
@@ -235,6 +249,50 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
   const isGestor =
     session.platformAdmin ||
     normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
+
+  // Modelo 2% do OficIA: só a HENIZA configura alíquota/teto/Pix,
+  // fecha competência e registra baixa. Oficina nunca altera isso.
+  if (action.startsWith('fee-')) {
+    if (!session.platformAdmin) {
+      return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora mexe no modelo de cobrança.' });
+    }
+    try {
+      if (action === 'fee-config') {
+        const config = await updateFeeConfig({
+          rateBps: body.rateBps != null ? Number(body.rateBps) : undefined,
+          capCents: body.capCents != null ? Number(body.capCents) : undefined,
+          pixKey: body.pixKey != null ? String(body.pixKey) : undefined,
+          pixReceiver: body.pixReceiver != null ? String(body.pixReceiver) : undefined,
+        }, session.email);
+        return res.status(200).json({ ok: true, config });
+      }
+      const workshopId = String(body.workshopId || '').trim().slice(0, 120);
+      const competence = String(body.competence || competenceOf(new Date().toISOString())).slice(0, 7);
+      if (!workshopId) return res.status(400).json({ ok: false, error: 'Informe a oficina.' });
+      if (action === 'fee-close') {
+        return res.status(200).json({ ok: true, statement: await closeFeeCompetence(workshopId, competence, session.email) });
+      }
+      if (action === 'fee-payment') {
+        const amountCents = Math.round(Number(body.amount || 0) * 100);
+        return res.status(200).json({
+          ok: true,
+          statement: await registerFeePayment(workshopId, competence, amountCents, session.email),
+        });
+      }
+      if (action === 'fee-statement') {
+        return res.status(200).json({
+          ok: true,
+          statement: await feeStatement(workshopId, competence),
+          audit: await listFeeAudit(workshopId, competence),
+          config: await getFeeConfig(),
+        });
+      }
+      return res.status(400).json({ ok: false, error: 'Ação de cobrança desconhecida.' });
+    } catch (e) {
+      return res.status(e instanceof FeeError ? e.status : 500)
+        .json({ ok: false, error: e instanceof Error ? e.message : 'Falhou.' });
+    }
+  }
 
   if (action === 'create-invite') {
     if (!session.platformAdmin) {
@@ -1197,7 +1255,30 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
         if (actor.sector !== 'gestor' && !session.platformAdmin) {
           return res.status(403).json({ ok: false, error: 'Métricas do gate são do gestor.' });
         }
-        return res.status(200).json({ ok: true, metrics: await gateMetrics(wid, 30) });
+        const metrics = await gateMetrics(wid, 30);
+        const fee = await feeGateSummary(wid).catch(() => null);
+        return res.status(200).json({ ok: true, metrics: { ...metrics, fee } });
+      }
+      if (String(req.query?.fee || '') === '1') {
+        // Extrato dos 2%: gestor e Financeiro veem; ninguém altera.
+        if (!session.platformAdmin && actor.sector !== 'gestor' && actor.sector !== 'orcamento') {
+          return res.status(403).json({ ok: false, error: 'Extrato da HENIZA é do gestor e do Financeiro.' });
+        }
+        try {
+          // Backfill idempotente: OS entregue/paga/aprovada entra no ledger.
+          for (const os of await listOsFlow(wid)) {
+            if (os.stage === 'entregue' || os.returnInfo) await syncFeeForOs(os);
+          }
+          const competence = String(req.query?.competence || competenceOf(new Date().toISOString())).slice(0, 7);
+          return res.status(200).json({
+            ok: true,
+            statement: await feeStatement(wid, competence),
+            audit: await listFeeAudit(wid, competence),
+          });
+        } catch (e) {
+          return res.status(e instanceof FeeError ? e.status : 500)
+            .json({ ok: false, error: e instanceof Error ? e.message : 'Falhou.' });
+        }
       }
       const items = (await listOsFlow(wid)).map((os) => redactOsForRole(os, actor.sector));
       return res.status(200).json({ ok: true, sectors: SECTORS, labels: SECTOR_LABELS, actor, items });
@@ -1215,6 +1296,20 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
       }
       const result = await moveOs(wid, body, actor);
       if (!result.os) return res.status(result.status).json({ ok: false, error: result.error });
+      // Ledger dos 2%: entrega/pagamento/retorno sincronizam a cobrança.
+      // Dinheiro falha fechado — se o ledger não gravar, a tela sabe.
+      try {
+        if (body.action === 'delete') {
+          await reverseFeeForOs(wid, result.os.id, 'OS apagada pelo gestor');
+        } else if (['deliver', 'next', 'payment-recorded', 'return-recorded'].includes(String(body.action))) {
+          await syncFeeForOs(result.os);
+        }
+      } catch (e) {
+        return res.status(e instanceof FeeError ? e.status : 503).json({
+          ok: false,
+          error: 'A OS andou, mas o extrato dos 2% não gravou. Não feche o mês sem conferir — tenta de novo.',
+        });
+      }
       // Nova versão durante aprovação revoga o link que o cliente viu.
       if (body.action === 'budget-save' && result.os.budget && !result.os.budget.approvalId
           && result.os.budget.status === 'aguardando_cliente') {
