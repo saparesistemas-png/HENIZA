@@ -24,10 +24,12 @@ import {
   type EscolaTrack,
   type CourseCertificate,
   type ExamAttempt,
+  type EscolaPracticeItem,
   type FreeCourse,
 } from '../services/platform';
 import { ApostilaButton, CertificateActions, CourseIllustration, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { SchematicDiagram } from './CourseSchematic';
+import { SanteFinanceSimulator, SantePracticePanel, SanteSourcesBox } from './SanteP0';
 import { fieldCls } from './WorkshopFormFields';
 import OficIAAssistant from './OficIAAssistant';
 import { CargoTrackPicker, InitialDiagnostic, LessonAudio, PracticeEvidence, SpacedReview, TRACK_SECTIONS, loadCargoTrack, scheduleReview, type CargoTrack } from './EducaLearningCycle';
@@ -367,6 +369,7 @@ export default function EscolaAVA() {
   const [courses, setCourses] = useState<FreeCourse[]>([]);
   const [courseCerts, setCourseCerts] = useState<CourseCertificate[]>([]);
   const [examAttempts, setExamAttempts] = useState<ExamAttempt[]>([]);
+  const [practice, setPractice] = useState<EscolaPracticeItem[]>([]);
   const [aggregate, setAggregate] = useState<{ students: number; lessonsCompleted: number;
     exams?: { attempts: number; passed: number; avgScore: number; finalsPassed: number } } | undefined>(undefined);
   const [openCourse, setOpenCourse] = useState('');
@@ -419,6 +422,7 @@ export default function EscolaAVA() {
       if (result.data.courses) setCourses(result.data.courses);
       if (result.data.courseCertificates) setCourseCerts(result.data.courseCertificates);
       if (result.data.examAttempts) setExamAttempts(result.data.examAttempts);
+      if (result.data.practice) setPractice(result.data.practice);
       if (result.data.aggregate) setAggregate(result.data.aggregate);
       setSearchedQuery(q.trim());
     },
@@ -741,7 +745,7 @@ export default function EscolaAVA() {
                       };
                       const attemptCount = (kind: 'section' | 'final', sectionIndex = 0) =>
                         myAttempts.filter((a) => a.kind === kind && a.sectionIndex === sectionIndex).length;
-                      const sectionOk = (i: number) => (bestScore('section', i) ?? -1) >= 60;
+                      const sectionOk = (i: number) => myAttempts.some((a) => a.kind === 'section' && a.sectionIndex === i && a.passed);
                       const allSectionsOk = course.modules.every((_, i) => sectionOk(i));
                       const reviewLesson = (lessonId: string) => {
                         setOpenCourse(course.id);
@@ -832,6 +836,17 @@ export default function EscolaAVA() {
                                   <p className="mt-1"><strong>Airbag e pré-tensionador:</strong> não meça resistência, não solte conector com bateria ligada e respeite o tempo de descarga e a cinta do volante do manual. Sem preparo, não toque.</p>
                                   <p className="mt-1"><strong>Elevador:</strong> confira capacidade, pontos de apoio do modelo, travas engatadas e área livre antes de subir; nunca trabalhe sob carro só no macaco.</p>
                                 </div>
+                              )}
+                              {course.id === 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' && (
+                                <>
+                                  <SanteSourcesBox course={course} />
+                                  <SanteFinanceSimulator />
+                                  <SantePracticePanel token={token} course={course} practice={practice}
+                                    onSaved={(next, certs) => {
+                                      setPractice(next);
+                                      if (Array.isArray(certs)) setCourseCerts(certs as CourseCertificate[]);
+                                    }} />
+                                </>
                               )}
                               {course.modules.map((mod, mi) => {
                                 const locked = mi > 0 && !sectionOk(mi - 1);

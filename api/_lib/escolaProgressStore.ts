@@ -179,3 +179,108 @@ export async function escolaAggregate(workshopId: string | null) {
   return { students: new Set(rows.map((p) => p.email)).size,
     lessonsCompleted: rows.filter((p) => p.completedAt).length };
 }
+
+/**
+ * Prática mínima conferida (P0 Santé, 19/12/2026): artefatos de
+ * gestão entregues pelo aluno e registrados NO SERVIDOR, sem foto
+ * de paciente/prontuário. Conferência é por rubrica estruturada e
+ * amostragem anonimizada — não é supervisão presencial, e o curso
+ * declara isso. Sem os artefatos mínimos, o certificado Santé novo
+ * não é emitido (certificado já emitido continua válido).
+ */
+export type EscolaPracticeItem = {
+  courseId: string; artifactId: string; evidence: string;
+  rubric: boolean[]; createdAt: string; updatedAt: string;
+};
+type StoredPractice = EscolaPracticeItem & { email: string; workshopId: string };
+declare global {
+  // eslint-disable-next-line no-var
+  var __henizaEscolaPractice: StoredPractice[] | undefined;
+  // eslint-disable-next-line no-var
+  var __henizaEscolaPracticeSchema: boolean | undefined;
+}
+const memPractice = () => (global.__henizaEscolaPractice ??= []);
+
+async function ensurePracticeSchema(): Promise<boolean> {
+  await ensurePlatformSchema();
+  if (!isPostgresEnabled()) return false;
+  if (global.__henizaEscolaPracticeSchema) return true;
+  const r = await query(`
+    CREATE TABLE IF NOT EXISTS heniza_escola_practice (
+      email TEXT NOT NULL,
+      workshop_id TEXT NOT NULL,
+      course_id TEXT NOT NULL,
+      artifact_id TEXT NOT NULL,
+      evidence TEXT NOT NULL,
+      rubric JSONB NOT NULL DEFAULT '[]'::jsonb,
+      created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      PRIMARY KEY (email, course_id, artifact_id)
+    );`);
+  if (r) global.__henizaEscolaPracticeSchema = true;
+  return Boolean(r);
+}
+
+export async function listEscolaPractice(email: string): Promise<EscolaPracticeItem[]> {
+  const e = cleanEmail(email);
+  if (!e) return [];
+  if (await ensurePracticeSchema()) {
+    const r = await query(
+      `SELECT course_id, artifact_id, evidence, rubric, created_at, updated_at
+       FROM heniza_escola_practice WHERE email=$1 ORDER BY artifact_id`, [e]);
+    if (r) return r.rows.map((row: any) => ({
+      courseId: String(row.course_id), artifactId: String(row.artifact_id),
+      evidence: String(row.evidence),
+      rubric: Array.isArray(row.rubric) ? row.rubric.map(Boolean) : [],
+      createdAt: new Date(row.created_at).toISOString(),
+      updatedAt: new Date(row.updated_at).toISOString(),
+    }));
+  }
+  return memPractice().filter((p) => p.email === e)
+    .map(({ email: _e, workshopId: _w, ...item }) => item);
+}
+
+export async function recordEscolaPractice(
+  email: string, workshopId: string, courseId: string, artifactId: string,
+  evidence: string, rubric: boolean[]
+): Promise<EscolaPracticeItem | null> {
+  const e = cleanEmail(email);
+  const cid = String(courseId || '').trim().slice(0, 80);
+  const aid = String(artifactId || '').trim().slice(0, 80);
+  const ev = String(evidence || '').trim().slice(0, 2000);
+  if (!e || !cid || !aid || ev.length < 40) return null;
+  if (!Array.isArray(rubric) || rubric.length < 3 || !rubric.every(Boolean)) return null;
+  const wid = requireWorkshopId(workshopId);
+  const now = new Date().toISOString();
+  if (await ensurePracticeSchema()) {
+    const r = await query(
+      `INSERT INTO heniza_escola_practice
+         (email, workshop_id, course_id, artifact_id, evidence, rubric, created_at, updated_at)
+       VALUES ($1,$2,$3,$4,$5,$6::jsonb,$7,$7)
+       ON CONFLICT (email, course_id, artifact_id) DO UPDATE SET
+         workshop_id=EXCLUDED.workshop_id, evidence=EXCLUDED.evidence,
+         rubric=EXCLUDED.rubric, updated_at=EXCLUDED.updated_at
+       RETURNING course_id, artifact_id, evidence, rubric, created_at, updated_at`,
+      [e, wid, cid, aid, ev, JSON.stringify(rubric.map(Boolean)), now]);
+    if (r?.rows[0]) {
+      const row: any = r.rows[0];
+      return { courseId: String(row.course_id), artifactId: String(row.artifact_id),
+        evidence: String(row.evidence),
+        rubric: Array.isArray(row.rubric) ? row.rubric.map(Boolean) : [],
+        createdAt: new Date(row.created_at).toISOString(),
+        updatedAt: new Date(row.updated_at).toISOString() };
+    }
+    if (r) return null;
+  }
+  let item = memPractice().find((p) => p.email === e && p.courseId === cid && p.artifactId === aid);
+  if (!item) {
+    item = { email: e, workshopId: wid, courseId: cid, artifactId: aid,
+      evidence: ev, rubric: rubric.map(Boolean), createdAt: now, updatedAt: now };
+    memPractice().unshift(item);
+  } else {
+    item.workshopId = wid; item.evidence = ev;
+    item.rubric = rubric.map(Boolean); item.updatedAt = now;
+  }
+  const { email: _e, workshopId: _w, ...rest } = item;
+  return rest;
+}

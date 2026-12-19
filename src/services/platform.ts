@@ -335,8 +335,14 @@ export interface SectionIntro {
   perspectiva: string; competencias: string[]; importancia: string;
   fluxo: string; erroEvita: string; comoSaber: string;
 }
+export interface CoursePracticeArtifact { id: string; title: string; task: string }
+export interface EscolaPracticeItem {
+  courseId: string; artifactId: string; evidence: string;
+  rubric: boolean[]; createdAt: string; updatedAt: string;
+}
 export interface FreeCourse {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
+  sources?: string[]; reviewNote?: string; practiceArtifacts?: CoursePracticeArtifact[];
   hours: number; totalMinutes?: number; onlineMinutes?: number;
   recommendedPracticeMinutes?: number; recommendedPracticeHours?: number;
   category?: string; prerequisite: string; published: boolean;
@@ -350,6 +356,7 @@ export interface EscolaData {
   courses?: FreeCourse[];
   courseCertificates?: CourseCertificate[];
   examAttempts?: ExamAttempt[];
+  practice?: EscolaPracticeItem[];
   passScore?: number;
   courseNote?: string;
   aggregate?: { students: number; lessonsCompleted: number;
@@ -576,6 +583,7 @@ export async function fetchEscola(
       courses: Array.isArray(json.courses) ? json.courses : undefined,
       courseCertificates: Array.isArray(json.courseCertificates) ? json.courseCertificates : undefined,
       examAttempts: Array.isArray(json.examAttempts) ? json.examAttempts : undefined,
+      practice: Array.isArray(json.practice) ? json.practice : undefined,
       passScore: typeof json.passScore === 'number' ? json.passScore : undefined,
       courseNote: typeof json.courseNote === 'string' ? json.courseNote : undefined,
       aggregate: json.aggregate && typeof json.aggregate === 'object' ? json.aggregate : undefined,
@@ -631,4 +639,10 @@ export function submitCourseExam(
   answers: number[], sessionId: string
 ) {
   return escolaPost(token, { action: 'exam-submit', courseId, kind, sectionIndex, answers, sessionId });
+}
+
+export function submitCoursePractice(
+  token: string, courseId: string, artifactId: string, evidence: string, rubric: boolean[]
+) {
+  return escolaPost(token, { action: 'practice', courseId, artifactId, evidence, rubric });
 }

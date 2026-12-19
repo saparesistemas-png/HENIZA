@@ -37,7 +37,7 @@ export const PASS_SCORE = 60;
 /** Versão do sistema/banco de provas gravada na tentativa e no
  *  certificado. Tentativas e certificados antigos (sem versão)
  *  continuam valendo: ninguém refaz prova por causa da troca. */
-export const EXAM_VERSION = 'sessao-servidor-v2-2026-12-19';
+export const EXAM_VERSION = 'sessao-servidor-v3-sante-p0-2026-12-19';
 export const EXAM_COOLDOWN_MS = 10 * 60 * 1000;
 export const EXAM_COOLDOWN_FAILS = 2;
 
@@ -45,6 +45,10 @@ export type ExamQuestion = {
   id: string; lessonId: string; stem: string;
   options: string[]; correctIndex: number; explanation: string;
   finalGroup?: FinalGroup;
+  /** Linha vermelha de segurança (P0 Santé): errar reprova a
+   *  tentativa mesmo com nota geral >= 60. Segurança não compensa
+   *  com acerto em outro tema. Nunca vai para o cliente. */
+  redLine?: boolean;
 };
 export type ExamKind = 'section' | 'final';
 export type ExamAttempt = {
@@ -516,6 +520,14 @@ export function pickExamQuestions(
       ...safety, ...modernaRest,
       ...shuffled(byGroup('sistemas')).slice(0, 1),
     ]);
+  } else if (courseId === ESTETICA_COURSE_ID) {
+    // Santé P0: banco de casos com sorteio e linhas vermelhas sempre
+    // presentes na tentativa (seção: até 2; final: 3 de segurança).
+    const take = kind === 'final' ? Math.min(10, bank.length) : Math.min(5, bank.length);
+    const reds = shuffled(bank.filter((x) => x.redLine));
+    const rest = shuffled(bank.filter((x) => !x.redLine));
+    const redTake = Math.min(kind === 'final' ? 3 : 2, reds.length, take);
+    picked = shuffled([...reds.slice(0, redTake), ...rest.slice(0, take - redTake)]);
   } else {
     const take = kind === 'final' ? Math.min(10, bank.length) : Math.min(5, bank.length);
     picked = shuffled(bank).slice(0, take);
@@ -530,6 +542,8 @@ export function publicQuestions(snapshot: ExamQuestion[]) {
 
 export type GradeResult = {
   score: number; passed: boolean; correct: number; total: number;
+  /** Errou questão de linha vermelha: reprova mesmo com nota >= 60. */
+  redLineFailed?: boolean;
   /** Reprovado: só a lição para revisar, sem explicação (sem oráculo).
    *  Aprovado: explicação detalhada das que errou. */
   review: { lessonId: string; explanation?: string }[];
@@ -548,8 +562,9 @@ export function gradeSnapshot(snapshot: ExamQuestion[], answers: number[]): Grad
     else wrong.push(question);
   });
   const score = Math.round((correct / snapshot.length) * 100);
-  const passed = score >= PASS_SCORE;
-  return { score, passed, correct, total: snapshot.length,
+  const redLineFailed = wrong.some((question) => question.redLine);
+  const passed = score >= PASS_SCORE && !redLineFailed;
+  return { score, passed, correct, total: snapshot.length, redLineFailed,
     review: wrong.map((question) => passed
       ? { lessonId: question.lessonId, explanation: question.explanation }
       : { lessonId: question.lessonId }) };
