@@ -18,7 +18,7 @@ const HOME_CARDS: Record<
     headline: 'Tecnologia aplicada à operação',
     description:
       'Plataforma de ferramentas próprias, com o ecossistema TrindIA e a OficIA para diagnóstico, orçamento e gestão da oficina.',
-    image: '/home/tech-alternador.svg',
+    image: '/home/tech-alternador.jpg',
     imageAlt: 'Alternador inteligente aberto, peça por peça, em bancada escura',
   },
   cult: {
@@ -26,7 +26,7 @@ const HOME_CARDS: Record<
     headline: 'Música, livros e Sonora',
     description:
       'Frente cultural da HENIZA: obras de Natanael Souza e o Sonora, estúdio próprio de criação musical assistida por tecnologia.',
-    image: '/home/cult-vai.svg',
+    image: '/home/cult-vai.jpg',
     imageAlt: 'Capa do livro Vai, de Natanael Souza',
   },
   art: {
@@ -46,7 +46,7 @@ const HOME_CARDS: Record<
     headline: 'Formação no padrão HENIZA',
     description:
       'Cursos livres, trilhas práticas, peças vivas e certificado próprio para formar pessoas dentro e fora do grupo.',
-    image: '/home/educa-apostila.svg',
+    image: '/home/educa-apostila.jpg',
     imageAlt: 'Capa da apostila HENIZA EDUCA com H icônico e ramos de conexão',
   },
 };
@@ -154,7 +154,7 @@ export function HoldingHome() {
           <div className="absolute left-1/2 top-[46%] h-[315px] w-[315px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-tech-destaque/30 sm:h-[390px] sm:w-[390px]" />
           <div className="absolute left-1/2 top-[46%] h-[235px] w-[235px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/15 sm:h-[285px] sm:w-[285px]" />
           <img
-            src="/home/h-iconico.svg"
+            src="/home/h-iconico.jpg"
             alt="H icônico da HENIZA, verde tecnológico e prata, com nó de conexão"
             className="absolute left-1/2 top-[46%] h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-[28px] border border-tech-destaque/40 object-cover shadow-[0_0_55px_rgba(0,255,102,0.3)] sm:h-60 sm:w-60"
           />
@@ -497,7 +497,7 @@ const CULT_BOOKS = [
     title: 'Vai: Não fique parado ...vai!',
     note: 'Livro de Natanael Souza na Amazon',
     url: 'https://a.co/d/0gU5NvPn',
-    cover: '/covers/vai.svg',
+    cover: '/covers/vai.jpg',
   },
   {
     title: 'Líder & Liderado',
