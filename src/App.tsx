@@ -39,6 +39,7 @@ import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
 import { ModuleTab, MODULE_LABELS, MODULE_TITLES, modulePath, moduleTabFromPath } from './moduleRoutes';
+import { applyLanguage, loadLang, saveLang, translateString } from './i18n';
 
 import {
   t,
@@ -59,6 +60,16 @@ import {
  * (link de conferência de certificado continua valendo).
  */
 export default function App() {
+  // Idioma lembrado (cookie .heniza.com) vale também na EDUCA,
+  // que não passa pelo cabeçalho com os botões PT·EN·ES.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname;
+    const preview = new URLSearchParams(window.location.search).get('view');
+    if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
+      return applyLanguage(loadLang());
+    }
+  }, []);
   const [inAva, setInAva] = useState(
     () =>
       typeof window !== 'undefined' &&
@@ -79,7 +90,13 @@ export default function App() {
 }
 
 function AppMain() {
-  const [lang, setLang] = useState<SelectedLang>('pt');
+  // Idioma: nasce da escolha lembrada e é aplicado à tela inteira
+  // (Holding, Tech e filhas), não só ao workspace da OficIA.
+  const [lang, setLang] = useState<SelectedLang>(() => loadLang());
+  useEffect(() => {
+    saveLang(lang);
+    return applyLanguage(lang);
+  }, [lang]);
 
   // Estrutura HENIZA: Holding é a página principal (heniza.com);
   // Tech, Cult, Art e SANTÉ são filhas, cada uma no seu subdomínio.
@@ -156,8 +173,10 @@ function AppMain() {
       sante: 'HENIZA SANTÉ — Tecnologia em prol da saúde',
       oficia: 'OficIA — Oficina por setores',
     } as const;
-    document.title =
-      routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView];
+    document.title = translateString(
+      routesEnabled && activeView === 'diagnostico' ? MODULE_TITLES[activeModule] : titles[hostView],
+      lang,
+    );
     // Meta/OG acompanham a filha do subdomínio (compartilhar cult. não vira "Holding").
     const descriptions = {
       holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art, SANTÉ e EDUCA.',
@@ -175,7 +194,7 @@ function AppMain() {
     setMeta('meta[property="og:url"]', window.location.origin + '/');
     setMeta('meta[name="twitter:title"]', titles[hostView]);
     setMeta('meta[name="twitter:description"]', descriptions[hostView]);
-  }, [hostView, routesEnabled, activeView, activeModule]);
+  }, [hostView, routesEnabled, activeView, activeModule, lang]);
 
   // Monitor pending registration requests for administrator
   useEffect(() => {
@@ -690,6 +709,9 @@ function AppMain() {
               {(['pt', 'en', 'es'] as const).map(l => (
                 <button
                   key={l}
+                  type="button"
+                  aria-pressed={lang === l}
+                  aria-label={l === 'pt' ? 'Português' : l === 'en' ? 'English' : 'Español'}
                   onClick={() => setLang(l)}
                   className={`px-1 sm:px-1.5 py-0.5 rounded cursor-pointer uppercase ${
                     lang === l ? 'bg-tech-destaque text-tech-fundo font-black shadow-[0_0_6px_#00FF66]' : 'hover:text-tech-texto'
