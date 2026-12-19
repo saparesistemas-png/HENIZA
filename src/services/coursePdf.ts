@@ -107,7 +107,18 @@ function measureText(s: string, size: number, bold = false, serif = false, spaci
 
 export type PdfArt = { bytes: Uint8Array; width: number; height: number };
 
-function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt | PdfArt[], sharedOps?: string[]): Uint8Array {
+export type PdfTag = { s: string; alt?: string };
+export type PdfPageInput = { ops: string[]; tags: PdfTag[] };
+
+/**
+ * PDF marcado (acessível) gerado na origem: cada texto/imagem entra
+ * com marked content (MCID) e a árvore de estrutura (títulos,
+ * parágrafos, figuras com texto alternativo) é escrita aqui, sem
+ * ferramenta externa nem servidor — o aluno baixa já acessível.
+ * Não é PDF/UA certificado; é a marcação que leitores de tela usam
+ * para navegar por títulos e ler na ordem.
+ */
+function buildPdf(pageW: number, pageH: number, pages: PdfPageInput[], art?: PdfArt | PdfArt[], sharedOps?: string[], title = 'HENIZA EDUCA'): Uint8Array {
   const arts: PdfArt[] = !art ? [] : Array.isArray(art) ? art : [art];
   const objects: Uint8Array[] = [];
   const add = (body: string | Uint8Array) =>
@@ -115,7 +126,14 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
   // 1 catálogo, 2 páginas, 3-6 fontes, 7.. artes, marca compartilhada, página+conteúdo
   const base = 7 + arts.length + (sharedOps ? 1 : 0);
   const pageIds = pages.map((_, i) => base + i * 2);
-  add('<< /Type /Catalog /Pages 2 0 R >>');
+  const structRootId = base + pages.length * 2;
+  const docElemId = structRootId + 1;
+  const elemBase = docElemId + 1;
+  const totalTags = pages.reduce((n, pg) => n + pg.tags.length, 0);
+  const parentTreeId = elemBase + totalTags;
+  const infoId = parentTreeId + 1;
+  add(`<< /Type /Catalog /Pages 2 0 R /MarkInfo << /Marked true >> /Lang (pt-BR) ` +
+    `/StructTreeRoot ${structRootId} 0 R /ViewerPreferences << /DisplayDocTitle true >> >>`);
   add(`<< /Type /Pages /Kids [${pageIds.map((id) => `${id} 0 R`).join(' ')}] /Count ${pages.length} >>`);
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>');
   add('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
@@ -144,8 +162,8 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
     ...arts.map((_, ai) => `/Im${ai + 1} ${7 + ai} 0 R`),
     ...(sharedOps ? [`/Wm ${7 + arts.length} 0 R`] : []),
   ];
-  pages.forEach((ops, i) => {
-    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] ` +
+  pages.forEach(({ ops }, i) => {
+    add(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pageW} ${pageH}] /StructParents ${i} /Tabs /S ` +
       `/Resources << /Font << /F1 3 0 R /F2 4 0 R /F3 5 0 R /F4 6 0 R >> /ExtGState << /GS05 << /Type /ExtGState /ca 0.05 /CA 0.05 >> /GS08 << /Type /ExtGState /ca 0.08 /CA 0.08 >> /GS12 << /Type /ExtGState /ca 0.12 /CA 0.12 >> /GS15 << /Type /ExtGState /ca 0.15 /CA 0.15 >> /GS18 << /Type /ExtGState /ca 0.18 /CA 0.18 >> /GS35 << /Type /ExtGState /ca 0.35 /CA 0.35 >> /GS55 << /Type /ExtGState /ca 0.55 /CA 0.55 >> /GS80 << /Type /ExtGState /ca 0.8 /CA 0.8 >> /GS100 << /Type /ExtGState /ca 1 /CA 1 >> >>${xobjects.length ? ` /XObject << ${xobjects.join(' ')} >>` : ''} >> /Contents ${base + 1 + i * 2} 0 R >>`);
     const stream = enc(ops.join('\n'));
     const head = enc(`<< /Length ${stream.length} >>\nstream\n`);
@@ -154,6 +172,20 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
     body.set(head); body.set(stream, head.length); body.set(tail, head.length + stream.length);
     add(body);
   });
+  // Árvore de estrutura: Document -> elementos na ordem de leitura.
+  add(`<< /Type /StructTreeRoot /K ${docElemId} 0 R /ParentTree ${parentTreeId} 0 R /ParentTreeNextKey ${pages.length} >>`);
+  const elemIds: number[][] = [];
+  let nextElem = elemBase;
+  pages.forEach((pg) => { elemIds.push(pg.tags.map(() => nextElem++)); });
+  add(`<< /Type /StructElem /S /Document /P ${structRootId} 0 R /K [${elemIds.flat().map((id) => `${id} 0 R`).join(' ')}] >>`);
+  pages.forEach((pg, pi) => {
+    pg.tags.forEach((tag, mcid) => {
+      add(`<< /Type /StructElem /S /${tag.s} /P ${docElemId} 0 R /Pg ${pageIds[pi]} 0 R /K ${mcid}` +
+        `${tag.alt ? ` /Alt (${esc(tag.alt)})` : ''} >>`);
+    });
+  });
+  add(`<< /Nums [${pages.map((_, pi) => `${pi} [${elemIds[pi].map((id) => `${id} 0 R`).join(' ')}]`).join(' ')}] >>`);
+  add(`<< /Title (${esc(title)}) /Author (HENIZA EDUCA) /Producer (HENIZA EDUCA) /Creator (HENIZA EDUCA) >>`);
   const chunks: Uint8Array[] = [enc('%PDF-1.4\n')];
   let offset = chunks[0].length;
   const offsets: number[] = [];
@@ -167,7 +199,7 @@ function buildPdf(pageW: number, pageH: number, pages: string[][], art?: PdfArt 
   const xrefAt = offset;
   let xref = `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
   for (const off of offsets) xref += `${String(off).padStart(10, '0')} 00000 n \n`;
-  xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefAt}\n%%EOF`;
+  xref += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R /Info ${infoId} 0 R >>\nstartxref\n${xrefAt}\n%%EOF`;
   chunks.push(enc(xref));
   const total = chunks.reduce((s, c) => s + c.length, 0);
   const out = new Uint8Array(total);
@@ -192,11 +224,23 @@ const wrap = (text: string, maxChars: number): string[] => {
 const fmt = (v: number) => Math.round(v * 10) / 10;
 class Page {
   ops: string[] = [];
+  tags: PdfTag[] = [];
   y = 56;
   constructor(public w = 595, public h = 842) {}
   private Y(yTop: number) { return this.h - yTop; }
-  text(s: string, x: number, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
-    this.ops.push(`${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
+  /** Envolve a operação em marked content; 'Artifact' = decorativo. */
+  private mark(tag: string, op: string, alt?: string) {
+    if (tag === 'Artifact') { this.ops.push(`/Artifact BMC ${op} EMC`); return; }
+    const mcid = this.tags.length;
+    this.tags.push({ s: tag, alt });
+    this.ops.push(`/${tag} << /MCID ${mcid} >> BDC ${op} EMC`);
+  }
+  private autoTag(size: number, bold: boolean) {
+    return size >= 26 ? 'H1' : size >= 16 ? 'H2' : bold && size >= 12 ? 'H3' : 'P';
+  }
+  text(s: string, x: number, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1', spacing = 0, tag?: string) {
+    this.mark(tag ?? this.autoTag(size, bold),
+      `${rgb} rg BT /${bold ? 'F2' : 'F1'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
   }
   center(s: string, yTop: number, size = 11, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
     const width = measureText(s, size, bold, false, spacing);
@@ -204,7 +248,8 @@ class Page {
   }
   /** Texto serifado de diploma (Times), com espaçamento entre letras opcional. */
   serif(s: string, x: number, yTop: number, size = 12, bold = false, rgb = '0.1 0.12 0.1', spacing = 0) {
-    this.ops.push(`${rgb} rg BT /${bold ? 'F4' : 'F3'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
+    this.mark(this.autoTag(size, bold),
+      `${rgb} rg BT /${bold ? 'F4' : 'F3'} ${size} Tf ${fmt(spacing)} Tc ${fmt(x)} ${fmt(this.Y(yTop))} Td (${esc(s)}) Tj ET`);
   }
   serifWidth(s: string, size: number, bold = false, spacing = 0) {
     return measureText(s, size, bold, true, spacing);
@@ -227,8 +272,9 @@ class Page {
       `${f(cx - k)} ${f(cy + r)} ${f(cx - r)} ${f(cy + k)} ${f(cx - r)} ${f(cy)} c ${f(cx - r)} ${f(cy - k)} ${f(cx - k)} ${f(cy - r)} ${f(cx)} ${f(cy - r)} c ` +
       `${f(cx + k)} ${f(cy - r)} ${f(cx + r)} ${f(cy - k)} ${f(cx + r)} ${f(cy)} c f`);
   }
-  image(x: number, yTop: number, w: number, h: number, idx = 0) {
-    this.ops.push(`q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im${idx + 1} Do Q`);
+  /** Sem alt = imagem decorativa (Artifact, leitor de tela ignora). */
+  image(x: number, yTop: number, w: number, h: number, idx = 0, alt?: string) {
+    this.mark(alt ? 'Figure' : 'Artifact', `q ${w} 0 0 ${h} ${x} ${this.Y(yTop + h)} cm /Im${idx + 1} Do Q`, alt);
   }
 
   alpha(gs: string) { this.ops.push(`/${gs} gs`); }
@@ -815,7 +861,7 @@ export function buildApostilaPdf(
     if (!artIndex.has(sceneId)) {
       throw new Error(`A ilustração "${scene.title}" não carregou. Conecte-se à internet e tente gerar a apostila de novo.`);
     }
-    d.image(boxX, boxY, boxW, boxH, artIndex.get(sceneId));
+    d.image(boxX, boxY, boxW, boxH, artIndex.get(sceneId), `Ilustração da lição: ${scene.title}. Peças numeradas na legenda abaixo.`);
     scene.parts.forEach((part, i) => {
       const x = boxX + (part.x / 100) * boxW;
       const y = boxY + (part.y / 100) * boxH;
@@ -869,7 +915,7 @@ export function buildApostilaPdf(
     const boxH = Math.max(200, Math.min(312, 772 - boxY - restH));
     const boxW = Math.min(499, boxH * 8 / 5);
     const boxX = 48 + (499 - boxW) / 2;
-    page.image(boxX, boxY, boxW, boxH, artIndex.get(spec.id));
+    page.image(boxX, boxY, boxW, boxH, artIndex.get(spec.id), `Ilustração da seção ${sectionIndex + 1}: ${spec.title}. ${spec.caption}`);
     page.y = boxY + boxH + 34;
     page.para(spec.caption, 48, 74, 12, 17, true, '0.12 0.2 0.14');
     page.y += 10;
@@ -1137,10 +1183,11 @@ export function buildApostilaPdf(
     if (darkBg) p.ops.splice(2, 0, '/Wm Do');
     else p.ops.unshift('/Wm Do');
     p.line(48, 806, 547, 806);
-    p.text(`HENIZA EDUCA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45');
-    p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45');
+    p.text(`HENIZA EDUCA · ${course.title}`, 48, 824, 9, false, '0.45 0.5 0.45', 0, 'Artifact');
+    p.text(`${i + 1} / ${pages.length}`, 510, 824, 9, false, '0.45 0.5 0.45', 0, 'Artifact');
   });
-  return buildPdf(595, 842, pages.map((p) => p.ops), arts, wm.ops);
+  return buildPdf(595, 842, pages.map((p) => ({ ops: p.ops, tags: p.tags })), arts, wm.ops,
+    `Apostila ilustrada - ${course.title} - HENIZA EDUCA`);
 }
 
 export type CertificateSignature = { name?: string; role?: string };
@@ -1243,7 +1290,8 @@ export function buildCertificatePdf(
   p.centerSerif(
     'Curso livre de aperfeiçoamento profissional. A HENIZA EDUCA não é universidade formal, não emite diploma e não possui reconhecimento do MEC.',
     576, 8.5, false, MUTED);
-  return buildPdf(842, 595, [p.ops], bg);
+  return buildPdf(842, 595, [{ ops: p.ops, tags: p.tags }], bg, undefined,
+    `Certificado HENIZA EDUCA - ${cert.courseTitle}`);
 }
 
 /** Trilha exibida no certificado, pelo curso concluído. */
