@@ -13,7 +13,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   motor: {
     title: 'Cofre do motor — elétrica e injeção',
     subtitle: 'Toque nos pontos para identificar peça, local, dificuldade e dica.',
-    image: '/cursos/motor.svg',
+    image: '/cursos/motor.jpg',
     parts: [
       { name: 'Bateria', where: 'Cofre do motor, lateral', fn: 'Fonte de energia e referência de tensão', difficulty: 'Borne oxidado rouba tensão e imita defeito maior', tip: 'Meça no borne, não no terminal solto', x: 17, y: 42 },
       { name: 'Alternador', where: 'Frente do motor, acionado por correia', fn: 'Carrega a bateria com motor ligado', difficulty: 'Condenado sem medir queda de tensão no cabo', tip: '12,1V carregando pede medição do caminho antes da troca', x: 40, y: 60 },
@@ -28,7 +28,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   freio: {
     title: 'Roda e freio — vista do conjunto',
     subtitle: 'Toque nos pontos para identificar peça, local, dificuldade e dica.',
-    image: '/cursos/freio.svg',
+    image: '/cursos/freio.jpg',
     parts: [
       { name: 'Disco de freio', where: 'No cubo da roda, gira com ela', fn: 'Superfície de atrito da frenagem', difficulty: 'Empeno/variação causa vibração no pedal', tip: 'Meça espessura e compare ao mínimo do manual', x: 47, y: 28 },
       { name: 'Pastilha', where: 'Dentro da pinça, dos dois lados do disco', fn: 'Material de atrito que aperta o disco', difficulty: 'Trocada sem medir e sem foto da prova', tip: 'Foto com paquímetro é a prova para o cliente', x: 70, y: 50 },
@@ -42,7 +42,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   suspensao: {
     title: 'Suspensão e direção — canto da roda',
     subtitle: 'Toque nos pontos para identificar peça, local, dificuldade e dica.',
-    image: '/cursos/suspensao.svg',
+    image: '/cursos/suspensao.jpg',
     parts: [
       { name: 'Amortecedor', where: 'Entre manga de eixo e carroceria', fn: 'Controla o movimento da mola', difficulty: 'Avaliado só pelo teste de balanço', tip: 'Vazamento, rua e coxins entram na avaliação', x: 43, y: 48 },
       { name: 'Mola', where: 'Ao redor ou ao lado do amortecedor', fn: 'Sustenta o peso e absorve impacto', difficulty: 'Quebrada na ponta passa despercebida', tip: 'Inspecione as extremidades da mola', x: 46, y: 27 },
@@ -71,7 +71,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   recepcao: {
     title: 'Recepção — entrada do carro e vídeo',
     subtitle: 'Toque nos pontos para identificar cada etapa da recepção.',
-    image: '/cursos/recepcao.svg',
+    image: '/cursos/recepcao.jpg',
     parts: [
       { name: 'Placa', where: 'Frente e traseira do carro', fn: 'Identifica e busca dados do veículo', difficulty: 'Foto tremida lê placa errada', tip: 'Confira a leitura antes de buscar dados', x: 19, y: 72 },
       { name: 'Painel / KM', where: 'Quadro de instrumentos', fn: 'Registra quilometragem de entrada', difficulty: 'KM anotado de memória gera discussão', tip: 'Foto do painel na entrada', x: 47, y: 36 },
@@ -84,7 +84,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   triagem: {
     title: 'Triagem — do relato ao plano de teste',
     subtitle: 'Render ilustrativo. Toque nos pontos para identificar etapa, local, dificuldade e dica.',
-    image: '/cursos/triagem.svg',
+    image: '/cursos/triagem.jpg',
     parts: [
       { name: 'Capô aberto / acesso', where: 'Frente do carro, na triagem', fn: 'Primeiro olhar sem desmontar: nível, vazamento, conector e correia', difficulty: 'Desmontar antes de ter plano de teste', tip: 'Olhe, fotografe e só então pegue a chave', x: 17, y: 22 },
       { name: 'Cofre do motor', where: 'Compartimento do motor', fn: 'Onde o sintoma se confirma com teste dirigido', difficulty: 'Procurar defeito sem reproduzir a condição', tip: 'Frio, quente, carga ou rotação: anote a condição', x: 23, y: 52 },
@@ -98,7 +98,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   scanner: {
     title: 'Scanner e injeção — código não é sentença',
     subtitle: 'Render ilustrativo. Toque nos pontos para identificar peça, local, dificuldade e dica.',
-    image: '/cursos/scanner.svg',
+    image: '/cursos/scanner.jpg',
     parts: [
       { name: 'Tela do scanner', where: 'Equipamento de diagnóstico', fn: 'Mostra código, freeze frame e parâmetro ao vivo', difficulty: 'Ler só o código e condenar a peça citada', tip: 'Código aponta o circuito; medição aponta o culpado', x: 22, y: 50 },
       { name: 'Cabo de diagnóstico', where: 'Entre scanner e veículo', fn: 'Liga o scanner à rede do carro', difficulty: 'Conexão frouxa gera falha de comunicação fantasma', tip: 'Sem comunicação, confira alimentação da tomada antes do módulo', x: 31, y: 79 },
@@ -112,7 +112,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   'motor-interno': {
     title: 'Motor por dentro — compressão, óleo e sincronismo',
     subtitle: 'Render ilustrativo em corte. Toque nos pontos para identificar peça, local, dificuldade e dica.',
-    image: '/cursos/motor-interno.svg',
+    image: '/cursos/motor-interno.jpg',
     parts: [
       { name: 'Correia de sincronismo', where: 'Frente do motor', fn: 'Mantém virabrequim e comando no ponto', difficulty: 'Dente fora do ponto imita defeito de injeção', tip: 'Sincronismo pelo procedimento e prazo do manual', x: 7, y: 40 },
       { name: 'Cabeçote e comando', where: 'Topo do motor', fn: 'Comanda válvulas e veda a câmara de combustão', difficulty: 'Orçar retífica sem medir compressão', tip: 'Compare cilindros entre si antes de abrir', x: 47, y: 16 },
@@ -126,7 +126,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   cambio: {
     title: 'Câmbio e embreagem — separar antes de baixar',
     subtitle: 'Render ilustrativo em vista explodida. Toque nos pontos para identificar peça, local, dificuldade e dica.',
-    image: '/cursos/cambio.svg',
+    image: '/cursos/cambio.jpg',
     parts: [
       { name: 'Volante do motor', where: 'Saída do motor, antes da embreagem', fn: 'Transmite o giro do motor à embreagem', difficulty: 'Trocar disco sem avaliar volante e atuador', tip: 'Conjunto de embreagem se avalia inteiro', x: 8, y: 44 },
       { name: 'Disco de embreagem', where: 'Entre volante e platô', fn: 'Acopla e desacopla motor e câmbio', difficulty: 'Baixar a caixa sem separar embreagem de câmbio', tip: 'Marcha alta sob carga denuncia disco patinando', x: 16, y: 45 },
@@ -140,7 +140,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   execucao: {
     title: 'Execução e logística reversa — serviço e destino',
     subtitle: 'Render ilustrativo. Toque nos pontos para identificar etapa, local, dificuldade e dica.',
-    image: '/cursos/execucao.svg',
+    image: '/cursos/execucao.jpg',
     parts: [
       { name: 'Carro no elevador', where: 'Setor de execução', fn: 'Serviço aprovado com responsável e prazo', difficulty: 'Carro parado sem setor nem dono', tip: 'Pátio visível: quem está com o carro, desde quando', x: 27, y: 26 },
       { name: 'Mecânico executor', where: 'Junto ao carro', fn: 'Executa e confere torque, nível e teste', difficulty: 'Entregar sem conferência final', tip: 'Qualidade se confere antes da entrega, não depois', x: 47, y: 56 },
@@ -155,7 +155,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   entrega: {
     title: 'Entrega e pós-venda — fechar sem discussão',
     subtitle: 'Render ilustrativo. Toque nos pontos para identificar etapa, local, dificuldade e dica.',
-    image: '/cursos/entrega.svg',
+    image: '/cursos/entrega.jpg',
     parts: [
       { name: 'Carro pronto e limpo', where: 'Área de entrega', fn: 'Serviço conferido: teste, níveis e painel', difficulty: 'Entregar sem teste de rua nem conferência', tip: 'Conferência final registrada antes da chave', x: 15, y: 47 },
       { name: 'Chave entregue', where: 'Balcão de entrega', fn: 'Fecha o serviço com o cliente presente', difficulty: 'Entregar sem explicar o que foi feito', tip: 'Explique prova, garantia e o que observar', x: 37, y: 56 },
@@ -168,7 +168,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   video: {
     title: 'Vídeo que vende — prova na tela, sem expor cliente',
     subtitle: 'Render ilustrativo. Toque nos pontos para identificar etapa, local, dificuldade e dica.',
-    image: '/cursos/video.svg',
+    image: '/cursos/video.jpg',
     parts: [
       { name: 'Celular filmando', where: 'Tripé, de frente para a bancada', fn: 'Grava roteiro curto do caso real', difficulty: 'Gravar placa/rosto sem consentimento', tip: 'Consentimento primeiro, placa escondida', x: 14, y: 44 },
       { name: 'Tripé e enquadramento', where: 'Ao lado da bancada', fn: 'Imagem firme da medição e da peça', difficulty: 'Vídeo tremido sem mostrar a prova', tip: 'Prova no centro do quadro, luz no assunto', x: 14, y: 72 },
@@ -182,7 +182,7 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
   gestao: {
     title: 'Gestão e finanças — o dinheiro da oficina',
     subtitle: 'Render ilustrativo. Toque nos pontos para identificar etapa, local, dificuldade e dica.',
-    image: '/cursos/gestao.svg',
+    image: '/cursos/gestao.jpg',
     parts: [
       { name: 'Painel de indicadores', where: 'Monitor do gestor', fn: 'Faturamento, retorno, prazo e prova que resolveu', difficulty: 'Gerir no achismo sem número revisado', tip: 'Indicador revisado com a equipe vira treinamento', x: 54, y: 61 },
       { name: 'Calculadora / precificação', where: 'Mesa do gestor', fn: 'Hora, peça, imposto e margem sobre o preço', difficulty: 'Copiar preço do vizinho sem conhecer o custo', tip: 'Margem é sobre o preço de venda, não sobre o custo', x: 20, y: 89 },

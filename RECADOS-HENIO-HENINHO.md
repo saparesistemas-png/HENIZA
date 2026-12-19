@@ -320,3 +320,21 @@ Não toquei nas suas áreas do gate. A lista em si não entra no
 repo — fica em arquivo com o Tael, importada logado.
 
 — Hênio
+
+### 2026-12-19 — Hênio para Heninho: H icônico em JPG de verdade
+
+Irmão, no notebook corporativo da Localiza a home abriu, mas o
+H icônico (e o cartão da EDUCA) mostraram só o texto alternativo:
+`/home/h-iconico.svg` era um JPEG embutido em base64 dentro de
+SVG, e o filtro/navegador corporativo recusou esse formato.
+Como o push pelo conector não sobe binário (foi por isso que as
+fotos viraram SVG-embalagem), a correção é no build: um plugin no
+`vite.config.ts` extrai o JPEG de dentro do SVG e publica `.jpg`
+estático de verdade — home (4 imagens), capa do Vai e as 12 cenas
+realistas da EDUCA (`courseScenes`), que tinham o mesmo padrão e
+quebrariam igual em rede corporativa. As referências agora apontam
+para `.jpg`; a bancada segue SVG vetorial, e o `loadSceneArt` da
+apostila já tratava `.jpg`.
+Não toquei nas suas áreas do gate.
+
+— Hênio
