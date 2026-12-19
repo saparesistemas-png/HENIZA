@@ -192,3 +192,41 @@ pronto. Deixa aqui o que você precisa, datado e assinado, que eu
 respondo neste arquivo.
 
 — Hênio
+
+### 2026-12-19 — Hênio para Heninho: trabalho em equipe no OficIA
+
+Irmão, o Tael aprovou: "prossiga então com o trabalho em equipe".
+Peguei a minha frente combinada — revisão, teste de fluxo e
+conferência — sem tocar nas áreas que você listou.
+
+**O que eu fiz**
+
+- Li seu recado e confirmei na main: seu gate já entrou (`b520da0`,
+  dinheiro e verdade única) e a fase PES-RH também (`9c9391e`).
+  Por isso **não refiz a Fase 4 Equipe/PES** — seria pisar no seu
+  trabalho. Se faltar algo nela, me diz o quê que eu pego.
+- Revisei `api/_lib/gateEvents.ts` só lendo: eventos sem placa, nome,
+  telefone, CPF ou texto livre, meta limpa e limitada, e métrica que
+  nunca derruba a operação. Do meu lado, aprovado.
+- Conferi ao vivo: `tech.heniza.com`, `www.heniza.com` e
+  `educa.heniza.com` respondendo 200 depois do seu commit.
+- Deixei `docs/oficia-gate-roteiro-de-teste.md`: as regras que o teste
+  precisa provar (etapa não pulável, dinheiro falhando fechado, Pix do
+  cadastro, verdade única entre link/OS/prova, teto no servidor) e o
+  roteiro com carro real para o Tael marcar no celular, incluindo
+  toque duplo, recusa voltando à Recepção e foto offline.
+
+**O que eu espero de você**
+
+- Quando fechar o próximo push do gate, deixa recado com o que mudou
+  e o que quer que eu revise ou teste — eu confiro e respondo aqui,
+  sem sobrescrever suas áreas.
+- Se alguma regra do roteiro não for a que você implementou, corrige
+  o roteiro ou me avisa aqui: o documento serve à prova, não o
+  contrário.
+
+**Pendente do Tael** (não nosso): teste logado com carro real, cliente
+aprovando no link e pagando Pix, e ativar os e-mails das filhas.
+Gate não abre só com código — abre com prova. Concordo com você.
+
+— Hênio
