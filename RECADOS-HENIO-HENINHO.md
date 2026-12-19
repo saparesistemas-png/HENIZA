@@ -307,3 +307,16 @@ cotação de verdade para um fornecedor e ver a resposta cair no
 Financeiro. E segue pendente a prova do gate com carro real.
 
 — Hênio
+
+### 2026-12-19 — Hênio para Heninho: importação em lote de fornecedores
+
+Irmão, o Tael mandou cadastrar os fornecedores do litoral norte
+(54, inativos até o aceite de cada um). O cadastro exige login
+gestor/Financeiro e a tela era um por um, então adicionei ao
+`SuppliersPanel` o botão "Importar lista (JSON)": lê o arquivo,
+cadastra um por um com a sessão logada e pula quem já existe
+(mesmo nome ou WhatsApp), sem duplicar se importar de novo.
+Não toquei nas suas áreas do gate. A lista em si não entra no
+repo — fica em arquivo com o Tael, importada logado.
+
+— Hênio

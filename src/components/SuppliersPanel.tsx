@@ -1,5 +1,5 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Pencil, Plus, Trash2, Truck } from 'lucide-react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Pencil, Plus, Trash2, Truck, Upload } from 'lucide-react';
 import { authHeaders } from '../services/onlineSession';
 import {
   fetchSuppliers,
@@ -19,6 +19,47 @@ export default function SuppliersPanel({ setSuccessToast }: { setSuccessToast: (
   const [items, setItems] = useState<Supplier[]>([]);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const fileRef = useRef<HTMLInputElement>(null);
+
+  // Importação em lote: arquivo JSON (array de fornecedores no formato da
+  // API). Entra um por um com a sessão logada; quem já existe (mesmo nome
+  // ou mesmo WhatsApp) é pulado, então importar de novo não duplica.
+  const importFile = async (file: File) => {
+    setImporting(true);
+    try {
+      const parsed = JSON.parse(await file.text());
+      const rows: Array<Record<string, unknown>> = Array.isArray(parsed) ? parsed : parsed?.items;
+      if (!Array.isArray(rows) || rows.length === 0) throw new Error('Arquivo sem lista de fornecedores.');
+      const existing = await fetchSuppliers(kind);
+      const seenNames = new Set(existing.map((s) => s.name.trim().toLowerCase()));
+      const seenPhones = new Set(existing.map((s) => String(s.whatsapp || '').replace(/\D/g, '')).filter(Boolean));
+      let created = 0; let skipped = 0; let failed = 0;
+      for (const row of rows) {
+        const name = String(row?.name || '').trim();
+        const phone = String(row?.whatsapp || '').replace(/\D/g, '');
+        if (!name || seenNames.has(name.toLowerCase()) || (phone && seenPhones.has(phone))) { skipped += 1; continue; }
+        try {
+          const res = await fetch('/api/suppliers', {
+            method: 'POST', headers: authHeaders(),
+            body: JSON.stringify({ ...row, kind, id: undefined }),
+          });
+          const json = await res.json();
+          if (!res.ok || !json?.ok) throw new Error(json?.error || 'falhou');
+          created += 1;
+          seenNames.add(name.toLowerCase());
+          if (phone) seenPhones.add(phone);
+        } catch { failed += 1; }
+      }
+      setSuccessToast(`Importação: ${created} cadastrado(s), ${skipped} pulado(s) (já existia ou sem nome)${failed ? `, ${failed} falhou(aram)` : ''}.`);
+      void load(kind);
+    } catch (e) {
+      setSuccessToast(e instanceof Error ? e.message : 'Não deu para importar esse arquivo.');
+    } finally {
+      setImporting(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  };
 
   const load = useCallback(async (k: SupplierKind) => {
     setItems(await fetchSuppliers(k));
@@ -223,10 +264,18 @@ export default function SuppliersPanel({ setSuccessToast }: { setSuccessToast: (
           </div>
         </div>
       ) : (
-        <button type="button" onClick={() => setDraft({ kind, categories: [], active: true })}
-          className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200">
-          <Plus className="w-3.5 h-3.5" /> Cadastrar fornecedor {kind === 'reverse' ? 'de coleta' : 'de peças'}
-        </button>
+        <div className="flex flex-wrap gap-2">
+          <button type="button" onClick={() => setDraft({ kind, categories: [], active: true })}
+            className="inline-flex items-center gap-1 rounded-lg border border-emerald-500/40 bg-emerald-500/10 px-3 py-2 text-xs font-bold text-emerald-200">
+            <Plus className="w-3.5 h-3.5" /> Cadastrar fornecedor {kind === 'reverse' ? 'de coleta' : 'de peças'}
+          </button>
+          <button type="button" disabled={importing} onClick={() => fileRef.current?.click()}
+            className="inline-flex items-center gap-1 rounded-lg border border-sky-500/40 bg-sky-500/10 px-3 py-2 text-xs font-bold text-sky-200 disabled:opacity-50">
+            <Upload className="w-3.5 h-3.5" /> {importing ? 'Importando…' : 'Importar lista (JSON)'}
+          </button>
+          <input ref={fileRef} type="file" accept=".json,application/json" className="hidden"
+            onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); }} />
+        </div>
       )}
     </section>
   );
