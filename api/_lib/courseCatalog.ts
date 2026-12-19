@@ -37,8 +37,15 @@ export type CourseLesson = { id: string; title: string; minutes: number; body: s
   readingMinutes?: number; practiceMinutes?: number;
   schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number };
 export type CourseModule = { title: string; intro?: SectionIntro; introMinutes?: number; lessons: CourseLesson[] };
+export type CoursePracticeArtifact = { id: string; title: string; task: string };
 export type FreeCourse = {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
+  /** Fontes datadas declaradas e nota honesta de revisão (P0 Santé). */
+  sources?: string[]; reviewNote?: string;
+  /** Prática mínima conferida que condiciona o certificado novo. */
+  practiceArtifacts?: CoursePracticeArtifact[];
+  /** Alocação honesta de prova na carga online, quando difere do padrão. */
+  examMinutes?: { section: number; final: number };
   hours: number; totalMinutes?: number; onlineMinutes?: number;
   recommendedPracticeMinutes?: number; recommendedPracticeHours?: number;
   category?: string; prerequisite: string; published: boolean; modules: CourseModule[];
@@ -468,7 +475,8 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
   });
   const totalMinutes = modules.reduce((sum, m) =>
     sum + (m.introMinutes || 0) + m.lessons.reduce((s2, l) => s2 + l.minutes, 0), 0)
-    + modules.length * SECTION_EXAM_MINUTES + FINAL_EXAM_MINUTES;
+    + modules.length * (c.examMinutes?.section ?? SECTION_EXAM_MINUTES)
+    + (c.examMinutes?.final ?? FINAL_EXAM_MINUTES);
   const recommendedPracticeMinutes = modules.reduce((sum, m) =>
     sum + m.lessons.reduce((s2, l) => s2 + (l.practiceMinutes || 0), 0), 0);
   const onlineMinutes = totalMinutes - recommendedPracticeMinutes;
@@ -579,7 +587,8 @@ export type CertificateExamInfo = { examVersion?: string | null; finalPassedAt?:
 export async function issueCertificates(
   email: string, name: string, workshopId: string, progress: EscolaProgressItem[],
   finalPassedCourseIds?: Set<string>,
-  examInfoByCourse?: Record<string, CertificateExamInfo>
+  examInfoByCourse?: Record<string, CertificateExamInfo>,
+  practiceCompleteCourseIds?: Set<string>
 ): Promise<CourseCertificate[]> {
   const done = new Set(progress.filter((p) => p.completedAt).map((p) => p.lessonId));
   const courses = await listCourses(true);
@@ -610,6 +619,11 @@ export async function issueCertificates(
   for (const course of courses) {
     if (certs.some((c) => c.courseId === course.id)) continue;
     if (finalPassedCourseIds && !finalPassedCourseIds.has(course.id)) continue;
+    // P0 Santé: certificado NOVO só com a prática mínima conferida
+    // registrada no servidor. Certificado já emitido (acima) não é
+    // revogado nem refeito por esta regra.
+    if (course.practiceArtifacts?.length && practiceCompleteCourseIds
+      && !practiceCompleteCourseIds.has(course.id)) continue;
     const ids = courseLessonIds(course);
     if (!ids.length || !ids.every((id) => done.has(id))) continue;
     const examInfo = examInfoByCourse?.[course.id];
