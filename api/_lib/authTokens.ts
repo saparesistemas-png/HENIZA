@@ -19,6 +19,9 @@ export type TokenPayload = {
   workshopName?: string;
   /** Só HENIZA (login env). Gestor de oficina NÃO é platformAdmin. */
   platformAdmin?: boolean;
+  /** Versão da sessão do usuário: trocar setor/senha/desativar sobe a
+   *  versão no cadastro e o token antigo cai na guarda de sessão. */
+  sv?: number;
   iat: number;
   exp: number;
 };
@@ -58,6 +61,7 @@ export function signToken(
     workshopId?: string;
     workshopName?: string;
     platformAdmin?: boolean;
+    sessionVersion?: number;
   },
   ttlSec = 60 * 60 * 12
 ): { token: string; exp: number } {
@@ -73,6 +77,7 @@ export function signToken(
     workshopId: user.workshopId,
     workshopName: user.workshopName || user.workshop,
     platformAdmin: user.platformAdmin === true,
+    sv: user.sessionVersion || 1,
     iat: now,
     exp: now + ttlSec,
   };

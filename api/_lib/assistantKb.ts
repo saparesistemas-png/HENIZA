@@ -231,12 +231,12 @@ export const ASSISTANT_KB: AssistantEntry[] = [
   {
     id: 'equipe-logins',
     sectors: ['gestor', 'plataforma'],
-    keywords: ['equipe', 'pes', 'login da equipe', 'cadastrar usuario', 'senha do funcionario', 'desativar usuario', 'redefinir senha', 'escala', 'cobertura', 'convidar pessoa', 'quem esta em cada setor'],
+    keywords: ['equipe', 'pes', 'login da equipe', 'cadastrar usuario', 'senha do funcionario', 'desativar usuario', 'redefinir senha', 'escala', 'cobertura', 'convidar pessoa', 'quem esta em cada setor', 'presenca', 'falta', 'ferias', 'ficha da pessoa', 'epi', 'trilha de decisoes'],
     question: 'Como cadastro a equipe e os logins?',
     answer:
       'Gestor: na tela de setores do OficIA, botão "Equipe" (agente PES).\n' +
-      'Lá você vê quem está em cada setor, se a fila tem cobertura, gera convite de uso único por tela e cadastra nome, e-mail, setor e senha própria de cada pessoa. Cada um entra com o seu login e só mexe no carro do seu setor; você, gestor, vê tudo. O PES sugere convite, reativação ou mensagem pronta — nada muda sem o seu toque.\n' +
-      'Dá para desativar/reativar e redefinir a senha de quem esqueceu. Usuário desativado não entra nem no OficIA nem na EDUCA.',
+      'Lá você registra a presença de hoje (presente, folga, férias, atestado ou falta, só categoria e datas), vê a cobertura real da fila — login ativo de quem está ausente não cobre setor —, a ficha de cada pessoa (função, admissão, turno, EPI entregue e curso EDUCA exigido com progresso real) e a trilha de decisões do PES. Gera convite de uso único por tela (Gestão pede confirmação reforçada) e cadastra nome, e-mail, setor e senha própria de cada pessoa. Cada um entra com o seu login e só mexe no carro do seu setor; você, gestor, vê tudo. O PES sugere convite, reativação com contexto ou mensagem pronta — nada muda sem o seu toque, e aprovar/recusar fica registrado.\n' +
+      'Trocar setor, redefinir senha ou desativar derruba a sessão antiga na hora. Usuário desativado não entra nem no OficIA nem na EDUCA. Foto/áudio para o PES pede confirmação de LGPD: não manda CPF, atestado ou salário.',
   },
   {
     id: 'convites-oficinas',

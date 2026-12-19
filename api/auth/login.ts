@@ -60,6 +60,7 @@ type LoginIdentity = {
   sector: Role;
   isAdmin: boolean;
   platformAdmin: boolean;
+  sessionVersion?: number;
   workshop: Workshop;
 };
 
@@ -75,6 +76,7 @@ function respondLogin(res: VercelResponse, identity: LoginIdentity) {
     workshopId: identity.workshop.id,
     workshopName: identity.workshop.name,
     platformAdmin: identity.platformAdmin,
+    sessionVersion: identity.sessionVersion,
   });
   return res.status(200).json({
     ok: true,
@@ -146,6 +148,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         sector: 'gestor',
         isAdmin: true,
         platformAdmin: true,
+        sessionVersion: gestor?.sessionVersion,
         workshop,
       });
     }
@@ -175,6 +178,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         // platformAdmin cadastrado só existe via bootstrap do env; o
         // e-mail dele é o do env e cai no ramo 1 acima.
         platformAdmin: false,
+        sessionVersion: shopUser.sessionVersion,
         workshop,
       });
     }

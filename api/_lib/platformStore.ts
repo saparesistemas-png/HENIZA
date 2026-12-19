@@ -790,7 +790,7 @@ type Responder = {
 async function shopUserRecord(email: string): Promise<Record<string, unknown> | null> {
   if (isPostgresEnabled()) {
     const r = await query(
-      `SELECT email, workshop_id, active FROM heniza_shop_users WHERE email = $1`,
+      `SELECT email, workshop_id, active, sector, session_version FROM heniza_shop_users WHERE email = $1`,
       [email]
     );
     if (r?.rows[0]) return r.rows[0] as Record<string, unknown>;
@@ -805,6 +805,8 @@ async function shopUserRecord(email: string): Promise<Record<string, unknown> | 
         email: found.email,
         workshop_id: found.workshopId || DEFAULT_WORKSHOP_ID,
         active: found.active !== false,
+        sector: found.sector,
+        session_version: Number(found.sessionVersion) || 1,
       };
     }
   }
@@ -847,6 +849,14 @@ export async function requireWorkshopSession(
       }
       if (String(record.workshop_id || DEFAULT_WORKSHOP_ID) !== workshopId) {
         res.status(401).json({ ok: false, error: 'Sessão inválida ou expirada' });
+        return null;
+      }
+      // Revogação completa: trocar setor/papel, redefinir senha ou
+      // desativar sobe session_version; token de versão antiga (ou
+      // legado sem versão, depois de uma revogação) cai aqui.
+      const currentVersion = Number(record.session_version) || 1;
+      if ((payload.sv || 1) !== currentVersion) {
+        res.status(401).json({ ok: false, error: 'Sessão encerrada por mudança de acesso. Faça login de novo.' });
         return null;
       }
     }

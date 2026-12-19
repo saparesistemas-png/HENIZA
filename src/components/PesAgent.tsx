@@ -87,6 +87,7 @@ export default function PesAgent({ setSuccessToast, onApproveSuggestion }: Props
   const [adjustOpen, setAdjustOpen] = useState(false);
   const [adjustText, setAdjustText] = useState('');
   const [recording, setRecording] = useState(false);
+  const [lgpdAck, setLgpdAck] = useState(false);
   const [recordSeconds, setRecordSeconds] = useState(0);
 
   const photoRef = useRef<HTMLInputElement | null>(null);
@@ -105,6 +106,10 @@ export default function PesAgent({ setSuccessToast, onApproveSuggestion }: Props
   };
 
   const ask = async (adjustment?: string) => {
+    if ((image || video || audio) && !lgpdAck) {
+      setSuccessToast('Confirma o aviso de LGPD antes de mandar foto, vídeo ou áudio para a IA.');
+      return;
+    }
     setLoading(true);
     try {
       const json = await post({
@@ -128,9 +133,10 @@ export default function PesAgent({ setSuccessToast, onApproveSuggestion }: Props
     try {
       if (s.action) {
         await onApproveSuggestion(s);
+        await post({ action: 'decision', decision: 'approved', suggestion: s, result: 'executado pelo gestor na tela' }).catch(() => undefined);
       } else {
         await post({ action: 'decision', decision: 'approved', suggestion: s });
-        setSuccessToast('Sugestão aprovada.');
+        setSuccessToast('Sugestão aprovada e registrada na trilha.');
       }
       setAppliedIds((prev) => [...prev, s.id]);
     } catch (error) {
@@ -234,6 +240,14 @@ export default function PesAgent({ setSuccessToast, onApproveSuggestion }: Props
 
       {(image || video || audio) && (
         <div className="space-y-2">
+          <label className="flex items-start gap-2 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs leading-relaxed text-amber-100">
+            <input type="checkbox" checked={lgpdAck} onChange={(e) => setLgpdAck(e.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>
+              <strong>Aviso LGPD:</strong> foto, vídeo e áudio vão para a IA ler. Não manda documento com
+              CPF, atestado, salário ou dado de saúde da equipe. No texto, CPF/e-mail/telefone são
+              mascarados e os nomes vão só com iniciais.
+            </span>
+          </label>
           {image && (
             <span className="relative block">
               <img src={image} alt="Foto enviada para o PES" className="max-h-52 w-full rounded-xl object-cover border border-tech-borda" />
@@ -307,7 +321,7 @@ export default function PesAgent({ setSuccessToast, onApproveSuggestion }: Props
               onClick={() => {
                 void post({ action: 'decision', decision: 'rejected', suggestion: draft.suggestions[0] }).catch(() => undefined);
                 setDraft(null);
-                setSuccessToast('Recusado. O PES aprende com isso.');
+                setSuccessToast('Recusado e registrado na trilha de decisões.');
               }}
               className="flex min-h-[52px] items-center justify-center gap-1.5 rounded-xl border border-red-500/40 bg-red-500/10 px-3 py-3 text-sm font-black text-red-300 disabled:opacity-50"
             >

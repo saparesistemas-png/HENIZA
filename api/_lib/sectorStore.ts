@@ -44,6 +44,8 @@ export type ShopUser = {
   id: string; name: string; email: string; sector: Role; workshop?: string;
   workshopId: string; platformAdmin: boolean;
   active: boolean; createdAt: string;
+  /** Sobe ao trocar setor, redefinir senha ou desativar: token antigo cai. */
+  sessionVersion: number;
 };
 export type StoredUser = ShopUser & { passwordHash: string; salt: string };
 
@@ -155,6 +157,7 @@ async function ensureSchema(): Promise<boolean> {
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS diagnosis JSONB;
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS budget JSONB;
       ALTER TABLE heniza_os_flow ADD COLUMN IF NOT EXISTS stage TEXT;
+      ALTER TABLE heniza_shop_users ADD COLUMN IF NOT EXISTS session_version INT NOT NULL DEFAULT 1;
       CREATE TABLE IF NOT EXISTS heniza_sector_invites (
         id TEXT PRIMARY KEY, code_hash TEXT NOT NULL UNIQUE,
         workshop_id TEXT NOT NULL, sector TEXT NOT NULL,
@@ -175,6 +178,7 @@ function userFromDb(r: Record<string, unknown>): StoredUser {
     workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     platformAdmin: r.platform_admin === true,
     active: r.active !== false, createdAt: new Date(r.created_at as string).toISOString(),
+    sessionVersion: Number(r.session_version) || 1,
     passwordHash: String(r.password_hash), salt: String(r.salt),
   };
 }
@@ -182,11 +186,13 @@ const publicUser = (u: StoredUser, workshopName?: string): ShopUser => ({
   id: u.id, name: u.name, email: u.email, sector: u.sector,
   workshop: workshopName || u.workshop, workshopId: u.workshopId,
   platformAdmin: u.platformAdmin, active: u.active, createdAt: u.createdAt,
+  sessionVersion: u.sessionVersion || 1,
 });
 
 function normalizeMemoryUser(u: StoredUser): StoredUser {
   if (!u.workshopId) u.workshopId = DEFAULT_WORKSHOP_ID;
   if (u.platformAdmin === undefined) u.platformAdmin = false;
+  if (!u.sessionVersion) u.sessionVersion = 1;
   return u;
 }
 
@@ -225,15 +231,15 @@ async function saveStoredUser(user: StoredUser): Promise<StoredUser | null> {
   if (await ensureSchema()) {
     const r = await query(
       `INSERT INTO heniza_shop_users
-         (id,name,email,sector,workshop,password_hash,salt,active,created_at,workshop_id,platform_admin)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
+         (id,name,email,sector,workshop,password_hash,salt,active,created_at,workshop_id,platform_admin,session_version)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)
        ON CONFLICT (email) DO UPDATE SET
          name=$2, sector=$4, workshop=$5, password_hash=$6, salt=$7, active=$8,
-         platform_admin=$11
+         platform_admin=$11, session_version=$12
        WHERE heniza_shop_users.workshop_id = EXCLUDED.workshop_id
        RETURNING *`,
       [user.id, user.name, user.email, user.sector, user.workshop || null, user.passwordHash,
-       user.salt, user.active, user.createdAt, user.workshopId, user.platformAdmin]
+       user.salt, user.active, user.createdAt, user.workshopId, user.platformAdmin, user.sessionVersion || 1]
     );
     if (r?.rows[0]) return userFromDb(r.rows[0] as Record<string, unknown>);
     if (r) return null; // e-mail pertence a outra oficina: não sequestra
@@ -293,6 +299,13 @@ export async function upsertShopUser(
     platformAdmin: existing?.platformAdmin === true,
     active: input.active === undefined ? existing?.active ?? true : Boolean(input.active),
     createdAt: existing?.createdAt || now(),
+    // Revogação completa: trocar setor/papel, redefinir senha ou
+    // desativar/reativar sobe a versão e derruba a sessão antiga.
+    sessionVersion: existing
+      ? (existing.sessionVersion || 1) + (
+          existing.sector !== sector || password.length >= minPassword ||
+          (input.active !== undefined && Boolean(input.active) !== existing.active) ? 1 : 0)
+      : 1,
     passwordHash: cred.hash, salt: cred.salt,
   };
   const saved = await saveStoredUser(user);
@@ -328,6 +341,8 @@ export async function bootstrapGestor(
       platformAdmin: true,
       active: true,
       createdAt: existing?.createdAt || now(),
+      // Bootstrap do env não derruba a sessão a cada login.
+      sessionVersion: existing?.sessionVersion || 1,
       passwordHash: cred.hash,
       salt: cred.salt,
     };

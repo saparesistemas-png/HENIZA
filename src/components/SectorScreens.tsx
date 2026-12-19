@@ -978,11 +978,13 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
   const onboardingDone = onboarding.every((s) => s.done);
 
   const createInvite = async () => {
+    if (inviteSector === 'gestor' &&
+      !window.confirm('Convite de Gestão cria outro gestor com acesso total à oficina. Gerar mesmo assim?')) return;
     setInviting(true);
     try {
       const res = await fetch('/api/users', {
         method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({ action: 'create-sector-invite', sector: inviteSector }),
+        body: JSON.stringify({ action: 'create-sector-invite', sector: inviteSector, confirmGestor: inviteSector === 'gestor' }),
       });
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não deu para gerar o convite agora.');
@@ -1176,6 +1178,22 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
 // ---------------------------------------------------------------------------
 
 type TeamUser = { id: string; name: string; email: string; sector: string; active: boolean };
+type PesPresence = { userId: string; status: string; from: string; to: string };
+type PesProfile = {
+  userId: string; funcao: string; admissao: string; turno: string;
+  epiEntregueEm: string; epiDescricao: string; cursoExigidoId: string;
+  desligadoEm: string; desligadoMotivo: string;
+};
+type PesDecision = { id: string; title: string; decision: string; result: string; by: string; at: string };
+type PesCourseStatus = { userId: string; cursoTitulo: string; progressoPct: number | null; certificado: boolean };
+const PRESENCE_OPTIONS = [
+  { value: 'presente', label: 'Presente' },
+  { value: 'folga', label: 'Folga' },
+  { value: 'ferias', label: 'Férias' },
+  { value: 'atestado', label: 'Atestado' },
+  { value: 'falta', label: 'Falta' },
+];
+const presenceLabel = (v?: string) => PRESENCE_OPTIONS.find((o) => o.value === v)?.label || 'Sem registro';
 
 const TEAM_SCREENS = [
   { id: 'recepcao', label: 'Recepção', agent: 'REC', roles: ['recepcao', 'entrega'], stages: ['recepcao', 'entrega'] },
@@ -1201,17 +1219,47 @@ export function EquipeScreen({ setSuccessToast }: Props) {
   const [form, setForm] = useState({ name: '', email: '', sector: 'diagnostico', password: '' });
   const [inviteSector, setInviteSector] = useState('diagnostico');
   const [inviteCode, setInviteCode] = useState<{ code: string; screen: string } | null>(null);
+  const [presence, setPresence] = useState<PesPresence[]>([]);
+  const [profiles, setProfiles] = useState<PesProfile[]>([]);
+  const [decisions, setDecisions] = useState<PesDecision[]>([]);
+  const [courses, setCourses] = useState<{ id: string; title: string }[]>([]);
+  const [courseStatus, setCourseStatus] = useState<PesCourseStatus[]>([]);
+  const [today, setToday] = useState('');
+  const [presenceDraft, setPresenceDraft] = useState<Record<string, { status: string; from: string; to: string }>>({});
+  const [profileUserId, setProfileUserId] = useState('');
+  const [profileForm, setProfileForm] = useState({
+    funcao: '', admissao: '', turno: '', epiEntregueEm: '', epiDescricao: '',
+    cursoExigidoId: '', desligadoEm: '', desligadoMotivo: '',
+  });
+
+  const postPes = async (body: Record<string, unknown>) => {
+    const res = await fetch('/api/pes', {
+      method: 'POST', headers: authHeaders(), body: JSON.stringify(body),
+    });
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não consegui falar com o PES agora.');
+    return json;
+  };
 
   const load = useCallback(async () => {
     try {
-      const [os, res] = await Promise.all([
+      const [os, res, pes] = await Promise.all([
         fetchOs(),
         fetch('/api/users', { headers: authHeaders() }),
+        postPes({ action: 'state' }).catch(() => null),
       ]);
       setItems(os);
       const json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok) throw new Error(json?.error || 'Não consegui carregar a equipe.');
       setUsers(json.items || []);
+      if (pes) {
+        setPresence(pes.presence || []);
+        setProfiles(pes.profiles || []);
+        setDecisions(pes.decisions || []);
+        setCourses(pes.courses || []);
+        setCourseStatus(pes.people || []);
+        setToday(pes.today || '');
+      }
     } catch (error) {
       setSuccessToast(error instanceof Error ? error.message : 'Não consegui carregar a Equipe.');
     } finally {
@@ -1231,9 +1279,11 @@ export function EquipeScreen({ setSuccessToast }: Props) {
   };
 
   const saveUser = async (body: Record<string, unknown>, done: string) => {
+    if (body.sector === 'gestor' &&
+      !window.confirm('Acesso de Gestor é a chave da oficina inteira. Salvar mesmo assim?')) return;
     setBusy(true);
     try {
-      const json = await postUsers(body);
+      const json = await postUsers({ ...body, confirmGestor: body.sector === 'gestor' });
       if (Array.isArray(json.items)) setUsers(json.items);
       else await load();
       setSuccessToast(done);
@@ -1245,7 +1295,11 @@ export function EquipeScreen({ setSuccessToast }: Props) {
   };
 
   const createInvite = async (sector: string) => {
-    const json = await postUsers({ action: 'create-sector-invite', sector });
+    if (sector === 'gestor' &&
+      !window.confirm('Convite de Gestão cria outro gestor com acesso total à oficina. Gerar mesmo assim?')) {
+      throw new Error('Convite de Gestão não gerado.');
+    }
+    const json = await postUsers({ action: 'create-sector-invite', sector, confirmGestor: sector === 'gestor' });
     setInviteCode({ code: json.invite.code, screen: json.invite.screen });
     setSuccessToast(`Convite da tela ${json.invite.screen} gerado. Copia e manda para a pessoa.`);
   };
@@ -1267,13 +1321,63 @@ export function EquipeScreen({ setSuccessToast }: Props) {
   };
 
   const ativos = items.filter((o) => o.stage !== 'entregue' && o.status !== 'entregue');
+  const presenceByUser = new Map<string, PesPresence>(presence.map((x) => [x.userId, x]));
   const cobertura = TEAM_SCREENS.map((screen) => {
     const people = users.filter((u) => screen.roles.includes(u.sector));
     const activePeople = people.filter((u) => u.active);
+    const presentPeople = activePeople.filter((u) => presenceByUser.get(u.id)?.status === 'presente');
+    const absentPeople = activePeople.filter((u) => {
+      const st = presenceByUser.get(u.id)?.status;
+      return st && st !== 'presente';
+    });
+    const unrecorded = activePeople.filter((u) => !presenceByUser.has(u.id));
     const cars = ativos.filter((o) => screen.stages.includes(o.stage || ''));
-    return { ...screen, activePeople, inactive: people.length - activePeople.length, cars };
+    return {
+      ...screen, activePeople, presentPeople, absentPeople, unrecorded,
+      inactive: people.length - activePeople.length, cars,
+    };
   });
-  const semCobertura = cobertura.filter((t) => t.id !== 'gestao' && t.cars.length > 0 && t.activePeople.length === 0);
+  const semCobertura = cobertura.filter((t) => t.id !== 'gestao' && t.cars.length > 0 && t.presentPeople.length === 0);
+
+  const savePresence = async (u: TeamUser) => {
+    const draft = presenceDraft[u.id] || {
+      status: presenceByUser.get(u.id)?.status || 'presente',
+      from: presenceByUser.get(u.id)?.from || today,
+      to: presenceByUser.get(u.id)?.to || today,
+    };
+    setBusy(true);
+    try {
+      const json = await postPes({ action: 'set-presence', userId: u.id, ...draft });
+      setPresence(json.presence || []);
+      setSuccessToast(`Presença de ${u.name}: ${presenceLabel(draft.status)}.`);
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui registrar a presença.');
+    } finally { setBusy(false); }
+  };
+
+  const openProfile = (userId: string) => {
+    setProfileUserId(userId);
+    const prof = profiles.find((x) => x.userId === userId);
+    setProfileForm({
+      funcao: prof?.funcao || '', admissao: prof?.admissao || '', turno: prof?.turno || '',
+      epiEntregueEm: prof?.epiEntregueEm || '', epiDescricao: prof?.epiDescricao || '',
+      cursoExigidoId: prof?.cursoExigidoId || '', desligadoEm: prof?.desligadoEm || '',
+      desligadoMotivo: prof?.desligadoMotivo || '',
+    });
+  };
+
+  const saveProfile = async () => {
+    if (!profileUserId) return;
+    setBusy(true);
+    try {
+      const json = await postPes({ action: 'save-profile', userId: profileUserId, ...profileForm });
+      setProfiles(json.profiles || []);
+      setSuccessToast('Ficha da pessoa salva.');
+      void load();
+    } catch (error) {
+      setSuccessToast(error instanceof Error ? error.message : 'Não consegui salvar a ficha.');
+    } finally { setBusy(false); }
+  };
 
   return (
     <section className="mx-auto max-w-3xl space-y-4 px-1 sm:px-0">
@@ -1281,7 +1385,7 @@ export function EquipeScreen({ setSuccessToast }: Props) {
         <div>
           <h2 className="text-xl font-black text-white">Equipe</h2>
           <p className="text-xs text-slate-400">
-            Quem está em cada setor, se a fila tem cobertura e os logins da oficina — com o PES.
+            Presença de hoje, cobertura real da fila, ficha da pessoa e logins — com o PES. Login ativo de quem está ausente não cobre setor.
           </p>
         </div>
         <button
@@ -1302,8 +1406,8 @@ export function EquipeScreen({ setSuccessToast }: Props) {
             <div className="rounded-2xl border border-red-500/40 bg-red-500/10 p-4">
               <p className="text-sm font-black text-red-300">Setor com fila e sem cobertura</p>
               <p className="mt-1 text-sm text-red-100">
-                {semCobertura.map((t) => `${t.label} (${t.cars.length} carro(s))`).join(' · ')} — nenhuma
-                pessoa ativa com login nesse setor. Convida alguém aqui embaixo ou pede a sugestão do PES.
+                {semCobertura.map((t) => `${t.label} (${t.cars.length} carro(s))`).join(' · ')} — ninguém
+                presente registrado hoje nesse setor. Registra a presença aqui embaixo ou pede a sugestão do PES.
               </p>
             </div>
           )}
@@ -1315,19 +1419,23 @@ export function EquipeScreen({ setSuccessToast }: Props) {
                   {t.label} <span className="text-tech-destaque">· {t.agent}</span>
                 </p>
                 <p className="mt-1 text-xl font-black text-white">
-                  {t.activePeople.length} pessoa(s)
+                  {t.presentPeople.length} presente(s)
                 </p>
                 <p className="mt-0.5 text-xs text-slate-400">
-                  {t.activePeople.length
-                    ? t.activePeople.map((u) => u.name).join(', ')
-                    : 'ninguém ativo com login'}
+                  {t.presentPeople.length
+                    ? t.presentPeople.map((u) => u.name).join(', ')
+                    : 'ninguém presente registrado'}
+                  {t.absentPeople.length > 0
+                    ? ` · ausente(s): ${t.absentPeople.map((u) => `${u.name} (${presenceLabel(presenceByUser.get(u.id)?.status)})`).join(', ')}`
+                    : ''}
+                  {t.unrecorded.length > 0 ? ` · sem registro: ${t.unrecorded.map((u) => u.name).join(', ')}` : ''}
                   {t.inactive > 0 ? ` · ${t.inactive} desativado(s)` : ''}
                 </p>
                 {t.id !== 'gestao' && (
                   <p className="mt-1 text-xs font-bold text-tech-destaque">
                     {t.cars.length} carro(s) na fila
-                    {t.activePeople.length > 0 && t.cars.length > 0
-                      ? ` · ${(Math.round((t.cars.length / t.activePeople.length) * 10) / 10)} por pessoa`
+                    {t.presentPeople.length > 0 && t.cars.length > 0
+                      ? ` · ${(Math.round((t.cars.length / t.presentPeople.length) * 10) / 10)} por pessoa presente`
                       : ''}
                   </p>
                 )}
@@ -1336,6 +1444,153 @@ export function EquipeScreen({ setSuccessToast }: Props) {
           </div>
 
           <PesAgent setSuccessToast={setSuccessToast} onApproveSuggestion={approveSuggestion} />
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Presença de hoje{today ? ` · ${today.split('-').reverse().join('/')}` : ''}
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Cobertura só conta quem está presente. Folga, férias, atestado e falta guardam só a
+              categoria e as datas — sem detalhe de saúde.
+            </p>
+            <ul className="space-y-1.5">
+              {users.filter((u) => u.active).map((u) => {
+                const current = presenceByUser.get(u.id);
+                const draft = presenceDraft[u.id] || {
+                  status: current?.status || 'presente',
+                  from: current?.from || today, to: current?.to || today,
+                };
+                const setDraft = (patch: Partial<typeof draft>) =>
+                  setPresenceDraft((prev) => ({ ...prev, [u.id]: { ...draft, ...patch } }));
+                return (
+                  <li key={u.id} className="space-y-2 rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2.5">
+                    <p className="text-sm text-slate-300">
+                      <strong className="text-white">{u.name}</strong>
+                      {' · '}{TEAM_SECTORS.find((x) => x.value === u.sector)?.label || u.sector}
+                      {' · '}<span className={current?.status === 'presente' ? 'font-black text-emerald-300' : 'font-black text-amber-300'}>
+                        {presenceLabel(current?.status)}
+                      </span>
+                    </p>
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select
+                        value={draft.status} disabled={busy} aria-label={`Presença de ${u.name}`}
+                        onChange={(e) => setDraft({ status: e.target.value })}
+                        className="min-h-[44px] rounded-lg border border-tech-borda bg-tech-cartao px-2 py-2 text-xs font-bold text-slate-200"
+                      >
+                        {PRESENCE_OPTIONS.map((o) => <option key={o.value} value={o.value}>{o.label}</option>)}
+                      </select>
+                      <input type="date" value={draft.from} disabled={busy} aria-label={`De ${u.name}`}
+                        onChange={(e) => setDraft({ from: e.target.value })}
+                        className="min-h-[44px] rounded-lg border border-tech-borda bg-tech-cartao px-2 py-2 text-xs font-bold text-slate-200" />
+                      <input type="date" value={draft.to} disabled={busy} aria-label={`Até ${u.name}`}
+                        onChange={(e) => setDraft({ to: e.target.value })}
+                        className="min-h-[44px] rounded-lg border border-tech-borda bg-tech-cartao px-2 py-2 text-xs font-bold text-slate-200" />
+                      <button type="button" disabled={busy} onClick={() => void savePresence(u)}
+                        className="min-h-[44px] rounded-lg bg-tech-destaque px-3 py-2 text-xs font-black text-tech-fundo disabled:opacity-50">
+                        Registrar
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+              {users.filter((u) => u.active).length === 0 && (
+                <li className="text-sm text-slate-500">Nenhuma pessoa ativa ainda — convida a primeira aqui embaixo.</li>
+              )}
+            </ul>
+          </div>
+
+          <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+            <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+              Ficha da pessoa — função, turno, EPI e curso EDUCA
+            </h3>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Sem CPF e sem salário aqui: isso fica na folha, com o contador. O curso exigido lê o
+              progresso real da EDUCA com o login da pessoa.
+            </p>
+            <select
+              value={profileUserId} onChange={(e) => openProfile(e.target.value)}
+              className={`${inputCls} min-h-[52px]`} aria-label="Pessoa da ficha"
+            >
+              <option value="">Escolhe a pessoa…</option>
+              {users.map((u) => <option key={u.id} value={u.id}>{u.name}{u.active ? '' : ' (desativado)'}</option>)}
+            </select>
+            {profileUserId && (
+              <>
+                <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                  <input value={profileForm.funcao} onChange={(e) => setProfileForm({ ...profileForm, funcao: e.target.value })}
+                    placeholder="Função (ex.: mecânico de diagnóstico)" className={`${inputCls} min-h-[52px]`} />
+                  <input value={profileForm.turno} onChange={(e) => setProfileForm({ ...profileForm, turno: e.target.value })}
+                    placeholder="Turno (ex.: seg–sex 8h–18h)" className={`${inputCls} min-h-[52px]`} />
+                  <label className="text-xs font-bold text-slate-400">Admissão
+                    <input type="date" value={profileForm.admissao}
+                      onChange={(e) => setProfileForm({ ...profileForm, admissao: e.target.value })}
+                      className={`${inputCls} mt-1 min-h-[52px]`} />
+                  </label>
+                  <label className="text-xs font-bold text-slate-400">EPI entregue em
+                    <input type="date" value={profileForm.epiEntregueEm}
+                      onChange={(e) => setProfileForm({ ...profileForm, epiEntregueEm: e.target.value })}
+                      className={`${inputCls} mt-1 min-h-[52px]`} />
+                  </label>
+                  <input value={profileForm.epiDescricao} onChange={(e) => setProfileForm({ ...profileForm, epiDescricao: e.target.value })}
+                    placeholder="EPI entregue (ex.: luva, óculos, protetor auricular)" className={`${inputCls} min-h-[52px]`} />
+                  <select value={profileForm.cursoExigidoId}
+                    onChange={(e) => setProfileForm({ ...profileForm, cursoExigidoId: e.target.value })}
+                    className={`${inputCls} min-h-[52px]`} aria-label="Curso EDUCA exigido">
+                    <option value="">Curso EDUCA exigido: nenhum</option>
+                    {courses.map((c) => <option key={c.id} value={c.id}>{c.title}</option>)}
+                  </select>
+                  <label className="text-xs font-bold text-slate-400">Desligado em (se saiu)
+                    <input type="date" value={profileForm.desligadoEm}
+                      onChange={(e) => setProfileForm({ ...profileForm, desligadoEm: e.target.value })}
+                      className={`${inputCls} mt-1 min-h-[52px]`} />
+                  </label>
+                  <input value={profileForm.desligadoMotivo} onChange={(e) => setProfileForm({ ...profileForm, desligadoMotivo: e.target.value })}
+                    placeholder="Motivo interno do desligamento" className={`${inputCls} min-h-[52px]`} />
+                </div>
+                <button type="button" disabled={busy} onClick={() => void saveProfile()}
+                  className="flex min-h-[52px] w-full items-center justify-center gap-2 rounded-xl bg-tech-destaque px-4 py-3 text-sm font-black text-tech-fundo disabled:opacity-50">
+                  Salvar ficha
+                </button>
+              </>
+            )}
+            {users.length > 0 && (
+              <div className="space-y-1.5">
+                <p className="text-xs font-black uppercase text-slate-400">Matriz função × curso exigido</p>
+                {users.map((u) => {
+                  const prof = profiles.find((x) => x.userId === u.id);
+                  const st = courseStatus.find((x) => x.userId === u.id);
+                  return (
+                    <p key={u.id} className="rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2 text-xs text-slate-300">
+                      <strong className="text-white">{u.name}</strong>
+                      {' · '}{prof?.funcao || 'função não registrada'}
+                      {' · '}{st?.cursoTitulo
+                        ? `${st.cursoTitulo}: ${st.certificado ? 'certificado ✓' : `${st.progressoPct ?? 0}% das lições`}`
+                        : 'sem curso exigido'}
+                      {prof?.epiEntregueEm ? ` · EPI ${prof.epiEntregueEm.split('-').reverse().join('/')}` : ' · EPI sem registro'}
+                    </p>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {decisions.length > 0 && (
+            <div className="space-y-2 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
+              <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
+                Trilha de decisões do PES
+              </h3>
+              {decisions.slice(0, 10).map((d) => (
+                <p key={d.id} className="rounded-xl border border-tech-borda bg-tech-fundo px-3 py-2 text-xs text-slate-300">
+                  <strong className={d.decision === 'approved' ? 'text-emerald-300' : d.decision === 'adjusted' ? 'text-amber-300' : 'text-red-300'}>
+                    {d.decision === 'approved' ? 'Aprovado' : d.decision === 'adjusted' ? 'Ajuste' : 'Recusado'}
+                  </strong>
+                  {' · '}{d.title || d.result}
+                  {' · '}{new Date(d.at).toLocaleString('pt-BR')}
+                  {d.by ? ` · por ${d.by}` : ''}
+                </p>
+              ))}
+            </div>
+          )}
 
           <div className="space-y-3 rounded-2xl border border-tech-borda bg-tech-cartao p-4">
             <h3 className="text-sm font-black uppercase tracking-wide text-tech-destaque">
@@ -1421,7 +1676,7 @@ export function EquipeScreen({ setSuccessToast }: Props) {
                       aria-label={`Setor de ${u.name}`}
                       onChange={(e) => void saveUser(
                         { name: u.name, email: u.email, sector: e.target.value, password: '' },
-                        `${u.name} agora é do setor ${TEAM_SECTORS.find((s) => s.value === e.target.value)?.label || e.target.value}. Vale no próximo login dela.`,
+                        `${u.name} agora é do setor ${TEAM_SECTORS.find((s) => s.value === e.target.value)?.label || e.target.value}. A sessão antiga caiu na hora.`,
                       )}
                       className="min-h-[44px] rounded-lg border border-tech-borda bg-tech-cartao px-2 py-2 text-xs font-bold text-slate-200"
                     >
@@ -1457,7 +1712,7 @@ export function EquipeScreen({ setSuccessToast }: Props) {
               )}
             </ul>
             <p className="text-[11px] leading-relaxed text-slate-500">
-              Troca de setor vale no próximo login da pessoa. Desativar barra o acesso na hora.
+              Trocar setor, redefinir senha ou desativar derruba a sessão antiga na hora — a pessoa entra de novo com o acesso novo.
               Cada passagem de setor do carro fica registrada com o nome de quem fez.
             </p>
           </div>

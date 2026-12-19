@@ -1111,12 +1111,23 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
       if (req.method === 'POST') {
         const body = (req.body || {}) as Record<string, unknown>;
         if (String(body.action || '') === 'create-sector-invite') {
+          // Convite de Gestão cria outro gestor: confirmação reforçada
+          // do gestor atual (quem gerou já fica em created_by).
+          if (normalizeRole(body.sector) === 'gestor' && body.confirmGestor !== true) {
+            return res.status(400).json({ ok: false, error: 'Convite de Gestão cria outro gestor com acesso total. Confirme para gerar.' });
+          }
           const invite = await createSectorInvite(wid, body.sector, session.email);
           if (!invite) return res.status(400).json({ ok: false, error: 'Setor inválido para convite.' });
           return res.status(200).json({
             ok: true,
             invite: { ...invite, screen: SCREEN_LABELS[invite.sector] || invite.sector },
           });
+        }
+        if (normalizeRole(body.sector) === 'gestor' && body.confirmGestor !== true) {
+          const existingUser = await findShopUser(String(body.email || '')).catch(() => null);
+          if (!existingUser || existingUser.sector !== 'gestor') {
+            return res.status(400).json({ ok: false, error: 'Dar acesso de Gestor é dar a chave da oficina. Confirme para salvar.' });
+          }
         }
         const result = await upsertShopUser(wid, body);
         if (!result.user) {

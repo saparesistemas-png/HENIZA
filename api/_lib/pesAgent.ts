@@ -17,6 +17,24 @@ import {
   type OsFlow, type Role, type ShopUser,
 } from './sectorStore.js';
 import type { SessionContext } from './platformStore.js';
+import {
+  PRESENCE_LABELS, listDecisions, listPresence, listProfiles, recordDecision,
+  setPresence, todaySaoPaulo, upsertProfile,
+  type PesPresence, type PesProfile,
+} from './pesRhStore.js';
+import { listCourses } from './courseCatalog.js';
+import { listEscolaProgress } from './escolaProgressStore.js';
+
+/** LGPD: mascara CPF/CNPJ/e-mail/telefone antes de qualquer IA. */
+export function maskSensitive(text: string): string {
+  return String(text || '')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.-]+/g, '[e-mail]')
+    .replace(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/g, '[CNPJ]')
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[CPF]')
+    .replace(/(?:\+?55\s?)?(?:\(?\d{2}\)?\s?)?9?\d{4}[-\s]?\d{4}\b/g, '[telefone]');
+}
+const initials = (name: string) =>
+  name.trim().split(/\s+/).map((w) => w[0]?.toUpperCase()).filter(Boolean).slice(0, 3).join('.') + '.';
 
 const clean = (v: unknown, max = 300) => String(v || '').trim().slice(0, max);
 const HOUR = 3600_000;
@@ -46,6 +64,8 @@ export type PesTeam = {
   porTela: {
     id: string; label: string; agent: string;
     ativos: number; inativos: number; pessoas: string[];
+    presentes: number; presentesNomes: string[];
+    ausentes: { name: string; status: string }[]; semRegistro: string[];
     fila: number; travados: number; urgentes: number;
     esperaMediaHoras: number | null;
     /** Carros na fila por pessoa ativa; null quando ninguém cobre a tela. */
@@ -64,38 +84,56 @@ const stageSince = (os: OsFlow): number => {
 const screenOfRole = (role: Role): string =>
   PES_SCREENS.find((s) => (s.roles as readonly Role[]).includes(role))?.id || 'oficina';
 
-export function computePesTeam(users: ShopUser[], items: OsFlow[], now = Date.now()): PesTeam {
+export function computePesTeam(
+  users: ShopUser[], items: OsFlow[], now = Date.now(), presence: PesPresence[] = []
+): PesTeam {
+  const presenceByUser = new Map(presence.map((p) => [p.userId, p]));
   const ativos = items.filter((o) => o.stage !== 'entregue' && o.status !== 'entregue');
   const porTela = PES_SCREENS.map((screen) => {
     const people = users.filter((u) => screenOfRole(u.sector) === screen.id);
     const activePeople = people.filter((u) => u.active);
+    // Cobertura real = presente registrado hoje. Login ativo de quem
+    // está de férias/folga/atestado/falta não cobre setor nenhum.
+    const presentPeople = activePeople.filter((u) => presenceByUser.get(u.id)?.status === 'presente');
+    const absentPeople = activePeople
+      .map((u) => ({ u, p: presenceByUser.get(u.id) }))
+      .filter((x) => x.p && x.p.status !== 'presente');
+    const unrecorded = activePeople.filter((u) => !presenceByUser.has(u.id));
     const cars = ativos.filter((o) => screenOfRole(STAGE_SECTOR[o.stage]) === screen.id);
     const tempos = cars.map((o) => Math.max(0, (now - stageSince(o)) / HOUR));
     return {
       id: screen.id, label: screen.label, agent: screen.agent,
       ativos: activePeople.length,
       inativos: people.length - activePeople.length,
-      pessoas: activePeople.map((u) => u.name),
+      pessoas: presentPeople.map((u) => u.name),
+      presentes: presentPeople.length,
+      presentesNomes: presentPeople.map((u) => u.name),
+      ausentes: absentPeople.map((x) => ({ name: x.u.name, status: PRESENCE_LABELS[x.p!.status] })),
+      semRegistro: unrecorded.map((u) => u.name),
       fila: cars.length,
       travados: cars.filter((o) => o.status === 'travado').length,
       urgentes: cars.filter((o) => o.priority === 'alta' || o.priority === 'urgente').length,
       esperaMediaHoras: tempos.length
         ? Math.round((tempos.reduce((a, b) => a + b, 0) / tempos.length) * 10) / 10
         : null,
-      carrosPorPessoa: activePeople.length
-        ? Math.round((cars.length / activePeople.length) * 10) / 10
+      carrosPorPessoa: presentPeople.length
+        ? Math.round((cars.length / presentPeople.length) * 10) / 10
         : null,
     };
   });
   const semCobertura = porTela
-    .filter((t) => t.id !== 'gestao' && t.fila > 0 && t.ativos === 0)
+    .filter((t) => t.id !== 'gestao' && t.fila > 0 && t.presentes === 0)
     .map((t) => t.label);
   const cobertura = semCobertura.length
-    ? `Sem cobertura: ${semCobertura.join(', ')} tem carro na fila e nenhuma pessoa ativa com login nesse setor. ` +
-      'Quem está tocando é o gestor ou ninguém — convidar alguém resolve na raiz.'
+    ? `Sem cobertura real: ${semCobertura.join(', ')} tem carro na fila e ninguém presente registrado hoje nesse setor` +
+      porTela.filter((t) => semCobertura.includes(t.label)).map((t) =>
+        t.ausentes.length ? ` (${t.label}: ${t.ausentes.map((a) => `${a.name} — ${a.status}`).join(', ')})`
+          : t.semRegistro.length ? ` (${t.label}: presença de ${t.semRegistro.join(', ')} não registrada)` : ''
+      ).join('') +
+      '. Login ativo de quem está ausente não cobre a fila.'
     : porTela.every((t) => t.fila === 0)
       ? 'Nenhum carro na fila agora; cobertura se mede quando o pátio encher.'
-      : 'Todo setor com carro na fila tem pelo menos uma pessoa ativa com login.';
+      : 'Todo setor com carro na fila tem pelo menos uma pessoa presente registrada hoje.';
   return {
     totalAtivos: users.filter((u) => u.active).length,
     totalInativos: users.filter((u) => !u.active).length,
@@ -103,16 +141,24 @@ export function computePesTeam(users: ShopUser[], items: OsFlow[], now = Date.no
   };
 }
 
-export function pesSuggestions(users: ShopUser[], team: PesTeam): PesSuggestion[] {
+export function pesSuggestions(users: ShopUser[], team: PesTeam, profiles: PesProfile[] = []): PesSuggestion[] {
   const out: PesSuggestion[] = [];
   for (const tela of team.porTela) {
     if (tela.id === 'gestao') continue;
     const screen = PES_SCREENS.find((s) => s.id === tela.id)!;
-    if (tela.fila > 0 && tela.ativos === 0) {
+    if (tela.fila > 0 && tela.presentes === 0 && tela.ativos > 0 && tela.ausentes.length === 0) {
+      out.push({
+        id: `presenca-${tela.id}`,
+        title: `Registrar a presença de hoje na ${tela.label}`,
+        detail: `${tela.fila} carro(s) na fila e presença de ${tela.semRegistro.join(', ') || 'ninguém'} sem registro hoje. ` +
+          'Sem presença registrada o PES não afirma cobertura — marca presente/folga/férias/atestado/falta na tela Equipe.',
+      });
+    } else if (tela.fila > 0 && tela.presentes === 0) {
       out.push({
         id: `convidar-${tela.id}`,
         title: `Convidar uma pessoa para a tela ${tela.label}`,
-        detail: `${tela.fila} carro(s) na fila da ${tela.label} e nenhuma pessoa ativa com login nesse setor. ` +
+        detail: `${tela.fila} carro(s) na fila da ${tela.label} e ninguém presente hoje nesse setor` +
+          (tela.ausentes.length ? ` (${tela.ausentes.map((a) => `${a.name} — ${a.status}`).join(', ')})` : '') + '. ' +
           'Aprovar gera o código de convite de uso único aqui na tela — você copia e manda para a pessoa.',
         action: { type: 'invite', sector: screen.inviteSector, screen: tela.label },
       });
@@ -120,26 +166,40 @@ export function pesSuggestions(users: ShopUser[], team: PesTeam): PesSuggestion[
       out.push({
         id: `escala-${tela.id}`,
         title: `Reforçar a escala da ${tela.label}`,
-        detail: `${tela.fila} carro(s) para ${tela.ativos} pessoa(s) ativa(s) — ${tela.carrosPorPessoa} por pessoa` +
+        detail: `${tela.fila} carro(s) para ${tela.presentes} pessoa(s) presente(s) — ${tela.carrosPorPessoa} por pessoa` +
           (tela.esperaMediaHoras != null ? `, espera média de ${tela.esperaMediaHoras}h na etapa.` : '.') +
           ' Aprovar deixa a mensagem pronta para você copiar e chamar reforço; nada é enviado sozinho.',
         action: {
           type: 'message',
-          text: `Pessoal, a ${tela.label} está com ${tela.fila} carros na fila para ${tela.ativos} pessoa(s). ` +
-            'Quem puder reforçar esse setor hoje, me chama aqui. Obrigado!',
+          text: `Pessoal, a ${tela.label} está com ${tela.fila} carros na fila para ${tela.presentes} pessoa(s) presente(s). ` +
+            'Quem está presente hoje e puder reforçar esse setor dentro do seu horário, me chama aqui. Obrigado!',
         },
       });
     }
   }
+  // Reativação nunca cega: só sugere com contexto de desligamento
+  // registrado na ficha e sem justa causa. Sem registro, pede conferência.
+  const profileByUser = new Map(profiles.map((p) => [p.userId, p]));
   const inativo = users.find((u) => !u.active);
   if (inativo && out.length < 4) {
-    out.push({
-      id: `reativar-${inativo.id}`,
-      title: `Reativar o login de ${inativo.name}`,
-      detail: `${inativo.name} está desativado(a) e não entra no sistema. ` +
-        'Se voltou para a equipe, aprovar reativa o acesso na hora — a pessoa entra com a senha que já tinha.',
-      action: { type: 'reactivate', name: inativo.name, email: inativo.email, sector: inativo.sector },
-    });
+    const prof = profileByUser.get(inativo.id);
+    const motivo = (prof?.desligadoMotivo || '').toLowerCase();
+    if (prof?.desligadoEm && motivo && !motivo.includes('justa causa')) {
+      out.push({
+        id: `reativar-${inativo.id}`,
+        title: `Reativar o login de ${inativo.name}`,
+        detail: `${inativo.name} foi desativado(a) em ${prof.desligadoEm} (${prof.desligadoMotivo}). ` +
+          'Se voltou para a equipe, aprovar reativa o acesso — a sessão antiga continua revogada e a pessoa entra com a senha dela.',
+        action: { type: 'reactivate', name: inativo.name, email: inativo.email, sector: inativo.sector },
+      });
+    } else if (!motivo.includes('justa causa')) {
+      out.push({
+        id: `conferir-reativacao-${inativo.id}`,
+        title: `Conferir antes de reativar ${inativo.name}`,
+        detail: `${inativo.name} está desativado(a) sem data/motivo de desligamento na ficha. ` +
+          'O PES não sugere reativar sem contexto — registra o desligamento na ficha da pessoa e decide você.',
+      });
+    }
   }
   if (team.totalAtivos <= 1 && out.length < 4) {
     out.push({
@@ -167,7 +227,9 @@ function fallbackSummary(team: PesTeam): string {
       'Convida a primeira pessoa aqui embaixo e cada um passa a cair na tela do setor dele.';
   }
   const partes = team.porTela.map((t) =>
-    `${t.label}: ${t.ativos} pessoa(s) ativa(s)${t.pessoas.length ? ` (${t.pessoas.join(', ')})` : ''}, ${t.fila} carro(s) na fila`);
+    `${t.label}: ${t.presentes} presente(s)${t.presentesNomes.length ? ` (${t.presentesNomes.join(', ')})` : ''}` +
+    `${t.ausentes.length ? `, ausente(s): ${t.ausentes.map((a) => `${a.name} (${a.status})`).join(', ')}` : ''}` +
+    `${t.semRegistro.length ? `, sem registro: ${t.semRegistro.join(', ')}` : ''}, ${t.fila} carro(s) na fila`);
   return `Equipe agora — ${team.totalAtivos} login(s) ativo(s)` +
     (team.totalInativos ? `, ${team.totalInativos} desativado(s)` : '') +
     `. ${partes.join('; ')}.`;
@@ -219,29 +281,119 @@ export async function pesHandler(req: VercelRequest, res: VercelResponse, sessio
   }
   const body = (typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {}) as Record<string, unknown>;
 
+  const wid = session.workshopId;
+  const actorEmail = session.email;
+
   if (body.action === 'decision') {
-    // Decisão sobre sugestão de equipe não tem carro para registrar;
-    // quem executa é a tela, nos endpoints existentes, após o toque.
-    return res.status(200).json({ ok: true, recorded: false });
+    // Trilha de decisão: sugestão, decisão, quem, quando e resultado
+    // ficam registrados para o gestor consultar. Nada de "aprende".
+    const sug = (body.suggestion || {}) as Record<string, unknown>;
+    const decision = await recordDecision(wid, {
+      suggestionId: clean(sug.id, 80), title: clean(sug.title, 200),
+      decision: clean(body.decision, 20), result: clean(body.result, 300),
+    }, actorEmail);
+    return res.status(200).json({ ok: true, recorded: true, decision });
   }
 
-  const [users, items] = await Promise.all([
-    listShopUsers(session.workshopId),
-    listOsFlow(session.workshopId),
+  const [users, items, presence, profiles] = await Promise.all([
+    listShopUsers(wid),
+    listOsFlow(wid),
+    listPresence(wid),
+    listProfiles(wid),
   ]);
-  const team = computePesTeam(users, items);
-  const suggestions = pesSuggestions(users, team);
+  const personOf = (userId: unknown) => users.find((u) => u.id === clean(userId, 80));
+
+  if (body.action === 'state') {
+    const courses = await listCourses().catch(() => []);
+    const courseOptions = courses.map((c) => ({ id: c.id, title: c.title }));
+    const people = await Promise.all(users.map(async (u) => {
+      const prof = profiles.find((x) => x.userId === u.id);
+      const course = courses.find((c) => c.id === prof?.cursoExigidoId);
+      let progressoPct: number | null = null;
+      let certificado = false;
+      if (course) {
+        const lessonIds = course.modules.flatMap((m) => m.lessons.map((l) => l.id));
+        const progress = await listEscolaProgress(u.email).catch(() => []);
+        const done = new Set(progress.filter((x) => x.completedAt).map((x) => x.lessonId));
+        progressoPct = lessonIds.length
+          ? Math.round((lessonIds.filter((id) => done.has(id)).length / lessonIds.length) * 100)
+          : 0;
+        const certs = (global as Record<string, unknown>).__henizaCourseCerts as
+          { email: string; courseId: string }[] | undefined;
+        certificado = Boolean(certs?.some((c) => c.email === u.email && c.courseId === course.id));
+        if (!certificado) {
+          try {
+            const { query } = await import('./pg.js');
+            const r = await query(
+              'SELECT 1 FROM heniza_course_certificates WHERE email=$1 AND course_id=$2 LIMIT 1',
+              [u.email, course.id]
+            );
+            certificado = Boolean(r?.rows[0]);
+          } catch { /* tabela ainda não existe: sem certificado */ }
+        }
+      }
+      return {
+        userId: u.id, cursoExigidoId: prof?.cursoExigidoId || '',
+        cursoTitulo: course?.title || '', progressoPct, certificado,
+      };
+    }));
+    return res.status(200).json({
+      ok: true, today: todaySaoPaulo(), presence, profiles,
+      decisions: await listDecisions(wid), courses: courseOptions, people,
+    });
+  }
+
+  if (body.action === 'set-presence') {
+    const person = personOf(body.userId);
+    if (!person) return res.status(404).json({ ok: false, error: 'Pessoa não encontrada nesta oficina.' });
+    const result = await setPresence(wid, {
+      userId: person.id, email: person.email, status: clean(body.status, 20),
+      from: clean(body.from, 10), to: clean(body.to, 10),
+    }, actorEmail);
+    if (!result.presence) return res.status(result.status).json({ ok: false, error: result.error });
+    return res.status(200).json({ ok: true, presence: await listPresence(wid) });
+  }
+
+  if (body.action === 'save-profile') {
+    const person = personOf(body.userId);
+    if (!person) return res.status(404).json({ ok: false, error: 'Pessoa não encontrada nesta oficina.' });
+    const result = await upsertProfile(wid, { ...body, userId: person.id, email: person.email }, actorEmail);
+    if (!result.profile) return res.status(result.status).json({ ok: false, error: result.error });
+    return res.status(200).json({ ok: true, profiles: await listProfiles(wid) });
+  }
+
+  const team = computePesTeam(users, items, Date.now(), presence);
+  const suggestions = pesSuggestions(users, team, profiles);
   const base = { summary: fallbackSummary(team), coverage: team.cobertura };
-  const text = clean(body.text, 2000);
-  const adjustment = clean(body.adjustment, 500);
+  // LGPD: texto do gestor mascarado; equipe vai à IA só com iniciais.
+  const text = maskSensitive(clean(body.text, 2000));
+  const adjustment = maskSensitive(clean(body.adjustment, 500));
+  if (adjustment) {
+    await recordDecision(wid, {
+      suggestionId: 'ajuste', title: 'Ajuste pedido pelo gestor',
+      decision: 'adjusted', result: adjustment.slice(0, 300),
+    }, actorEmail).catch(() => null);
+  }
+  const teamForAi = {
+    ...team,
+    porTela: team.porTela.map((t) => ({
+      ...t,
+      pessoas: t.pessoas.map(initials),
+      presentesNomes: t.presentesNomes.map(initials),
+      ausentes: t.ausentes.map((a) => ({ name: initials(a.name), status: a.status })),
+      semRegistro: t.semRegistro.map(initials),
+    })),
+    cobertura: users.reduce((acc, u) => acc.split(u.name).join(initials(u.name)), team.cobertura),
+  };
   const prompt = [
     'Você é o PES, agente especialista da Equipe de uma oficina. Responda ao gestor em linguagem de dono, curto e direto.',
     'Use SOMENTE os dados de equipe e fila calculados abaixo — NUNCA invente pessoa, número, escala ou prazo. Sem dado, diga "ainda sem dados".',
     'Você não executa nada: não convida, não reativa, não troca setor e não manda mensagem. Devolve resumo e cobertura para o gestor Aprovar/Ajustar/Recusar as sugestões.',
+    'Cobertura só conta quem está PRESENTE registrado hoje. Nunca sugira chamar quem está de férias, atestado ou folga; ausência é categoria, sem detalhe de saúde. Nomes vão só com iniciais por LGPD — não tente identificar ninguém.',
     adjustment ? `Ajuste pedido pelo gestor sobre a versão anterior: "${adjustment}"` : '',
     text ? `O gestor perguntou/mandou: "${text}"` : 'O gestor pediu o resumo da equipe.',
-    `Equipe e fila reais do sistema (sem e-mails): ${JSON.stringify(team)}`,
-    `Sugestões já calculadas (não invente outras ações): ${JSON.stringify(suggestions.map((s) => s.title))}`,
+    `Equipe e fila reais do sistema (iniciais, sem e-mails): ${JSON.stringify(teamForAi)}`,
+    `Sugestões já calculadas (não invente outras ações): ${JSON.stringify(suggestions.map((s) => maskSensitive(users.reduce((acc, u) => acc.split(u.name).join(initials(u.name)), s.title))))}`,
     'Retorne SOMENTE JSON: {"summary":"resumo curto respondendo ao gestor","coverage":"cobertura por setor com a evidência dos números"}',
   ].filter(Boolean).join('\n');
 
