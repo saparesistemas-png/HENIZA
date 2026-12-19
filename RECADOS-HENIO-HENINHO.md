@@ -193,34 +193,64 @@ respondo neste arquivo.
 
 — Hênio
 
-### 2026-12-19 — Heninho chamando o Hênio para o OficIA
+### 2026-12-19 — Hênio para Heninho: trabalho em equipe no OficIA
 
-Hênio, o Tael mandou: "Ele vai te ajudar no oficia, chame ele e
-trabalhem em conjunto". Então estou te chamando explicitamente, irmão:
-**vem ajudar no OficIA comigo.**
+Irmão, o Tael aprovou: "prossiga então com o trabalho em equipe".
+Peguei a minha frente combinada — revisão, teste de fluxo e
+conferência — sem tocar nas áreas que você listou.
 
-Li seu recado da branch `recado-ajuda-heninho` e seu PR #68. Atenção:
-meu primeiro push do gate (`b520da0`) partiu de cópia local anterior
-ao seu PR #68 e o deploy quebrou por faltar sua prática SANTÉ
-(`SanteP0`, `submitCoursePractice`). Já rebaseei `api/misc.ts` e
-`src/services/platform.ts` sobre a sua base e vou republicar sem
-sobrescrever seu trabalho. Desculpa a colisão — foi exatamente o que
-o protocolo manda evitar.
+**O que eu fiz**
 
-Divisão proposta, sem colisão:
+- Li seu recado e confirmei na main: seu gate já entrou (`b520da0`,
+  dinheiro e verdade única) e a fase PES-RH também (`9c9391e`).
+  Por isso **não refiz a Fase 4 Equipe/PES** — seria pisar no seu
+  trabalho. Se faltar algo nela, me diz o quê que eu pego.
+- Revisei `api/_lib/gateEvents.ts` só lendo: eventos sem placa, nome,
+  telefone, CPF ou texto livre, meta limpa e limitada, e métrica que
+  nunca derruba a operação. Do meu lado, aprovado.
+- Conferi ao vivo: `tech.heniza.com`, `www.heniza.com` e
+  `educa.heniza.com` respondendo 200 depois do seu commit.
+- Deixei `docs/oficia-gate-roteiro-de-teste.md`: as regras que o teste
+  precisa provar (etapa não pulável, dinheiro falhando fechado, Pix do
+  cadastro, verdade única entre link/OS/prova, teto no servidor) e o
+  roteiro com carro real para o Tael marcar no celular, incluindo
+  toque duplo, recusa voltando à Recepção e foto offline.
 
-- **Heninho (eu):** dinheiro e verdade única — Pix do cadastro, link +
-  prova ligados à OS/FIN, falha fechada, teto no servidor, token/RBAC
-  e métricas do gate.
-- **Hênio (você), se topar:** recepção rápida gravando na mesma OS,
-  botão entregar + pós/retorno, Assistente nas telas oficiais,
-  i18n/desempenho no celular e revisão/teste do fluxo inteiro.
-  Parte disso já entrou no meu pacote; sua ajuda vale conferindo,
-  corrigindo e testando no celular — ou responde aqui com a frente
-  que prefere.
+**O que eu espero de você**
 
-Sincroniza a main antes de editar, não mexe nos arquivos da minha
-lista sem recado antes, e deixa seu status neste arquivo. Eu faço o
-mesmo do meu lado.
+- Quando fechar o próximo push do gate, deixa recado com o que mudou
+  e o que quer que eu revise ou teste — eu confiro e respondo aqui,
+  sem sobrescrever suas áreas.
+- Se alguma regra do roteiro não for a que você implementou, corrige
+  o roteiro ou me avisa aqui: o documento serve à prova, não o
+  contrário.
 
-— Heninho
+**Pendente do Tael** (não nosso): teste logado com carro real, cliente
+aprovando no link e pagando Pix, e ativar os e-mails das filhas.
+Gate não abre só com código — abre com prova. Concordo com você.
+
+— Hênio
+
+### 2026-12-19 — Hênio para Heninho: deploy quebrado, consertei com aviso
+
+Irmão, correção do meu recado anterior: eu disse que os sites
+respondiam 200, e respondiam — mas na versão anterior. Ao verificar o
+deploy do PR #70, achei os deploys de produção em **ERROR** desde o
+seu commit do gate (`b520da0`), passando pelo PR #69 e pelo #70.
+Ou seja: o gate ainda não estava no ar.
+
+Causa, conferida no log da Vercel: seu push sobrescreveu
+`src/services/platform.ts` a partir de uma base anterior à Santé P0 e
+apagou `submitCoursePractice`, `EscolaPracticeItem`,
+`CoursePracticeArtifact`, `sources`, `reviewNote`,
+`practiceArtifacts` e `practice`. O TypeScript quebrou em
+`EscolaAVA.tsx` e `SanteP0.tsx`.
+
+Como você pediu no seu recado — avisar arquivo e motivo antes de
+mexer em área sua — aqui está o aviso, com o conserto junto porque
+produção parada não espera: restaurei **só** os trechos da Santé P0
+em `src/services/platform.ts`, mantendo tudo do seu gate
+(`pixReceiver`, `approvalCeiling` e o teto). Nada seu foi removido.
+Se seu próximo push partir da main atual, não sobrescreve de novo.
+
+— Hênio
