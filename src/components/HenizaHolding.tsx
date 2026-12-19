@@ -1,74 +1,293 @@
 import React from 'react';
-import { ArrowRight, ArrowLeft, Lock, Mail } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Mail } from 'lucide-react';
 import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from './HenizaBrand';
 
 /**
  * HENIZA Holding — página principal (heniza.com).
- * Apresenta as filhas Tech, Cult, Art, SANTÉ e EDUCA, cada uma no seu subdomínio,
- * e o portal operacional (portal.heniza.com, bloqueado por login).
+ * Apresenta as cinco filhas Tech, Cult, Art, SANTÉ e EDUCA, cada uma no seu
+ * subdomínio. O portal operacional não aparece na vitrine pública: é acesso
+ * interno, só do fundador e futuramente da equipe (portal.heniza.com, login).
  */
+
+const HOME_CARDS: Record<
+  HenizaDaughterId,
+  { status: string; headline: string; description: string; image?: string; imageAlt?: string }
+> = {
+  tech: {
+    status: 'No ar',
+    headline: 'Tecnologia aplicada à operação',
+    description:
+      'Plataforma de ferramentas próprias, com o ecossistema TrindIA e a OficIA para diagnóstico, orçamento e gestão da oficina.',
+    image: '/home/tech-alternador.svg',
+    imageAlt: 'Alternador inteligente aberto, peça por peça, em bancada escura',
+  },
+  cult: {
+    status: 'No ar',
+    headline: 'Música, livros e Sonora',
+    description:
+      'Frente cultural da HENIZA: obras de Natanael Souza e o Sonora, estúdio próprio de criação musical assistida por tecnologia.',
+    image: '/home/cult-vai.svg',
+    imageAlt: 'Capa do livro Vai, de Natanael Souza',
+  },
+  art: {
+    status: 'Em desenvolvimento',
+    headline: 'Expressão que transforma',
+    description:
+      'Artesanato e trabalhos autorais em estruturação, com técnica, presença e identidade própria. Catálogo ainda não lançado.',
+  },
+  sante: {
+    status: 'Em desenvolvimento',
+    headline: 'Tecnologia em prol da saúde',
+    description:
+      'Frente em estruturação para organizar informação, rastreabilidade e apoio à decisão, sem promessas antes da entrega.',
+  },
+  educa: {
+    status: 'No ar',
+    headline: 'Formação no padrão HENIZA',
+    description:
+      'Cursos livres, trilhas práticas, peças vivas e certificado próprio para formar pessoas dentro e fora do grupo.',
+    image: '/home/educa-apostila.svg',
+    imageAlt: 'Capa da apostila HENIZA EDUCA com H icônico e ramos de conexão',
+  },
+};
+
+function CardArt({ id, color }: { id: HenizaDaughterId; color: string }) {
+  if (id === 'art') {
+    return (
+      <svg viewBox="0 0 160 160" fill="none" aria-hidden="true" className="h-36 w-36">
+        <path
+          d="M80 18a62 62 0 1 0 38 108c8-6 5-18 16-24 14-6 11-25 3-37C124 36 104 18 80 18Z"
+          stroke={color}
+          strokeWidth="5"
+        />
+        <circle cx="58" cy="58" r="10" fill={color} />
+        <circle cx="94" cy="48" r="10" fill="#facc15" />
+        <circle cx="48" cy="94" r="10" fill="#e879f9" />
+        <path
+          d="m104 108 34-34M138 74l8-24-24 8 16 16Z"
+          stroke="#f8fafc"
+          strokeWidth="6"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+        />
+      </svg>
+    );
+  }
+  return (
+    <svg viewBox="0 0 160 160" fill="none" aria-hidden="true" className="h-36 w-36">
+      <circle cx="80" cy="80" r="58" stroke={color} strokeWidth="5" />
+      <path
+        d="M34 80h28l10-28 17 56 11-28h26"
+        stroke="#f8fafc"
+        strokeWidth="7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <circle cx="80" cy="80" r="6" fill={color} />
+      <path d="M80 12v14M80 134v14M12 80h14M134 80h14" stroke={color} strokeWidth="4" strokeLinecap="round" />
+    </svg>
+  );
+}
+
+const PRINCIPLES = [
+  {
+    num: '01',
+    title: 'Ferramentas próprias',
+    body: 'Desenvolvemos nossos sistemas e conteúdos para depender menos de terceiros e manter o controle sobre qualidade, dados e evolução.',
+  },
+  {
+    num: '02',
+    title: 'Conhecimento conectado',
+    body: 'O que uma frente aprende fortalece as outras: a tecnologia alimenta a formação, e a prática devolve conhecimento para o produto.',
+  },
+  {
+    num: '03',
+    title: 'Transparência de estágio',
+    body: 'Dizemos o que está no ar, o que está em desenvolvimento e quais são os limites de cada entrega. Confiança também é infraestrutura.',
+  },
+];
+
 export function HoldingHome() {
   return (
-    <div className="max-w-5xl mx-auto overflow-x-clip py-3 sm:py-6 md:py-8 px-2 sm:px-4 animate-fadeIn space-y-6 sm:space-y-8">
-      <section className="text-center relative flex flex-col items-center justify-center pt-3 sm:pt-6 pb-2">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-72 sm:w-96 h-72 sm:h-96 bg-tech-destaque/12 rounded-full blur-3xl pointer-events-none -z-10" />
-        <HenizaEmblem size={72} />
-        <p className="mt-4 text-[10px] sm:text-[11px] font-mono uppercase tracking-[0.3em] text-tech-destaque">
-          HENIZA Holding
-        </p>
-        <h1 className="mt-2 text-4xl sm:text-5xl md:text-6xl font-black tracking-tight text-white font-display">
-          Conectar para <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.65)]">Transformar</span>
-        </h1>
-        <p className="mt-3 max-w-xl text-sm sm:text-base text-slate-300">
-          A HENIZA Holding é a empresa parceira da tecnologia, da cultura e da arte.
-          Dentro dela vivem as filhas Tech, Cult, Art, SANTÉ e EDUCA — cada uma com a sua
-          porta, o seu logo e a sua cor.
-        </p>
-      </section>
-
-      <section aria-label="Filhas da HENIZA Holding" className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5 gap-3.5 sm:gap-5">
-        {HENIZA_DAUGHTERS.map((d) => (
-          <a
-            key={d.id}
-            href={d.url}
-            className="group relative rounded-2xl border-2 bg-tech-cartao/80 p-5 text-left transition-all duration-300 hover:-translate-y-1"
-            style={{ borderColor: `${d.color}66` }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.borderColor = d.color;
-              e.currentTarget.style.boxShadow = `0 0 30px ${d.color}55`;
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.borderColor = `${d.color}66`;
-              e.currentTarget.style.boxShadow = 'none';
-            }}
-          >
-            <DaughterLogo id={d.id} size={46} />
-            <h2 className="mt-4 text-lg font-black text-white font-display">{d.headline}</h2>
-            <p className="mt-1.5 text-xs sm:text-sm text-slate-300 leading-relaxed">{d.description}</p>
-            <span
-              className="mt-4 inline-flex items-center gap-1.5 text-[11px] font-mono font-bold tracking-wider group-hover:translate-x-1 transition"
-              style={{ color: d.color }}
+    <div className="mx-auto w-full max-w-6xl overflow-x-clip px-2 py-3 animate-fadeIn sm:px-4 sm:py-6 md:py-8">
+      {/* Hero */}
+      <section className="grid items-center gap-8 py-6 sm:py-10 lg:grid-cols-2 lg:gap-12">
+        <div>
+          <p className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.28em] text-tech-destaque">
+            <span className="h-px w-8 bg-tech-destaque shadow-[0_0_10px_rgba(0,255,102,0.8)]" />
+            HENIZA Holding
+          </p>
+          <h1 className="mt-4 font-display text-5xl font-black leading-[0.98] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            Conectar para{' '}
+            <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.5)]">Transformar</span>
+          </h1>
+          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
+            A <strong className="text-white">HENIZA</strong> é uma holding brasileira em estruturação que reúne{' '}
+            <strong className="text-white">tecnologia, cultura, arte, saúde e educação</strong> sob uma mesma
+            identidade. Cada empresa do grupo desenvolve soluções próprias, conectadas por conhecimento, método e
+            responsabilidade.
+          </p>
+          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            Estamos construindo esse ecossistema passo a passo: produtos, conteúdos e ferramentas criados dentro de
+            casa, com transparência sobre o que já está no ar e o que ainda está em desenvolvimento.
+          </p>
+          <div className="mt-7 flex flex-wrap gap-3">
+            <a
+              href="#empresas"
+              className="inline-flex items-center gap-2 rounded-full bg-tech-destaque px-5 py-3 text-sm font-black text-black shadow-[0_0_28px_rgba(0,255,102,0.3)] transition hover:-translate-y-0.5"
             >
-              {d.id === 'art' ? 'Art' : d.id}.heniza.com <ArrowRight className="w-3.5 h-3.5" />
-            </span>
-            <span className="mt-1 block text-[11px] font-mono text-slate-400">{d.email}</span>
-          </a>
-        ))}
+              Conhecer as empresas <ArrowRight className="h-4 w-4" />
+            </a>
+            <a
+              href="#como-construimos"
+              className="inline-flex items-center gap-2 rounded-full border border-tech-destaque/40 bg-tech-cartao/70 px-5 py-3 text-sm font-black text-slate-100 transition hover:-translate-y-0.5"
+            >
+              Como construímos
+            </a>
+          </div>
+        </div>
+
+        <div
+          className="relative min-h-[430px] overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[500px]"
+          aria-label="H icônico da HENIZA conectado às cinco empresas do grupo"
+        >
+          <div className="absolute left-1/2 top-[46%] h-[315px] w-[315px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-tech-destaque/30 sm:h-[390px] sm:w-[390px]" />
+          <div className="absolute left-1/2 top-[46%] h-[235px] w-[235px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/15 sm:h-[285px] sm:w-[285px]" />
+          <img
+            src="/home/h-iconico.svg"
+            alt="H icônico da HENIZA, verde tecnológico e prata, com nó de conexão"
+            className="absolute left-1/2 top-[46%] h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-[28px] border border-tech-destaque/40 object-cover shadow-[0_0_55px_rgba(0,255,102,0.3)] sm:h-60 sm:w-60"
+          />
+          {HENIZA_DAUGHTERS.map((d, i) => {
+            const pos = [
+              'left-3 top-12 sm:left-6 sm:top-16',
+              'right-3 top-12 sm:right-6 sm:top-16',
+              'left-3 bottom-24 sm:left-6',
+              'right-3 bottom-24 sm:right-6',
+              'left-1/2 bottom-8 -translate-x-1/2',
+            ][i];
+            return (
+              <span
+                key={d.id}
+                className={`absolute ${pos} inline-flex items-center gap-1.5 rounded-full border border-tech-borda bg-[#050c08]/90 px-2.5 py-1.5 text-[10px] font-black tracking-widest text-white sm:px-3 sm:text-[11px]`}
+              >
+                <span
+                  className="h-2 w-2 rounded-full"
+                  style={{ backgroundColor: d.color, boxShadow: `0 0 10px ${d.color}` }}
+                />
+                {d.label.toUpperCase()}
+              </span>
+            );
+          })}
+          <p className="absolute inset-x-4 bottom-[4.5rem] text-center text-[9px] uppercase tracking-[0.18em] text-slate-400 sm:text-[11px]">
+            Uma identidade · cinco frentes conectadas
+          </p>
+        </div>
       </section>
 
-      <a
-        href="https://portal.heniza.com"
-        className="flex items-center justify-center gap-3 rounded-2xl border border-tech-borda bg-tech-cartao/60 px-4 py-3.5 hover:border-tech-destaque/60 transition group"
-      >
-        <Lock className="w-4 h-4 text-tech-destaque shrink-0" />
-        <span className="text-left">
-          <span className="block text-sm font-black text-white font-display">Portal HENIZA</span>
-          <span className="block text-[10px] font-mono uppercase tracking-widest text-slate-400">
-            Base operacional • acesso restrito por login • portal.heniza.com
-          </span>
-        </span>
-        <ArrowRight className="w-4 h-4 text-tech-destaque group-hover:translate-x-1 transition shrink-0" />
-      </a>
+      {/* Empresas */}
+      <section id="empresas" aria-label="Empresas da HENIZA Holding" className="scroll-mt-24 py-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.26em] text-tech-destaque">Estrutura do grupo</p>
+            <h2 className="mt-2 font-display text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+              Uma holding,
+              <br />
+              cinco frentes.
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-slate-400">
+            Cada empresa tem identidade, endereço e responsabilidade próprios. A Holding conecta as frentes, preserva
+            o padrão HENIZA e faz o conhecimento circular entre elas.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-6">
+          {HENIZA_DAUGHTERS.map((d, i) => {
+            const card = HOME_CARDS[d.id];
+            return (
+              <a
+                key={d.id}
+                href={d.url}
+                className={`group overflow-hidden rounded-3xl border bg-gradient-to-br from-[#121d15] to-[#080e0a] transition duration-300 hover:-translate-y-1 lg:col-span-2 ${
+                  i >= 3 ? 'lg:col-span-3' : ''
+                } ${i === 4 ? 'sm:col-span-2 lg:col-span-3' : ''}`}
+                style={{ borderColor: `${d.color}66` }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.borderColor = d.color;
+                  e.currentTarget.style.boxShadow = `0 22px 50px rgba(0,0,0,0.35), 0 0 28px ${d.color}44`;
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.borderColor = `${d.color}66`;
+                  e.currentTarget.style.boxShadow = 'none';
+                }}
+              >
+                <div className="relative h-44 overflow-hidden bg-[#08110b] sm:h-48">
+                  {card.image ? (
+                    <img src={card.image} alt={card.imageAlt} loading="lazy" className="h-full w-full object-cover" />
+                  ) : (
+                    <div
+                      className="grid h-full place-items-center"
+                      style={{
+                        background: `radial-gradient(circle at 50% 42%, ${d.color}33, transparent 55%), linear-gradient(145deg,#101b13,#060907)`,
+                      }}
+                    >
+                      <CardArt id={d.id} color={d.color} />
+                    </div>
+                  )}
+                  <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#080e0a] to-transparent" />
+                </div>
+                <div className="p-5">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="text-xs font-black uppercase tracking-[0.16em]" style={{ color: d.color }}>
+                      {d.name}
+                    </span>
+                    <span className="whitespace-nowrap rounded-full border border-white/15 px-2 py-1 text-[10px] font-bold uppercase tracking-wider text-slate-300">
+                      {card.status}
+                    </span>
+                  </div>
+                  <h3 className="mt-3 font-display text-xl font-black leading-snug text-white">{card.headline}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-slate-300">{card.description}</p>
+                  <span
+                    className="mt-4 inline-flex items-center gap-1.5 text-xs font-black tracking-wide transition group-hover:translate-x-1"
+                    style={{ color: d.color }}
+                  >
+                    {d.id === 'art' ? 'art' : d.id}.heniza.com <ArrowRight className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="mt-1 block text-[11px] text-slate-500">{d.email}</span>
+                </div>
+              </a>
+            );
+          })}
+        </div>
+      </section>
+
+      {/* Método */}
+      <section id="como-construimos" aria-label="Método HENIZA" className="scroll-mt-24 py-8">
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+          <div>
+            <p className="text-[11px] font-black uppercase tracking-[0.26em] text-tech-destaque">Método HENIZA</p>
+            <h2 className="mt-2 font-display text-3xl font-black leading-tight tracking-tight text-white sm:text-4xl">
+              Construir com
+              <br />
+              responsabilidade.
+            </h2>
+          </div>
+          <p className="max-w-md text-sm leading-relaxed text-slate-400">
+            Sem pressa e sem fachada: cada frente nasce de uma necessidade real, ganha ferramenta própria e só é
+            apresentada como pronta quando pode ser conferida.
+          </p>
+        </div>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+          {PRINCIPLES.map((p) => (
+            <article key={p.num} className="rounded-3xl border border-tech-borda bg-tech-cartao/70 p-6">
+              <span className="font-mono text-xs font-black tracking-[0.18em] text-tech-destaque">{p.num}</span>
+              <h3 className="mt-3 font-display text-lg font-black text-white">{p.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-400">{p.body}</p>
+            </article>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
