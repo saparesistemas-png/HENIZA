@@ -3,6 +3,7 @@ import { Camera, ClipboardCheck, Copy, Check, Link2, Mic, Trash2, Search } from 
 import { authHeaders } from '../services/onlineSession';
 import { createCase, upsertPhoto, setStageNotes, saveCase } from '../services/serviceFlow';
 import { touchVehicleProfile } from '../services/vehicleMemory';
+import { offlineQueue, type OfflineItem } from '../services/offlineQueue';
 
 type Props = {
   plate: string;
@@ -68,6 +69,7 @@ async function compressImage(file: File): Promise<string> {
 
 export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onApply, setSuccessToast }: Props) {
   const [open, setOpen] = useState(false);
+  const [pendingOffline, setPendingOffline] = useState<OfflineItem[]>([]);
   const [busy, setBusy] = useState('');
   const [localPlate, setLocalPlate] = useState(plate || '');
   const [clientName, setClientName] = useState('');
@@ -230,6 +232,22 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
   };
 
   useEffect(() => {
+    let off: (() => void) | undefined;
+    offlineQueue().then((q) => {
+      off = q.onChange((items) => setPendingOffline(items.filter((i) => i.kind === 'oficia-recepcao')));
+      q.autoFlush({
+        headersFn: () => authHeaders(),
+        onSent: (item, data) => {
+          const d = data as { item?: { osCode?: string } } | null;
+          setSuccessToast(`✓ Subiu: entrada ${item.label} enviada${d?.item?.osCode ? ` (${d.item.osCode})` : ''}.`);
+        },
+      });
+    }).catch(() => undefined);
+    return () => { if (off) off(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
     if (!open) return;
     fetch('/api/vehicle-lookup?usage=1', { headers: authHeaders() })
       .then((r) => r.json())
@@ -274,11 +292,11 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
       const photoList = PHOTO_SLOTS
         .filter((s) => photos[s.id])
         .map((s) => ({ slot: s.id, label: s.label, dataUrl: photos[s.id] }));
-      const res = await fetch('/api/reception', {
-        method: 'POST',
-        headers: authHeaders(),
-        body: JSON.stringify({
+      const queue = await offlineQueue().catch(() => null);
+      const clientRequestId = queue ? queue.newId('rec') : undefined;
+      const payload = {
           action: 'create',
+          clientRequestId,
           plate: cleanPlate,
           vehicleLabel: vehicleText.trim() || vehicleLabel || 'Veículo',
           clientName: clientName.trim(),
@@ -293,8 +311,28 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
           conditionTags: condition,
           damageNote: damageNote.trim() || undefined,
           photos: photoList,
-        }),
-      });
+      };
+      let res: Response;
+      try {
+        res = await fetch('/api/reception', {
+          method: 'POST',
+          headers: authHeaders(),
+          body: JSON.stringify(payload),
+        });
+      } catch {
+        if (queue) {
+          await queue.enqueue({
+            id: clientRequestId, kind: 'oficia-recepcao',
+            label: `${cleanPlate} · ${clientName.trim()}`,
+            url: '/api/reception', body: payload, photoCount: photoList.length,
+          });
+          setSuccessToast(`Sem sinal: entrada ${cleanPlate} com ${photoList.length} foto(s) guardada neste aparelho, aguardando sinal. Sobe sozinha quando a conexão voltar.`);
+          try { localStorage.removeItem(DRAFT_KEY); } catch { /* */ }
+          newReception();
+          return;
+        }
+        throw new Error('sem conexão');
+      }
       const json = await res.json();
       if (!res.ok || !json?.ok) {
         setSuccessToast(json?.error || 'Não registrou a entrada (precisa estar online e logado). Rascunho guardado.');
@@ -326,7 +364,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
       setSuccessToast(`Entrada registrada: ${json.item.osCode}. Manda o resumo pro cliente confirmar.`);
       void loadHistory(cleanPlate);
     } catch {
-      setSuccessToast('Sem conexão agora — rascunho guardado neste aparelho, tenta de novo.');
+      setSuccessToast('Não registrou agora — rascunho guardado neste aparelho, tenta de novo.');
     } finally {
       setBusy('');
     }
@@ -360,7 +398,18 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
         <span className="text-[11px] font-bold text-tech-destaque">{open ? 'Ocultar' : 'Receber carro'}</span>
       </button>
 
-      {open && (
+            {pendingOffline.length > 0 && (
+        <div className="mx-4 mb-3 rounded-xl border border-amber-400/40 bg-amber-400/10 px-3 py-2 text-xs text-amber-200">
+          ⏳ {pendingOffline.length} entrada(s) aguardando sinal neste aparelho
+          {pendingOffline.map((i) => (
+            <div key={i.id} className="mt-1 flex items-center justify-between gap-2">
+              <span>{i.label} · {i.photoCount} foto(s) · {i.status === 'erro' ? `erro: ${i.lastError}` : i.status === 'aguardando-login' ? 'aguardando login' : 'aguardando sinal'}</span>
+              <button type="button" className="underline" onClick={() => { if (confirm('Descartar esta entrada guardada no aparelho?')) void offlineQueue().then((q) => q.remove(i.id)); }}>Descartar</button>
+            </div>
+          ))}
+        </div>
+      )}
+{open && (
         <div className="px-4 pb-4 space-y-4 border-t border-tech-borda/60 pt-4">
           {result ? (
             <div className="space-y-3">

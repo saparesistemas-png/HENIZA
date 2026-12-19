@@ -63,6 +63,7 @@ h2{margin:4px 0 10px;font-size:17px}.hidden{display:none}
   </section>
 
   <section id="app" class="hidden">
+    <div class="card hidden" id="pendingCard" style="border-color:#eec27f;background:#fdf6e9"></div>
     <div class="stats" id="stats"></div>
     <div class="card" id="adminCard" style="display:none">
       <h2>Administração</h2>
@@ -90,6 +91,7 @@ h2{margin:4px 0 10px;font-size:17px}.hidden{display:none}
     </div>
   </section>
 </main>
+<script src="/offline-queue.js"></script>
 <script>
 const host = location.hostname;
 const MODULE = host.startsWith('processo.pt') ? 'pt' : 'peca';
@@ -287,12 +289,26 @@ $('saveBtn').onclick = async () => {
   if (pendingPhotos > 0) { $('formErr').textContent = 'Aguarde a foto terminar de carregar.'; return; }
   const data = { photos, photoChecks };
   for (const [key] of FIELDS) data[key] = $('f_'+key).value;
+  const recordId = editingId || HenizaOfflineQueue.newId('loc');
+  const photoTotal = Object.keys(photos).length;
   $('saveBtn').disabled = true; $('saveBtn').textContent = 'Salvando...';
   try {
-    await api('records', { method:'POST', body:{ id: editingId || undefined, module: MODULE, data } });
+    await api('records', { method:'POST', body:{ id: recordId, module: MODULE, data } });
     clearForm(); await loadRecords();
     $('formOk').textContent = 'Registro salvo com as fotos.';
-  } catch(e){ $('formErr').textContent = e.message; }
+  } catch(e){
+    if (e instanceof TypeError || !navigator.onLine) {
+      await HenizaOfflineQueue.enqueue({
+        id: recordId, kind: 'localiza-' + MODULE,
+        label: (MODULE==='pt' ? 'Processo PT ' : 'Peça errada ') + (data.placa || data.veiculo || data.pedida || ''),
+        url: '/api/localiza?action=records',
+        body: { id: recordId, module: MODULE, data },
+        photoCount: photoTotal
+      });
+      clearForm();
+      $('formOk').textContent = 'Sem sinal agora: registro com ' + photoTotal + ' foto(s) guardado neste aparelho, aguardando sinal. Sobe sozinho quando a conexão voltar.';
+    } else { $('formErr').textContent = e.message; }
+  }
   finally { $('saveBtn').disabled = false; $('saveBtn').textContent = 'Salvar registro'; }
 };
 
@@ -410,10 +426,34 @@ $('authBtn').onclick=async()=>{
   }catch(e){$('authErr').textContent=e.message;}
 };
 $('logout').onclick=async()=>{await api('logout',{method:'POST',body:{}});user=null;authMode='login';showAuth();};
+function renderPending(items){
+  const mine = items.filter(i => i.kind === 'localiza-' + MODULE);
+  const card = $('pendingCard');
+  if (!mine.length) { card.classList.add('hidden'); card.innerHTML=''; return; }
+  card.classList.remove('hidden');
+  card.innerHTML = '<h2>⏳ Aguardando sinal (' + mine.length + ')</h2>' +
+    '<p class="mut">Guardado neste aparelho. Sobe sozinho quando a conexão voltar, sem duplicar.</p>' +
+    mine.map(i => '<div class="row" style="align-items:center;margin-top:6px"><span>' +
+      esc(i.label || 'Registro') + ' · ' + i.photoCount + ' foto(s) · ' +
+      (i.status==='erro' ? 'erro: ' + esc(i.lastError) : i.status==='aguardando-login' ? 'aguardando login' : 'aguardando sinal') +
+      '</span><button class="sec small" data-pending-del="' + i.id + '">Descartar</button></div>').join('');
+  card.querySelectorAll('[data-pending-del]').forEach(b => b.onclick = async () => {
+    if (confirm('Descartar este registro guardado no aparelho?')) await HenizaOfflineQueue.remove(b.dataset.pendingDel);
+  });
+}
 async function showApp(){
   $('auth').classList.add('hidden');$('app').classList.remove('hidden');$('userbox').classList.remove('hidden');
   $('username').textContent=user.name+(user.role==='admin'?' (admin)':'');
-  buildForm(); await loadRecords(); await loadUsers();
+  buildForm();
+  HenizaOfflineQueue.onChange(renderPending);
+  HenizaOfflineQueue.autoFlush({ onSent: async (item) => {
+    if (item.kind === 'localiza-' + MODULE) {
+      $('formOk').textContent = '✓ Subiu: ' + (item.label || 'registro guardado') + ' enviado.';
+      try { await loadRecords(); } catch(e) { /* */ }
+    }
+  }});
+  try { await loadRecords(); } catch(e) { $('formErr').textContent = 'Sem conexão para carregar registros. O que você salvar fica guardado no aparelho.'; }
+  await loadUsers().catch(()=>{});
 }
 (async()=>{
   try{

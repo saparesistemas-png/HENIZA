@@ -35,6 +35,7 @@ export type Reception = {
   acceptedBy?: string;
   acceptedIp?: string;
   acceptedUa?: string;
+  clientRequestId?: string;
 };
 
 declare global {
@@ -140,12 +141,26 @@ export async function createReception(
   input: Omit<Reception, 'id' | 'token' | 'osCode' | 'createdAt' | 'expiresAt'> & { ttlDays?: number }
 ): Promise<Reception> {
   const workshopId = requireWorkshopId(input.workshopId);
+  // Idempotência da fila offline: mesmo clientRequestId = mesma entrada, sem duplicar.
+  const clientRequestId = input.clientRequestId
+    ? String(input.clientRequestId).replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80)
+    : '';
+  if (clientRequestId) {
+    if (isPostgresEnabled()) {
+      await ensureReceptionSchema();
+      const found = await query(`SELECT * FROM heniza_receptions WHERE id = $1 LIMIT 1`, [clientRequestId]);
+      if (found?.rows?.[0]) return rowFromDb(found.rows[0] as Record<string, unknown>);
+    } else {
+      const existing = byId().get(clientRequestId);
+      if (existing) return existing;
+    }
+  }
   const now = new Date();
   const stamp = now.toISOString().slice(2, 10).replace(/-/g, '');
   const row: Reception = {
     ...input,
     workshopId,
-    id: `rec-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
+    id: clientRequestId || `rec-${now.getTime()}-${Math.random().toString(36).slice(2, 6)}`,
     token: crypto.randomBytes(32).toString('base64url'),
     osCode: `OS-${stamp}-${Math.random().toString(36).slice(2, 6).toUpperCase()}`,
     createdAt: now.toISOString(),
@@ -160,6 +175,7 @@ export async function createReception(
         test_drive_authorized, condition_tags, damage_note, photos, workshop,
         created_by, created_at, expires_at, workshop_id
       ) VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12::jsonb,$13,$14,$15::jsonb,$16,$17::jsonb,$18,$19,$20,$21,$22)
+      ON CONFLICT (id) DO NOTHING
       RETURNING *`,
       [
         row.id, row.token, row.osCode, row.plate, row.vehicleLabel, row.clientName,
@@ -171,6 +187,10 @@ export async function createReception(
       ]
     );
     if (res?.rows?.[0]) return rowFromDb(res.rows[0] as Record<string, unknown>);
+    if (clientRequestId) {
+      const found = await query(`SELECT * FROM heniza_receptions WHERE id = $1 LIMIT 1`, [clientRequestId]);
+      if (found?.rows?.[0]) return rowFromDb(found.rows[0] as Record<string, unknown>);
+    }
   }
   byId().set(row.id, row);
   byToken().set(row.token, row.id);
