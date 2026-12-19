@@ -42,6 +42,18 @@ import { PASS_SCORE, examAggregate, finalPassed, gradeExam, listAttempts, normal
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
 import { ICON_PNG_BASE64 } from './_lib/iconAssets.js';
+import {
+  ORICIA_LESSON_COUNT,
+  ORICIA_NOTEBOOK,
+  ORICIA_SOURCES,
+  hasCoverage,
+  normalizeText,
+  oriciaFallbackAnswer,
+  oriciaSummary,
+  oriciaUnknownAnswer,
+  searchOriciaEduca,
+  type OriciaHit,
+} from './_lib/oriciaEduca.js';
 
 /**
  * Função única que atende rotas leves (limite de 12 funções do plano Hobby).
@@ -551,6 +563,157 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
   return res.status(200).json({ ok: true, answer: text.slice(0, 2500), shortcut: null, source: 'gemini-base-oficial' });
 }
 
+// ---------------------------------------------------------------------------
+// OricIA Fase 1 (/api/oricia -> misc?r=oricia): caderno EDUCA que
+// responde só com fonte citada. Busca nas 57 lições + apostila no
+// servidor; a IA só escreve a partir dos trechos entregues, citando
+// [1] [2], e a citação é conferida antes de responder. Sem cobertura:
+// "não sei" dizendo o que guardar. Sem IA: fallback rotulado
+// "OricIA sem IA" só com os trechos. Só logado, custo novo zero.
+// ---------------------------------------------------------------------------
+const oriciaCache = new Map<string, { answer: string; citations: OriciaHit[]; mode: string }>();
+
+function oriciaCitationPayload(hits: OriciaHit[]) {
+  return hits.map((hit, index) => ({
+    n: index + 1,
+    id: hit.id,
+    sourceId: hit.sourceId,
+    title: hit.title,
+    origin: hit.origin,
+    section: hit.section,
+    excerpt: hit.excerpt,
+  }));
+}
+
+async function oriciaHandler(req: VercelRequest, res: VercelResponse) {
+  const session = await requireAiSession(req, res, 60);
+  if (!session) return;
+
+  if (req.method === 'GET') {
+    const summary = oriciaSummary();
+    return res.status(200).json({
+      ok: true,
+      notebook: {
+        ...ORICIA_NOTEBOOK,
+        lessonCount: ORICIA_LESSON_COUNT,
+        sourceCount: ORICIA_SOURCES.length,
+      },
+      sources: ORICIA_SOURCES,
+      summary: { text: summary.text, citations: oriciaCitationPayload(summary.citations) },
+    });
+  }
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'GET, POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+
+  const body = parseBody(req);
+  const rawQuestion = String(body.question || '').trim().slice(0, 600);
+  if (rawQuestion.length < 2) {
+    return res.status(400).json({ ok: false, error: 'Escreva a pergunta para a OricIA.' });
+  }
+  // Nunca mandar placa/CPF/e-mail para o motor.
+  const question = rawQuestion
+    .replace(/\b[A-Za-z]{3}-?\d[A-Za-z0-9]\d{2}\b/g, '[placa]')
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[cpf]')
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]');
+
+  const cacheKey = normalizeText(question);
+  const cached = oriciaCache.get(cacheKey);
+  if (cached) {
+    return res.status(200).json({
+      ok: true,
+      answer: cached.answer,
+      mode: cached.mode,
+      cached: true,
+      citations: oriciaCitationPayload(cached.citations),
+    });
+  }
+
+  const search = searchOriciaEduca(question);
+  if (!hasCoverage(search, false)) {
+    return res.status(200).json({
+      ok: true,
+      answer: oriciaUnknownAnswer(question, search),
+      mode: 'nao-sei',
+      citations: [],
+    });
+  }
+
+  const hits = search.hits;
+  const ai = getGenAIClient();
+  let answer = '';
+  let mode = 'sem-ia';
+
+  if (ai) {
+    const excerpts = hits
+      .map((hit, index) => `[${index + 1}] (${hit.title} · ${hit.origin})\n${hit.excerpt}`)
+      .join('\n\n');
+    const prompt =
+      'Você é a OricIA, a memória com fonte da HENIZA. Responda em português, linguagem de oficina, curto e direto. ' +
+      'Use SOMENTE os trechos numerados abaixo. Toda afirmação precisa terminar com a citação do trecho que a sustenta, no formato [1], [2]. ' +
+      'Nunca invente número, torque, medida, prazo ou procedimento que não esteja nos trechos. ' +
+      'Se os trechos não cobrirem a pergunta, responda exatamente começando com "Não sei —" e diga o que guardar como fonte para passar a saber. ' +
+      'Se cobrirem só parte, responda a parte coberta com citação e declare a parte que as fontes não cobrem. ' +
+      'Você aconselha, não executa: nada de aprovar orçamento, cobrar ou enviar mensagem.\n\n' +
+      `Trechos das fontes do caderno EDUCA:\n${excerpts}\n\nPergunta: ${question}`;
+    for (const model of GEMINI_MODELS) {
+      try {
+        const response = await withTimeout(
+          ai.models.generateContent({ model, contents: prompt }),
+          30_000
+        );
+        const text = response.text?.trim() || '';
+        if (text) {
+          answer = text;
+          break;
+        }
+      } catch (err) {
+        console.error('[oricia] model', model, err instanceof Error ? err.message : err);
+      }
+    }
+    if (answer) {
+      const cited = [...answer.matchAll(/\[(\d+)\]/g)].map((m) => Number(m[1]));
+      const validCitations = cited.length > 0 && cited.every((n) => n >= 1 && n <= hits.length);
+      if (/^n[ãa]o sei/i.test(answer)) {
+        mode = 'nao-sei';
+        answer = answer.slice(0, 2500);
+        return res.status(200).json({ ok: true, answer, mode, citations: [] });
+      }
+      if (validCitations) {
+        mode = 'ia-com-fonte';
+      } else {
+        // Citação errada é pior que "não sei": descarta e cai no fallback.
+        answer = '';
+      }
+    }
+  }
+
+  if (!answer) {
+    if (!hasCoverage(search, true)) {
+      return res.status(200).json({
+        ok: true,
+        answer: oriciaUnknownAnswer(question, search),
+        mode: 'nao-sei',
+        citations: [],
+      });
+    }
+    answer = oriciaFallbackAnswer(search);
+    mode = 'sem-ia';
+  }
+
+  const finalAnswer = answer.slice(0, 3500);
+  const finalHits = mode === 'sem-ia' ? hits.slice(0, 4) : hits;
+  if (oriciaCache.size > 200) oriciaCache.clear();
+  oriciaCache.set(cacheKey, { answer: finalAnswer, citations: finalHits, mode });
+  return res.status(200).json({
+    ok: true,
+    answer: finalAnswer,
+    mode,
+    citations: oriciaCitationPayload(finalHits),
+  });
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
 
@@ -575,6 +738,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'assistant') {
     return assistantHandler(req, res);
+  }
+
+  if (r === 'oricia') {
+    return oriciaHandler(req, res);
   }
 
   if (r === 'certificado') {
