@@ -1,0 +1,980 @@
+/**
+ * Traduções da HENIZA (PT / EN / ES).
+ *
+ * Os botões PT·EN·ES do cabeçalho existiam, mas o idioma só era
+ * passado ao workspace da OficIA — Holding, Tech e as filhas nunca
+ * recebiam o `lang`, então nada mudava na tela (reclamação do Natan
+ * em 2026-12-18: "tem os botões en es, mas nao funcionam").
+ *
+ * Correção: camada única de tradução aplicada à tela inteira.
+ * - Dicionário PT -> [EN, ES] com os textos das telas públicas
+ *   (Holding, Tech, Cult, Art, SANTÉ, EDUCA, cabeçalho, rodapé,
+ *   portões de login, parceiro, instruções e modais).
+ * - A escolha é lembrada em cookie do domínio .heniza.com (vale em
+ *   todas as filhas) + localStorage como reserva.
+ * - MutationObserver reaplica ao trocar de tela/modal; o texto
+ *   original em português fica guardado e volta intacto no PT.
+ * - Nomes próprios (HENIZA, OficIA, OricIA, PredicIA, TrindIA,
+ *   Sonora, pessoas, e-mails, domínios) não são traduzidos.
+ * - Conteúdo digitado pelo usuário não é tocado: só textos exatos
+ *   do dicionário e atributos placeholder/title/aria-label/alt.
+ */
+
+export type HenizaLang = 'pt' | 'en' | 'es';
+
+const STORAGE_KEY = 'heniza_lang';
+
+export function loadLang(): HenizaLang {
+  if (typeof window === 'undefined') return 'pt';
+  try {
+    const cookie = document.cookie
+      .split(';')
+      .map((c) => c.trim())
+      .find((c) => c.startsWith(`${STORAGE_KEY}=`));
+    const fromCookie = cookie?.split('=')[1];
+    if (fromCookie === 'pt' || fromCookie === 'en' || fromCookie === 'es') return fromCookie;
+    const saved = window.localStorage.getItem(STORAGE_KEY);
+    if (saved === 'pt' || saved === 'en' || saved === 'es') return saved;
+  } catch {
+    /* armazenamento indisponível: fica no português */
+  }
+  return 'pt';
+}
+
+export function saveLang(lang: HenizaLang) {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.setItem(STORAGE_KEY, lang);
+  } catch {
+    /* segue só com o cookie */
+  }
+  try {
+    const host = window.location.hostname;
+    const domain = host === 'heniza.com' || host.endsWith('.heniza.com') ? '; domain=.heniza.com' : '';
+    document.cookie = `${STORAGE_KEY}=${lang}; path=/; max-age=${60 * 60 * 24 * 365}; SameSite=Lax${domain}`;
+  } catch {
+    /* cookie bloqueado: localStorage já guardou */
+  }
+}
+
+/** PT -> [EN, ES] */
+const DICT: Record<string, [string, string]> = {
+  // Cabeçalho, navegação e rodapé
+  'TECNOLOGIA QUE CONECTA. SOLUÇÕES QUE TRANSFORMAM.': [
+    'TECHNOLOGY THAT CONNECTS. SOLUTIONS THAT TRANSFORM.',
+    'TECNOLOGÍA QUE CONECTA. SOLUCIONES QUE TRANSFORMAN.',
+  ],
+  'Início': ['Home', 'Inicio'],
+  'Painel Admin': ['Admin Panel', 'Panel Admin'],
+  'Sair': ['Sign out', 'Salir'],
+  'Entrar': ['Sign in', 'Entrar'],
+  'Instalar': ['Install', 'Instalar'],
+  'no Celular': ['on Phone', 'en el Celular'],
+  'Diagnóstico': ['Diagnosis', 'Diagnóstico'],
+  'Instruções': ['Instructions', 'Instrucciones'],
+  'Ser Parceiro': ['Become a Partner', 'Ser Socio'],
+  'Seja um parceiro': ['Become a partner', 'Sea un socio'],
+  'Como usar': ['How to use', 'Cómo usar'],
+  'Instalar no celular': ['Install on your phone', 'Instalar en el celular'],
+  'Diagnóstico Automotivo': ['Automotive Diagnosis', 'Diagnóstico Automotriz'],
+  'Instruções de Uso': ['Instructions for Use', 'Instrucciones de Uso'],
+  'Seja um Parceiro': ['Become a Partner', 'Sea un Socio'],
+  'Dúvidas?': ['Questions?', '¿Dudas?'],
+  'Ver Instruções': ['See Instructions', 'Ver Instrucciones'],
+  'Setores': ['Departments', 'Sectores'],
+  'Voltar à Tela Inicial': ['Back to Home', 'Volver a la Pantalla Inicial'],
+  'Clique para ir à Tela Inicial': ['Click to go to Home', 'Haga clic para ir a la Pantalla Inicial'],
+  'Voltar ao Início': ['Back to Home', 'Volver al Inicio'],
+  'Abrir Painel de Autorizações e Pedidos de Acesso': [
+    'Open Authorizations and Access Requests Panel',
+    'Abrir Panel de Autorizaciones y Solicitudes de Acceso',
+  ],
+  'Sair / Encerrar sessão': ['Sign out / End session', 'Salir / Cerrar sesión'],
+  'Instalar no Smartphone da Oficina (QR Code & Guia)': [
+    'Install on the Workshop Smartphone (QR Code & Guide)',
+    'Instalar en el Smartphone del Taller (QR y Guía)',
+  ],
+  'Modo Offline (Dados Locais)': ['Offline Mode (Local Data)', 'Modo Offline (Datos Locales)'],
+  'Modo Online (Conectado)': ['Online Mode (Connected)', 'Modo Online (Conectado)'],
+  'Online': ['Online', 'Online'],
+  'Offline': ['Offline', 'Offline'],
+  'Fechar': ['Close', 'Cerrar'],
+  'pendente': ['pending', 'pendiente'],
+  'pendentes': ['pending', 'pendientes'],
+
+  // Portões de login (diagnóstico e instruções)
+  'Recepção, Oficina e Financeiro da sua oficina, cada setor com seu login e seu agente especialista. Entre com o usuário da sua oficina ou cadastre a oficina com o código de convite da HENIZA.': [
+    'Reception, Workshop and Finance for your shop, each department with its own login and specialist agent. Sign in with your workshop user or register the workshop with the HENIZA invite code.',
+    'Recepción, Taller y Finanzas de su taller, cada sector con su login y su agente especialista. Entre con el usuario de su taller o registre el taller con el código de invitación de HENIZA.',
+  ],
+  'Entrar na minha oficina': ['Sign in to my workshop', 'Entrar a mi taller'],
+  'Cadastrar minha oficina': ['Register my workshop', 'Registrar mi taller'],
+  'Acesso Restrito às Instruções': ['Restricted Access to Instructions', 'Acceso Restringido a las Instrucciones'],
+  'O manual operacional e as orientações técnicas são exclusivos para operadores e oficinas credenciadas. Faça login para continuar.': [
+    'The operating manual and technical guidance are exclusive to credentialed operators and workshops. Sign in to continue.',
+    'El manual operativo y las orientaciones técnicas son exclusivos para operadores y talleres acreditados. Inicie sesión para continuar.',
+  ],
+  'Fazer Login Agora': ['Sign In Now', 'Iniciar Sesión Ahora'],
+
+  // Holding (atual e nova tela inicial)
+  'Conectar para': ['Connect to', 'Conectar para'],
+  'Transformar': ['Transform', 'Transformar'],
+  'Conectar para Transformar': ['Connect to Transform', 'Conectar para Transformar'],
+  'Conectar para transformar': ['Connect to transform', 'Conectar para transformar'],
+  'A HENIZA Holding é a empresa parceira da tecnologia, da cultura e da arte. Dentro dela vivem as filhas Tech, Cult, Art, SANTÉ e EDUCA — cada uma com a sua porta, o seu logo e a sua cor.': [
+    'HENIZA Holding is the partner company for technology, culture and art. Inside it live the daughters Tech, Cult, Art, SANTÉ and EDUCA — each with its own door, logo and color.',
+    'HENIZA Holding es la empresa socia de la tecnología, la cultura y el arte. Dentro de ella viven las filiales Tech, Cult, Art, SANTÉ y EDUCA — cada una con su puerta, su logo y su color.',
+  ],
+  'Portal HENIZA': ['HENIZA Portal', 'Portal HENIZA'],
+  'Base operacional • acesso restrito por login • portal.heniza.com': [
+    'Operational base • restricted login access • portal.heniza.com',
+    'Base operativa • acceso restringido por login • portal.heniza.com',
+  ],
+  'Empresas': ['Companies', 'Empresas'],
+  'Como construímos': ['How we build', 'Cómo construimos'],
+  'é uma holding brasileira em estruturação que reúne': [
+    'is a Brazilian holding company being structured, bringing together',
+    'es un holding brasileño en estructuración que reúne',
+  ],
+  'tecnologia, cultura, arte, saúde e educação': [
+    'technology, culture, art, health and education',
+    'tecnología, cultura, arte, salud y educación',
+  ],
+  'sob uma mesma identidade. Cada empresa do grupo desenvolve soluções próprias, conectadas por conhecimento, método e responsabilidade.': [
+    'under a single identity. Each company in the group develops its own solutions, connected by knowledge, method and responsibility.',
+    'bajo una misma identidad. Cada empresa del grupo desarrolla soluciones propias, conectadas por conocimiento, método y responsabilidad.',
+  ],
+  'Estamos construindo esse ecossistema passo a passo: produtos, conteúdos e ferramentas criados dentro de casa, com transparência sobre o que já está no ar e o que ainda está em desenvolvimento.': [
+    'We are building this ecosystem step by step: products, content and tools created in-house, with transparency about what is already live and what is still in development.',
+    'Estamos construyendo este ecosistema paso a paso: productos, contenidos y herramientas creados en casa, con transparencia sobre lo que ya está en línea y lo que aún está en desarrollo.',
+  ],
+  'Conhecer as empresas →': ['Meet the companies →', 'Conocer las empresas →'],
+  'Uma identidade · cinco frentes conectadas': [
+    'One identity · five connected fronts',
+    'Una identidad · cinco frentes conectados',
+  ],
+  'Estrutura do grupo': ['Group structure', 'Estructura del grupo'],
+  'Uma holding,': ['One holding,', 'Un holding,'],
+  'cinco frentes.': ['five fronts.', 'cinco frentes.'],
+  'Cada empresa tem identidade, endereço e responsabilidade próprios. A Holding conecta as frentes, preserva o padrão HENIZA e faz o conhecimento circular entre elas.': [
+    'Each company has its own identity, address and responsibility. The Holding connects the fronts, preserves the HENIZA standard and makes knowledge circulate among them.',
+    'Cada empresa tiene identidad, dirección y responsabilidad propias. El Holding conecta los frentes, preserva el estándar HENIZA y hace circular el conocimiento entre ellos.',
+  ],
+  'No ar': ['Live', 'En línea'],
+  'no ar': ['live', 'en línea'],
+  'Em desenvolvimento': ['In development', 'En desarrollo'],
+  'em breve': ['coming soon', 'pronto'],
+  'Tecnologia aplicada à operação': ['Technology applied to operations', 'Tecnología aplicada a la operación'],
+  'Plataforma de ferramentas próprias, com o ecossistema TrindIA e a OficIA para diagnóstico, orçamento e gestão da oficina.': [
+    'Platform of proprietary tools, with the TrindIA ecosystem and OficIA for workshop diagnosis, estimates and management.',
+    'Plataforma de herramientas propias, con el ecosistema TrindIA y OficIA para diagnóstico, presupuesto y gestión del taller.',
+  ],
+  'Música, livros e Sonora': ['Music, books and Sonora', 'Música, libros y Sonora'],
+  'Frente cultural da HENIZA: obras de Natanael Souza e o Sonora, estúdio próprio de criação musical assistida por tecnologia.': [
+    'HENIZA’s cultural front: works by Natanael Souza and Sonora, our own studio for technology-assisted music creation.',
+    'Frente cultural de HENIZA: obras de Natanael Souza y Sonora, estudio propio de creación musical asistida por tecnología.',
+  ],
+  'Expressão que transforma': ['Expression that transforms', 'Expresión que transforma'],
+  'Artesanato e trabalhos autorais em estruturação, com técnica, presença e identidade própria. Catálogo ainda não lançado.': [
+    'Handcrafts and authorial work being structured, with technique, presence and its own identity. Catalog not launched yet.',
+    'Artesanía y trabajos autorales en estructuración, con técnica, presencia e identidad propia. Catálogo aún no lanzado.',
+  ],
+  'Tecnologia em prol da saúde': ['Technology for health', 'Tecnología en pro de la salud'],
+  'Frente em estruturação para organizar informação, rastreabilidade e apoio à decisão, sem promessas antes da entrega.': [
+    'Front being structured to organize information, traceability and decision support, with no promises before delivery.',
+    'Frente en estructuración para organizar información, trazabilidad y apoyo a la decisión, sin promesas antes de la entrega.',
+  ],
+  'Formação no padrão HENIZA': ['Training in the HENIZA standard', 'Formación en el estándar HENIZA'],
+  'Cursos livres, trilhas práticas, peças vivas e certificado próprio para formar pessoas dentro e fora do grupo.': [
+    'Open courses, practical tracks, living parts and our own certificate to train people inside and outside the group.',
+    'Cursos libres, rutas prácticas, piezas vivas y certificado propio para formar personas dentro y fuera del grupo.',
+  ],
+  'Método HENIZA': ['HENIZA Method', 'Método HENIZA'],
+  'Construir com': ['Build with', 'Construir con'],
+  'responsabilidade.': ['responsibility.', 'responsabilidad.'],
+  'Sem pressa e sem fachada: cada frente nasce de uma necessidade real, ganha ferramenta própria e só é apresentada como pronta quando pode ser conferida.': [
+    'No hurry and no facade: each front is born from a real need, gains its own tool and is only presented as ready when it can be checked.',
+    'Sin prisa y sin fachada: cada frente nace de una necesidad real, gana su propia herramienta y solo se presenta como listo cuando puede comprobarse.',
+  ],
+  'Ferramentas próprias': ['Proprietary tools', 'Herramientas propias'],
+  'Desenvolvemos nossos sistemas e conteúdos para depender menos de terceiros e manter o controle sobre qualidade, dados e evolução.': [
+    'We develop our own systems and content to depend less on third parties and keep control over quality, data and evolution.',
+    'Desarrollamos nuestros sistemas y contenidos para depender menos de terceros y mantener el control sobre calidad, datos y evolución.',
+  ],
+  'Conhecimento conectado': ['Connected knowledge', 'Conocimiento conectado'],
+  'O que uma frente aprende fortalece as outras: a tecnologia alimenta a formação, e a prática devolve conhecimento para o produto.': [
+    'What one front learns strengthens the others: technology feeds training, and practice returns knowledge to the product.',
+    'Lo que un frente aprende fortalece a los demás: la tecnología alimenta la formación, y la práctica devuelve conocimiento al producto.',
+  ],
+  'Transparência de estágio': ['Stage transparency', 'Transparencia de etapa'],
+  'Dizemos o que está no ar, o que está em desenvolvimento e quais são os limites de cada entrega. Confiança também é infraestrutura.': [
+    'We say what is live, what is in development and what the limits of each delivery are. Trust is infrastructure too.',
+    'Decimos lo que está en línea, lo que está en desarrollo y cuáles son los límites de cada entrega. La confianza también es infraestructura.',
+  ],
+
+  // Filhas (cartões da Holding)
+  'Soluções que funcionam': ['Solutions that work', 'Soluciones que funcionan'],
+  'OficIA e tecnologia aplicada à manutenção: diagnóstico, prova da peça e operação da oficina.': [
+    'OficIA and technology applied to maintenance: diagnosis, part proof and workshop operations.',
+    'OficIA y tecnología aplicada al mantenimiento: diagnóstico, prueba de la pieza y operación del taller.',
+  ],
+  'Conteúdo que conecta': ['Content that connects', 'Contenido que conecta'],
+  'Produtora, gravadora e distribuidora. Música e livros que ficam.': [
+    'Production company, record label and distributor. Music and books that stay.',
+    'Productora, discográfica y distribuidora. Música y libros que quedan.',
+  ],
+  'Em desenvolvimento. Artesanatos e correlatos, peças com história, técnica e presença.': [
+    'In development. Handcrafts and related work, pieces with history, technique and presence.',
+    'En desarrollo. Artesanías y afines, piezas con historia, técnica y presencia.',
+  ],
+  'Em desenvolvimento. Tecnologia em prol da saúde, com precisão, rastreabilidade e decisão baseada em dados.': [
+    'In development. Technology for health, with precision, traceability and data-based decisions.',
+    'En desarrollo. Tecnología en pro de la salud, con precisión, trazabilidad y decisión basada en datos.',
+  ],
+  'Formar gente é o negócio': ['Training people is the business', 'Formar gente es el negocio'],
+  'Forma, treina e certifica no padrão HENIZA — para todas as portas e para quem vem de fora.': [
+    'Trains and certifies in the HENIZA standard — for every door and for those who come from outside.',
+    'Forma, entrena y certifica en el estándar HENIZA — para todas las puertas y para quien viene de fuera.',
+  ],
+};
+
+const DICT2: Record<string, [string, string]> = {
+  // Páginas das filhas (Cult, Art, SANTÉ)
+  'Produtora · Gravadora · Distribuidora. Música e livros que ficam.': [
+    'Production company · Record label · Distributor. Music and books that stay.',
+    'Productora · Discográfica · Distribuidora. Música y libros que quedan.',
+  ],
+  'O que fazemos': ['What we do', 'Qué hacemos'],
+  'Criamos, registramos e distribuímos arte sonora e literária. Do estúdio ao ouvinte. Da página ao leitor.': [
+    'We create, register and distribute sound and literary art. From the studio to the listener. From the page to the reader.',
+    'Creamos, registramos y distribuimos arte sonoro y literario. Del estudio al oyente. De la página al lector.',
+  ],
+  'Falar com a Cult': ['Talk to Cult', 'Hablar con Cult'],
+  'Em desenvolvimento. Artesanatos e correlatos. Peças com história, técnica e presença.': [
+    'In development. Handcrafts and related work. Pieces with history, technique and presence.',
+    'En desarrollo. Artesanías y afines. Piezas con historia, técnica y presencia.',
+  ],
+  'O que oferecemos': ['What we offer', 'Qué ofrecemos'],
+  'Selecionamos e desenvolvemos objetos artesanais e correlatos com rigor de qualidade. Cada peça carrega intenção, matéria e tempo.': [
+    'We select and develop handcrafted and related objects with quality rigor. Each piece carries intention, material and time.',
+    'Seleccionamos y desarrollamos objetos artesanales y afines con rigor de calidad. Cada pieza lleva intención, materia y tiempo.',
+  ],
+  'A HENIZA Art está em desenvolvimento. Catálogo e coleções serão anunciados quando estiverem prontos.': [
+    'HENIZA Art is in development. Catalog and collections will be announced when they are ready.',
+    'HENIZA Art está en desarrollo. El catálogo y las colecciones se anunciarán cuando estén listos.',
+  ],
+  'Falar com a Art': ['Talk to Art', 'Hablar con Art'],
+  'Tecnologia em prol da saúde. Precisão, rastreabilidade e decisão baseada em dados.': [
+    'Technology for health. Precision, traceability and data-based decisions.',
+    'Tecnología en pro de la salud. Precisión, trazabilidad y decisión basada en datos.',
+  ],
+  'A SANTÉ nasce para colocar tecnologia a favor de quem cuida e de quem é cuidado: clareza de informação, rastreabilidade e suporte à decisão, sem prometer o que ainda não foi entregue.': [
+    'SANTÉ was born to put technology in favor of those who care and those who are cared for: clear information, traceability and decision support, without promising what has not yet been delivered.',
+    'SANTÉ nace para poner la tecnología a favor de quien cuida y de quien es cuidado: claridad de información, trazabilidad y apoyo a la decisión, sin prometer lo que aún no se ha entregado.',
+  ],
+  'A HENIZA SANTÉ está em desenvolvimento. Produtos e pilotos serão anunciados quando estiverem prontos para uso real.': [
+    'HENIZA SANTÉ is in development. Products and pilots will be announced when they are ready for real use.',
+    'HENIZA SANTÉ está en desarrollo. Los productos y pilotos se anunciarán cuando estén listos para uso real.',
+  ],
+  'Falar com a SANTÉ': ['Talk to SANTÉ', 'Hablar con SANTÉ'],
+  'filha da HENIZA Holding': ['a HENIZA Holding daughter', 'filial de HENIZA Holding'],
+  '• filha da HENIZA Holding •': ['• a HENIZA Holding daughter •', '• filial de HENIZA Holding •'],
+  'Cursos da Art na EDUCA': ['Art courses at EDUCA', 'Cursos de Art en EDUCA'],
+  'Curso de pintura': ['Painting course', 'Curso de pintura'],
+  'Pintura Art — do olhar à obra': ['Art Painting — from looking to the work', 'Pintura Art — de la mirada a la obra'],
+  'Curso livre completo na HENIZA EDUCA: olhar e desenho, materiais baratos e segurança, cor, luz e valor, composição, pincelada, aquarela, acrílica, óleo, paisagem, natureza-morta, retrato, fotografia da obra, precificação, venda, exposição e direitos.': [
+    'Complete open course at HENIZA EDUCA: looking and drawing, inexpensive materials and safety, color, light and value, composition, brushwork, watercolor, acrylic, oil, landscape, still life, portrait, photographing the work, pricing, selling, exhibiting and rights.',
+    'Curso libre completo en HENIZA EDUCA: mirada y dibujo, materiales económicos y seguridad, color, luz y valor, composición, pincelada, acuarela, acrílica, óleo, paisaje, naturaleza muerta, retrato, fotografía de la obra, precios, venta, exposición y derechos.',
+  ],
+  'Curso de fotografia': ['Photography course', 'Curso de fotografía'],
+  'Fotografia Art — do olhar ao portfólio': ['Art Photography — from looking to the portfolio', 'Fotografía Art — de la mirada al portafolio'],
+  'Curso livre completo na HENIZA EDUCA: olhar e composição, luz, celular e câmera, exposição e foco, retrato, rua e documental, foto de produto para oficina e artesanato, edição honesta, cor, narrativa, portfólio, direitos de imagem, precificação e venda.': [
+    'Complete open course at HENIZA EDUCA: looking and composition, light, phone and camera, exposure and focus, portrait, street and documentary, product photography for workshops and handcrafts, honest editing, color, narrative, portfolio, image rights, pricing and selling.',
+    'Curso libre completo en HENIZA EDUCA: mirada y composición, luz, celular y cámara, exposición y enfoque, retrato, calle y documental, foto de producto para taller y artesanía, edición honesta, color, narrativa, portafolio, derechos de imagen, precios y venta.',
+  ],
+  'Curso de bordado': ['Embroidery course', 'Curso de bordado'],
+  'Bordado Art — do risco à peça': ['Art Embroidery — from sketch to piece', 'Bordado Art — del boceto a la pieza'],
+  'Curso livre completo na HENIZA EDUCA: materiais, risco e desenho, pontos essenciais, bordado livre, ponto cruz, cor e linha, acabamento, peças vendáveis, fotografia da peça, precificação, encomenda e direitos.': [
+    'Complete open course at HENIZA EDUCA: materials, sketching and drawing, essential stitches, free embroidery, cross-stitch, color and thread, finishing, sellable pieces, photographing the piece, pricing, commissions and rights.',
+    'Curso libre completo en HENIZA EDUCA: materiales, boceto y dibujo, puntos esenciales, bordado libre, punto cruz, color e hilo, acabado, piezas vendibles, fotografía de la pieza, precios, encargos y derechos.',
+  ],
+  'Curso de crochê': ['Crochet course', 'Curso de crochet'],
+  'Crochê Art — do fio à peça': ['Art Crochet — from yarn to piece', 'Crochet Art — del hilo a la pieza'],
+  'Curso livre completo na HENIZA EDUCA: materiais, fios e agulhas, correntinha e pontos base, leitura de receita e gráfico, aumentos e diminuições, peças planas e circulares, amigurumi, acabamento, precificação, encomenda e fotografia da peça.': [
+    'Complete open course at HENIZA EDUCA: materials, yarns and hooks, chain stitch and base stitches, reading patterns and charts, increases and decreases, flat and circular pieces, amigurumi, finishing, pricing, commissions and photographing the piece.',
+    'Curso libre completo en HENIZA EDUCA: materiales, hilos y agujas, cadeneta y puntos base, lectura de patrón y gráfico, aumentos y disminuciones, piezas planas y circulares, amigurumi, acabado, precios, encargos y fotografía de la pieza.',
+  ],
+  'Prova final e certificado de conclusão — curso livre, sem diploma.': [
+    'Final exam and completion certificate — open course, no diploma.',
+    'Examen final y certificado de finalización — curso libre, sin diploma.',
+  ],
+  'HENIZA EDUCA • trilha Art • no ar': ['HENIZA EDUCA • Art track • live', 'HENIZA EDUCA • ruta Art • en línea'],
+  'HENIZA EDUCA • trilha SANTÉ • no ar': ['HENIZA EDUCA • SANTÉ track • live', 'HENIZA EDUCA • ruta SANTÉ • en línea'],
+  'HENIZA EDUCA • trilha Cult • no ar': ['HENIZA EDUCA • Cult track • live', 'HENIZA EDUCA • ruta Cult • en línea'],
+  'Começar o curso — educa.heniza.com': ['Start the course — educa.heniza.com', 'Comenzar el curso — educa.heniza.com'],
+  'Curso da SANTÉ na EDUCA': ['SANTÉ course at EDUCA', 'Curso de SANTÉ en EDUCA'],
+  'Curso de gestão para clínicas de estética': ['Management course for aesthetic clinics', 'Curso de gestión para clínicas de estética'],
+  'Gestão para Clínicas de Estética SANTÉ — do portão ao lixo: curso livre completo na HENIZA EDUCA, com chegada e acessibilidade, agenda, triagem e anamnese, consentimento, prontuário e LGPD, avaliação sem promessa, salas e fluxo limpo-sujo, biossegurança, esterilização, estoque e rastreabilidade, equipamentos, equipe e escopos, precificação e contratos, marketing ético, intercorrências, pós-atendimento, resíduos de saúde e PGRSS, licenças e indicadores. Prova final e certificado de conclusão — curso livre, sem diploma, sem habilitar procedimento e sem substituir responsável técnico, conselho profissional ou licença.': [
+    'Management for Aesthetic Clinics SANTÉ — from the gate to the waste: complete open course at HENIZA EDUCA, with arrival and accessibility, scheduling, screening and anamnesis, consent, records and data protection, evaluation without promises, rooms and clean-dirty flow, biosafety, sterilization, stock and traceability, equipment, team and scopes, pricing and contracts, ethical marketing, complications, aftercare, health waste management, licenses and indicators. Final exam and completion certificate — open course, no diploma, does not qualify procedures and does not replace a technical lead, professional council or license.',
+    'Gestión para Clínicas de Estética SANTÉ — de la puerta a los residuos: curso libre completo en HENIZA EDUCA, con llegada y accesibilidad, agenda, triaje y anamnesis, consentimiento, historial y protección de datos, evaluación sin promesas, salas y flujo limpio-sucio, bioseguridad, esterilización, stock y trazabilidad, equipos, equipo y alcances, precios y contratos, marketing ético, complicaciones, post-atención, residuos de salud, licencias e indicadores. Examen final y certificado de finalización — curso libre, sin diploma, sin habilitar procedimientos y sin sustituir responsable técnico, consejo profesional o licencia.',
+  ],
+  'O estúdio de música da HENIZA Cult: composição com IA, arranjo em 6 pistas, clonagem vocal e distribuição musical. É aqui dentro da Cult que a Sonora vive.': [
+    'HENIZA Cult’s music studio: AI composition, 6-track arrangement, voice cloning and music distribution. Sonora lives here, inside Cult.',
+    'El estudio de música de HENIZA Cult: composición con IA, arreglo en 6 pistas, clonación vocal y distribución musical. Es aquí dentro de Cult donde vive Sonora.',
+  ],
+  'Produto HENIZA Cult • no ar': ['HENIZA Cult product • live', 'Producto HENIZA Cult • en línea'],
+  'Abrir o Sonora — sonora.heniza.com': ['Open Sonora — sonora.heniza.com', 'Abrir Sonora — sonora.heniza.com'],
+  'Curso de música': ['Music course', 'Curso de música'],
+  'Música Cult — da ideia ao lançamento: curso livre completo na HENIZA EDUCA, com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira. Prova final e certificado de conclusão.': [
+    'Cult Music — from idea to release: complete open course at HENIZA EDUCA, with ear training, harmony, lyrics, humanized arrangement, production in Sonora, voice, mix/master, rights and career. Final exam and completion certificate.',
+    'Música Cult — de la idea al lanzamiento: curso libre completo en HENIZA EDUCA, con oído, armonía, letra, arreglo humanizado, producción en Sonora, voz, mezcla/master, derechos y carrera. Examen final y certificado de finalización.',
+  ],
+  'Curso de teoria musical': ['Music theory course', 'Curso de teoría musical'],
+  'Teoria Musical Cult — do som ao arranjo: curso livre completo e separado do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos, escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia brasileira aplicada ao Sonora. Prova final e certificado de conclusão.': [
+    'Cult Music Theory — from sound to arrangement: complete open course, separate from the practical Cult Music, at HENIZA EDUCA, with sound and notes, rhythm, intervals, scales, chords, cadences, melody, essential reading, ear training and Brazilian harmony applied to Sonora. Final exam and completion certificate.',
+    'Teoría Musical Cult — del sonido al arreglo: curso libre completo y separado del Música Cult práctico, en HENIZA EDUCA, con sonido y notas, ritmo, intervalos, escalas, acordes, cadencias, melodía, lectura esencial, oído y armonía brasileña aplicada a Sonora. Examen final y certificado de finalización.',
+  ],
+  'Músicas de Natanael Souza': ['Music by Natanael Souza', 'Músicas de Natanael Souza'],
+  'Álbuns no Spotify.': ['Albums on Spotify.', 'Álbumes en Spotify.'],
+  'Perfil do artista': ['Artist profile', 'Perfil del artista'],
+  'Ouvir': ['Listen', 'Escuchar'],
+  'Livros de Natanael Souza': ['Books by Natanael Souza', 'Libros de Natanael Souza'],
+  'Livro • Amazon': ['Book • Amazon', 'Libro • Amazon'],
+  'Livro de Natanael Souza na Amazon': ['Book by Natanael Souza on Amazon', 'Libro de Natanael Souza en Amazon'],
+  'Ver na Amazon': ['View on Amazon', 'Ver en Amazon'],
+  'Álbum': ['Album', 'Álbum'],
+
+  // HENIZA TECH
+  'HENIZA Holding · plataforma filha': ['HENIZA Holding · daughter platform', 'HENIZA Holding · plataforma filial'],
+  'A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói as ferramentas próprias do grupo, organizadas em ecossistemas — cada um com seus produtos, para quem trabalha neles todos os dias.': [
+    'HENIZA TECH is HENIZA’s technology platform: it builds the group’s proprietary tools, organized into ecosystems — each with its own products, for the people who work with them every day.',
+    'HENIZA TECH es la plataforma de tecnología de HENIZA: construye las herramientas propias del grupo, organizadas en ecosistemas — cada uno con sus productos, para quienes trabajan con ellos todos los días.',
+  ],
+  'HENIZA EDUCA · trilha Tech': ['HENIZA EDUCA · Tech track', 'HENIZA EDUCA · ruta Tech'],
+  'Cursos livres de inteligência artificial': ['Open artificial intelligence courses', 'Cursos libres de inteligencia artificial'],
+  'Uma escada completa, do primeiro uso à arquitetura: prática guiada, avaliação por seção com nota mínima 60, prova final e certificado de conclusão só no final. Curso livre, sem diploma.': [
+    'A complete ladder, from first use to architecture: guided practice, section assessment with a minimum grade of 60, final exam and completion certificate only at the end. Open course, no diploma.',
+    'Una escalera completa, del primer uso a la arquitectura: práctica guiada, evaluación por sección con nota mínima 60, examen final y certificado de finalización solo al final. Curso libre, sin diploma.',
+  ],
+  'Iniciante': ['Beginner', 'Principiante'],
+  'IA Tech — começando sem mito': ['AI Tech — starting without myths', 'IA Tech — empezando sin mitos'],
+  'O que é IA, prompts que funcionam, texto, imagem, áudio, vídeo, privacidade e verificação.': [
+    'What AI is, prompts that work, text, image, audio, video, privacy and verification.',
+    'Qué es la IA, prompts que funcionan, texto, imagen, audio, video, privacidad y verificación.',
+  ],
+  'Intermediário': ['Intermediate', 'Intermedio'],
+  'IA Tech — do prompt ao projeto': ['AI Tech — from prompt to project', 'IA Tech — del prompt al proyecto'],
+  'Avaliação de respostas, bases de conhecimento, agentes, APIs, custo, segurança e projeto aplicado.': [
+    'Evaluating answers, knowledge bases, agents, APIs, cost, security and an applied project.',
+    'Evaluación de respuestas, bases de conocimiento, agentes, APIs, costo, seguridad y proyecto aplicado.',
+  ],
+  'Avançado': ['Advanced', 'Avanzado'],
+  'IA Tech — arquitetura e governança': ['AI Tech — architecture and governance', 'IA Tech — arquitectura y gobernanza'],
+  'Arquitetura, evals, RAG avançado, guardrails, MLOps, segurança, produto e governança.': [
+    'Architecture, evals, advanced RAG, guardrails, MLOps, security, product and governance.',
+    'Arquitectura, evals, RAG avanzado, guardrails, MLOps, seguridad, producto y gobernanza.',
+  ],
+  'Entrar na EDUCA': ['Enter EDUCA', 'Entrar a EDUCA'],
+  'Ecossistema': ['Ecosystem', 'Ecosistema'],
+  'Tudo da TrindIA está aqui dentro: os três papéis, o modelo de uso e a TrindIA Mecânica.': [
+    'Everything TrindIA is in here: the three roles, the usage model and TrindIA Mechanics.',
+    'Todo lo de TrindIA está aquí dentro: los tres roles, el modelo de uso y TrindIA Mecánica.',
+  ],
+  'Toque para abrir: tudo relacionado à TrindIA está dentro do Ecossistema TrindIA.': [
+    'Tap to open: everything related to TrindIA is inside the TrindIA Ecosystem.',
+    'Toque para abrir: todo lo relacionado con TrindIA está dentro del Ecosistema TrindIA.',
+  ],
+  'Novos ecossistemas virão': ['New ecosystems will come', 'Nuevos ecosistemas vendrán'],
+  'HENIZA TECH · ecossistema': ['HENIZA TECH · ecosystem', 'HENIZA TECH · ecosistema'],
+  'Três inteligências que trabalham juntas em qualquer área de operação: um gestor comercial flexível, que muda de nome conforme a operação; a OricIA, receptáculo que acumula o conhecimento adquirido e observável e alimenta o ecossistema; e a PredicIA, que age nas probabilidades e na estatística em prol do usuário e do ecossistema. A TrindIA opera em qualquer área mudando apenas o gestor comercial.': [
+    'Three intelligences working together in any area of operation: a flexible commercial manager that changes name according to the operation; OricIA, the receptacle that accumulates acquired and observable knowledge and feeds the ecosystem; and PredicIA, which acts on probabilities and statistics for the user and the ecosystem. TrindIA operates in any area by changing only the commercial manager.',
+    'Tres inteligencias que trabajan juntas en cualquier área de operación: un gestor comercial flexible, que cambia de nombre según la operación; OricIA, receptáculo que acumula el conocimiento adquirido y observable y alimenta el ecosistema; y PredicIA, que actúa en las probabilidades y la estadística en pro del usuario y del ecosistema. TrindIA opera en cualquier área cambiando solo el gestor comercial.',
+  ],
+  'Gestor comercial': ['Commercial manager', 'Gestor comercial'],
+  'Flexível: muda de nome conforme a operação': ['Flexible: changes name according to the operation', 'Flexible: cambia de nombre según la operación'],
+  'Conhecimento acumulado': ['Accumulated knowledge', 'Conocimiento acumulado'],
+  'O receptáculo que alimenta o ecossistema': ['The receptacle that feeds the ecosystem', 'El receptáculo que alimenta el ecosistema'],
+  'Probabilidade a favor': ['Probability in your favor', 'Probabilidad a favor'],
+  'Estatística trabalhando pelo usuário': ['Statistics working for the user', 'Estadística trabajando por el usuario'],
+  'Mecânica': ['Mechanics', 'Mecánica'],
+  'Tudo da oficina está aqui dentro: OficIA, setores, agentes, vídeos e treinamento.': [
+    'Everything about the workshop is in here: OficIA, departments, agents, videos and training.',
+    'Todo lo del taller está aquí dentro: OficIA, sectores, agentes, videos y entrenamiento.',
+  ],
+  'Toque para abrir: a operação da TrindIA na mecânica, com tudo relacionado a oficina.': [
+    'Tap to open: TrindIA’s operation in mechanics, with everything workshop-related.',
+    'Toque para abrir: la operación de TrindIA en la mecánica, con todo lo relacionado al taller.',
+  ],
+  'HENIZA TECH · Ecossistema TrindIA · operação': ['HENIZA TECH · TrindIA Ecosystem · operation', 'HENIZA TECH · Ecosistema TrindIA · operación'],
+  'O TrindIA pode operar em qualquer área mudando apenas o gestor comercial. Na mecânica, ele se chama OficIA — e dentro da TrindIA Mecânica ficam o OficIA, a OricIA, a PredicIA e a animação da passagem do carro pelas 7 etapas da oficina: Recepção → Diagnóstico → Orçamento → Aprovação do cliente → Execução → Pagamento → Entrega.': [
+    'TrindIA can operate in any area by changing only the commercial manager. In mechanics, it is called OficIA — and inside TrindIA Mechanics are OficIA, OricIA, PredicIA and the animation of the car passing through the 7 workshop stages: Reception → Diagnosis → Estimate → Customer approval → Execution → Payment → Delivery.',
+    'TrindIA puede operar en cualquier área cambiando solo el gestor comercial. En la mecánica, se llama OficIA — y dentro de TrindIA Mecánica están OficIA, OricIA, PredicIA y la animación del paso del coche por las 7 etapas del taller: Recepción → Diagnóstico → Presupuesto → Aprobación del cliente → Ejecución → Pago → Entrega.',
+  ],
+  'Gestor comercial · operação oficina': ['Commercial manager · workshop operation', 'Gestor comercial · operación taller'],
+  'O gestor comercial do TrindIA é flexível e muda de nome conforme a operação. Aqui ele se chama OficIA porque a operação é a oficina: Recepção, Oficina e Financeiro, cada setor com sua tela e seu agente especialista — REC, OFI e FIN — e o carro passando por diagnóstico, orçamento, aprovação do cliente, execução e pagamento até a entrega, sem pular etapa. Em outra área, outro nome, mesma função.': [
+    'TrindIA’s commercial manager is flexible and changes name according to the operation. Here it is called OficIA because the operation is the workshop: Reception, Workshop and Finance, each department with its own screen and specialist agent — REC, OFI and FIN — and the car going through diagnosis, estimate, customer approval, execution and payment until delivery, without skipping a stage. In another area, another name, same function.',
+    'El gestor comercial de TrindIA es flexible y cambia de nombre según la operación. Aquí se llama OficIA porque la operación es el taller: Recepción, Taller y Finanzas, cada sector con su pantalla y su agente especialista — REC, OFI y FIN — y el coche pasando por diagnóstico, presupuesto, aprobación del cliente, ejecución y pago hasta la entrega, sin saltar etapas. En otra área, otro nombre, misma función.',
+  ],
+  'Entrar na OficIA': ['Enter OficIA', 'Entrar a OficIA'],
+  'Acesso com login da sua oficina, por setor.': ['Access with your workshop login, by department.', 'Acceso con login de su taller, por sector.'],
+  'gestão da oficina por setores': ['workshop management by departments', 'gestión del taller por sectores'],
+  'Conheça a OficIA em 18 segundos': ['Meet OficIA in 18 seconds', 'Conozca OficIA en 18 segundos'],
+  'Assistir ao vídeo institucional da OficIA': ['Watch the OficIA institutional video', 'Ver el video institucional de OficIA'],
+  'Receptáculo de conhecimento': ['Knowledge receptacle', 'Receptáculo de conocimiento'],
+  'O receptáculo do ecossistema: acumula o conhecimento adquirido e observável da oficina e alimenta a TrindIA Mecânica com ele — procedimento, especificação e referência, com as fontes para conferir.': [
+    'The ecosystem’s receptacle: it accumulates the workshop’s acquired and observable knowledge and feeds TrindIA Mechanics with it — procedures, specifications and references, with sources to check.',
+    'El receptáculo del ecosistema: acumula el conocimiento adquirido y observable del taller y alimenta TrindIA Mecánica con él — procedimiento, especificación y referencia, con las fuentes para comprobar.',
+  ],
+  'Abrir a OricIA': ['Open OricIA', 'Abrir OricIA'],
+  'Probabilidades e estatística': ['Probabilities and statistics', 'Probabilidades y estadística'],
+  'Age nas probabilidades e na estatística em prol do usuário e do ecossistema: lê os sinais da oficina para antecipar o que vem — e fica mais certeira com os dados reais.': [
+    'Acts on probabilities and statistics for the user and the ecosystem: it reads the workshop’s signals to anticipate what is coming — and gets more accurate with real data.',
+    'Actúa en las probabilidades y la estadística en pro del usuario y del ecosistema: lee las señales del taller para anticipar lo que viene — y se vuelve más certera con los datos reales.',
+  ],
+  'Abrir a PredicIA': ['Open PredicIA', 'Abrir PredicIA'],
+  'Recepção': ['Reception', 'Recepción'],
+  'Oficina': ['Workshop', 'Taller'],
+  'Financeiro': ['Finance', 'Finanzas'],
+  'Equipe': ['Team', 'Equipo'],
+  'Gestão': ['Management', 'Gestión'],
+  'agente': ['agent', 'agente'],
+  'Cada setor com sua tela e seu agente especialista. Equipe/PES e Gestão/GES entram nas próximas fases.': [
+    'Each department with its own screen and specialist agent. Team/PES and Management/GES come in the next phases.',
+    'Cada sector con su pantalla y su agente especialista. Equipo/PES y Gestión/GES entran en las próximas fases.',
+  ],
+  'sozinha': ['alone', 'sola'],
+  'sozinho': ['alone', 'solo'],
+  'Administrar o negócio': ['Run the business', 'Administrar el negocio'],
+  'Recursos limitados e limite claro: sem IA — os agentes OFI, REC e FIN não entram — e sem diagnóstico. O que ela entrega é organização: as telas dos setores, Recepção, Oficina e Financeiro, cada pessoa na sua tela, e o carro passando por orçamento, aprovação do cliente, execução e pagamento até a entrega.': [
+    'Limited resources and a clear limit: no AI — the OFI, REC and FIN agents are not included — and no diagnosis. What it delivers is organization: the department screens, Reception, Workshop and Finance, each person on their own screen, and the car going through estimate, customer approval, execution and payment until delivery.',
+    'Recursos limitados y límite claro: sin IA — los agentes OFI, REC y FIN no entran — y sin diagnóstico. Lo que entrega es organización: las pantallas de los sectores, Recepción, Taller y Finanzas, cada persona en su pantalla, y el coche pasando por presupuesto, aprobación del cliente, ejecución y pago hasta la entrega.',
+  ],
+  'Treinamento da equipe': ['Team training', 'Entrenamiento del equipo'],
+  'HENIZA EDUCA · trilha Tech/Oficina': ['HENIZA EDUCA · Tech/Workshop track', 'HENIZA EDUCA · ruta Tech/Taller'],
+  'A formação de quem trabalha na oficina fica na HENIZA EDUCA, filha da Holding: lições da recepção à entrega, com o conhecimento da OricIA alimentando o conteúdo.': [
+    'Training for those who work in the workshop lives at HENIZA EDUCA, a Holding daughter: lessons from reception to delivery, with OricIA’s knowledge feeding the content.',
+    'La formación de quienes trabajan en el taller está en HENIZA EDUCA, filial del Holding: lecciones de la recepción a la entrega, con el conocimiento de OricIA alimentando el contenido.',
+  ],
+  'Abrir a HENIZA EDUCA': ['Open HENIZA EDUCA', 'Abrir HENIZA EDUCA'],
+  'Como a empresa usa': ['How the company uses it', 'Cómo lo usa la empresa'],
+  'Juntos, formam a': ['Together, they form', 'Juntos, forman'],
+  '. Separados, também funcionam.': ['. Separately, they also work.', '. Por separado, también funcionan.'],
+  'O gestor comercial, a OricIA e a PredicIA juntos são o ecossistema completo, com todos os recursos e benefícios. Mas nada impede a empresa de querer um só — e completar depois, sem trocar de sistema.': [
+    'The commercial manager, OricIA and PredicIA together are the complete ecosystem, with all resources and benefits. But nothing stops the company from wanting just one — and completing later, without changing systems.',
+    'El gestor comercial, OricIA y PredicIA juntos son el ecosistema completo, con todos los recursos y beneficios. Pero nada impide que la empresa quiera uno solo — y completar después, sin cambiar de sistema.',
+  ],
+  'Ecossistema completo': ['Complete ecosystem', 'Ecosistema completo'],
+  'completa': ['complete', 'completa'],
+  'O gestor comercial administra a operação, com agentes especialistas por setor. E há o benefício que só existe no conjunto: o conhecimento acumulado pela OricIA alimenta as decisões, e a PredicIA avisa antes de o problema virar custo. É a operação inteira trabalhando com as três inteligências ao mesmo tempo — na mecânica, isso é a TrindIA Mecânica, logo acima, dentro deste ecossistema.': [
+    'The commercial manager runs the operation, with specialist agents per department. And there is the benefit that only exists together: the knowledge accumulated by OricIA feeds decisions, and PredicIA warns before the problem becomes a cost. It is the entire operation working with the three intelligences at the same time — in mechanics, that is TrindIA Mechanics, just above, inside this ecosystem.',
+    'El gestor comercial administra la operación, con agentes especialistas por sector. Y está el beneficio que solo existe en el conjunto: el conocimiento acumulado por OricIA alimenta las decisiones, y PredicIA avisa antes de que el problema se convierta en costo. Es la operación entera trabajando con las tres inteligencias al mismo tiempo — en la mecánica, eso es TrindIA Mecánica, justo arriba, dentro de este ecosistema.',
+  ],
+  'Gestor comercial · gestão da operação': ['Commercial manager · operation management', 'Gestor comercial · gestión de la operación'],
+  'OricIA · conhecimento': ['OricIA · knowledge', 'OricIA · conocimiento'],
+  'PredicIA · probabilidade': ['PredicIA · probability', 'PredicIA · probabilidad'],
+  'Gestor comercial sozinho': ['Commercial manager alone', 'Gestor comercial solo'],
+  'Recursos limitados e limite claro: sem IA e sem os agentes especialistas. O que ele entrega é organização — as telas dos setores da operação, cada pessoa na sua tela, e o trabalho andando do início à entrega. Na mecânica, esse gestor se chama OficIA e está dentro da TrindIA Mecânica.': [
+    'Limited resources and a clear limit: no AI and no specialist agents. What it delivers is organization — the operation’s department screens, each person on their own screen, and work moving from start to delivery. In mechanics, this manager is called OficIA and lives inside TrindIA Mechanics.',
+    'Recursos limitados y límite claro: sin IA y sin los agentes especialistas. Lo que entrega es organización — las pantallas de los sectores de la operación, cada persona en su pantalla, y el trabajo avanzando del inicio a la entrega. En la mecánica, este gestor se llama OficIA y está dentro de TrindIA Mecánica.',
+  ],
+  'Conselheira de negócio': ['Business advisor', 'Consejera de negocio'],
+  'Um conselheiro que aprende com a empresa: documentos, casos e decisões viram conhecimento consultável, com as fontes para conferir. Ela aconselha com base no que a operação já aprendeu — quem decide e executa é a pessoa.': [
+    'An advisor that learns with the company: documents, cases and decisions become consultable knowledge, with sources to check. It advises based on what the operation has already learned — the person decides and executes.',
+    'Un consejero que aprende con la empresa: documentos, casos y decisiones se convierten en conocimiento consultable, con las fuentes para comprobar. Aconseja con base en lo que la operación ya aprendió — quien decide y ejecuta es la persona.',
+  ],
+  'Antecipar com dados': ['Anticipate with data', 'Anticipar con datos'],
+  'Probabilidades e estatística a favor da empresa: organizar rotas, usar a previsão do tempo para antecipar o impacto na operação, prever revés financeiro com base em dados e fatos. Previsão boa pede dado bom — por isso ela mostra a base e a confiança de cada previsão.': [
+    'Probabilities and statistics in the company’s favor: organizing routes, using the weather forecast to anticipate impact on the operation, predicting financial setbacks based on data and facts. Good forecasts need good data — that is why it shows the basis and confidence of each forecast.',
+    'Probabilidades y estadística a favor de la empresa: organizar rutas, usar el pronóstico del tiempo para anticipar el impacto en la operación, prever reveses financieros con base en datos y hechos. Una buena previsión pide buenos datos — por eso muestra la base y la confianza de cada previsión.',
+  ],
+  'A empresa começa pelo que precisa hoje e soma os demais quando fizer sentido. Condições e implantação são combinadas caso a caso, conforme a operação.': [
+    'The company starts with what it needs today and adds the rest when it makes sense. Conditions and implementation are agreed case by case, according to the operation.',
+    'La empresa empieza por lo que necesita hoy y suma los demás cuando tenga sentido. Las condiciones y la implantación se acuerdan caso por caso, según la operación.',
+  ],
+  'HENIZA TECH · tech.heniza.com · suporte e parcerias:': [
+    'HENIZA TECH · tech.heniza.com · support and partnerships:',
+    'HENIZA TECH · tech.heniza.com · soporte y alianzas:',
+  ],
+  'A passagem do carro pela oficina': ['The car’s journey through the workshop', 'El paso del coche por el taller'],
+  'Recepção · Diagnóstico · Orçamento · Aprovação · Execução · Pagamento · Entrega': [
+    'Reception · Diagnosis · Estimate · Approval · Execution · Payment · Delivery',
+    'Recepción · Diagnóstico · Presupuesto · Aprobación · Ejecución · Pago · Entrega',
+  ],
+  'Animação em quadro branco · 90 segundos · com narração': [
+    'Whiteboard animation · 90 seconds · with narration',
+    'Animación en pizarra · 90 segundos · con narración',
+  ],
+  'Assistir à animação em quadro branco da passagem do carro pela oficina': [
+    'Watch the whiteboard animation of the car’s journey through the workshop',
+    'Ver la animación en pizarra del paso del coche por el taller',
+  ],
+};
+
+const DICT3: Record<string, [string, string]> = {
+  // EDUCA (apresentação)
+  'Formar gente é o': ['Training people is the', 'Formar gente es el'],
+  'negócio': ['business', 'negocio'],
+  'A HENIZA EDUCA é a filha da Holding que forma pessoas para todas as portas — Tech, Cult, Art e SANTÉ — e também para quem vem de fora. Ela forma, treina e certifica no padrão HENIZA. Não é universidade formal e não emite diploma: entrega aperfeiçoamento com certificado de conclusão verificável.': [
+    'HENIZA EDUCA is the Holding daughter that trains people for every door — Tech, Cult, Art and SANTÉ — and also for those who come from outside. It trains and certifies in the HENIZA standard. It is not a formal university and does not issue diplomas: it delivers improvement with a verifiable completion certificate.',
+    'HENIZA EDUCA es la filial del Holding que forma personas para todas las puertas — Tech, Cult, Art y SANTÉ — y también para quien viene de fuera. Forma, entrena y certifica en el estándar HENIZA. No es una universidad formal y no emite diploma: entrega perfeccionamiento con certificado de finalización verificable.',
+  ],
+  'Quem já é da rede entra com o mesmo login HENIZA.': [
+    'Those already in the network sign in with the same HENIZA login.',
+    'Quien ya es de la red entra con el mismo login HENIZA.',
+  ],
+  'Trilhas por porta': ['Tracks by door', 'Rutas por puerta'],
+  'Tech · Oficina e IA': ['Tech · Workshop and AI', 'Tech · Taller e IA'],
+  'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h online certificadas + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.': [
+    'Four open courses: OficIA — from reception to delivery (improvement in workshop method and process, 16.7 certified online hours + evidenced guided practice separately) and the artificial intelligence ladder AI Tech — starting without myths (beginner), from prompt to project (intermediate) and architecture and governance (advanced), with final exam and completion certificate.',
+    'Cuatro cursos libres: OficIA — de la recepción a la entrega (perfeccionamiento en método y proceso de taller, 16,7 h online certificadas + práctica guiada evidenciada aparte) y la escalera de inteligencia artificial IA Tech — empezando sin mitos (principiante), del prompt al proyecto (intermedio) y arquitectura y gobernanza (avanzado), con examen final y certificado de finalización.',
+  ],
+  'Cult · Música e Teoria': ['Cult · Music and Theory', 'Cult · Música y Teoría'],
+  'Dois cursos livres: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.': [
+    'Two open courses: Cult Music — from idea to release (harmony, lyrics, humanized arrangement, production in Sonora, voice, mix/master, rights and career) and Cult Music Theory — from sound to arrangement (notes, rhythm, intervals, scales, chords, cadences, reading, ear training and Brazilian harmony applied to Sonora), with final exam and completion certificate.',
+    'Dos cursos libres: Música Cult — de la idea al lanzamiento (armonía, letra, arreglo humanizado, producción en Sonora, voz, mezcla/master, derechos y carrera) y Teoría Musical Cult — del sonido al arreglo (notas, ritmo, intervalos, escalas, acordes, cadencias, lectura, oído y armonía brasileña aplicada a Sonora), con examen final y certificado de finalización.',
+  ],
+  'Art · Pintura, Fotografia, Bordado e Crochê': ['Art · Painting, Photography, Embroidery and Crochet', 'Art · Pintura, Fotografía, Bordado y Crochet'],
+  'Quatro cursos livres: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.': [
+    'Four open courses: Art Painting — from looking to the work, Art Photography — from looking to the portfolio, Art Embroidery — from sketch to piece and Art Crochet — from yarn to piece. Technique, finishing, photographing the piece, pricing, selling and rights, with final exam and completion certificate.',
+    'Cuatro cursos libres: Pintura Art — de la mirada a la obra, Fotografía Art — de la mirada al portafolio, Bordado Art — del boceto a la pieza y Crochet Art — del hilo a la pieza. Técnica, acabado, fotografía de la pieza, precios, venta y derechos, con examen final y certificado de finalización.',
+  ],
+  'SANTÉ · Gestão de clínicas de estética': ['SANTÉ · Aesthetic clinic management', 'SANTÉ · Gestión de clínicas de estética'],
+  'Um curso livre: Gestão para Clínicas de Estética SANTÉ — do portão ao lixo (chegada e acessibilidade, agenda, triagem e anamnese, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, precificação, marketing ético, intercorrências, pós-atendimento, resíduos e PGRSS, licenças e indicadores), com prova final e certificado de conclusão. Não habilita procedimento nem substitui responsável técnico ou licença.': [
+    'One open course: Management for Aesthetic Clinics SANTÉ — from the gate to the waste (arrival and accessibility, scheduling, screening and anamnesis, records and data protection, rooms and biosafety, stock, team and scopes, pricing, ethical marketing, complications, aftercare, waste management, licenses and indicators), with final exam and completion certificate. It does not qualify procedures nor replace a technical lead or license.',
+    'Un curso libre: Gestión para Clínicas de Estética SANTÉ — de la puerta a los residuos (llegada y accesibilidad, agenda, triaje y anamnesis, historial y protección de datos, salas y bioseguridad, stock, equipo y alcances, precios, marketing ético, complicaciones, post-atención, residuos, licencias e indicadores), con examen final y certificado de finalización. No habilita procedimientos ni sustituye responsable técnico o licencia.',
+  ],
+  'Ver cursos da trilha': ['See track courses', 'Ver cursos de la ruta'],
+  'Material complementar da Oficina': ['Complementary Workshop material', 'Material complementario del Taller'],
+  'Dentro da trilha Tech · Oficina: em quadro branco, com narração, como o carro passa pelas 7 etapas da oficina até a entrega, e observações de bancada por marca.': [
+    'Inside the Tech · Workshop track: on a whiteboard, with narration, how the car goes through the 7 workshop stages until delivery, and bench notes by brand.',
+    'Dentro de la ruta Tech · Taller: en pizarra, con narración, cómo el coche pasa por las 7 etapas del taller hasta la entrega, y observaciones de banco por marca.',
+  ],
+  'Conhecimento que alimenta': ['Knowledge that feeds', 'Conocimiento que alimenta'],
+  'Cada trilha organiza seus cursos, práticas e avaliações no mesmo padrão: perspectiva por seção, prova final e certificado só no final.': [
+    'Each track organizes its courses, practices and assessments in the same standard: section perspective, final exam and certificate only at the end.',
+    'Cada ruta organiza sus cursos, prácticas y evaluaciones en el mismo estándar: perspectiva por sección, examen final y certificado solo al final.',
+  ],
+  'Para quem é': ['Who it is for', 'Para quién es'],
+  'Equipes das portas HENIZA e gente de fora que quer se aperfeiçoar no padrão da casa, escolhendo a trilha Tech, Cult, Art ou SANTÉ.': [
+    'Teams from the HENIZA doors and people from outside who want to improve in the house standard, choosing the Tech, Cult, Art or SANTÉ track.',
+    'Equipos de las puertas HENIZA y gente de fuera que quiere perfeccionarse en el estándar de la casa, eligiendo la ruta Tech, Cult, Art o SANTÉ.',
+  ],
+  'Certificado honesto': ['Honest certificate', 'Certificado honesto'],
+  'Certificado de conclusão de curso livre, verificável por código. Sem promessa de diploma técnico nem reconhecimento que não existe.': [
+    'Open-course completion certificate, verifiable by code. No promise of a technical diploma or recognition that does not exist.',
+    'Certificado de finalización de curso libre, verificable por código. Sin promesa de diploma técnico ni reconocimiento que no existe.',
+  ],
+  'HENIZA EDUCA · uma filha da HENIZA Holding · educa.heniza.com': [
+    'HENIZA EDUCA · a HENIZA Holding daughter · educa.heniza.com',
+    'HENIZA EDUCA · una filial de HENIZA Holding · educa.heniza.com',
+  ],
+
+  // Parceiro
+  'REDE HOMOLOGADA • CREDENCIAMENTO OFICIAL': ['APPROVED NETWORK • OFFICIAL ACCREDITATION', 'RED HOMOLOGADA • ACREDITACIÓN OFICIAL'],
+  'Programa de Parceiros OficIA': ['OficIA Partner Program', 'Programa de Socios OficIA'],
+  'Conecte sua oficina mecânica, funilaria ou frota corporativa ao sistema e expanda seu faturamento com laudos técnicos certificados.': [
+    'Connect your mechanical workshop, body shop or corporate fleet to the system and expand your revenue with certified technical reports.',
+    'Conecte su taller mecánico, chapistería o flota corporativa al sistema y expanda su facturación con informes técnicos certificados.',
+  ],
+  'Homologação Oficial': ['Official Approval', 'Homologación Oficial'],
+  'Emita laudos técnicos aceitos por seguradoras, locadoras e frotistas com certificação digital.': [
+    'Issue technical reports accepted by insurers, rental companies and fleet owners with digital certification.',
+    'Emita informes técnicos aceptados por aseguradoras, alquileres y flotistas con certificación digital.',
+  ],
+  'Suporte para Carros Elétricos': ['Support for Electric Cars', 'Soporte para Coches Eléctricos'],
+  'Treinamento e procedimentos de segurança para reparo em modelos híbridos e 100% elétricos (BYD, GWM, etc).': [
+    'Training and safety procedures for repairing hybrid and 100% electric models (BYD, GWM, etc.).',
+    'Entrenamiento y procedimientos de seguridad para reparación en modelos híbridos y 100% eléctricos (BYD, GWM, etc.).',
+  ],
+  'Rede de Peças & Descontos': ['Parts Network & Discounts', 'Red de Piezas y Descuentos'],
+  'Acesso prioritário a fornecedores credenciados e preços diferenciados para itens de alto giro e sensores.': [
+    'Priority access to accredited suppliers and special prices for high-turnover items and sensors.',
+    'Acceso prioritario a proveedores acreditados y precios diferenciados para artículos de alta rotación y sensores.',
+  ],
+  'Solicitação de Parceria Recebida!': ['Partnership Request Received!', '¡Solicitud de Alianza Recibida!'],
+  'Obrigado por manifestar interesse em integrar a rede oficial. Nossa equipe técnica e comercial entrará em contato via WhatsApp/Telefone.': [
+    'Thank you for your interest in joining the official network. Our technical and commercial team will contact you via WhatsApp/Phone.',
+    'Gracias por manifestar interés en integrar la red oficial. Nuestro equipo técnico y comercial se pondrá en contacto vía WhatsApp/Teléfono.',
+  ],
+  'Enviar nova solicitação': ['Send a new request', 'Enviar nueva solicitud'],
+  'Formulário de Credenciamento de Parceiro': ['Partner Accreditation Form', 'Formulario de Acreditación de Socio'],
+  'Preencha os dados abaixo para que nossa equipe avalie a homologação da sua oficina ou empresa.': [
+    'Fill in the details below so our team can evaluate your workshop or company for approval.',
+    'Complete los datos abajo para que nuestro equipo evalúe la homologación de su taller o empresa.',
+  ],
+  'Nome da Oficina / Empresa *': ['Workshop / Company Name *', 'Nombre del Taller / Empresa *'],
+  'Responsável Técnico / Contato *': ['Technical Lead / Contact *', 'Responsable Técnico / Contacto *'],
+  'Telefone / WhatsApp *': ['Phone / WhatsApp *', 'Teléfono / WhatsApp *'],
+  'Cidade e Estado (UF)': ['City and State', 'Ciudad y Estado'],
+  'Segmento de Atuação': ['Business Segment', 'Segmento de Actuación'],
+  'Oficina Mecânica Multimarcas': ['Multi-brand Mechanical Workshop', 'Taller Mecánico Multimarca'],
+  'Autoelétrica e Eletrônica Embarcada': ['Auto Electrical and Embedded Electronics', 'Autoeléctrica y Electrónica Embarcada'],
+  'Especializada em Veículos Elétricos e Híbridos': ['Specialized in Electric and Hybrid Vehicles', 'Especializada en Vehículos Eléctricos e Híbridos'],
+  'Funilaria e Pintura Express': ['Express Bodywork and Painting', 'Chapistería y Pintura Exprés'],
+  'Gestão de Frota / Locadora de Veículos': ['Fleet Management / Vehicle Rental', 'Gestión de Flota / Alquiler de Vehículos'],
+  'Distribuidora de Peças Automotivas': ['Automotive Parts Distributor', 'Distribuidora de Piezas Automotrices'],
+  'Mensagem Adicional (Opcional)': ['Additional Message (Optional)', 'Mensaje Adicional (Opcional)'],
+  'Email direto:': ['Direct email:', 'Email directo:'],
+  'Enviar Solicitação de Parceria': ['Send Partnership Request', 'Enviar Solicitud de Alianza'],
+
+  // Instruções
+  'MANUAL OPERACIONAL OFICIAL': ['OFFICIAL OPERATING MANUAL', 'MANUAL OPERATIVO OFICIAL'],
+  'Instruções de Uso — Sistema OficIA': ['Instructions for Use — OficIA System', 'Instrucciones de Uso — Sistema OficIA'],
+  'Passo a passo simples e direto para realizar diagnósticos precisos e emitir laudos técnicos.': [
+    'Simple, direct step by step to perform accurate diagnoses and issue technical reports.',
+    'Paso a paso simple y directo para realizar diagnósticos precisos y emitir informes técnicos.',
+  ],
+  'Ir para Diagnóstico': ['Go to Diagnosis', 'Ir a Diagnóstico'],
+  'Preencha os dados do veículo': ['Fill in the vehicle details', 'Complete los datos del vehículo'],
+  'No topo do console de diagnóstico, informe a': ['At the top of the diagnosis console, enter the', 'En la parte superior de la consola de diagnóstico, informe la'],
+  'Placa': ['License plate', 'Patente'],
+  '(padrão Mercosul ou antigo) e o': ['(Mercosur or old format) and the', '(formato Mercosur o antiguo) y el'],
+  'Chassi (VIN com 17 dígitos)': ['Chassis (17-digit VIN)', 'Chasis (VIN de 17 dígitos)'],
+  '. Selecione a': ['. Select the', '. Seleccione la'],
+  'Montadora': ['Automaker', 'Fabricante'],
+  'e o': ['and the', 'y el'],
+  'Modelo': ['Model', 'Modelo'],
+  '💡 Dica: O sistema decodifica automaticamente o ano, país de fabricação e planta através do Chassi (VIN).': [
+    '💡 Tip: The system automatically decodes the year, country of manufacture and plant from the Chassis (VIN).',
+    '💡 Consejo: El sistema decodifica automáticamente el año, país de fabricación y planta a través del Chasis (VIN).',
+  ],
+  'Descreva os sintomas ou anexe mídia': ['Describe the symptoms or attach media', 'Describa los síntomas o adjunte medios'],
+  'Relate os sintomas percebidos (ex: falha ao acelerar, luz de injeção acesa, barulho metálico). Você pode:': [
+    'Report the perceived symptoms (e.g., hesitation when accelerating, check-engine light on, metallic noise). You can:',
+    'Relate los síntomas percibidos (ej.: falla al acelerar, luz de inyección encendida, ruido metálico). Usted puede:',
+  ],
+  'Digitar livremente ou ditar por voz pelo microfone.': [
+    'Type freely or dictate by voice through the microphone.',
+    'Escribir libremente o dictar por voz por el micrófono.',
+  ],
+  'Gravar áudio do motor em funcionamento para análise acústica de ruídos.': [
+    'Record audio of the running engine for acoustic noise analysis.',
+    'Grabar audio del motor en funcionamiento para análisis acústico de ruidos.',
+  ],
+  'Anexar fotos ou vídeos curtos de componentes vazando, desgastados ou do painel.': [
+    'Attach photos or short videos of leaking or worn components, or of the dashboard.',
+    'Adjuntar fotos o videos cortos de componentes con fugas, desgastados o del tablero.',
+  ],
+  'Fechar o diagnóstico e o orçamento': ['Close the diagnosis and the estimate', 'Cerrar el diagnóstico y el presupuesto'],
+  'Toque no botão verde. O sistema cruza sintoma, código, foto, áudio, histórico do carro e dados do scanner para montar a ordem de serviço.': [
+    'Tap the green button. The system cross-checks symptom, code, photo, audio, car history and scanner data to build the service order.',
+    'Toque el botón verde. El sistema cruza síntoma, código, foto, audio, historial del coche y datos del escáner para armar la orden de servicio.',
+  ],
+  '📋 Sai pronto: causa provável, o que medir para confirmar, peças e mão de obra, tempo de serviço, risco de rodar assim e texto para o cliente aprovar.': [
+    '📋 It comes out ready: probable cause, what to measure to confirm, parts and labor, service time, risk of driving like this and text for the customer to approve.',
+    '📋 Sale listo: causa probable, qué medir para confirmar, piezas y mano de obra, tiempo de servicio, riesgo de circular así y texto para que el cliente apruebe.',
+  ],
+  'Veículos Elétricos (EV) & Frotas de Locadoras': ['Electric Vehicles (EV) & Rental Fleets', 'Vehículos Eléctricos (EV) y Flotas de Alquiler'],
+  'Para veículos elétricos (BYD, GWM, Volvo, etc.) ou frotas de locadoras (Polo Track, Onix):': [
+    'For electric vehicles (BYD, GWM, Volvo, etc.) or rental fleets (Polo Track, Onix):',
+    'Para vehículos eléctricos (BYD, GWM, Volvo, etc.) o flotas de alquiler (Polo Track, Onix):',
+  ],
+  'Diagnóstico EV sem scanner:': ['EV diagnosis without scanner:', 'Diagnóstico EV sin escáner:'],
+  'acesse os menus de engenharia na multimídia e verifique o isolamento com megômetro a 500V antes de manusear a trava de serviço (MSD).': [
+    'access the engineering menus on the multimedia system and check insulation with a 500V megohmmeter before handling the service disconnect (MSD).',
+    'acceda a los menús de ingeniería en la multimedia y verifique el aislamiento con megóhmetro a 500V antes de manipular la traba de servicio (MSD).',
+  ],
+  'Frotas:': ['Fleets:', 'Flotas:'],
+  'use os presets rápidos e gere checklists preventivos específicos para locadoras e devoluções.': [
+    'use the quick presets and generate preventive checklists specific to rentals and returns.',
+    'use los presets rápidos y genere checklists preventivos específicos para alquileres y devoluciones.',
+  ],
+  'Iniciar Diagnóstico Agora': ['Start Diagnosis Now', 'Iniciar Diagnóstico Ahora'],
+
+  // Modal de autenticação
+  'OficIA — plataforma para oficinas': ['OficIA — platform for workshops', 'OficIA — plataforma para talleres'],
+  'Recepção, diagnóstico, orçamento e entrega da sua oficina, cada setor com seu login. Para acessar': [
+    'Reception, diagnosis, estimate and delivery for your workshop, each department with its own login. To access',
+    'Recepción, diagnóstico, presupuesto y entrega de su taller, cada sector con su login. Para acceder',
+  ],
+  ', entre com o usuário da sua oficina.': [', sign in with your workshop user.', ', entre con el usuario de su taller.'],
+  'Tenho convite': ['I have an invite', 'Tengo invitación'],
+  'O gestor da sua oficina te convidou para um setor. Usa o código aqui, cria seu login e você cai direto na sua tela.': [
+    'Your workshop manager invited you to a department. Use the code here, create your login and you land right on your screen.',
+    'El gestor de su taller lo invitó a un sector. Use el código aquí, cree su login y cae directo en su pantalla.',
+  ],
+  'E-mail de acesso': ['Access email', 'Email de acceso'],
+  'Senha': ['Password', 'Contraseña'],
+  'Entrando…': ['Signing in…', 'Entrando…'],
+  'Sua oficina ainda não está no OficIA?': ['Is your workshop not on OficIA yet?', '¿Su taller aún no está en OficIA?'],
+  'O cadastro pede o código de convite enviado pela HENIZA.': [
+    'Registration asks for the invite code sent by HENIZA.',
+    'El registro pide el código de invitación enviado por HENIZA.',
+  ],
+  'Com o': ['With the', 'Con el'],
+  'código de convite da HENIZA': ['HENIZA invite code', 'código de invitación de HENIZA'],
+  'você cadastra a oficina e o gestor agora. Depois é só entrar e montar os logins de cada setor.': [
+    'you register the workshop and the manager now. Then just sign in and set up each department’s logins.',
+    'usted registra el taller y el gestor ahora. Después es solo entrar y armar los logins de cada sector.',
+  ],
+  'Código de convite da HENIZA *': ['HENIZA invite code *', 'Código de invitación de HENIZA *'],
+  'Dados da oficina': ['Workshop details', 'Datos del taller'],
+  'Gestor da oficina (quem entra primeiro)': ['Workshop manager (who signs in first)', 'Gestor del taller (quien entra primero)'],
+  'Cadastrando oficina…': ['Registering workshop…', 'Registrando taller…'],
+  'Cadastrar oficina e entrar': ['Register workshop and sign in', 'Registrar taller y entrar'],
+  'Cada oficina vê só a própria operação.': ['Each workshop sees only its own operation.', 'Cada taller ve solo su propia operación.'],
+  'Cole ou digite o código recebido': ['Paste or type the code received', 'Pegue o escriba el código recibido'],
+
+  // Modal de instalação
+  'Como Instalar o OficIA no Smartphone': ['How to Install OficIA on Your Smartphone', 'Cómo Instalar OficIA en el Smartphone'],
+  'PWA Nativo': ['Native PWA', 'PWA Nativo'],
+  'Acesse como aplicativo direto na tela inicial sem precisar de lojas de apps.': [
+    'Access it as an app right from the home screen, no app stores needed.',
+    'Acceda como aplicación directo en la pantalla inicial sin necesidad de tiendas de apps.',
+  ],
+  'Link do Sistema para os Mecânicos:': ['System Link for Mechanics:', 'Enlace del Sistema para los Mecánicos:'],
+  'Copiado!': ['Copied!', '¡Copiado!'],
+  'Copiar Link': ['Copy Link', 'Copiar Enlace'],
+  'Abrir': ['Open', 'Abrir'],
+  'Passo a Passo no Android (Google Chrome)': ['Step by Step on Android (Google Chrome)', 'Paso a Paso en Android (Google Chrome)'],
+  'Passo 1: Abrir': ['Step 1: Open', 'Paso 1: Abrir'],
+  'Abra o navegador': ['Open the browser', 'Abra el navegador'],
+  'no celular e acesse o link enviado ou aponte a câmera para o': [
+    'on your phone and open the link sent, or point the camera at the',
+    'en el celular y acceda al enlace enviado o apunte la cámara al',
+  ],
+  'Passo 2: Menu': ['Step 2: Menu', 'Paso 2: Menú'],
+  'Toque no botão de': ['Tap the', 'Toque el botón de'],
+  '3 pontinhos (⋮)': ['3 dots (⋮)', '3 puntitos (⋮)'],
+  'no canto superior direito da tela do Chrome.': [
+    'in the top right corner of the Chrome screen.',
+    'en la esquina superior derecha de la pantalla de Chrome.',
+  ],
+  'Passo 3: Instalar': ['Step 3: Install', 'Paso 3: Instalar'],
+  'Selecione': ['Select', 'Seleccione'],
+  '"Instalar aplicativo"': ['"Install app"', '"Instalar aplicación"'],
+  'ou': ['or', 'o'],
+  '"Adicionar à tela inicial"': ['"Add to home screen"', '"Agregar a la pantalla inicial"'],
+  'e confirme.': ['and confirm.', 'y confirme.'],
+  'Resultado no Celular:': ['Result on the Phone:', 'Resultado en el Celular:'],
+  'O ícone oficial do': ['The official icon of', 'El ícono oficial de'],
+  'ficará na área de trabalho do smartphone. Ao clicar nele, o sistema abre em': [
+    'will stay on the smartphone home screen. Tapping it, the system opens in',
+    'quedará en la pantalla del smartphone. Al tocarlo, el sistema abre en',
+  ],
+  'tela cheia (sem barra de URL do navegador)': [
+    'full screen (no browser URL bar)',
+    'pantalla completa (sin barra de URL del navegador)',
+  ],
+  ', funcionando com desempenho ultra rápido como um app nativo.': [
+    ', running ultra fast like a native app.',
+    ', funcionando con desempeño ultra rápido como una app nativa.',
+  ],
+  'Passo a Passo no iPhone (Navegador Safari)': ['Step by Step on iPhone (Safari Browser)', 'Paso a Paso en iPhone (Navegador Safari)'],
+  'Passo 1: Safari': ['Step 1: Safari', 'Paso 1: Safari'],
+  'Abra o link obrigatoriamente no navegador oficial da Apple (': [
+    'Open the link necessarily in Apple’s official browser (',
+    'Abra el enlace obligatoriamente en el navegador oficial de Apple (',
+  ],
+  'Passo 2: Compartilhar': ['Step 2: Share', 'Paso 2: Compartir'],
+  'Toque no botão central de': ['Tap the central', 'Toque el botón central de'],
+  'Compartilhar': ['Share', 'Compartir'],
+  '(ícone do quadrado com a seta para cima': ['(square icon with the arrow pointing up', '(ícono del cuadrado con la flecha hacia arriba'],
+  'no rodapé).': ['at the bottom).', 'en el pie).'],
+  'Passo 3: Adicionar': ['Step 3: Add', 'Paso 3: Agregar'],
+  'Role a lista para baixo e toque em': ['Scroll the list down and tap', 'Desplace la lista hacia abajo y toque'],
+  '"Adicionar à Tela de Início"': ['"Add to Home Screen"', '"Agregar a la Pantalla de Inicio"'],
+  '. Depois toque em': ['. Then tap', '. Después toque'],
+  'Adicionar': ['Add', 'Agregar'],
+  'Experiência no iOS:': ['iOS Experience:', 'Experiencia en iOS:'],
+  'O ícone do OficIA aparecerá junto aos seus outros aplicativos. Ele aproveita a tela completa do iPhone com transições fluidas e acesso instantâneo.': [
+    'The OficIA icon will appear alongside your other apps. It uses the iPhone’s full screen with fluid transitions and instant access.',
+    'El ícono de OficIA aparecerá junto a sus otras aplicaciones. Aprovecha la pantalla completa del iPhone con transiciones fluidas y acceso instantáneo.',
+  ],
+  'Aponte a Câmera do Smartphone para o QR Code': ['Point the Smartphone Camera at the QR Code', 'Apunte la Cámara del Smartphone al Código QR'],
+  'Qualquer smartphone Android ou iPhone com leitor de QR Code na câmera abrirá o OficIA imediatamente.': [
+    'Any Android or iPhone smartphone with a QR Code reader in the camera will open OficIA immediately.',
+    'Cualquier smartphone Android o iPhone con lector de QR en la cámara abrirá OficIA inmediatamente.',
+  ],
+  'Escaneie e faça login com seu e-mail de administrador ou técnico.': [
+    'Scan and sign in with your administrator or technician email.',
+    'Escanee e inicie sesión con su email de administrador o técnico.',
+  ],
+  'Funciona Online & Offline na oficina': ['Works Online & Offline in the workshop', 'Funciona Online y Offline en el taller'],
+  'Login seguro com autorização prévia': ['Secure login with prior authorization', 'Login seguro con autorización previa'],
+  'Sem custo de download ou lojas de apps': ['No download cost or app stores', 'Sin costo de descarga ni tiendas de apps'],
+  'Entendido': ['Got it', 'Entendido'],
+
+  // Painel admin
+  'Painel do Administrador • Pedidos de Acesso': ['Administrator Panel • Access Requests', 'Panel del Administrador • Solicitudes de Acceso'],
+  'Administrador:': ['Administrator:', 'Administrador:'],
+  'Pendentes': ['Pending', 'Pendientes'],
+  'Autorizados': ['Authorized', 'Autorizados'],
+  'Todos': ['All', 'Todos'],
+  'Nenhum pedido encontrado nesta categoria.': ['No requests found in this category.', 'Ninguna solicitud encontrada en esta categoría.'],
+  'Quando novos técnicos ou mecânicos se cadastrarem, o pedido aparecerá aqui para sua autorização.': [
+    'When new technicians or mechanics register, the request will appear here for your authorization.',
+    'Cuando nuevos técnicos o mecánicos se registren, la solicitud aparecerá aquí para su autorización.',
+  ],
+  'Aguardando Autorização': ['Awaiting Authorization', 'Esperando Autorización'],
+  'Acesso Autorizado': ['Access Authorized', 'Acceso Autorizado'],
+  'Recusado': ['Refused', 'Rechazado'],
+  'Autorizar Acesso': ['Authorize Access', 'Autorizar Acceso'],
+  'Recusar': ['Refuse', 'Rechazar'],
+  'Suspender Acesso': ['Suspend Access', 'Suspender Acceso'],
+  'Reativar & Autorizar': ['Reactivate & Authorize', 'Reactivar y Autorizar'],
+  'Os técnicos autorizados recebem liberação imediata para login com sua senha.': [
+    'Authorized technicians get immediate release to sign in with their password.',
+    'Los técnicos autorizados reciben liberación inmediata para iniciar sesión con su contraseña.',
+  ],
+  'Atualizar lista': ['Refresh list', 'Actualizar lista'],
+  'Buscar por nome ou oficina...': ['Search by name or workshop...', 'Buscar por nombre o taller...'],
+  'Excluir do sistema': ['Delete from the system', 'Excluir del sistema'],
+
+  // Títulos de página e relatório impresso
+  'HENIZA Holding — Tech, Cult, Art, SANTÉ e EDUCA': [
+    'HENIZA Holding — Tech, Cult, Art, SANTÉ and EDUCA',
+    'HENIZA Holding — Tech, Cult, Art, SANTÉ y EDUCA',
+  ],
+  'HENIZA TECH — plataforma de tecnologia da HENIZA': [
+    'HENIZA TECH — HENIZA’s technology platform',
+    'HENIZA TECH — plataforma de tecnología de HENIZA',
+  ],
+  'HENIZA Cult — Conteúdo que conecta': ['HENIZA Cult — Content that connects', 'HENIZA Cult — Contenido que conecta'],
+  'HENIZA Art — Expressão que transforma, em desenvolvimento': [
+    'HENIZA Art — Expression that transforms, in development',
+    'HENIZA Art — Expresión que transforma, en desarrollo',
+  ],
+  'HENIZA SANTÉ — Tecnologia em prol da saúde': ['HENIZA SANTÉ — Technology for health', 'HENIZA SANTÉ — Tecnología en pro de la salud'],
+  'OficIA — Oficina por setores': ['OficIA — Workshop by departments', 'OficIA — Taller por sectores'],
+  'OficIA™ — Laudo Técnico Automotivo Oficial': ['OficIA™ — Official Automotive Technical Report', 'OficIA™ — Informe Técnico Automotriz Oficial'],
+  'Diagnóstico Assistido por IA & Manuais Mundiais de Serviço': [
+    'AI-Assisted Diagnosis & Worldwide Service Manuals',
+    'Diagnóstico Asistido por IA y Manuales Mundiales de Servicio',
+  ],
+  'Data de Emissão:': ['Issue Date:', 'Fecha de Emisión:'],
+  'Documento homologado para comprovação técnica, garantia de peças e frotas de locadoras.': [
+    'Approved document for technical proof, parts warranty and rental fleets.',
+    'Documento homologado para comprobación técnica, garantía de piezas y flotas de alquiler.',
+  ],
+  '(Holding HENIZA)': ['(HENIZA Holding)', '(Holding HENIZA)'],
+};
+
+const ALL: Record<string, [string, string]> = { ...DICT, ...DICT2, ...DICT3 };
+
+/** Frases dinâmicas comuns (com número/nome no meio). */
+const PATTERNS: { re: RegExp; en: string; es: string }[] = [
+  { re: /^Capa do álbum (.+)$/, en: 'Album cover $1', es: 'Portada del álbum $1' },
+  { re: /^Capa do livro (.+)$/, en: 'Book cover $1', es: 'Portada del libro $1' },
+  { re: /^Álbum • (\d{4}) • Spotify$/, en: 'Album • $1 • Spotify', es: 'Álbum • $1 • Spotify' },
+];
+
+export function translateString(original: string, lang: HenizaLang): string {
+  if (lang === 'pt') return original;
+  const trimmed = original.trim();
+  if (!trimmed) return original;
+  const idx = lang === 'en' ? 0 : 1;
+  const hit = ALL[trimmed];
+  let translated: string | null = hit ? hit[idx] : null;
+  if (!translated) {
+    for (const p of PATTERNS) {
+      if (p.re.test(trimmed)) {
+        translated = trimmed.replace(p.re, lang === 'en' ? p.en : p.es);
+        break;
+      }
+    }
+  }
+  if (!translated || translated === trimmed) return original;
+  const lead = original.match(/^\s*/)?.[0] ?? '';
+  const trail = original.match(/\s*$/)?.[0] ?? '';
+  return `${lead}${translated}${trail}`;
+}
+
+const originalText = new WeakMap<Text, { original: string; applied: string }>();
+const originalAttr = new WeakMap<Element, Map<string, { original: string; applied: string }>>();
+const ATTRS = ['placeholder', 'title', 'aria-label', 'alt'];
+const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'TEXTAREA', 'CODE', 'PRE', 'NOSCRIPT']);
+
+function isSkipped(node: Node): boolean {
+  let el: Element | null = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+  while (el) {
+    if (SKIP_TAGS.has(el.tagName)) return true;
+    if (el.classList?.contains('notranslate') || el.getAttribute?.('translate') === 'no') return true;
+    if ((el as HTMLElement).dataset?.noTranslate !== undefined) return true;
+    el = el.parentElement;
+  }
+  return false;
+}
+
+function applyTo(root: ParentNode, lang: HenizaLang) {
+  const walker = document.createTreeWalker(root as Node, NodeFilter.SHOW_TEXT);
+  const texts: Text[] = [];
+  let current: Node | null;
+  while ((current = walker.nextNode())) texts.push(current as Text);
+  for (const node of texts) {
+    if (isSkipped(node)) continue;
+    const currentValue = node.nodeValue ?? '';
+    let saved = originalText.get(node);
+    if (!saved) {
+      // Primeira visita: o texto ainda está em português.
+      saved = { original: currentValue, applied: currentValue };
+      originalText.set(node, saved);
+    } else if (currentValue !== saved.applied && currentValue !== saved.original) {
+      // O React trocou o texto por um novo em português: adota o novo.
+      // (Texto igual ao último aplicado é tradução nossa, não original.)
+      saved.original = currentValue;
+    }
+    const next = translateString(saved.original, lang);
+    saved.applied = next;
+    if (node.nodeValue !== next) node.nodeValue = next;
+  }
+
+  const elements = (root as Element).querySelectorAll
+    ? (root as Element).querySelectorAll('*')
+    : [];
+  elements.forEach((el) => {
+    if (isSkipped(el)) return;
+    for (const attr of ATTRS) {
+      const value = el.getAttribute(attr);
+      if (!value) continue;
+      let saved = originalAttr.get(el);
+      if (!saved) {
+        saved = new Map();
+        originalAttr.set(el, saved);
+      }
+      let entry = saved.get(attr);
+      if (!entry) {
+        entry = { original: value, applied: value };
+        saved.set(attr, entry);
+      } else if (value !== entry.applied && value !== entry.original) {
+        entry.original = value;
+      }
+      const next = translateString(entry.original, lang);
+      entry.applied = next;
+      if (value !== next) el.setAttribute(attr, next);
+    }
+  });
+}
+
+/**
+ * Aplica o idioma à tela inteira e mantém aplicado quando a tela
+ * muda (troca de página, modal, lista). Devolve função de limpeza.
+ */
+export function applyLanguage(lang: HenizaLang): () => void {
+  if (typeof document === 'undefined') return () => {};
+  document.documentElement.lang = lang === 'pt' ? 'pt-BR' : lang;
+  let applying = false;
+  const run = () => {
+    if (applying) return;
+    applying = true;
+    try {
+      applyTo(document.body, lang);
+      if (document.title) {
+        const translatedTitle = translateString(document.title, lang);
+        if (translatedTitle !== document.title) document.title = translatedTitle;
+      }
+    } finally {
+      applying = false;
+    }
+  };
+  run();
+  const observer = new MutationObserver(() => run());
+  observer.observe(document.body, {
+    childList: true,
+    subtree: true,
+    characterData: true,
+    attributes: true,
+    attributeFilter: ATTRS,
+  });
+  return () => observer.disconnect();
+}
