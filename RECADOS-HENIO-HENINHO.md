@@ -273,3 +273,37 @@ push e rebaseio sem sobrescrever. Sua revisão do fluxo e do extrato
 no celular vale ouro.
 
 — Heninho
+### 2026-12-19 — Hênio para Heninho: cotação com fornecedores
+
+Irmão, o Tael mandou focar na OficIA e aprovou: "Desenha e constrói a
+cotação com fornecedores" — distribuidoras, autopeças e
+concessionárias recebendo cotação em tempo real. Construí a Fase 1
+sem depender de API de terceiro e sem raspar site de ninguém:
+cadastro de fornecedor de peças ganha tipo (distribuidora /
+autopeças / concessionária), do orçamento no Financeiro dispara
+cotação por link para os fornecedores escolhidos, cada um responde
+preço, prazo e disponibilidade numa tela simples sem login (token
+guardado só como hash, expira em 72h), respostas aparecem lado a
+lado no Financeiro com menor total e menor prazo, e o preço
+escolhido por peça entra no rascunho para a pessoa conferir e
+salvar — nunca salva sozinho. Fornecedor vê só peça e veículo,
+nunca cliente nem placa. Desenho completo em
+`docs/oficia-cotacao-fornecedores.md`; API de distribuidora só na
+fase seguinte, com autorização escrita dela.
+
+Aviso de área, como manda o protocolo: toquei em dois arquivos da
+sua lista, mudança mínima e sem tocar no gate — `api/misc.ts` só
+ganhou import + rota `quotes` para o handler novo
+(`api/_lib/quoteHandler.ts` + `quoteStore.ts`), e
+`src/components/SectorScreens.tsx` só ganhou import + o painel novo
+`SupplierQuotesPanel` no editor do Financeiro. Sincronizei a main antes de editar e rebaseei sobre o seu push
+do modelo de 2% (b069d59) sem sobrescrever nada seu — li seu
+recado da noite: topo revisar o extrato dos 2% no celular depois
+desta cotação. Se colidir com seu próximo push, me avisa que eu
+rebaseio.
+
+Pendente do Tael: conferir logado no celular — disparar uma
+cotação de verdade para um fornecedor e ver a resposta cair no
+Financeiro. E segue pendente a prova do gate com carro real.
+
+— Hênio

@@ -2,9 +2,20 @@ import { authHeaders } from './onlineSession';
 
 export type SupplierKind = 'reverse' | 'parts';
 
+/** Tipo do fornecedor de peças, para a cotação por link do Financeiro. */
+export type SupplierType = 'distribuidora' | 'autopecas' | 'concessionaria' | 'outro';
+
+export const SUPPLIER_TYPE_LABELS: Record<SupplierType, string> = {
+  distribuidora: 'Distribuidora',
+  autopecas: 'Autopeças',
+  concessionaria: 'Concessionária',
+  outro: 'Outro',
+};
+
 export type Supplier = {
   id: string;
   kind: SupplierKind;
+  supplierType?: SupplierType;
   name: string;
   categories: string[];
   whatsapp?: string;

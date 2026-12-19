@@ -15,10 +15,17 @@ import {
 
 export type SupplierKind = 'reverse' | 'parts';
 
+/** Tipo do fornecedor de peças (cotação): distribuidora, autopeças,
+ *  concessionária ou outro. Opcional: cadastro antigo fica sem tipo. */
+export type SupplierType = 'distribuidora' | 'autopecas' | 'concessionaria' | 'outro';
+export const SUPPLIER_TYPES: SupplierType[] = ['distribuidora', 'autopecas', 'concessionaria', 'outro'];
+
 export type Supplier = {
   id: string;
   workshopId: string;
   kind: SupplierKind;
+  /** parts: distribuidora | autopecas | concessionaria | outro */
+  supplierType?: SupplierType;
   name: string;
   /** reverse: tipos de descarte que coleta; parts: marcas/linhas que atende */
   categories: string[];
@@ -97,8 +104,10 @@ async function ensureSchema(): Promise<boolean> {
       created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
       workshop_id TEXT NOT NULL DEFAULT '${DEFAULT_WORKSHOP_ID}',
+      supplier_type TEXT,
       PRIMARY KEY (workshop_id, id)
     );
+    ALTER TABLE heniza_suppliers ADD COLUMN IF NOT EXISTS supplier_type TEXT;
     CREATE INDEX IF NOT EXISTS idx_suppliers_kind ON heniza_suppliers (kind, active);
   `);
   global.__henizaSuppliersSchema = true;
@@ -149,6 +158,8 @@ function fromDb(r: Record<string, unknown>): Supplier {
     id: String(r.id),
     workshopId: r.workshop_id ? String(r.workshop_id) : DEFAULT_WORKSHOP_ID,
     kind: r.kind === 'parts' ? 'parts' : 'reverse',
+    supplierType: SUPPLIER_TYPES.includes(r.supplier_type as SupplierType)
+      ? (r.supplier_type as SupplierType) : undefined,
     name: String(r.name || ''),
     categories: Array.isArray(categories) ? categories.map(String) : [],
     whatsapp: r.whatsapp ? String(r.whatsapp) : undefined,
@@ -185,7 +196,13 @@ function sanitize(
   return {
     id: existing?.id || `sup-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     workshopId,
-    kind, name, categories,
+    kind,
+    supplierType: SUPPLIER_TYPES.includes(input.supplierType as SupplierType)
+      ? (input.supplierType as SupplierType)
+      : input.supplierType === '' || input.supplierType === null
+        ? undefined
+        : existing?.supplierType,
+    name, categories,
     whatsapp: clean(input.whatsapp, 30) ?? existing?.whatsapp,
     email: clean(input.email, 140) ?? existing?.email,
     city: clean(input.city, 80) ?? existing?.city,
@@ -237,17 +254,19 @@ export async function upsertSupplier(
   if (!supplier) return null;
   if (await ensureSchema()) {
     const r = await query(
-      `INSERT INTO heniza_suppliers (id,kind,name,categories,whatsapp,email,city,area,pickup_mode,lead_time,terms,notes,active,is_reference,created_at,updated_at,workshop_id)
-       VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17)
+      `INSERT INTO heniza_suppliers (id,kind,name,categories,whatsapp,email,city,area,pickup_mode,lead_time,terms,notes,active,is_reference,created_at,updated_at,workshop_id,supplier_type)
+       VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18)
        ON CONFLICT (workshop_id, id) DO UPDATE SET kind=EXCLUDED.kind, name=EXCLUDED.name, categories=EXCLUDED.categories,
          whatsapp=EXCLUDED.whatsapp, email=EXCLUDED.email, city=EXCLUDED.city, area=EXCLUDED.area,
          pickup_mode=EXCLUDED.pickup_mode, lead_time=EXCLUDED.lead_time, terms=EXCLUDED.terms,
-         notes=EXCLUDED.notes, active=EXCLUDED.active, updated_at=EXCLUDED.updated_at
+         notes=EXCLUDED.notes, active=EXCLUDED.active, updated_at=EXCLUDED.updated_at,
+         supplier_type=EXCLUDED.supplier_type
        RETURNING *`,
       [supplier.id, supplier.kind, supplier.name, JSON.stringify(supplier.categories),
        supplier.whatsapp || null, supplier.email || null, supplier.city || null, supplier.area || null,
        supplier.pickupMode || null, supplier.leadTime || null, supplier.terms || null, supplier.notes || null,
-       supplier.active, supplier.isReference, supplier.createdAt, supplier.updatedAt, wid]
+       supplier.active, supplier.isReference, supplier.createdAt, supplier.updatedAt, wid,
+       supplier.supplierType || null]
     );
     if (r?.rows?.[0]) return fromDb(r.rows[0] as Record<string, unknown>);
   }
