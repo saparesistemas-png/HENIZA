@@ -55,6 +55,10 @@
       "destination": "/api/misc?r=assistant"
     },
     {
+      "source": "/api/oricia",
+      "destination": "/api/misc?r=oricia"
+    },
+    {
       "source": "/api/users",
       "destination": "/api/misc?r=users"
     },
