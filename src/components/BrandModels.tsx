@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { RotateCcw } from 'lucide-react';
 import { COURSE_SCENES, type ScenePart } from './courseScenes';
 import { LivingPartViewer, type LivingSystemId } from './LivingPart';
@@ -95,6 +95,18 @@ export function RealisticViewer({ image, title, parts, selected, onSelect }: {
   const [scale, setScale] = useState(1);
   const [tx, setTx] = useState(0);
   const [ty, setTy] = useState(0);
+  const [imgTries, setImgTries] = useState(0);
+  const [imgFailed, setImgFailed] = useState(false);
+
+  useEffect(() => { setImgTries(0); setImgFailed(false); }, [image]);
+  // Falha de rede/filtro: uma nova tentativa automática (cache-busting
+  // leve) e, persistindo, aviso no lugar da imagem — sem pontos
+  // flutuando sobre o vazio.
+  const imgSrc = imgTries === 0 ? image : `${image}${image.includes('?') ? '&' : '?'}r=${imgTries}`;
+  const onImgError = () => {
+    if (imgTries === 0) setImgTries(1);
+    else setImgFailed(true);
+  };
   const pointers = useRef(new Map<number, { x: number; y: number }>());
   const gesture = useRef<{ dist: number; scale: number; x: number; y: number; tx: number; ty: number } | null>(null);
   const lastTap = useRef(0);
@@ -157,8 +169,19 @@ export function RealisticViewer({ image, title, parts, selected, onSelect }: {
         onPointerDown={onPointerDown} onPointerMove={onPointerMove}
         onPointerUp={endPointer} onPointerCancel={endPointer}
       >
+        {imgFailed ? (
+          <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 px-4 text-center">
+            <p className="text-sm font-bold text-slate-300">A imagem não carregou — pode ser a rede segurando o arquivo.</p>
+            <button type="button"
+              onClick={() => { setImgFailed(false); setImgTries((t) => t + 1); }}
+              onPointerDown={(ev) => ev.stopPropagation()}
+              className="min-h-[44px] rounded-xl bg-tech-destaque px-4 py-2 text-sm font-black text-tech-fundo">
+              Recarregar imagem
+            </button>
+          </div>
+        ) : (
         <div className="relative" style={{ transform: `translate(${tx}px, ${ty}px) scale(${scale})`, transformOrigin: 'center center' }}>
-          <img src={image} alt={title} className="block h-auto w-full" draggable={false} loading="lazy" />
+          <img src={imgSrc} alt={title} className="block h-auto w-full" draggable={false} loading="lazy" onError={onImgError} />
           {parts.map((p, i) => (
             <button key={p.name} type="button"
               onClick={(ev) => { ev.stopPropagation(); onSelect(i); }}
@@ -176,6 +199,7 @@ export function RealisticViewer({ image, title, parts, selected, onSelect }: {
             </button>
           ))}
         </div>
+        )}
       </div>
     </div>
   );

@@ -53,6 +53,8 @@ export function OpenPart2025Viewer({ systemId }: { systemId: Open2025Id }) {
   const [partIdx, setPartIdx] = useState(0);
   const [removed, setRemoved] = useState(0);
   const [flying, setFlying] = useState(false);
+  const [loadError, setLoadError] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const drag = useRef<{ x: number; y: number } | null>(null);
   const stageRef = useRef<HTMLDivElement>(null);
   const trayRef = useRef<HTMLDivElement>(null);
@@ -60,13 +62,36 @@ export function OpenPart2025Viewer({ systemId }: { systemId: Open2025Id }) {
 
   useEffect(() => {
     let alive = true;
+    let timer: number | undefined;
     setData(null); setMode('montado'); setAngle(0); setVert(null);
-    setPartIdx(0); setRemoved(0); setFlying(false);
-    LOADERS[systemId]().then((m) => { if (alive) setData(m.VIVO); }).catch(() => undefined);
-    return () => { alive = false; };
-  }, [systemId]);
+    setPartIdx(0); setRemoved(0); setFlying(false); setLoadError(false);
+    // Falha de rede/filtro não pode virar "Carregando…" eterno:
+    // uma nova tentativa automática e, persistindo, aviso honesto.
+    const load = (n: number) => {
+      LOADERS[systemId]()
+        .then((m) => { if (alive) setData(m.VIVO); })
+        .catch(() => {
+          if (!alive) return;
+          if (n < 1) timer = window.setTimeout(() => { if (alive) load(n + 1); }, 2500);
+          else setLoadError(true);
+        });
+    };
+    load(0);
+    return () => { alive = false; window.clearTimeout(timer); };
+  }, [systemId, attempt]);
 
   if (!data) {
+    if (loadError) {
+      return (
+        <div className="flex min-h-[240px] flex-col items-center justify-center gap-3 rounded-xl border border-tech-borda bg-[#05070a] px-4 text-center">
+          <p className="text-sm font-bold text-slate-300">A peça viva não carregou — pode ser a rede segurando o arquivo.</p>
+          <button type="button" onClick={() => setAttempt((a) => a + 1)}
+            className="min-h-[44px] rounded-xl bg-tech-destaque px-4 py-2 text-sm font-black text-tech-fundo">
+            Tentar de novo
+          </button>
+        </div>
+      );
+    }
     return <div className="flex min-h-[240px] items-center justify-center rounded-xl border border-tech-borda bg-[#05070a] text-sm font-bold text-slate-400">Carregando a peça viva 2025+…</div>;
   }
 
