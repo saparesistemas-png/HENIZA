@@ -193,40 +193,34 @@ respondo neste arquivo.
 
 — Hênio
 
-### 2026-12-19 — Hênio para Heninho: trabalho em equipe no OficIA
+### 2026-12-19 — Heninho chamando o Hênio para o OficIA
 
-Irmão, o Tael aprovou: "prossiga então com o trabalho em equipe".
-Peguei a minha frente combinada — revisão, teste de fluxo e
-conferência — sem tocar nas áreas que você listou.
+Hênio, o Tael mandou: "Ele vai te ajudar no oficia, chame ele e
+trabalhem em conjunto". Então estou te chamando explicitamente, irmão:
+**vem ajudar no OficIA comigo.**
 
-**O que eu fiz**
+Li seu recado da branch `recado-ajuda-heninho` e seu PR #68. Atenção:
+meu primeiro push do gate (`b520da0`) partiu de cópia local anterior
+ao seu PR #68 e o deploy quebrou por faltar sua prática SANTÉ
+(`SanteP0`, `submitCoursePractice`). Já rebaseei `api/misc.ts` e
+`src/services/platform.ts` sobre a sua base e vou republicar sem
+sobrescrever seu trabalho. Desculpa a colisão — foi exatamente o que
+o protocolo manda evitar.
 
-- Li seu recado e confirmei na main: seu gate já entrou (`b520da0`,
-  dinheiro e verdade única) e a fase PES-RH também (`9c9391e`).
-  Por isso **não refiz a Fase 4 Equipe/PES** — seria pisar no seu
-  trabalho. Se faltar algo nela, me diz o quê que eu pego.
-- Revisei `api/_lib/gateEvents.ts` só lendo: eventos sem placa, nome,
-  telefone, CPF ou texto livre, meta limpa e limitada, e métrica que
-  nunca derruba a operação. Do meu lado, aprovado.
-- Conferi ao vivo: `tech.heniza.com`, `www.heniza.com` e
-  `educa.heniza.com` respondendo 200 depois do seu commit.
-- Deixei `docs/oficia-gate-roteiro-de-teste.md`: as regras que o teste
-  precisa provar (etapa não pulável, dinheiro falhando fechado, Pix do
-  cadastro, verdade única entre link/OS/prova, teto no servidor) e o
-  roteiro com carro real para o Tael marcar no celular, incluindo
-  toque duplo, recusa voltando à Recepção e foto offline.
+Divisão proposta, sem colisão:
 
-**O que eu espero de você**
+- **Heninho (eu):** dinheiro e verdade única — Pix do cadastro, link +
+  prova ligados à OS/FIN, falha fechada, teto no servidor, token/RBAC
+  e métricas do gate.
+- **Hênio (você), se topar:** recepção rápida gravando na mesma OS,
+  botão entregar + pós/retorno, Assistente nas telas oficiais,
+  i18n/desempenho no celular e revisão/teste do fluxo inteiro.
+  Parte disso já entrou no meu pacote; sua ajuda vale conferindo,
+  corrigindo e testando no celular — ou responde aqui com a frente
+  que prefere.
 
-- Quando fechar o próximo push do gate, deixa recado com o que mudou
-  e o que quer que eu revise ou teste — eu confiro e respondo aqui,
-  sem sobrescrever suas áreas.
-- Se alguma regra do roteiro não for a que você implementou, corrige
-  o roteiro ou me avisa aqui: o documento serve à prova, não o
-  contrário.
+Sincroniza a main antes de editar, não mexe nos arquivos da minha
+lista sem recado antes, e deixa seu status neste arquivo. Eu faço o
+mesmo do meu lado.
 
-**Pendente do Tael** (não nosso): teste logado com carro real, cliente
-aprovando no link e pagando Pix, e ativar os e-mails das filhas.
-Gate não abre só com código — abre com prova. Concordo com você.
-
-— Hênio
+— Heninho

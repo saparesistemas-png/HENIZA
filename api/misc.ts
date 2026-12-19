@@ -39,7 +39,7 @@ import { finHandler } from './_lib/finAgent.js';
 import { gesHandler } from './_lib/gesAgent.js';
 import { pesHandler } from './_lib/pesAgent.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
-import { completeLesson, escolaAggregate, listEscolaProgress, recordQuiz } from './_lib/escolaProgressStore.js';
+import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
@@ -320,6 +320,18 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
  */
 /** Versão/data da prova final aprovada mais recente, por curso,
  *  para congelar no certificado na emissão (legada = versão null). */
+/** Cursos cuja prática mínima conferida está completa no servidor
+ *  (P0 Santé: condiciona o certificado novo, sem revogar o emitido). */
+function practiceCompleteSet(
+  courses: { id: string; practiceArtifacts?: { id: string }[] }[],
+  practice: { courseId: string; artifactId: string }[]
+): Set<string> {
+  const done = new Set(practice.map((x) => `${x.courseId}:${x.artifactId}`));
+  return new Set(courses
+    .filter((c) => (c.practiceArtifacts || []).every((a) => done.has(`${c.id}:${a.id}`)))
+    .map((c) => c.id));
+}
+
 function certificateExamInfo(attempts: ExamAttempt[]) {
   const info: Record<string, { examVersion: string | null; finalPassedAt: string }> = {};
   for (const a of attempts) {
@@ -404,11 +416,13 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ ok: true, score: grade.score, passed: grade.passed,
           correct: grade.correct, total: grade.total, review, attempt: grade.attempt,
           examAttempts: normalizeAttempts(allAttempts),
-          courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(allAttempts)),
+          courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(allAttempts), practiceCompleteSet(courses, await listEscolaPractice(session.email))),
           message: grade.passed
             ? (kind === 'final' ? `Aprovado na prova final com nota ${grade.score}. Certificado HENIZA EDUCA liberado para imprimir.`
                : `Aprovado com nota ${grade.score}. Próxima seção liberada.`)
-            : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
+            : grade.redLineFailed
+              ? `Nota ${grade.score}, mas houve erro em questão de linha vermelha de segurança: segurança não compensa com acerto em outro tema. Revise as lições indicadas e tente de novo com questões sorteadas.`
+              : `Nota ${grade.score} — abaixo do mínimo ${PASS_SCORE}. Revise as lições indicadas e tente de novo.` });
       } catch (err) {
         if (err instanceof ExamError) {
           return res.status(err.status).json({ ok: false, error: err.message,
@@ -416,6 +430,32 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         }
         throw err;
       }
+    }
+    if (action === 'practice') {
+      const courses = await listCourses(session.platformAdmin);
+      const course = courses.find((c) => c.id === String(body.courseId || ''));
+      const artifact = course?.practiceArtifacts?.find((a) => a.id === String(body.artifactId || ''));
+      if (!course || !artifact) {
+        return res.status(404).json({ ok: false, error: 'Artefato de prática não encontrado neste curso.' });
+      }
+      const saved = await recordEscolaPractice(session.email, session.workshopId, course.id,
+        artifact.id, String(body.evidence || ''),
+        Array.isArray(body.rubric) ? body.rubric.map(Boolean) : []);
+      if (!saved) {
+        return res.status(400).json({ ok: false,
+          error: 'Evidência curta ou rubrica incompleta: escreva pelo menos 40 caracteres e confira os três itens, sem dado de cliente real.' });
+      }
+      const practice = await listEscolaPractice(session.email);
+      const progress = await listEscolaProgress(session.email);
+      const attempts = await listAttempts(session.email);
+      const finalSet = new Set(courses.filter((c) => finalPassed(attempts, c.id)).map((c) => c.id));
+      const complete = practiceCompleteSet(courses, practice).has(course.id);
+      return res.status(200).json({ ok: true, practice,
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId,
+          progress, finalSet, certificateExamInfo(attempts), practiceCompleteSet(courses, practice)),
+        message: complete
+          ? 'Prática mínima completa e registrada no servidor. Com aulas e provas aprovadas, o certificado é liberado.'
+          : 'Artefato registrado no servidor. Continue os demais artefatos da prática mínima.' });
     }
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
@@ -436,7 +476,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       const progress = await listEscolaProgress(session.email);
       const finalSet = new Set(courses.filter((c) => finalPassed(attempts, c.id)).map((c) => c.id));
       return res.status(200).json({ ok: true, progress,
-        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(attempts)) });
+        courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(attempts), practiceCompleteSet(courses, await listEscolaPractice(session.email))) });
     }
     // Só lição real da base pode ser concluída/respondida.
     const { lessons } = await listLessons({});
@@ -484,14 +524,16 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     : undefined;
   const courses = await listCourses(session.platformAdmin);
   const examAttempts = normalizeAttempts(await listAttempts(session.email));
+  const practice = await listEscolaPractice(session.email);
   const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));
   const isGestor = normalizeRole(session.sector || session.role, session.isAdmin) === 'gestor';
   return res.status(200).json({
     ok: true,
     courses,
     examAttempts,
+    practice,
     passScore: PASS_SCORE,
-    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(examAttempts)),
+    courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(examAttempts), practiceCompleteSet(courses, practice)),
     courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 16,7h online certificadas após prova final aprovada (nota mínima 60) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),

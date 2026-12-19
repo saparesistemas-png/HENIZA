@@ -220,6 +220,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         vehicleLabel: String(body.vehicleLabel || 'Veículo').slice(0, 140),
         clientName,
         clientWhatsapp: body.clientWhatsapp ? String(body.clientWhatsapp).replace(/\D/g, '').slice(0, 15) : undefined,
+        clientRequestId: body.clientRequestId ? String(body.clientRequestId).slice(0, 80) : undefined,
         clientCpf: clientCpf || undefined,
         odometerKm: body.odometerKm != null && body.odometerKm !== '' ? Number(body.odometerKm) : undefined,
         fuelLevel: body.fuelLevel ? String(body.fuelLevel).slice(0, 30) : undefined,
