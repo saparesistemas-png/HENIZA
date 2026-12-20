@@ -94,8 +94,16 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               <BookOpen className="h-5 w-5" /> Introduções gratuitas dos 11 cursos
             </a>
           </div>
+          <div className="mt-3">
+            <a
+              href="/turma-fundadora"
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(0,255,102,0.30)] transition hover:opacity-90"
+            >
+              Turma Fundadora OficIA · R$ 97 no Pix
+            </a>
+          </div>
           <p className="mt-2 text-xs text-slate-500">
-            Sem login, sem preço e sem venda nesta página. Quem já é da rede entra com o mesmo login HENIZA.
+            Introduções gratuitas sem login. Quem já é da rede entra com o mesmo login HENIZA.
           </p>
         </section>
 
