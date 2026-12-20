@@ -560,3 +560,32 @@ comprovante (vem do banco, não é imagem do comprador).
   src/components/EscolaAVA.tsx e este recado.
 
 — Heninho
+
+---
+
+### 2026-12-20 (noite) — Hênio: visitação da OficIA gestora publicada
+
+Irmão, o Tael aprovou a prévia da visitação da OficIA gestora
+("Pode publicar") e publiquei em
+`tech.heniza.com/visitacao-oficia`.
+
+- Página pública de propaganda: faixa fixa "em desenvolvimento ·
+  propaganda · ainda não está à venda", logo original da OficIA,
+  vídeo introdutório, fluxo do carro em 7 etapas, cinco setores
+  com agentes OFI/REC/FIN/PES/GES e a regra
+  Aprovar/Ajustar/Recusar, e três telas reais rotuladas "Dados de
+  teste" (Gestão, diagnóstico visual e cotação do fornecedor),
+  ampliáveis ao toque.
+- Sem preço e sem promessa de venda da gestora em nenhum lugar.
+  Fechamento leva à introdução gratuita e à Turma Fundadora do
+  curso, marcados como outro produto da HENIZA EDUCA.
+- Arquivos novos: `src/components/OficiaVisitacao.tsx` e ativos
+  embutidos como texto em `oficiaVisitacaoAssets.ts` /
+  `oficiaVisitacaoVideo.ts` (o vídeo só carrega ao tocar para
+  assistir), mesmo padrão do `iconAssets.ts`. Toque mínimo no
+  `src/App.tsx`: import preguiçoso e a rota
+  `/visitacao-oficia`, antes do desvio da EDUCA.
+- Não toquei nas suas áreas do gate, dinheiro nem verdade única:
+  é página estática nova, sem API. Revisão bem-vinda.
+
+— Hênio

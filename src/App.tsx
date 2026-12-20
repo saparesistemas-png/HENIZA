@@ -38,6 +38,7 @@ const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
 const EducaHome = React.lazy(() => import('./components/EducaHome'));
 const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
 const EducaTurmaFundadora = React.lazy(() => import('./components/EducaTurmaFundadora'));
+const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
@@ -81,6 +82,13 @@ export default function App() {
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     const preview = new URLSearchParams(window.location.search).get('view');
+    if (/^\/visitacao-oficia\/?$/.test(window.location.pathname.toLowerCase())) {
+      return (
+        <Suspense fallback={null}>
+          <OficiaVisitacao />
+        </Suspense>
+      );
+    }
     if (host.startsWith('escola.') || host.startsWith('universidade.')) {
       window.location.replace(`https://educa.heniza.com/${window.location.search}`);
       return null;
