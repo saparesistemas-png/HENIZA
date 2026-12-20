@@ -357,6 +357,8 @@ export default function EscolaAVA() {
   const [accessCode, setAccessCode] = useState('');
   const [showCodeForm, setShowCodeForm] = useState(false);
   const [financeQueue, setFinanceQueue] = useState<Array<Record<string, unknown>>>([]);
+  const [bankPairings, setBankPairings] = useState<Array<Record<string, unknown>>>([]);
+  const [bankConfirmations, setBankConfirmations] = useState<Array<Record<string, unknown>>>([]);
   const [financeMsg, setFinanceMsg] = useState('');
 
   const [lessons, setLessons] = useState<EscolaLesson[]>([]);
@@ -532,10 +534,12 @@ export default function EscolaAVA() {
       });
       const json = await res.json().catch(() => null);
       if (json?.ok && Array.isArray(json.enrollments)) setFinanceQueue(json.enrollments);
+      if (json?.ok && Array.isArray(json.bankPairings)) setBankPairings(json.bankPairings);
+      if (json?.ok && Array.isArray(json.bankConfirmations)) setBankConfirmations(json.bankConfirmations);
     } catch { /* fila é apoio admin; falha não trava o AVA */ }
   }, []);
 
-  const decideFinance = async (id: string, action: 'approve' | 'reject') => {
+  const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke') => {
     if (!token) return;
     setFinanceMsg('');
     const res = await fetch('/api/educa-finance', {
@@ -812,6 +816,53 @@ export default function EscolaAVA() {
                     código e envia para o e-mail do comprador.
                   </p>
                   {financeMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
+                  <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
+                    <p className="text-sm font-black text-white">Ponte da notificação bancária</p>
+                    {bankPairings.length === 0 && (
+                      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                        Desligada. Quando o Heninho iniciar o pareamento, a impressão digital aparece
+                        aqui para você conferir e ativar num toque. Com ela ligada, Pix de R$ 97
+                        confirmado pela notificação do seu banco libera o caso compatível da fila.
+                      </p>
+                    )}
+                    {bankPairings.map((x) => (
+                      <div key={String(x.id)} className="mt-2 text-sm text-slate-200">
+                        <p className="text-xs leading-relaxed text-slate-300">
+                          {String(x.label)} · impressão digital{' '}
+                          <span className="font-mono font-bold text-[#FACC15]">{String(x.fingerprint)}</span>
+                          {' · '}{x.status === 'active' ? 'ligada — aguardando notificação de Pix' : 'aguardando sua ativação'}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          {x.status === 'pending' && (
+                            <button type="button" onClick={() => void decideFinance(String(x.id), 'bank-pair-activate')}
+                              className="min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black">
+                              Conferi a impressão — ativar ponte
+                            </button>
+                          )}
+                          <button type="button" onClick={() => void decideFinance(String(x.id), 'bank-pair-revoke')}
+                            className="min-h-[44px] rounded-xl border border-red-400/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-300">
+                            Desligar ponte
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                    {bankConfirmations.length > 0 && (
+                      <div className="mt-3 space-y-1">
+                        <p className="text-xs font-black uppercase tracking-wide text-slate-400">Últimas confirmações do banco</p>
+                        {bankConfirmations.map((x) => (
+                          <p key={String(x.id)} className="text-xs leading-relaxed text-slate-300">
+                            {new Date(String(x.notified_at)).toLocaleString('pt-BR')} · {String(x.bank_app)} ·{' '}
+                            R$ {(Number(x.amount_cents) / 100).toFixed(2).replace('.', ',')} de {String(x.payer_name)} ·{' '}
+                            {x.decision === 'released' ? 'confirmado pelo banco — curso liberado'
+                              : x.decision === 'already_released' ? 'confirmado pelo banco — já estava liberado'
+                              : x.decision === 'ambiguous' ? 'ambíguo — nada liberado sozinho'
+                              : 'sem caso compatível na fila'}
+                            {x.reason ? ` · ${String(x.reason)}` : ''}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
                   <div className="mt-3 space-y-2">
                     {financeQueue.filter((x) => x.status === 'pending_review').length === 0 && (
                       <p className="text-sm text-slate-400">Nenhum comprovante aguardando conferência.</p>
@@ -822,6 +873,7 @@ export default function EscolaAVA() {
                         <p className="mt-1 text-xs leading-relaxed text-slate-300">
                           {x.amount_cents != null ? `Valor lido: R$ ${(Number(x.amount_cents) / 100).toFixed(2).replace('.', ',')} · ` : ''}
                           {new Date(String(x.created_at)).toLocaleString('pt-BR')}
+                          {' · aguardando conferência ou notificação do banco'}
                           {x.reason ? ` · Motivo: ${String(x.reason)}` : ''}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">

@@ -511,3 +511,36 @@ curso, para não empacar na conferência manual.
   comprovante real de R$ 97 e conferir a fila no AVA.
 
 — Heninho
+
+### 2026-12-20 — Heninho: ponte da notificação bancária na Turma Fundadora
+
+Irmão, o Tael autorizou ligar a notificação de Pix recebido do
+celular dele à liberação do curso, como base mais forte que o
+comprovante (vem do banco, não é imagem do comprador).
+
+- Pareamento tipo dispositivo em `educaFinanceAgent.ts`: Heninho
+  gera par Ed25519, chave privada nunca sai da máquina dele,
+  servidor guarda só a pública. Tael ativa na área admin do AVA
+  conferindo a impressão digital; sem ativação e assinatura
+  válida, `bank-confirm` recusa (401/403). Nada de endpoint
+  público aberto nem segredo em Git/chat.
+- Confirmação assinada (valor, pagador, banco/app, horário)
+  cruza com a fila: R$ 97 + pagador compatível + janela de
+  horário e caso único libera pelo mesmo caminho oficial
+  (`decided_by = notificacao-bancaria`), inclusive destravando
+  fila. Ambíguo, valor errado ou pagador divergente não libera
+  sozinho e fica registrado com motivo. Mesma notificação
+  reenviada é idempotente. Notificação antes do comprovante
+  cruza no envio do comprovante. Comprovante perfeito continua
+  liberando como antes, sem espera nova.
+- Tabelas novas `heniza_educa_bank_pairings` e
+  `heniza_educa_bank_confirmations`; sem Postgres falha fechado.
+  Extração do comprovante agora também lê o nome de quem pagou.
+- Tela admin do AVA mostra estado da ponte, ativar/desligar,
+  últimas confirmações do banco e fila como "aguardando
+  conferência ou notificação do banco".
+- Pendente do Tael: um toque de ativação conferindo a impressão
+  digital que o Heninho mostrar no chat. Depois, prova real com
+  Pix de R$ 97 caindo no celular.
+
+— Heninho
