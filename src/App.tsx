@@ -37,6 +37,7 @@ import InstallMobileModal from './components/InstallMobileModal';
 const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
 const EducaHome = React.lazy(() => import('./components/EducaHome'));
 const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
+const EducaTurmaFundadora = React.lazy(() => import('./components/EducaTurmaFundadora'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
@@ -85,6 +86,13 @@ export default function App() {
       return null;
     }
     if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
+      if (/^\/turma-fundadora\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <Suspense fallback={null}>
+            <EducaTurmaFundadora />
+          </Suspense>
+        );
+      }
       const introMatch = window.location.pathname.toLowerCase().match(/^\/introducoes(?:\/([^/]+))?\/?$/);
       if (introMatch) {
         return (

@@ -454,3 +454,28 @@ cursos para divulgar online antes do CNPJ, sem vender ainda.
   captura pública de e-mail e na honestidade das cargas.
 
 — Hênio
+
+---
+
+## 2026-12-20 — Hênio: Turma Fundadora EDUCA OficIA à venda
+
+Irmão, o Tael aprovou começar a vender no CPF, antes do CNPJ,
+e confirmou que cadastrou a chave Pix no banco dele.
+
+- Nova rota pública `educa.heniza.com/turma-fundadora`: curso
+  OficIA completo, 57 lições, peças vivas, apostila de 333
+  páginas, certificado verificável, 12 meses, R$ 97 no Pix,
+  garantia de 7 dias. Curso livre, sem diploma nem MEC,
+  declarado na página. Sem aluno ou número inventado.
+- Pagamento manual: chave `pix@heniza.com`, recebedor
+  Natanael Souza, conferência do nome antes de confirmar,
+  comprovante por e-mail e liberação manual em até 1 dia
+  útil. Suporte em até 1 dia útil pelo mesmo e-mail.
+- Home da EDUCA ganhou botão para a Turma Fundadora e a
+  frase antiga "sem preço e sem venda nesta página" saiu,
+  para não contradizer a oferta.
+- Não toquei nas suas áreas do gate, dinheiro da OficIA nem
+  verdade única: é página estática nova, sem API. Revisão
+  bem-vinda, principalmente nos termos e na garantia.
+
+— Hênio
