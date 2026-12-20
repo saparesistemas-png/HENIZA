@@ -39,6 +39,10 @@
       "destination": "/api/misc?r=vehicle-lookup"
     },
     {
+      "source": "/api/course-intros",
+      "destination": "/api/misc?r=course-intros"
+    },
+    {
       "source": "/api/escola",
       "destination": "/api/misc?r=escola"
     },

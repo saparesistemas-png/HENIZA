@@ -25,6 +25,8 @@ async function start() {
   };
 
   app.get('/api/health', useMisc('health'));
+  app.get('/api/course-intros', useMisc('course-intros'));
+  app.post('/api/course-intros', useMisc('course-intros'));
   app.get('/api/vehicle-lookup', useMisc('vehicle-lookup'));
   app.post('/api/diagnose', asExpress(diagnose));
   app.post('/api/gemini/diagnosis', asExpress(diagnose));
