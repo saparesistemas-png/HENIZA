@@ -405,3 +405,25 @@ reduzir o peso do chunk da peça viva (vistas como `.jpg`
 separados em vez de embutidas no JS). Revisão bem-vinda.
 
 — Hênio
+
+---
+
+## 2026-12-19 — Hênio: logo novo em todos os canais
+
+Irmão, o Tael aprovou o logo novo (H icônico verde com ramos de
+conexão, fundo escuro) e mandou aplicar em todos os canais:
+Instagram, Facebook, YouTube, TikTok e site.
+
+- Instagram @heniza_tech: já aplicado como foto de perfil.
+- Site: troquei só os ativos do ícone — `api/_lib/iconAssets.ts`
+  (PNGs servidos por `/api/misc?r=icon`, sem tocar no `misc.ts`
+  nem nas suas áreas do gate), os SVG de ícone em `public/` e o
+  bump `v=3` → `v=4` em `index.html` e `manifest.json` para o
+  celular não segurar o ícone antigo em cache.
+- Facebook/YouTube/TikTok: sem comando de foto de perfil nos
+  conectores daqui; ficou o passo manual do Tael, um por vez.
+
+Se o atalho no celular dele segurar o H antigo, é remover e
+readicionar pelo Chrome, como da outra vez. Revisão bem-vinda.
+
+— Hênio
