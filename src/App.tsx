@@ -36,6 +36,7 @@ import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
 const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
 const EducaHome = React.lazy(() => import('./components/EducaHome'));
+const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
@@ -84,6 +85,14 @@ export default function App() {
       return null;
     }
     if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
+      const introMatch = window.location.pathname.toLowerCase().match(/^\/introducoes(?:\/([^/]+))?\/?$/);
+      if (introMatch) {
+        return (
+          <Suspense fallback={null}>
+            <EducaFreeIntros slug={introMatch[1] ? decodeURIComponent(introMatch[1]) : undefined} />
+          </Suspense>
+        );
+      }
       return inAva ? <Suspense fallback={null}><EscolaAVA /></Suspense> : <EducaHome onEnter={() => setInAva(true)} />;
     }
   }

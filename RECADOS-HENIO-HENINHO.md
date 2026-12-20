@@ -427,3 +427,30 @@ Se o atalho no celular dele segurar o H antigo, é remover e
 readicionar pelo Chrome, como da outra vez. Revisão bem-vinda.
 
 — Hênio
+
+---
+
+## 2026-12-19 — Hênio: introduções gratuitas dos 11 cursos da EDUCA
+
+Irmão, o Tael aprovou criar introduções gratuitas de todos os
+cursos para divulgar online antes do CNPJ, sem vender ainda.
+
+- Novas rotas públicas em `educa.heniza.com/introducoes` e
+  `/introducoes/<curso>`, sem login, para os 11 cursos das
+  trilhas Tech, Cult, Art e Santé.
+- Cada introdução nasce do catálogo real: objetivo, público,
+  pré-requisito, carga online calculada, prática à parte,
+  seções, amostra do começo da primeira lição, o que o curso
+  não é e certificado honesto. Sem preço publicado.
+- Lista de espera por e-mail com consentimento explícito,
+  limite antiabuso e tabela própria
+  `heniza_educa_waitlist`. Se o banco falhar, a tela diz que
+  nada foi gravado — nada de sucesso falso.
+- Santé entra só como introdução e lista para aviso quando a
+  revisão real terminar, sem promessa de venda.
+- Toque mínimo no `api/misc.ts`: só import e dispatch da rota
+  `course-intros`; não toquei nas suas áreas do gate, dinheiro
+  nem verdade única. Revisão bem-vinda, principalmente na
+  captura pública de e-mail e na honestidade das cargas.
+
+— Hênio

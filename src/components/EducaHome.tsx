@@ -12,6 +12,20 @@ import { BrandModelLibrary } from './BrandModels';
  * uma porta fica dentro da própria trilha, sem itens soltos.
  */
 
+const FREE_INTROS = [
+  { trail: 'Tech', title: 'OficIA — da recepção à entrega', slug: 'diagnostico-automotivo-essencial' },
+  { trail: 'Tech', title: 'IA Tech — começando sem mito', slug: 'ia-tech-comecando-sem-mito' },
+  { trail: 'Tech', title: 'IA Tech — do prompt ao projeto', slug: 'ia-tech-do-prompt-ao-projeto' },
+  { trail: 'Tech', title: 'IA Tech — arquitetura e governança', slug: 'ia-tech-arquitetura-e-governanca' },
+  { trail: 'Cult', title: 'Música Cult — da ideia ao lançamento', slug: 'musica-cult-da-ideia-ao-lancamento' },
+  { trail: 'Cult', title: 'Teoria Musical Cult — do som ao arranjo', slug: 'teoria-musical-cult-do-som-ao-arranjo' },
+  { trail: 'Art', title: 'Pintura Art — do olhar à obra', slug: 'pintura-art-do-olhar-a-obra' },
+  { trail: 'Art', title: 'Fotografia Art — do olhar ao portfólio', slug: 'fotografia-art-do-olhar-ao-portfolio' },
+  { trail: 'Art', title: 'Bordado Art — do risco à peça', slug: 'bordado-art-do-risco-a-peca' },
+  { trail: 'Art', title: 'Crochê Art — do fio à peça', slug: 'croche-art-do-fio-a-peca' },
+  { trail: 'Santé', title: 'Gestão para Clínicas de Estética SANTÉ', slug: 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' },
+];
+
 const TRAILS = [
   {
     door: 'Tech · Oficina e IA',
@@ -72,8 +86,49 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
           >
             <GraduationCap className="h-5 w-5" /> Entrar na EDUCA
           </button>
+          <div className="mt-3">
+            <a
+              href="/introducoes"
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-[#FACC15]/60 px-6 py-3.5 text-sm font-black uppercase tracking-wider text-[#FACC15] transition hover:bg-[#FACC15]/10"
+            >
+              <BookOpen className="h-5 w-5" /> Introduções gratuitas dos 11 cursos
+            </a>
+          </div>
           <p className="mt-2 text-xs text-slate-500">
-            Quem já é da rede entra com o mesmo login HENIZA.
+            Sem login, sem preço e sem venda nesta página. Quem já é da rede entra com o mesmo login HENIZA.
+          </p>
+        </section>
+
+        <section aria-label="Introduções gratuitas" className="mt-10 rounded-3xl border border-[#FACC15]/30 bg-[#FACC15]/5 p-5">
+          <div className="flex flex-wrap items-end justify-between gap-2">
+            <div>
+              <h2 className="text-xl font-black text-white font-display">Comece sem login</h2>
+              <p className="mt-1 text-sm leading-relaxed text-slate-300">
+                Cada curso tem uma introdução gratuita com amostra real, carga honesta,
+                limites do curso e lista de espera por e-mail.
+              </p>
+            </div>
+            <a href="/introducoes" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline">
+              Ver todas <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+            {FREE_INTROS.map((intro) => (
+              <a
+                key={intro.slug}
+                href={`/introducoes/${intro.slug}`}
+                className="flex min-h-[52px] items-center justify-between gap-3 rounded-2xl border border-white/10 bg-black/25 px-4 py-3 text-left transition hover:border-[#FACC15]/50"
+              >
+                <span>
+                  <span className="block text-[10px] font-black uppercase tracking-widest text-slate-500">{intro.trail}</span>
+                  <span className="block text-sm font-black leading-snug text-white">{intro.title}</span>
+                </span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#FACC15]" />
+              </a>
+            ))}
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-slate-500">
+            Santé aparece como introdução e lista de espera da revisão real, sem promessa de venda.
           </p>
         </section>
 
@@ -97,13 +152,12 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
                 </div>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{t.text}</p>
                 {t.ready && (
-                  <button
-                    type="button"
-                    onClick={onEnter}
+                  <a
+                    href="/introducoes"
                     className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline"
                   >
-                    Ver cursos da trilha <ArrowRight className="h-4 w-4" />
-                  </button>
+                    Ver introduções gratuitas <ArrowRight className="h-4 w-4" />
+                  </a>
                 )}
                 {t.door.startsWith('Tech') && (
                   <div className="mt-2 border-t border-white/10 pt-2">
