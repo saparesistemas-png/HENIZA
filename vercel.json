@@ -43,6 +43,10 @@
       "destination": "/api/misc?r=course-intros"
     },
     {
+      "source": "/api/educa-finance",
+      "destination": "/api/misc?r=educa-finance"
+    },
+    {
       "source": "/api/escola",
       "destination": "/api/misc?r=escola"
     },

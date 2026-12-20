@@ -18,8 +18,9 @@ import { DaughterLogo } from './HenizaBrand';
  * aprovada pelo Tael em 2026-12-20: venda no CPF, R$ 97 no Pix,
  * chave pix@heniza.com (cadastrada por ele no banco dele).
  * Página honesta: curso livre, sem diploma nem MEC, sem aluno,
- * depoimento ou número inventado. Pagamento manual com
- * conferência do nome do recebedor e liberação em até 1 dia útil.
+ * depoimento ou número inventado. Agente financeiro confere o
+ * comprovante enviado aqui e libera na hora; ambíguo vai para
+ * conferência da HENIZA em até 1 dia útil.
  */
 
 const PIX_KEY = 'pix@heniza.com';
@@ -43,13 +44,62 @@ const NOT_THIS = [
 
 const STEPS = [
   'Faça o Pix de R$ 97 para a chave pix@heniza.com e confira se o recebedor aparece como Natanael Souza antes de confirmar.',
-  'Envie o comprovante e o e-mail que você quer usar no curso para pix@heniza.com.',
-  'O acesso é liberado manualmente em até 1 dia útil após a conferência do pagamento.',
-  'Se algo der errado, o suporte responde em até 1 dia útil pelo mesmo e-mail.',
+  'Envie o comprovante aqui embaixo, com seu nome e o e-mail que você quer usar no curso.',
+  'Nosso agente financeiro confere valor, recebedor e data na hora e libera seu código de acesso. Se algo não bater, a HENIZA confere à mão e avisa em até 1 dia útil.',
+  'Entre em educa.heniza.com com o código, crie sua senha e comece. Se algo der errado, o suporte responde em até 1 dia útil em pix@heniza.com.',
 ];
+
+type ReceiptResult = {
+  ok: boolean;
+  status?: string;
+  accessCode?: string;
+  emailed?: boolean;
+  message?: string;
+  error?: string;
+};
 
 export default function EducaTurmaFundadora() {
   const [copied, setCopied] = useState(false);
+  const [buyerName, setBuyerName] = useState('');
+  const [buyerEmail, setBuyerEmail] = useState('');
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<ReceiptResult | null>(null);
+
+  async function submitReceipt(e: React.FormEvent) {
+    e.preventDefault();
+    if (!receipt) {
+      setResult({ ok: false, error: 'Anexe a foto ou captura do comprovante Pix.' });
+      return;
+    }
+    setSending(true);
+    setResult(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('read'));
+        reader.readAsDataURL(receipt);
+      });
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit',
+          name: buyerName.trim(),
+          email: buyerEmail.trim().toLowerCase(),
+          mimeType: receipt.type || 'image/jpeg',
+          imageBase64: dataUrl.split(',')[1] || '',
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as ReceiptResult | null;
+      setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou envie para pix@heniza.com.' });
+    } catch {
+      setResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo, ou envie o comprovante para pix@heniza.com.' });
+    } finally {
+      setSending(false);
+    }
+  }
 
   async function copyPixKey() {
     try {
@@ -178,12 +228,66 @@ export default function EducaTurmaFundadora() {
               Valor: <strong className="text-white">R$ 97,00</strong> · Recebedor: <strong className="text-white">{RECEIVER}</strong>.
               Confira o nome do recebedor no seu banco antes de confirmar o Pix.
             </p>
-            <a
-              href={`mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent('Turma Fundadora OficIA — comprovante Pix')}&body=${encodeURIComponent('Olá, fiz o Pix de R$ 97 da Turma Fundadora OficIA. Segue o comprovante em anexo. Meu e-mail para o acesso é: ')}`}
-              className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 sm:w-auto"
-            >
-              <Mail className="h-5 w-5" /> Enviar comprovante
-            </a>
+            <form onSubmit={submitReceipt} className="mt-4 space-y-3">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
+                  Seu nome
+                  <input
+                    required value={buyerName} onChange={(e) => setBuyerName(e.target.value)}
+                    placeholder="Nome completo" autoComplete="name"
+                    className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base font-semibold normal-case tracking-normal text-white placeholder:text-slate-500"
+                  />
+                </label>
+                <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
+                  E-mail do acesso
+                  <input
+                    required type="email" value={buyerEmail} onChange={(e) => setBuyerEmail(e.target.value)}
+                    placeholder="voce@email.com" autoComplete="email"
+                    className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base font-semibold normal-case tracking-normal text-white placeholder:text-slate-500"
+                  />
+                </label>
+              </div>
+              <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
+                Comprovante do Pix (foto ou captura)
+                <input
+                  required type="file" accept="image/jpeg,image/png,image/webp"
+                  onChange={(e) => setReceipt(e.target.files?.[0] || null)}
+                  className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm font-semibold normal-case tracking-normal text-slate-200"
+                />
+              </label>
+              <button
+                type="submit" disabled={sending}
+                className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-50 sm:w-auto"
+              >
+                <Mail className="h-5 w-5" /> {sending ? 'Conferindo comprovante…' : 'Enviar comprovante e liberar'}
+              </button>
+              <p className="text-xs leading-relaxed text-slate-500">
+                A conferência é automática e imediata quando valor, recebedor e data batem.
+                Comprovante ilegível ou divergente vai para conferência da HENIZA, com aviso
+                em até 1 dia útil. Prefere e-mail? Envie para {SUPPORT_EMAIL}.
+              </p>
+              {result && (
+                <div role="status" className={`rounded-2xl border p-4 text-sm leading-relaxed ${
+                  result.status === 'approved'
+                    ? 'border-[#00FF66]/50 bg-[#00FF66]/10 text-slate-100'
+                    : 'border-[#FACC15]/50 bg-[#FACC15]/10 text-slate-100'
+                }`}>
+                  <p className="font-bold">{result.message || result.error}</p>
+                  {result.accessCode && (
+                    <>
+                      <p className="mt-2">Seu código de acesso:</p>
+                      <p className="mt-1 break-all text-2xl font-black tracking-widest text-white">{result.accessCode}</p>
+                      <p className="mt-2 text-slate-300">
+                        {result.emailed ? 'Também enviamos para seu e-mail. ' : ''}
+                        Entre em <a className="font-black text-[#FACC15] hover:underline" href="/">educa.heniza.com</a>,
+                        toque em “Turma Fundadora: entrar com código”, informe seu e-mail, o código e crie sua senha.
+                        O código é de uso único para criar a senha; guarde até entrar.
+                      </p>
+                    </>
+                  )}
+                </div>
+              )}
+            </form>
           </div>
         </section>
 
@@ -212,8 +316,9 @@ export default function EducaTurmaFundadora() {
           <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
             <p>
               Nesta fase, a venda é feita por pessoa física: {RECEIVER}, fundador da HENIZA.
-              O pagamento é Pix manual e o acesso é liberado manualmente em até 1 dia útil
-              após a conferência, para o e-mail que você informar.
+              O pagamento é Pix e o comprovante enviado nesta página é conferido na hora:
+              batendo valor, recebedor e data, o acesso libera imediatamente para o e-mail
+              informado; caso contrário, a HENIZA confere à mão em até 1 dia útil.
             </p>
             <p>
               O acesso dura 12 meses a partir da liberação, sem mensalidade e sem renovação

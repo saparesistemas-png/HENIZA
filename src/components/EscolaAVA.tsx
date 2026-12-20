@@ -354,6 +354,10 @@ export default function EscolaAVA() {
   const [password, setPassword] = useState('');
   const [loginBusy, setLoginBusy] = useState(false);
   const [loginError, setLoginError] = useState('');
+  const [accessCode, setAccessCode] = useState('');
+  const [showCodeForm, setShowCodeForm] = useState(false);
+  const [financeQueue, setFinanceQueue] = useState<Array<Record<string, unknown>>>([]);
+  const [financeMsg, setFinanceMsg] = useState('');
 
   const [lessons, setLessons] = useState<EscolaLesson[]>([]);
   const [backendTracks, setBackendTracks] = useState<EscolaTrack[] | undefined>(undefined);
@@ -436,6 +440,27 @@ export default function EscolaAVA() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const saveSession = async (json: { token: string; expiresAt?: number; user?: Record<string, string> }) => {
+    const user: AvaUser = {
+      name: json.user?.name,
+      email: json.user?.email,
+      workshopName: json.user?.workshopName || json.user?.workshop,
+      sector: json.user?.sector,
+    };
+    try {
+      localStorage.setItem(AVA_TOKEN_KEY, json.token);
+      localStorage.setItem(AVA_TOKEN_EXP_KEY, String(json.expiresAt || Date.now() + 12 * 3600 * 1000));
+      localStorage.setItem(AVA_USER_KEY, JSON.stringify(user));
+    } catch {
+      /* */
+    }
+    setPassword('');
+    setAccessCode('');
+    setAvaUser(user);
+    setToken(json.token);
+    await load('', json.token);
+  };
+
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginBusy(true);
@@ -446,34 +471,86 @@ export default function EscolaAVA() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
       });
-      const json = await res.json().catch(() => null);
+      let json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok || !json?.token) {
-        setLoginError(json?.error || 'E-mail ou senha inválidos.');
-        return;
+        // Aluno externo da Turma Fundadora entra com e-mail + senha
+        // criada a partir do código de acesso.
+        const resAluno = await fetch('/api/educa-finance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'login', email: email.trim().toLowerCase(), password }),
+        });
+        const jsonAluno = await resAluno.json().catch(() => null);
+        if (!resAluno.ok || !jsonAluno?.ok || !jsonAluno?.token) {
+          setLoginError(json?.error || 'E-mail ou senha inválidos.');
+          return;
+        }
+        json = jsonAluno;
       }
-      const user: AvaUser = {
-        name: json.user?.name,
-        email: json.user?.email,
-        workshopName: json.user?.workshopName || json.user?.workshop,
-        sector: json.user?.sector,
-      };
-      try {
-        localStorage.setItem(AVA_TOKEN_KEY, json.token);
-        localStorage.setItem(AVA_TOKEN_EXP_KEY, String(json.expiresAt || Date.now() + 12 * 3600 * 1000));
-        localStorage.setItem(AVA_USER_KEY, JSON.stringify(user));
-      } catch {
-        /* */
-      }
-      setPassword('');
-      setAvaUser(user);
-      setToken(json.token);
-      await load('', json.token);
+      await saveSession(json);
     } catch {
       setLoginError('Servidor indisponível. Confira a internet e tente de novo.');
     } finally {
       setLoginBusy(false);
     }
   };
+
+  const handleRedeem = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setLoginBusy(true);
+    setLoginError('');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'redeem',
+          email: email.trim().toLowerCase(),
+          code: accessCode.trim(),
+          password,
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !json?.token) {
+        setLoginError(json?.error || 'Código inválido. Confira o e-mail e o código recebido.');
+        return;
+      }
+      await saveSession(json);
+    } catch {
+      setLoginError('Servidor indisponível. Confira a internet e tente de novo.');
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const loadFinanceQueue = useCallback(async (tok: string) => {
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+        body: JSON.stringify({ action: 'queue' }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok && Array.isArray(json.enrollments)) setFinanceQueue(json.enrollments);
+    } catch { /* fila é apoio admin; falha não trava o AVA */ }
+  }, []);
+
+  const decideFinance = async (id: string, action: 'approve' | 'reject') => {
+    if (!token) return;
+    setFinanceMsg('');
+    const res = await fetch('/api/educa-finance', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ action, id }),
+    });
+    const json = await res.json().catch(() => null);
+    setFinanceMsg(json?.message || json?.error || 'Não consegui registrar a decisão.');
+    await loadFinanceQueue(token);
+  };
+
+  useEffect(() => {
+    if (token && student?.platformAdmin) void loadFinanceQueue(token);
+  }, [token, student?.platformAdmin, loadFinanceQueue]);
 
   const handleComplete = async (lesson: EscolaLesson) => {
     if (!token) return;
@@ -661,6 +738,34 @@ export default function EscolaAVA() {
                 {loginBusy ? 'Entrando…' : 'Entrar no AVA'}
               </button>
             </form>
+            <div className="mt-4 rounded-xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-3">
+              <button
+                type="button"
+                onClick={() => setShowCodeForm((v) => !v)}
+                className="min-h-[44px] w-full text-sm font-black text-[#FACC15] hover:underline"
+              >
+                Turma Fundadora: entrar com código
+              </button>
+              {showCodeForm && (
+                <form onSubmit={handleRedeem} className="mt-2 space-y-3">
+                  <p className="text-xs leading-relaxed text-slate-300">
+                    Use o mesmo e-mail do pagamento, o código recebido e crie sua senha
+                    (mínimo 8 caracteres). Depois é só entrar acima com e-mail e senha.
+                  </p>
+                  <input
+                    required value={accessCode} onChange={(e) => setAccessCode(e.target.value)}
+                    placeholder="Código de acesso (ex.: ABCD-EFGH-JKLM)" autoComplete="one-time-code"
+                    className={fieldCls}
+                  />
+                  <button
+                    type="submit" disabled={loginBusy}
+                    className="min-h-[52px] w-full rounded-xl bg-[#FACC15] px-5 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-50"
+                  >
+                    {loginBusy ? 'Liberando…' : 'Liberar meu curso'}
+                  </button>
+                </form>
+              )}
+            </div>
             <p className="mt-4 text-center text-xs leading-relaxed text-slate-400">
               Sem acesso? Peça à HENIZA ou ao gestor da sua equipe para cadastrar seu usuário. Usuário desativado não entra.
             </p>
@@ -698,6 +803,49 @@ export default function EscolaAVA() {
                   <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Atualizar
                 </button>
               </div>
+
+              {student?.platformAdmin && (
+                <div className="mt-5 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-4">
+                  <h3 className="text-base font-black text-white">Agente financeiro · Turma Fundadora</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    Comprovante que o agente não liberou sozinho espera aqui. Aprovar gera o
+                    código e envia para o e-mail do comprador.
+                  </p>
+                  {financeMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
+                  <div className="mt-3 space-y-2">
+                    {financeQueue.filter((x) => x.status === 'pending_review').length === 0 && (
+                      <p className="text-sm text-slate-400">Nenhum comprovante aguardando conferência.</p>
+                    )}
+                    {financeQueue.filter((x) => x.status === 'pending_review').map((x) => (
+                      <div key={String(x.id)} className="rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-slate-200">
+                        <p className="font-black text-white">{String(x.name)} · {String(x.email)}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                          {x.amount_cents != null ? `Valor lido: R$ ${(Number(x.amount_cents) / 100).toFixed(2).replace('.', ',')} · ` : ''}
+                          {new Date(String(x.created_at)).toLocaleString('pt-BR')}
+                          {x.reason ? ` · Motivo: ${String(x.reason)}` : ''}
+                        </p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button type="button" onClick={() => void decideFinance(String(x.id), 'approve')}
+                            className="min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black">
+                            Aprovar e liberar
+                          </button>
+                          <button type="button" onClick={() => void decideFinance(String(x.id), 'reject')}
+                            className="min-h-[44px] rounded-xl border border-red-400/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-300">
+                            Recusar
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {financeQueue.some((x) => x.status === 'approved') && (
+                    <p className="mt-3 text-xs text-slate-400">
+                      Acessos liberados: {financeQueue.filter((x) => x.status === 'approved').length} ·
+                      aguardando: {financeQueue.filter((x) => x.status === 'pending_review').length} ·
+                      recusados: {financeQueue.filter((x) => x.status === 'rejected').length}
+                    </p>
+                  )}
+                </div>
+              )}
 
               {courses.length > 0 && (
                 <div className="mt-5">

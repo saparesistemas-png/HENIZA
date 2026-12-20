@@ -18,6 +18,7 @@
 import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
 import { authFromRequest, loadRemoteUsers, type TokenPayload } from './authTokens.js';
+import { activeEducaEnrollment } from './educaFinanceAgent.js';
 
 export const DEFAULT_WORKSHOP_ID = 'oficina-principal';
 export const SUSPENDED_MESSAGE =
@@ -795,6 +796,8 @@ export async function releaseInvite(inviteId: string, workshopId: string): Promi
 // ---------------------------------------------------------------------------
 
 export type SessionContext = Omit<TokenPayload, 'workshop'> & {
+  /** Curso liberado quando a sessão é de aluno externo EDUCA. */
+  educaCourseId?: string;
   workshopId: string;
   workshopName: string;
   platformAdmin: boolean;
@@ -843,7 +846,7 @@ async function shopUserRecord(email: string): Promise<Record<string, unknown> | 
 export async function requireWorkshopSession(
   req: { headers?: Record<string, unknown> },
   res: Responder,
-  opts: { allowSuspended?: boolean } = {}
+  opts: { allowSuspended?: boolean; allowEducaStudent?: boolean } = {}
 ): Promise<SessionContext | null> {
   const payload = authFromRequest(req);
   if (!payload) {
@@ -852,6 +855,31 @@ export async function requireWorkshopSession(
   }
   const workshopId = clean(payload.workshopId, 120) || DEFAULT_WORKSHOP_ID;
   const platformAdmin = payload.platformAdmin === true && isPlatformAdminEmail(payload.email);
+
+  // Aluno externo EDUCA: token próprio, só no AVA e só com matrícula
+  // ativa conferida no servidor. Fora do AVA, não entra em nada.
+  if (payload.educaStudent === true) {
+    if (!opts.allowEducaStudent) {
+      res.status(403).json({ ok: false, error: 'Acesso de aluno EDUCA é só no AVA do curso.' });
+      return null;
+    }
+    const enrollment = await activeEducaEnrollment(payload.email).catch(() => null);
+    if (!enrollment) {
+      res.status(403).json({ ok: false, error: 'Acesso ao curso vencido ou não encontrado. Fale com pix@heniza.com.' });
+      return null;
+    }
+    return {
+      ...payload,
+      workshopId: 'educa-alunos',
+      workshopName: 'HENIZA EDUCA',
+      platformAdmin: false,
+      educaCourseId: enrollment.courseId,
+      workshop: {
+        id: 'educa-alunos', name: 'HENIZA EDUCA', status: 'ativa',
+        contributeAnonymous: false, createdAt: '', updatedAt: '',
+      } as Workshop,
+    };
+  }
 
   const workshop = await getWorkshop(workshopId);
   if (!workshop) {

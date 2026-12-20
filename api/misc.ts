@@ -48,6 +48,7 @@ import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeSto
 import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { courseFreeIntrosHandler } from './_lib/courseFreeIntros.js';
+import { educaFinanceHandler } from './_lib/educaFinanceAgent.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
@@ -404,7 +405,7 @@ function certificateExamInfo(attempts: ExamAttempt[]) {
 }
 
 async function escolaHandler(req: VercelRequest, res: VercelResponse) {
-  const session = await requireWorkshopSession(req, res);
+  const session = await requireWorkshopSession(req, res, { allowEducaStudent: true });
   if (!session) return;
 
   if (req.method === 'POST') {
@@ -420,6 +421,9 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     // --- Avaliações: seção (nota ≥60 avança) e final (libera certificado) ---
     if (action === 'exam-start' || action === 'exam-submit') {
       const courseId = String(body.courseId || '').slice(0, 80);
+      if (session.educaCourseId && courseId !== session.educaCourseId) {
+        return res.status(403).json({ ok: false, error: 'Seu acesso é ao curso da Turma Fundadora.' });
+      }
       const kind: ExamKind = body.kind === 'final' ? 'final' : 'section';
       const sectionIndex = kind === 'final' ? 0 : Math.max(0, Math.min(20, Number(body.sectionIndex) || 0));
       const courses = await listCourses(session.platformAdmin);
@@ -492,6 +496,9 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       }
     }
     if (action === 'practice') {
+      if (session.educaCourseId && String(body.courseId || '') !== session.educaCourseId) {
+        return res.status(403).json({ ok: false, error: 'Seu acesso é ao curso da Turma Fundadora.' });
+      }
       const courses = await listCourses(session.platformAdmin);
       const course = courses.find((c) => c.id === String(body.courseId || ''));
       const artifact = course?.practiceArtifacts?.find((a) => a.id === String(body.artifactId || ''));
@@ -519,6 +526,12 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     }
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
+    }
+    if (session.educaCourseId && action === 'complete') {
+      const enrolled = (await listCourses(false)).find((c) => c.id === session.educaCourseId);
+      if (!enrolled?.modules.some((m) => m.lessons.some((l) => l.id === lessonId))) {
+        return res.status(403).json({ ok: false, error: 'Seu acesso é ao curso da Turma Fundadora.' });
+      }
     }
     if (action === 'complete' && allCourseLessonIds().has(lessonId)) {
       // Trava de avanço: aula de seção seguinte só após nota ≥60 na anterior.
@@ -574,15 +587,19 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
-  const { lessons, tracks } = await listLessons({
-    q: String(req.query?.q || ''),
-    system: String(req.query?.system || ''),
-  });
+  const caseLessons = session.educaCourseId
+    ? { lessons: [], tracks: undefined }
+    : await listLessons({
+        q: String(req.query?.q || ''),
+        system: String(req.query?.system || ''),
+      });
+  const { lessons, tracks } = caseLessons;
   const progress = await listEscolaProgress(session.email);
   const knowledge = session.platformAdmin
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
-  const courses = await listCourses(session.platformAdmin);
+  const allCourses = await listCourses(session.platformAdmin);
+  const courses = session.educaCourseId ? allCourses.filter((c) => c.id === session.educaCourseId) : allCourses;
   const examAttempts = normalizeAttempts(await listAttempts(session.email));
   const practice = await listEscolaPractice(session.email);
   const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));
@@ -890,6 +907,24 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'course-intros') {
     return courseFreeIntrosHandler(req, res);
+  }
+
+  if (r === 'educa-finance') {
+    // Agente financeiro da Turma Fundadora: submit/redeem/login são
+    // públicos (com limite de ritmo); fila/conferência só com sessão
+    // platformAdmin válida, resolvida aqui e passada como e-mail.
+    const body = parseBody(req);
+    const action = String(body.action || 'submit');
+    let adminEmail: string | null = null;
+    if (action === 'queue' || action === 'approve' || action === 'reject') {
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
+      if (!session.platformAdmin) {
+        return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora confere comprovantes.' });
+      }
+      adminEmail = session.email;
+    }
+    return educaFinanceHandler(req, res, adminEmail);
   }
 
   if (r === 'escola') {

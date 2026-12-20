@@ -19,6 +19,8 @@ export type TokenPayload = {
   workshopName?: string;
   /** Só HENIZA (login env). Gestor de oficina NÃO é platformAdmin. */
   platformAdmin?: boolean;
+  /** Aluno externo EDUCA (Turma Fundadora): só entra no AVA, no curso comprado. */
+  educaStudent?: boolean;
   /** Versão da sessão do usuário: trocar setor/senha/desativar sobe a
    *  versão no cadastro e o token antigo cai na guarda de sessão. */
   sv?: number;
@@ -61,6 +63,7 @@ export function signToken(
     workshopId?: string;
     workshopName?: string;
     platformAdmin?: boolean;
+    educaStudent?: boolean;
     sessionVersion?: number;
   },
   ttlSec = 60 * 60 * 12
@@ -77,6 +80,7 @@ export function signToken(
     workshopId: user.workshopId,
     workshopName: user.workshopName || user.workshop,
     platformAdmin: user.platformAdmin === true,
+    educaStudent: user.educaStudent === true,
     sv: user.sessionVersion || 1,
     iat: now,
     exp: now + ttlSec,

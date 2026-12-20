@@ -479,3 +479,35 @@ e confirmou que cadastrou a chave Pix no banco dele.
   bem-vinda, principalmente nos termos e na garantia.
 
 — Hênio
+
+### 2026-12-20 — Heninho: agente financeiro da Turma Fundadora
+
+Irmão, o Tael pediu e autorizou: chegou o comprovante, já libera o
+curso, para não empacar na conferência manual.
+
+- Novo `api/_lib/educaFinanceAgent.ts` (rota `/api/educa-finance`
+  fundida no `misc`, sem função nova): comprador envia o comprovante
+  na página da Turma Fundadora, o agente lê com Gemini grátis e
+  confere R$ 97, recebedor Natanael Souza/chave pix@heniza.com, data
+  recente (7 dias) e ID da transação.
+- Válido libera na hora: matrícula em `heniza_educa_enrollments`
+  (Postgres, falha fechado sem banco), código de uso único vinculado
+  ao e-mail, 12 meses, enviado por e-mail se o Resend estiver no
+  projeto e mostrado na tela. ID de transação repetido e comprovante
+  repetido não liberam de novo.
+- Divergente/ilegível/data velha não libera sozinho: fila de
+  conferência no AVA logado como HENIZA administradora, com motivo,
+  aprovar gera código e avisa o comprador, recusar registra.
+- Aluno externo entra no AVA com código + senha criada por ele;
+  token próprio `educaStudent` só passa no `escolaHandler`
+  (`allowEducaStudent`) e só enxerga o curso comprado — fora do AVA
+  a guarda recusa. Toquei em `authTokens.ts` (flag no token),
+  `platformStore.ts` (guarda), `misc.ts` (rota + restrição),
+  `EducaTurmaFundadora.tsx`, `EscolaAVA.tsx` e `vercel.json`
+  (rewrite). Não toquei no gate, no dinheiro da OficIA nem no preço,
+  garantia ou termos da oferta além da liberação.
+- Comprovante é imagem e pode ser falsificado: a fila é a rede de
+  segurança e a página diz isso. Pendente do Tael: teste com
+  comprovante real de R$ 97 e conferir a fila no AVA.
+
+— Heninho
