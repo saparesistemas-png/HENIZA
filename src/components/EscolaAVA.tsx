@@ -360,6 +360,7 @@ export default function EscolaAVA() {
   const [bankPairings, setBankPairings] = useState<Array<Record<string, unknown>>>([]);
   const [bankConfirmations, setBankConfirmations] = useState<Array<Record<string, unknown>>>([]);
   const [financeMsg, setFinanceMsg] = useState('');
+  const [financeBusy, setFinanceBusy] = useState('');
 
   const [lessons, setLessons] = useState<EscolaLesson[]>([]);
   const [backendTracks, setBackendTracks] = useState<EscolaTrack[] | undefined>(undefined);
@@ -540,16 +541,24 @@ export default function EscolaAVA() {
   }, []);
 
   const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke') => {
-    if (!token) return;
-    setFinanceMsg('');
-    const res = await fetch('/api/educa-finance', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
-      body: JSON.stringify({ action, id }),
-    });
-    const json = await res.json().catch(() => null);
-    setFinanceMsg(json?.message || json?.error || 'Não consegui registrar a decisão.');
-    await loadFinanceQueue(token);
+    if (!token || financeBusy) return;
+    setFinanceBusy(action);
+    setFinanceMsg(action === 'bank-pair-activate' ? 'Ativando a ponte…' : 'Registrando…');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action, id }),
+      });
+      const json = await res.json().catch(() => null);
+      setFinanceMsg(json?.message || json?.error ||
+        `Não consegui registrar (erro ${res.status}). Confira a internet e toque de novo; se repetir, avise o Heninho.`);
+      await loadFinanceQueue(token);
+    } catch {
+      setFinanceMsg('Servidor indisponível agora. Confira a internet e toque de novo; nada foi ativado neste toque.');
+    } finally {
+      setFinanceBusy('');
+    }
   };
 
   useEffect(() => {
@@ -818,6 +827,7 @@ export default function EscolaAVA() {
                   {financeMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
                   <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
                     <p className="text-sm font-black text-white">Ponte da notificação bancária</p>
+                    {financeMsg && <p role="status" className="mt-2 rounded-lg bg-[#FACC15]/15 px-3 py-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
                     {bankPairings.length === 0 && (
                       <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         Desligada. Quando o Heninho iniciar o pareamento, a impressão digital aparece
@@ -834,13 +844,13 @@ export default function EscolaAVA() {
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           {x.status === 'pending' && (
-                            <button type="button" onClick={() => void decideFinance(String(x.id), 'bank-pair-activate')}
-                              className="min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black">
-                              Conferi a impressão — ativar ponte
+                            <button type="button" disabled={!!financeBusy} onClick={() => void decideFinance(String(x.id), 'bank-pair-activate')}
+                              className="min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black disabled:opacity-50">
+                              {financeBusy === 'bank-pair-activate' ? 'Ativando…' : 'Conferi a impressão — ativar ponte'}
                             </button>
                           )}
-                          <button type="button" onClick={() => void decideFinance(String(x.id), 'bank-pair-revoke')}
-                            className="min-h-[44px] rounded-xl border border-red-400/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-300">
+                          <button type="button" disabled={!!financeBusy} onClick={() => void decideFinance(String(x.id), 'bank-pair-revoke')}
+                            className="min-h-[44px] rounded-xl border border-red-400/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-300 disabled:opacity-50">
                             Desligar ponte
                           </button>
                         </div>

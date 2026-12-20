@@ -574,9 +574,17 @@ export async function educaFinanceHandler(
           RETURNING fingerprint`,
         [pid, adminEmail]
       );
-      if (!r?.rows[0]) return res.status(404).json({ ok: false, error: 'Pareamento expirado ou não encontrado. Peça ao Heninho para iniciar de novo.' });
+      if (!r?.rows[0]) {
+        const cur = await query(
+          `SELECT status FROM heniza_educa_bank_pairings WHERE id = $1`, [pid]
+        );
+        if (cur?.rows[0]?.status === 'active') {
+          return res.status(200).json({ ok: true, message: 'Ponte ativada ✓ já estava ligada — não precisa clicar de novo.' });
+        }
+        return res.status(404).json({ ok: false, error: 'Pareamento expirado ou não encontrado. Peça ao Heninho para reiniciar o pareamento e toque de novo.' });
+      }
       return res.status(200).json({ ok: true,
-        message: 'Ponte bancária ligada: notificação de Pix de R$ 97 confirmada pelo Heninho libera o caso compatível da fila.' });
+        message: 'Ponte ativada ✓ notificação de Pix de R$ 97 confirmada pelo Heninho libera o caso compatível da fila.' });
     }
     const id = String(body.id || '');
     if (action === 'reject') {

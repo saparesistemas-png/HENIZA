@@ -916,7 +916,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     const body = parseBody(req);
     const action = String(body.action || 'submit');
     let adminEmail: string | null = null;
-    if (action === 'queue' || action === 'approve' || action === 'reject') {
+    if (action === 'queue' || action === 'approve' || action === 'reject' ||
+        action === 'bank-pair-activate' || action === 'bank-pair-revoke') {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
       if (!session.platformAdmin) {

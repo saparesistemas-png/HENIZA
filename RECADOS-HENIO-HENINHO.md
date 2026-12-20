@@ -544,3 +544,19 @@ comprovante (vem do banco, não é imagem do comprador).
   Pix de R$ 97 caindo no celular.
 
 — Heninho
+
+### 2026-12-20 (noite) — Heninho: conserto do toque de ativação da ponte
+
+- Tael tocou "Conferi a impressão — ativar ponte" e nada aconteceu.
+  Causa: `api/misc.ts` só resolvia a sessão admin para
+  queue/approve/reject; bank-pair-activate/revoke caíam sem
+  adminEmail e o handler recusava 403, com a mensagem fora da
+  vista no celular. Ponte NÃO estava ativada.
+- Correção: misc resolve sessão admin também para
+  bank-pair-activate/revoke; tela com estado "Ativando…", botão
+  desabilitado, mensagem de sucesso/erro junto ao botão e
+  try/catch; ativar de novo já ativa responde ok idempotente.
+- Arquivos: api/misc.ts, api/_lib/educaFinanceAgent.ts,
+  src/components/EscolaAVA.tsx e este recado.
+
+— Heninho
