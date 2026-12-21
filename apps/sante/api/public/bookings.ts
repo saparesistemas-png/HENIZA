@@ -35,7 +35,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
   const email = typeof body.email === 'string' ? body.email.trim() : null;
 
-  if (!/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(slug) ||
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])$/.test(slug) ||
       !UUID_RE.test(professionalId) || !UUID_RE.test(serviceId) ||
       name.length < 2 || name.length > 120 ||
       phone.replace(/\D/g, '').length < 10 || phone.replace(/\D/g, '').length > 15 ||
