@@ -11,7 +11,10 @@
   "dependencies": {
     "@neondatabase/serverless": "^1.0.2",
     "react": "^19.0.1",
-    "react-dom": "^19.0.1"
+    "react-dom": "^19.0.1",
+    "better-auth": "^1.7.31",
+    "pg": "^8.16.3",
+    "nodemailer": "^7.0.10"
   },
   "devDependencies": {
     "@types/node": "^22.13.10",
@@ -20,6 +23,8 @@
     "@vercel/node": "^5.3.0",
     "@vitejs/plugin-react": "^5.0.4",
     "typescript": "~5.8.2",
-    "vite": "^6.2.3"
+    "vite": "^6.2.3",
+    "@types/pg": "^8.15.6",
+    "@types/nodemailer": "^7.0.4"
   }
 }
