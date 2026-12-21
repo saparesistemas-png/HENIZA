@@ -14,7 +14,7 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 
 ## Estado desta entrega
 
-- Interface mobile-first em React + Vite; a tela ainda usa dados demonstrativos.
+- Interface mobile-first em React + Vite. O fluxo público de agendamento consome a API; o painel administrativo ainda usa dados demonstrativos.
 - Projeto Neon separado: `sante-heniza-dev`, região AWS São Paulo.
 - Banco `sante`, branch `main`, projeto `morning-cake-60685559`.
 - 15 tabelas criadas e verificadas; RLS habilitado em todas.
@@ -41,9 +41,9 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 
 ## Ainda não está pronto para clientes
 
-- A interface ainda não está conectada à API nem ao banco.
+- O painel administrativo ainda não está conectado à API nem ao banco; cadastro, agenda e serviços do profissional continuam demonstrativos.
 - Autenticação e API administrativa ainda precisam ser implementadas.
-- Integração de pagamento não foi feita. Quando há exigência de sinal, a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
+- Integração de pagamento não foi feita. Quando há exigência de sinal, a página mostra a regra e a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
 - Webhooks, notificações, cancelamento, remarcação e gestão autenticada ainda precisam ser implementados.
 - Build automatizado não foi executado neste ambiente porque a conexão de rede não conseguiu acessar o GitHub para baixar o repositório.
 
