@@ -38,6 +38,7 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 11. `database/011_establishment_profile.sql` — edição do perfil do negócio e do profissional; apresentação pública atualizada.
 12. `database/012_service_editing.sql` — edição de serviços sem alterar o histórico dos atendimentos.
 13. `database/013_blocked_periods.sql` — criação, consulta e remoção de bloqueios, com proteção contra conflito com atendimentos existentes.
+14. `database/014_appointment_management.sql` — cancelamento e remarcação pela equipe, com autorização por estabelecimento, validação de expediente/bloqueios/conflitos e auditoria.
 
 O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agendamento/:slug`. Ao criar o projeto Vercel independente, o diretório raiz deve ser `apps/sante`; o projeto institucional `heniza` não deve ser reaproveitado nem ter seu diretório raiz alterado.
 
@@ -51,6 +52,7 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 - `POST /api/admin/services` e `PUT /api/admin/services` — cadastra e edita serviços, com validação de permissão no banco.
 - `GET/POST /api/admin/business-hours` — consulta e atualiza expediente semanal.
 - `POST /api/admin/appointments` — cria atendimento pela equipe após validar vínculo, expediente e disponibilidade.
+- `PATCH /api/admin/appointments` — cancela ou remarca atendimento pendente/confirmado pela equipe; exige vínculo owner/admin/recepção e registra auditoria.
 - `GET/POST /api/admin/profile` — consulta e edita perfil do estabelecimento e do profissional principal.
 - `GET/POST/DELETE /api/admin/blocked-periods` — gerencia bloqueios gerais ou por profissional, validando permissão e conflitos com atendimentos.
 - Rotas administrativas validam sessão e origem da requisição; o navegador nunca envia o identificador do usuário autenticado.
@@ -65,9 +67,9 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 
 ## Ainda não está pronto para clientes
 
-- Ainda não há fluxo de convite de equipe, recuperação de senha na interface, troca de estabelecimento para usuários com múltiplos vínculos, cancelamento/remarcação ou edição de vários profissionais.
+- Ainda não há fluxo de convite de equipe, recuperação de senha na interface, troca de estabelecimento para usuários com múltiplos vínculos ou edição de vários profissionais.
 - O cadastro público permanece desativado até inserir e testar credenciais SMTP no ambiente privado.
-- O painel já permite criar e remover bloqueios gerais ou por profissional. Ainda faltam edição de múltiplos profissionais, exclusão/arquivamento de serviços e controles de cancelamento/remarcação.
+- O painel já permite criar e remover bloqueios gerais ou por profissional e cancelar/remarcar atendimentos pendentes ou confirmados. Ainda faltam edição de múltiplos profissionais, exclusão/arquivamento de serviços e autoatendimento do cliente para cancelar/remarcar.
 - Integração de pagamento não foi feita. Quando há exigência de sinal, a página mostra a regra e a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
 - Webhooks de pagamento, notificações, cancelamento e remarcação ainda precisam ser implementados.
 - Build TypeScript ainda precisa ser validado; o workflow de CI existe na branch, mas o GitHub não retornou uma execução associada aos commits consultados. O preview automático existente está vinculado ao projeto institucional `heniza`, cujo diretório raiz não é `apps/sante`, portanto não comprova o build desta aplicação.
