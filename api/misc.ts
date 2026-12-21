@@ -384,8 +384,8 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
  */
 /** Versão/data da prova final aprovada mais recente, por curso,
  *  para congelar no certificado na emissão (legada = versão null). */
-/** Cursos cuja prática mínima conferida está completa no servidor
- *  (P0 Santé: condiciona o certificado novo, sem revogar o emitido). */
+/** Cursos cujos artefatos foram enviados e autoavaliados pelo aluno
+ *  (P0 Santé: condiciona o certificado novo; não representa revisão profissional). */
 function practiceCompleteSet(
   courses: { id: string; practiceArtifacts?: { id: string }[] }[],
   practice: { courseId: string; artifactId: string }[]
@@ -524,8 +524,8 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
         courseCertificates: await issueCertificates(session.email, session.name, session.workshopId,
           progress, finalSet, certificateExamInfo(attempts), practiceCompleteSet(courses, practice)),
         message: complete
-          ? 'Prática mínima completa e registrada no servidor. Com aulas e provas aprovadas, o certificado é liberado.'
-          : 'Artefato registrado no servidor. Continue os demais artefatos da prática mínima.' });
+          ? 'Prática mínima completa: os seis artefatos foram enviados e autoavaliados pelo aluno. Com aulas e provas aprovadas, o certificado confirma a conclusão do curso; não representa revisão profissional nem supervisão.'
+          : 'Artefato enviado e autoavaliado, com registro no servidor. Continue os demais artefatos da prática mínima.' });
     }
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
