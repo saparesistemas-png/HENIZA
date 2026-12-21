@@ -22,12 +22,16 @@ type PublicProfile = {
   professionals: PublicProfessional[];
 };
 
+function dateInTimezone(timeZone: string) {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+  }).formatToParts(new Date());
+  const values = Object.fromEntries(parts.map((part) => [part.type, part.value]));
+  return `${values.year}-${values.month}-${values.day}`;
+}
+
 function localToday() {
-  const now = new Date();
-  const year = now.getFullYear();
-  const month = String(now.getMonth() + 1).padStart(2, '0');
-  const day = String(now.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
+  return dateInTimezone(Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/Sao_Paulo');
 }
 
 function resolveSlug() {
@@ -81,6 +85,7 @@ export default function PublicBooking() {
       })
       .then((data) => {
         setProfile(data);
+        setDate(dateInTimezone(data.timezone || 'America/Sao_Paulo'));
         setServiceId(data.services[0]?.id || '');
         setProfessionalId(data.professionals[0]?.id || '');
       })
@@ -231,7 +236,7 @@ export default function PublicBooking() {
           </select>
         </label>
         <label>Data
-          <input type="date" value={date} min={localToday()} onChange={(event) => setDate(event.target.value)} required />
+          <input type="date" value={date} min={profile ? dateInTimezone(profile.timezone) : localToday()} onChange={(event) => setDate(event.target.value)} required />
         </label>
 
         <div className="slot-heading">
