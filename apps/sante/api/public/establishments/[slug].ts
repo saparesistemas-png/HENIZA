@@ -8,7 +8,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   const slug = Array.isArray(req.query.slug) ? req.query.slug[0] : req.query.slug;
-  if (!slug || !/^[a-z0-9][a-z0-9-]{1,62}[a-z0-9]$/.test(slug)) {
+  if (!slug || !/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])$/.test(slug)) {
     return res.status(400).json({ error: 'Identificador inválido.' });
   }
 
