@@ -178,6 +178,7 @@ function DashboardApp() {
   const [availableSlots, setAvailableSlots] = useState<string[]>([]);
   const [selectedSlot, setSelectedSlot] = useState('');
   const [loadingSlots, setLoadingSlots] = useState(false);
+  const [rescheduleDrafts, setRescheduleDrafts] = useState<Record<string, string>>({});
 
   useEffect(() => {
     fetch('/api/public/config')
@@ -519,6 +520,41 @@ function DashboardApp() {
     }
   }
 
+  async function manageAppointment(appointmentId: string, action: 'cancel' | 'reschedule') {
+    if (!dashboard?.selectedEstablishment) return;
+    const localStart = rescheduleDrafts[appointmentId] || '';
+    if (action === 'reschedule' && !localStart) {
+      setError('Escolha a nova data e o horário.');
+      return;
+    }
+    if (action === 'cancel' && !window.confirm('Cancelar este atendimento?')) return;
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/appointments', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentId: dashboard.selectedEstablishment.id,
+          appointmentId,
+          action,
+          startsAt: action === 'reschedule' ? localDateTimeToUtc(localStart, dashboard.selectedEstablishment.timezone) : undefined,
+        }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Não foi possível alterar o atendimento.');
+      setNotice(action === 'cancel' ? 'Atendimento cancelado.' : 'Atendimento remarcado.');
+      setRescheduleDrafts((current) => ({ ...current, [appointmentId]: '' }));
+      const refreshed = await fetch(`/api/dashboard?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+      if (refreshed.ok) setDashboard(await refreshed.json() as Dashboard);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível alterar o atendimento.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
   async function saveProfile(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!dashboard?.selectedEstablishment) return;
@@ -796,10 +832,20 @@ function DashboardApp() {
                   <div className="appointment-main">
                     <strong>{item.client}</strong>
                     <span>{item.service} · {item.professional}</span>
+                    {['pending', 'confirmed'].includes(item.status) && (
+                      <div className="appointment-management">
+                        <input
+                          aria-label={`Nova data e horário para ${item.client}`}
+                          type="datetime-local"
+                          value={rescheduleDrafts[item.id] || ''}
+                          onChange={(event) => setRescheduleDrafts((current) => ({ ...current, [item.id]: event.target.value }))}
+                        />
+                        <button className="text-button" type="button" disabled={busy || !rescheduleDrafts[item.id]} onClick={() => manageAppointment(item.id, 'reschedule')}>Remarcar</button>
+                        <button className="text-button" type="button" disabled={busy} onClick={() => manageAppointment(item.id, 'cancel')}>Cancelar</button>
+                      </div>
+                    )}
                   </div>
-                  <span className={item.status === 'confirmed' ? 'status confirmed' : 'status pending'}>
-                    {item.status === 'confirmed' ? 'Confirmado' : item.status === 'pending' ? 'Aguardando' : item.status}
-                  </span>
+                  <span className={item.status === 'confirmed' ? 'status confirmed' : item.status === 'pending' ? 'status pending' : 'status'}>{item.status === 'confirmed' ? 'Confirmado' : item.status === 'pending' ? 'Aguardando' : item.status === 'cancelled' ? 'Cancelado' : item.status}</span>
                 </article>
               ))}
             </div>
