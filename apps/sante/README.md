@@ -77,3 +77,8 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 - A API pública usa apenas funções SQL parametrizadas e explicitamente concedidas a `sante_app`; execução para PUBLIC foi revogada. O papel proprietário `sante_owner` não deve ser usado pela aplicação. O papel `sante_app` foi verificado com `rolbypassrls=false`; uma consulta direta sem tenant não enxerga estabelecimentos.
 - Não publicar nem apontar `sante.heniza.com` para este app até concluir autenticação, pagamentos, testes e revisão de segurança.
 - Nenhuma alteração foi feita na branch principal, no projeto Vercel institucional ou no DNS. O preview automático observado pertence ao projeto institucional `heniza` e não é um deployment da aplicação em `apps/sante`.
+
+
+## CI
+
+A workflow `.github/workflows/sante-ci.yml` executa `npm install` e `npm run build` a cada alteração desta branch. O resultado do build deve ser conferido no GitHub Actions antes de criar o preview independente.
