@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
@@ -65,9 +65,59 @@ export default function EducaTurmaFundadora() {
   const [receipt, setReceipt] = useState<File | null>(null);
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<ReceiptResult | null>(null);
+  const [bolsaCode, setBolsaCode] = useState('');
+  const [bolsa, setBolsa] = useState<{ percent: number; finalCents: number; message: string } | null>(null);
+  const [bolsaMsg, setBolsaMsg] = useState('');
+  const [bolsaBusy, setBolsaBusy] = useState(false);
+  const integral = bolsa?.percent === 100;
+  const finalLabel = bolsa
+    ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}` : 'R$ 97,00';
+
+  useEffect(() => {
+    const fromLink = new URLSearchParams(window.location.search).get('bolsa');
+    if (fromLink) setBolsaCode(fromLink.toUpperCase());
+  }, []);
+
+  async function applyBolsa() {
+    if (!bolsaCode.trim() || bolsaBusy) return;
+    setBolsaBusy(true); setBolsaMsg('');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'scholarship-check',
+          code: bolsaCode.trim(), email: buyerEmail.trim().toLowerCase() }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok) {
+        setBolsa({ percent: json.percent, finalCents: json.finalCents, message: json.message });
+        setBolsaMsg(json.message);
+      } else {
+        setBolsa(null);
+        setBolsaMsg(json?.error || 'Não consegui conferir o código agora. Tente de novo.');
+      }
+    } catch {
+      setBolsaMsg('Não consegui conferir o código agora. Confira a internet e tente de novo.');
+    } finally { setBolsaBusy(false); }
+  }
 
   async function submitReceipt(e: React.FormEvent) {
     e.preventDefault();
+    if (integral) {
+      setSending(true); setResult(null);
+      try {
+        const res = await fetch('/api/educa-finance', {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ action: 'submit', name: buyerName.trim(),
+            email: buyerEmail.trim().toLowerCase(),
+            scholarshipCode: bolsaCode.trim() }),
+        });
+        const json = (await res.json().catch(() => null)) as ReceiptResult | null;
+        setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou fale com pix@heniza.com.' });
+      } catch {
+        setResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo.' });
+      } finally { setSending(false); }
+      return;
+    }
     if (!receipt) {
       setResult({ ok: false, error: 'Anexe a foto ou captura do comprovante Pix.' });
       return;
@@ -90,6 +140,7 @@ export default function EducaTurmaFundadora() {
           email: buyerEmail.trim().toLowerCase(),
           mimeType: receipt.type || 'image/jpeg',
           imageBase64: dataUrl.split(',')[1] || '',
+          scholarshipCode: bolsa ? bolsaCode.trim() : '',
         }),
       });
       const json = (await res.json().catch(() => null)) as ReceiptResult | null;
@@ -225,10 +276,28 @@ export default function EducaTurmaFundadora() {
               </button>
             </div>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              Valor: <strong className="text-white">R$ 97,00</strong> · Recebedor: <strong className="text-white">{RECEIVER}</strong>.
+              Valor: <strong className="text-white">{finalLabel}</strong>{bolsa && !integral ? ' (com bolsa aplicada)' : ''} · Recebedor: <strong className="text-white">{RECEIVER}</strong>.
               Confira o nome do recebedor no seu banco antes de confirmar o Pix.
             </p>
             <form onSubmit={submitReceipt} className="mt-4 space-y-3">
+              <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
+                  Tem código de bolsa?
+                  <span className="mt-1 flex gap-2">
+                    <input
+                      value={bolsaCode}
+                      onChange={(e) => { setBolsaCode(e.target.value.toUpperCase()); setBolsa(null); }}
+                      placeholder="BOLSA-XXXXXX" autoComplete="off"
+                      className="min-h-[52px] w-full min-w-0 flex-1 rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-base font-semibold normal-case tracking-normal text-white placeholder:text-slate-500"
+                    />
+                    <button type="button" onClick={() => void applyBolsa()} disabled={bolsaBusy || !bolsaCode.trim()}
+                      className="min-h-[52px] shrink-0 rounded-xl border border-[#FACC15]/60 px-4 py-3 text-xs font-black uppercase tracking-wide text-[#FACC15] transition hover:bg-[#FACC15]/10 disabled:opacity-50">
+                      {bolsaBusy ? 'Conferindo…' : 'Aplicar'}
+                    </button>
+                  </span>
+                </label>
+                {bolsaMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{bolsaMsg}</p>}
+              </div>
               <div className="grid gap-3 sm:grid-cols-2">
                 <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
                   Seu nome
@@ -247,6 +316,7 @@ export default function EducaTurmaFundadora() {
                   />
                 </label>
               </div>
+              {!integral && (
               <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
                 Comprovante do Pix (foto ou captura)
                 <input
@@ -255,11 +325,12 @@ export default function EducaTurmaFundadora() {
                   className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-4 py-3 text-sm font-semibold normal-case tracking-normal text-slate-200"
                 />
               </label>
+              )}
               <button
                 type="submit" disabled={sending}
                 className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-50 sm:w-auto"
               >
-                <Mail className="h-5 w-5" /> {sending ? 'Conferindo comprovante…' : 'Enviar comprovante e liberar'}
+                <Mail className="h-5 w-5" /> {sending ? 'Liberando…' : integral ? 'Usar bolsa integral e liberar' : 'Enviar comprovante e liberar'}
               </button>
               <p className="text-xs leading-relaxed text-slate-500">
                 A conferência é automática e imediata quando valor, recebedor e data batem.

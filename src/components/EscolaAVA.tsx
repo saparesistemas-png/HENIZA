@@ -361,6 +361,14 @@ export default function EscolaAVA() {
   const [bankConfirmations, setBankConfirmations] = useState<Array<Record<string, unknown>>>([]);
   const [financeMsg, setFinanceMsg] = useState('');
   const [financeBusy, setFinanceBusy] = useState('');
+  const [scholarships, setScholarships] = useState<Array<Record<string, unknown>>>([]);
+  const [scholarshipUses, setScholarshipUses] = useState<Array<Record<string, unknown>>>([]);
+  const [bolsaPercent, setBolsaPercent] = useState(100);
+  const [bolsaSeats, setBolsaSeats] = useState('1');
+  const [bolsaDays, setBolsaDays] = useState('7');
+  const [bolsaEmail, setBolsaEmail] = useState('');
+  const [bolsaReason, setBolsaReason] = useState('');
+  const [bolsaCreated, setBolsaCreated] = useState<{ code: string; link: string } | null>(null);
 
   const [lessons, setLessons] = useState<EscolaLesson[]>([]);
   const [backendTracks, setBackendTracks] = useState<EscolaTrack[] | undefined>(undefined);
@@ -537,10 +545,12 @@ export default function EscolaAVA() {
       if (json?.ok && Array.isArray(json.enrollments)) setFinanceQueue(json.enrollments);
       if (json?.ok && Array.isArray(json.bankPairings)) setBankPairings(json.bankPairings);
       if (json?.ok && Array.isArray(json.bankConfirmations)) setBankConfirmations(json.bankConfirmations);
+      if (json?.ok && Array.isArray(json.scholarships)) setScholarships(json.scholarships);
+      if (json?.ok && Array.isArray(json.scholarshipUses)) setScholarshipUses(json.scholarshipUses);
     } catch { /* fila é apoio admin; falha não trava o AVA */ }
   }, []);
 
-  const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke') => {
+  const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke' | 'scholarship-cancel') => {
     if (!token || financeBusy) return;
     setFinanceBusy(action);
     setFinanceMsg(action === 'bank-pair-activate' ? 'Ativando a ponte…' : 'Registrando…');
@@ -564,6 +574,27 @@ export default function EscolaAVA() {
   useEffect(() => {
     if (token && student?.platformAdmin) void loadFinanceQueue(token);
   }, [token, student?.platformAdmin, loadFinanceQueue]);
+
+  const createScholarship = async () => {
+    if (!token || financeBusy) return;
+    setFinanceBusy('scholarship-create');
+    setFinanceMsg('Criando bolsa…');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'scholarship-create', percent: bolsaPercent,
+          seats: Number(bolsaSeats) || 1, validDays: Number(bolsaDays) || 7,
+          boundEmail: bolsaEmail.trim(), reason: bolsaReason.trim() }),
+      });
+      const json = await res.json().catch(() => null);
+      setFinanceMsg(json?.message || json?.error || `Não consegui criar (erro ${res.status}).`);
+      if (json?.ok && json.code) setBolsaCreated({ code: String(json.code), link: String(json.link || '') });
+      await loadFinanceQueue(token);
+    } catch {
+      setFinanceMsg('Servidor indisponível agora. Confira a internet e toque de novo.');
+    } finally { setFinanceBusy(''); }
+  };
 
   const handleComplete = async (lesson: EscolaLesson) => {
     if (!token) return;
@@ -868,6 +899,116 @@ export default function EscolaAVA() {
                               : x.decision === 'ambiguous' ? 'ambíguo — nada liberado sozinho'
                               : 'sem caso compatível na fila'}
                             {x.reason ? ` · ${String(x.reason)}` : ''}
+                          </p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
+                    <p className="text-sm font-black text-white">Bolsas de estudo</p>
+                    <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                      Arraste a barra: 100% é bolsa integral (entra sem pagar);
+                      menos que isso, a pessoa paga só o resto no Pix.
+                      Só você cria bolsa — nenhum agente concede sozinho.
+                    </p>
+                    <label className="mt-3 block text-xs font-black uppercase tracking-wide text-slate-400">
+                      Bolsa de {bolsaPercent}%{bolsaPercent === 100
+                        ? ' · integral, não paga nada'
+                        : ` · paga R$ ${(97 * (100 - bolsaPercent) / 100).toFixed(2).replace('.', ',')} de R$ 97,00`}
+                      <input type="range" min={0} max={100} step={1} value={bolsaPercent}
+                        onChange={(e) => setBolsaPercent(Number(e.target.value))}
+                        aria-label="Porcentagem da bolsa"
+                        className="mt-2 min-h-[44px] w-full accent-[#FACC15]" />
+                    </label>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
+                        Vagas
+                        <input type="number" min={1} max={100} value={bolsaSeats}
+                          onChange={(e) => setBolsaSeats(e.target.value)}
+                          className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base font-semibold text-white" />
+                      </label>
+                      <label className="block text-xs font-black uppercase tracking-wide text-slate-400">
+                        Validade (dias)
+                        <input type="number" min={1} max={365} value={bolsaDays}
+                          onChange={(e) => setBolsaDays(e.target.value)}
+                          className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base font-semibold text-white" />
+                      </label>
+                    </div>
+                    <label className="mt-2 block text-xs font-black uppercase tracking-wide text-slate-400">
+                      Só para este e-mail (opcional)
+                      <input type="email" value={bolsaEmail} onChange={(e) => setBolsaEmail(e.target.value)}
+                        placeholder="pessoa@email.com"
+                        className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base font-semibold normal-case tracking-normal text-white placeholder:text-slate-500" />
+                    </label>
+                    <label className="mt-2 block text-xs font-black uppercase tracking-wide text-slate-400">
+                      Motivo, só você vê (opcional)
+                      <input value={bolsaReason} onChange={(e) => setBolsaReason(e.target.value)}
+                        placeholder="Ex.: aluno da escola parceira"
+                        className="mt-1 min-h-[52px] w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2 text-base font-semibold normal-case tracking-normal text-white placeholder:text-slate-500" />
+                    </label>
+                    <button type="button" disabled={!!financeBusy || bolsaPercent < 1}
+                      onClick={() => void createScholarship()}
+                      className="mt-3 min-h-[52px] w-full rounded-xl bg-[#FACC15] px-4 py-3 text-xs font-black uppercase tracking-wide text-black disabled:opacity-50 sm:w-auto">
+                      {financeBusy === 'scholarship-create' ? 'Criando…' : 'Criar bolsa'}
+                    </button>
+                    {bolsaCreated && (
+                      <div className="mt-3 rounded-xl border border-[#00FF66]/40 bg-[#00FF66]/10 p-3 text-sm text-slate-100">
+                        <p>Código: <span className="font-mono text-lg font-black text-white">{bolsaCreated.code}</span></p>
+                        <p className="mt-1 break-all text-xs">{bolsaCreated.link}</p>
+                        <div className="mt-2 flex flex-wrap gap-2">
+                          <button type="button"
+                            onClick={() => void navigator.clipboard?.writeText(bolsaCreated.code)}
+                            className="min-h-[44px] rounded-xl border border-[#FACC15]/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15]">
+                            Copiar código
+                          </button>
+                          <button type="button"
+                            onClick={() => void navigator.clipboard?.writeText(bolsaCreated.link)}
+                            className="min-h-[44px] rounded-xl border border-[#FACC15]/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15]">
+                            Copiar link
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                    {scholarships.length > 0 && (
+                      <div className="mt-3 space-y-2">
+                        <p className="text-xs font-black uppercase tracking-wide text-slate-400">Bolsas criadas</p>
+                        {scholarships.map((x) => {
+                          const expired = Date.parse(String(x.valid_until)) <= Date.now();
+                          const full = Number(x.seats_used) >= Number(x.seats_total);
+                          const state = x.status !== 'active' ? 'cancelada'
+                            : expired ? 'vencida' : full ? 'esgotada' : 'ativa';
+                          return (
+                            <div key={String(x.id)} className="rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-slate-200">
+                              <p className="font-mono font-black text-white">{String(x.code)}</p>
+                              <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                                {Number(x.percent) === 100 ? 'Integral' : `${String(x.percent)}%`} · vagas {String(x.seats_used)}/{String(x.seats_total)}
+                                {' · vale até '}{new Date(String(x.valid_until)).toLocaleDateString('pt-BR')}
+                                {' · '}{state}
+                                {x.bound_email ? ` · só para ${String(x.bound_email)}` : ''}
+                                {x.reason ? ` · ${String(x.reason)}` : ''}
+                              </p>
+                              {state === 'ativa' && (
+                                <button type="button" disabled={!!financeBusy}
+                                  onClick={() => void decideFinance(String(x.id), 'scholarship-cancel')}
+                                  className="mt-2 min-h-[44px] rounded-xl border border-red-400/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-red-300 disabled:opacity-50">
+                                  Cancelar bolsa
+                                </button>
+                              )}
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                    {scholarshipUses.length > 0 && (
+                      <div className="mt-3 space-y-1">
+                        <p className="text-xs font-black uppercase tracking-wide text-slate-400">Quem entrou por bolsa</p>
+                        {scholarshipUses.map((x, i) => (
+                          <p key={i} className="text-xs leading-relaxed text-slate-300">
+                            {new Date(String(x.created_at)).toLocaleString('pt-BR')} · {String(x.name)} · {String(x.email)}
+                            {' · '}{String(x.code)} · {Number(x.percent) === 100
+                              ? 'integral'
+                              : `${String(x.percent)}% — pagou R$ ${(Number(x.amount_cents) / 100).toFixed(2).replace('.', ',')}`}
                           </p>
                         ))}
                       </div>
