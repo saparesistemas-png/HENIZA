@@ -38,6 +38,8 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 11. `database/011_establishment_profile.sql` — edição do perfil do negócio e do profissional; apresentação pública atualizada.
 12. `database/012_service_editing.sql` — edição de serviços sem alterar o histórico dos atendimentos.
 
+O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agendamento/:slug`. Ao criar o projeto Vercel independente, o diretório raiz deve ser `apps/sante`; o projeto institucional `heniza` não deve ser reaproveitado nem ter seu diretório raiz alterado.
+
 ## Autenticação e API administrativa
 
 - Better Auth com e-mail/senha, senha mínima de 12 caracteres, sessão de 14 dias, verificação de e-mail obrigatória e limitação de tentativas.
@@ -74,4 +76,4 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 - O backend deve validar identidade e vínculo com o estabelecimento e definir `app.tenant_id` por transação; nunca aceitar esse valor diretamente do navegador.
 - A API pública usa apenas funções SQL parametrizadas e explicitamente concedidas a `sante_app`; execução para PUBLIC foi revogada. O papel proprietário `sante_owner` não deve ser usado pela aplicação. O papel `sante_app` foi verificado com `rolbypassrls=false`; uma consulta direta sem tenant não enxerga estabelecimentos.
 - Não publicar nem apontar `sante.heniza.com` para este app até concluir autenticação, pagamentos, testes e revisão de segurança.
-- Nenhuma alteração foi feita na branch principal, no projeto Vercel institucional ou no DNS.
+- Nenhuma alteração foi feita na branch principal, no projeto Vercel institucional ou no DNS. O preview automático observado pertence ao projeto institucional `heniza` e não é um deployment da aplicação em `apps/sante`.
