@@ -640,7 +640,7 @@ function DashboardApp() {
     setProfessionalNameDraft(item.name);
     setProfessionalDescriptionDraft(item.description || '');
     setProfessionalActiveDraft(item.active);
-    setProfessionalServiceIdsDraft(item.serviceIds || []);
+    setProfessionalServiceIdsDraft(item.serviceIds?.length ? item.serviceIds : dashboard?.services.filter((service) => service.active).map((service) => service.id) || []);
     setShowProfessionalForm(true);
     setError('');
     setNotice('');
