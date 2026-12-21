@@ -25,6 +25,14 @@ type Appointment = {
 };
 type BusinessHour = { id: string; weekday: number; opensAt: string; closesAt: string };
 type DayDraft = { enabled: boolean; opensAt: string; closesAt: string };
+type BlockedPeriod = {
+  id: string;
+  professionalId: string | null;
+  professionalName?: string | null;
+  startsAt: string;
+  endsAt: string;
+  reason: string | null;
+};
 type ProfileDraft = {
   name: string;
   slug: string;
@@ -85,6 +93,24 @@ function slugify(value: string) {
     .replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 64);
 }
 
+function localDateTimeToUtc(value: string, timeZone: string) {
+  const [datePart, timePart] = value.split('T');
+  const [year, month, day] = datePart.split('-').map(Number);
+  const [hour, minute] = timePart.split(':').map(Number);
+  const target = Date.UTC(year, month - 1, day, hour, minute);
+  let candidate = target;
+  const formatter = new Intl.DateTimeFormat('en-CA', {
+    timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  });
+  for (let attempt = 0; attempt < 2; attempt += 1) {
+    const parts = Object.fromEntries(formatter.formatToParts(new Date(candidate)).map((part) => [part.type, Number(part.value)]));
+    const represented = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, parts.minute);
+    candidate += target - represented;
+  }
+  return new Date(candidate).toISOString();
+}
+
 function money(cents: number) {
   return new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(cents / 100);
 }
@@ -119,7 +145,7 @@ function DashboardApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'agenda' | 'servicos' | 'horarios' | 'perfil'>('agenda');
+  const [tab, setTab] = useState<'agenda' | 'servicos' | 'horarios' | 'perfil' | 'bloqueios'>('agenda');
 
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentSlug, setEstablishmentSlug] = useState('');
@@ -131,6 +157,13 @@ function DashboardApp() {
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>(emptyProfile);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [blockedPeriods, setBlockedPeriods] = useState<BlockedPeriod[]>([]);
+  const [loadingBlocks, setLoadingBlocks] = useState(false);
+  const [savingBlock, setSavingBlock] = useState(false);
+  const [blockStart, setBlockStart] = useState('');
+  const [blockEnd, setBlockEnd] = useState('');
+  const [blockProfessionalId, setBlockProfessionalId] = useState('all');
+  const [blockReason, setBlockReason] = useState('');
 
   const [hoursDraft, setHoursDraft] = useState<Record<number, DayDraft>>(emptyHours);
   const [loadingHours, setLoadingHours] = useState(false);
