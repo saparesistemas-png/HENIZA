@@ -40,6 +40,7 @@ import {
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { localizaHandler } from './_lib/localizaHandler.js';
 import { quoteHandler } from './_lib/quoteHandler.js';
+import { nhtsaHandler } from './_lib/nhtsaHandler.js';
 import { recHandler } from './_lib/recAgent.js';
 import { finHandler } from './_lib/finAgent.js';
 import { gesHandler } from './_lib/gesAgent.js';
@@ -892,6 +893,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'quotes') return quoteHandler(req, res);
+
+  if (r === 'nhtsa') return nhtsaHandler(req, res);
 
   if (r === 'platform') {
     return platformHandler(req, res);
