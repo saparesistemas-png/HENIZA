@@ -34,6 +34,9 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 7. `database/007_public_read_functions.sql` — encapsula consultas públicas em funções restritas, sem exigir BYPASSRLS da API.
 8. `database/008_public_booking_result.sql` — retorna o resultado da reserva sem liberar SELECT direto nas tabelas.
 9. `database/009_auth_and_dashboard.sql` — tabelas Better Auth, provisionamento de usuário, criação de estabelecimento, painel e cadastro de serviços.
+10. `database/010_hours_and_staff_bookings.sql` — expediente semanal e atendimento criado pela equipe.
+11. `database/011_establishment_profile.sql` — edição do perfil do negócio e do profissional; apresentação pública atualizada.
+12. `database/012_service_editing.sql` — edição de serviços sem alterar o histórico dos atendimentos.
 
 ## Autenticação e API administrativa
 
@@ -42,7 +45,10 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 - `POST /api/auth/*` — endpoints Better Auth.
 - `GET /api/dashboard?date=YYYY-MM-DD` — dados do estabelecimento, agenda e serviços da sessão autenticada.
 - `POST /api/admin/establishments` — cria o estabelecimento e o vínculo de proprietário.
-- `POST /api/admin/services` — cadastra serviço, com validação de permissão no banco.
+- `POST /api/admin/services` e `PUT /api/admin/services` — cadastra e edita serviços, com validação de permissão no banco.
+- `GET/POST /api/admin/business-hours` — consulta e atualiza expediente semanal.
+- `POST /api/admin/appointments` — cria atendimento pela equipe após validar vínculo, expediente e disponibilidade.
+- `GET/POST /api/admin/profile` — consulta e edita perfil do estabelecimento e do profissional principal.
 - Rotas administrativas validam sessão e origem da requisição; o navegador nunca envia o identificador do usuário autenticado.
 
 ## API pública inicial
@@ -55,12 +61,12 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 
 ## Ainda não está pronto para clientes
 
-- Não há fluxo automatizado de convite de equipe, recuperação de senha na interface ou troca de estabelecimento quando um usuário pertence a vários.
+- Ainda não há fluxo de convite de equipe, recuperação de senha na interface, troca de estabelecimento para usuários com múltiplos vínculos, cancelamento/remarcação ou edição de vários profissionais.
 - O cadastro público permanece desativado até inserir e testar credenciais SMTP no ambiente privado.
-- Ainda não há criação manual de atendimento pelo painel, edição/exclusão de serviços, gestão de expediente ou bloqueios no painel.
+- Ainda faltam bloqueios de agenda no painel, edição de múltiplos profissionais, exclusão/arquivamento de serviços e controles de cancelamento/remarcação.
 - Integração de pagamento não foi feita. Quando há exigência de sinal, a página mostra a regra e a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
 - Webhooks de pagamento, notificações, cancelamento e remarcação ainda precisam ser implementados.
-- Build TypeScript ainda precisa ser validado em CI; nenhum build verde foi confirmado nesta entrega.
+- Build TypeScript ainda precisa ser validado; a execução de CI não retornou um job associado a esta branch. O preview automático existente está vinculado ao projeto institucional `heniza`, cujo diretório raiz não é `apps/sante`, portanto não comprova o build desta aplicação.
 
 ## Segurança e produção
 
