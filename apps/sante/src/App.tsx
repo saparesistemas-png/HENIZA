@@ -66,8 +66,7 @@ function dateLabel(value: string) {
 }
 
 export default function App() {
-  if (window.location.pathname.startsWith('/agendamento')) return <PublicBooking />;
-
+  const isPublicBooking = window.location.pathname.startsWith('/agendamento');
   const { data: session, isPending: authPending } = authClient.useSession();
   const [signupEnabled, setSignupEnabled] = useState(false);
   const [isSignup, setIsSignup] = useState(false);
@@ -89,13 +88,15 @@ export default function App() {
   const [servicePrice, setServicePrice] = useState('');
 
   useEffect(() => {
+    if (isPublicBooking) return;
     fetch('/api/public/config')
       .then((response) => response.ok ? response.json() : { signupEnabled: false })
       .then((config: { signupEnabled?: boolean }) => setSignupEnabled(config.signupEnabled === true))
       .catch(() => setSignupEnabled(false));
-  }, []);
+  }, [isPublicBooking]);
 
   useEffect(() => {
+    if (isPublicBooking) return;
     if (!session?.user) {
       setDashboard(null);
       return;
@@ -119,7 +120,9 @@ export default function App() {
       .finally(() => setLoadingDashboard(false));
 
     return () => controller.abort();
-  }, [session?.user?.id, date]);
+  }, [isPublicBooking, session?.user?.id, date]);
+
+  if (isPublicBooking) return <PublicBooking />;
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
