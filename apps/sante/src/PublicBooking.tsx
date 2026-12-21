@@ -16,6 +16,7 @@ type PublicProfile = {
   phone: string | null;
   address: string | null;
   description: string | null;
+  deposit: { mode: 'none' | 'fixed' | 'percentage' | 'full'; value: number };
   services: PublicService[];
   professionals: PublicProfessional[];
 };
@@ -148,7 +149,7 @@ export default function PublicBooking() {
 
       setSuccess(result.status === 'confirmed'
         ? 'Agendamento confirmado. Você já pode fechar esta página.'
-        : 'Solicitação recebida. A confirmação depende da etapa de pagamento do estabelecimento.');
+        : 'Solicitação registrada. O pagamento online ainda não está habilitado; aguarde o contato do estabelecimento para confirmar o horário.');
       setSelectedSlot('');
       setName('');
       setPhone('');
@@ -164,6 +165,13 @@ export default function PublicBooking() {
 
   const selectedService = profile?.services.find((item) => item.id === serviceId);
   const selectedProfessional = profile?.professionals.find((item) => item.id === professionalId);
+  const depositLabel = profile?.deposit.mode === 'fixed'
+    ? money(profile.deposit.value)
+    : profile?.deposit.mode === 'percentage'
+      ? `${profile.deposit.value}% do serviço`
+      : profile?.deposit.mode === 'full'
+        ? 'Pagamento integral antecipado'
+        : 'Sem adiantamento';
   const dateLabel = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long', day: '2-digit', month: 'long',
     timeZone: profile?.timezone || 'America/Sao_Paulo',
@@ -265,6 +273,7 @@ export default function PublicBooking() {
             <span>{selectedService.name} com {selectedProfessional.name}</span>
             <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: profile.timezone }).format(new Date(selectedSlot))}</span>
             <b>{money(selectedService.priceCents)}</b>
+            <span>Adiantamento: {depositLabel}</span>
           </div>
         )}
         {error && <p className="public-error" role="alert">{error}</p>}
