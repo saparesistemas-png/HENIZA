@@ -38,7 +38,7 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 11. `database/011_establishment_profile.sql` — edição do perfil do negócio e do profissional; apresentação pública atualizada.
 12. `database/012_service_editing.sql` — edição de serviços sem alterar o histórico dos atendimentos.
 13. `database/013_blocked_periods.sql` — criação, consulta e remoção de bloqueios, com proteção contra conflito com atendimentos existentes.
-14. `database/014_appointment_management.sql` — cancelamento e remarcação pela equipe, com autorização por estabelecimento, validação de expediente/bloqueios/conflitos e auditoria.
+14. `database/014_appointment_management.sql` — cancelamento e remarcação pela equipe, com autorização por estabelecimento, validação de expediente/bloqueios/conflitos e auditoria.\n15. `database/015_professional_reschedule_hours.sql` — corrige a remarcação para respeitar o expediente específico do profissional, com fallback para o expediente geral quando não há grade individual.
 
 O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agendamento/:slug`. Ao criar o projeto Vercel independente, o diretório raiz deve ser `apps/sante`; o projeto institucional `heniza` não deve ser reaproveitado nem ter seu diretório raiz alterado.
 
@@ -71,8 +71,8 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 - O cadastro público permanece desativado até inserir e testar credenciais SMTP no ambiente privado.
 - O painel já permite criar e remover bloqueios gerais ou por profissional e cancelar/remarcar atendimentos pendentes ou confirmados. Ainda faltam edição de múltiplos profissionais, exclusão/arquivamento de serviços e autoatendimento do cliente para cancelar/remarcar.
 - Integração de pagamento não foi feita. Quando há exigência de sinal, a página mostra a regra e a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
-- Webhooks de pagamento, notificações, cancelamento e remarcação ainda precisam ser implementados.
-- Build TypeScript ainda precisa ser validado; o workflow de CI existe na branch, mas o GitHub não retornou uma execução associada aos commits consultados. O preview automático existente está vinculado ao projeto institucional `heniza`, cujo diretório raiz não é `apps/sante`, portanto não comprova o build desta aplicação.
+- Webhooks de pagamento e notificações ainda precisam ser implementados; cancelamento/remarcação pela equipe já estão no painel, mas o autoatendimento do cliente continua pendente.
+- A última execução consultada do CI falhou em `tsc -p tsconfig.api.json` por tipagem do retorno do Neon; a camada compartilhada `getSql()` foi tipada explicitamente e a nova execução precisa confirmar a correção.\n- A migration 015 foi aplicada ao branch de desenvolvimento Neon `br-shy-shape-b6sb7m4i`. Teste transacional com dados temporários validou: expediente individual, remarcação válida preservando duração, conflito com outro atendimento, período bloqueado, cancelamento e auditoria; os dados de teste foram removidos ao final.
 
 ## Segurança e produção
 
@@ -85,4 +85,4 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 
 ## CI
 
-A workflow `.github/workflows/sante-ci.yml` executa `npm install` e `npm run build` a cada alteração desta branch. O resultado do build deve ser conferido no GitHub Actions antes de criar o preview independente.
+A workflow `.github/workflows/sante-ci.yml` executa `npm install` e `npm run build` a cada alteração desta branch. O build precisa concluir com sucesso no GitHub Actions antes de criar o preview independente.
