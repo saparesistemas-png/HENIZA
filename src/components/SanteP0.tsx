@@ -117,7 +117,7 @@ export function SanteFinanceSimulator() {
       </div>
       <div className="mt-3 grid gap-2 text-sm text-slate-200 sm:grid-cols-2">
         <div className={cell}>
-          <p className="text-xs font-black uppercase tracking-wide text-slate-400">Fator R e anexo da saúde</p>
+          <p className="text-xs font-black uppercase tracking-wide text-slate-400">Fator R e anexo da parcela elegível</p>
           <p className="mt-1 font-black text-white">
             {pct(r.fatorR)} → {r.fatorR >= 0.28 ? 'Anexo III' : 'Anexo V'}
           </p>
