@@ -631,6 +631,285 @@ async function recordScholarshipUse(
      scholarshipFinalCents(b.percent)]);
 }
 
+/* ---------------- Cartão de crédito via Asaas ----------------
+ * Pedido do Tael (2026-12-20): conta Asaas aprovada no CPF, taxa
+ * conferida na tela dele (1,99% + R$ 0,49, 32 dias), sem repassar
+ * taxa ao aluno. Pix manual continua na frente; cartão é a segunda
+ * opção, até 3x sem juros no R$ 97. Nenhum número de cartão passa
+ * pela HENIZA: o aluno paga na fatura hospedada do Asaas e o
+ * webhook PAYMENT_CONFIRMED libera pelo mesmo caminho oficial.
+ * Chave só no servidor (ASAAS_API_KEY nas variáveis da Vercel);
+ * sem chave, o cartão nem aparece na página (falha fechado).
+ * O webhook é registrado pela própria integração na primeira
+ * cobrança, com token derivado da chave — o Tael só cola a chave.
+ */
+
+const ASAAS_WEBHOOK_URL = 'https://educa.heniza.com/api/educa-finance';
+const ASAAS_EVENTS = [
+  'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_REFUNDED',
+  'PAYMENT_PARTIALLY_REFUNDED', 'PAYMENT_CHARGEBACK_REQUESTED',
+  'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED',
+];
+
+function asaasApiKey(): string {
+  return String(process.env.ASAAS_API_KEY || '').trim();
+}
+
+function asaasBase(): string {
+  const key = asaasApiKey();
+  return key.includes('_hmlg_')
+    ? 'https://api-sandbox.asaas.com/v3'
+    : 'https://api.asaas.com/v3';
+}
+
+function asaasWebhookToken(): string {
+  const explicit = String(process.env.ASAAS_WEBHOOK_TOKEN || '').trim();
+  if (explicit) return explicit;
+  return sha256(`heniza-educa-asaas-webhook:${asaasApiKey()}`);
+}
+
+async function asaasFetch(path: string, init: { method?: string; body?: unknown } = {}) {
+  const res = await fetch(`${asaasBase()}${path}`, {
+    method: init.method || 'GET',
+    headers: {
+      access_token: asaasApiKey(),
+      'User-Agent': 'HENIZA-EDUCA',
+      'Content-Type': 'application/json',
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return { ok: res.ok, status: res.status, json };
+}
+
+/** Registra o webhook uma vez; sem webhook não há liberação, então
+ *  a cobrança não nasce se o registro falhar. */
+let asaasWebhookReady = false;
+async function ensureAsaasWebhook(): Promise<boolean> {
+  if (asaasWebhookReady) return true;
+  const list = await asaasFetch('/webhooks?limit=100');
+  const data = (list.json?.data || []) as Record<string, unknown>[];
+  if (list.ok && data.some((w) => String(w.url || '') === ASAAS_WEBHOOK_URL)) {
+    asaasWebhookReady = true;
+    return true;
+  }
+  const created = await asaasFetch('/webhooks', {
+    method: 'POST',
+    body: {
+      name: 'HENIZA EDUCA Turma Fundadora',
+      url: ASAAS_WEBHOOK_URL,
+      email: 'pix@heniza.com',
+      enabled: true,
+      interrupted: false,
+      apiVersion: 3,
+      authToken: asaasWebhookToken(),
+      sendType: 'SEQUENTIALLY',
+      events: ASAAS_EVENTS,
+    },
+  });
+  if (!created.ok) {
+    console.error('[educa-finance] asaas webhook', created.status,
+      JSON.stringify(created.json || {}).slice(0, 300));
+    return false;
+  }
+  asaasWebhookReady = true;
+  return true;
+}
+
+/** Valor da cobrança confere com o esperado (parcela ou total). */
+export function asaasAmountMatches(
+  payment: { value?: unknown; totalValue?: unknown; installmentNumber?: unknown },
+  expectedCents: number, installments: number
+): boolean {
+  const total = typeof payment.totalValue === 'number'
+    ? Math.round(payment.totalValue * 100) : null;
+  if (total !== null) return Math.abs(total - expectedCents) <= 1;
+  const value = typeof payment.value === 'number'
+    ? Math.round(payment.value * 100) : null;
+  if (value === null) return false;
+  if (installments <= 1) return Math.abs(value - expectedCents) <= 1;
+  // Parcela: valor × nº de parcelas fecha o total a menos do
+  // arredondamento de centavos entre parcelas.
+  return Math.abs(value * installments - expectedCents) <= installments;
+}
+
+async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  if (rateLimited(req, 'card-checkout', 8)) {
+    return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos ou pague no Pix.' });
+  }
+  if (!asaasApiKey()) {
+    return res.status(503).json({ ok: false,
+      error: 'Cartão ainda não está ligado. Pague no Pix aqui em cima que libera do mesmo jeito.' });
+  }
+  const name = String(body.name || '').trim().slice(0, 120);
+  const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+  const installments = Math.min(3, Math.max(1, Math.round(Number(body.installments || 1)) || 1));
+  if (!name) return res.status(400).json({ ok: false, error: 'Informe seu nome antes de pagar no cartão.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: é nele que o acesso chega.' });
+  }
+  let bolsa: Scholarship | null = null;
+  let expectedCents = TURMA_PRICE_CENTS;
+  const scholarshipCode = String(body.scholarshipCode || '').trim();
+  if (scholarshipCode) {
+    bolsa = await findScholarship(scholarshipCode);
+    const problem = scholarshipProblem(bolsa, email);
+    if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
+    expectedCents = scholarshipFinalCents(bolsa.percent);
+  }
+  if (expectedCents <= 0) {
+    return res.status(400).json({ ok: false, error: 'Bolsa integral não paga nada: use o botão de liberar aqui em cima.' });
+  }
+  if (expectedCents < 500) {
+    return res.status(400).json({ ok: false, error: 'Valor final muito baixo para cartão. Pague no Pix aqui em cima.' });
+  }
+  const already = await activeEducaEnrollment(email);
+  if (already) {
+    return res.status(409).json({ ok: false,
+      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em pix@heniza.com.' });
+  }
+  if (!(await ensureAsaasWebhook())) {
+    return res.status(503).json({ ok: false,
+      error: 'Não consegui preparar o cartão agora. Pague no Pix aqui em cima ou tente de novo em alguns minutos.' });
+  }
+  const id = newId();
+  const inserted = await query(
+    `INSERT INTO heniza_educa_enrollments
+       (id, email, name, course_id, status, amount_cents, extracted, reason,
+        scholarship_code, expected_amount_cents)
+     VALUES ($1,$2,$3,$4,'pending_review',$5,$6::jsonb,$7,$8,$9) RETURNING id`,
+    [id, email, name, TURMA_COURSE_ID, expectedCents,
+     JSON.stringify({ provider: 'asaas', installments }),
+     'Cartão Asaas aguardando confirmação', bolsa?.code || null, expectedCents]
+  );
+  if (!inserted?.rows[0]) {
+    return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou pague no Pix.' });
+  }
+  const customer = await asaasFetch('/customers', {
+    method: 'POST',
+    body: { name, email, externalReference: id, notificationDisabled: true },
+  });
+  const customerId = String(customer.json?.id || '');
+  if (!customer.ok || !customerId) {
+    console.error('[educa-finance] asaas customer', customer.status,
+      JSON.stringify(customer.json || {}).slice(0, 300));
+    await query(`UPDATE heniza_educa_enrollments SET status = 'rejected',
+                   reason = 'Cartão: falha ao criar cliente no Asaas' WHERE id = $1`, [id]);
+    return res.status(503).json({ ok: false, error: 'Não consegui abrir o pagamento no cartão agora. Pague no Pix ou tente de novo.' });
+  }
+  const due = new Date(Date.now() + 3 * 24 * 3600 * 1000).toISOString().slice(0, 10);
+  const paymentBody: Record<string, unknown> = {
+    customer: customerId,
+    billingType: 'CREDIT_CARD',
+    dueDate: due,
+    description: 'HENIZA EDUCA — Turma Fundadora OficIA (curso livre, 12 meses)',
+    externalReference: id,
+    callback: {
+      successUrl: 'https://educa.heniza.com/turma-fundadora?cartao=ok',
+      autoRedirect: true,
+    },
+  };
+  if (installments > 1) {
+    paymentBody.installmentCount = installments;
+    paymentBody.totalValue = expectedCents / 100;
+  } else {
+    paymentBody.value = expectedCents / 100;
+  }
+  const payment = await asaasFetch('/payments', { method: 'POST', body: paymentBody });
+  const paymentId = String(payment.json?.id || '');
+  const invoiceUrl = String(payment.json?.invoiceUrl || '');
+  if (!payment.ok || !paymentId || !invoiceUrl) {
+    console.error('[educa-finance] asaas payment', payment.status,
+      JSON.stringify(payment.json || {}).slice(0, 300));
+    await query(`UPDATE heniza_educa_enrollments SET status = 'rejected',
+                   reason = 'Cartão: falha ao criar cobrança no Asaas' WHERE id = $1`, [id]);
+    return res.status(503).json({ ok: false, error: 'Não consegui abrir o pagamento no cartão agora. Pague no Pix ou tente de novo.' });
+  }
+  await query(
+    `UPDATE heniza_educa_enrollments
+        SET tx_id = $2, extracted = $3::jsonb WHERE id = $1`,
+    [id, `asaas:${paymentId}`,
+     JSON.stringify({ provider: 'asaas', installments, paymentId, invoiceUrl })]
+  );
+  return res.status(200).json({ ok: true, invoiceUrl,
+    message: 'Abrindo o pagamento seguro do Asaas. Depois de pagar, o código de acesso chega no seu e-mail.' });
+}
+
+async function handleAsaasWebhook(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  const header = req.headers['asaas-access-token'];
+  const received = String(Array.isArray(header) ? header[0] : header || '');
+  const expected = asaasWebhookToken();
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+  if (!asaasApiKey() || a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ ok: false, error: 'Token do webhook inválido.' });
+  }
+  const event = String(body.event || '');
+  const payment = (body.payment || {}) as Record<string, unknown>;
+  const paymentId = String(payment.id || '');
+  const enrollmentId = String(payment.externalReference || '');
+  if (!paymentId || !enrollmentId) return res.status(200).json({ ok: true, ignored: true });
+
+  const found = await query(
+    `SELECT id, email, name, status, expected_amount_cents, scholarship_code, extracted
+       FROM heniza_educa_enrollments WHERE id = $1 LIMIT 1`, [enrollmentId]);
+  const row = found?.rows[0] as Record<string, unknown> | undefined;
+  if (!row) return res.status(200).json({ ok: true, ignored: true });
+  const expectedCents = row.expected_amount_cents == null
+    ? TURMA_PRICE_CENTS : Number(row.expected_amount_cents);
+  const extracted = (row.extracted || {}) as Record<string, unknown>;
+  const installments = Math.max(1, Number(extracted.installments || 1) || 1);
+
+  if (event === 'PAYMENT_CONFIRMED' || event === 'PAYMENT_RECEIVED') {
+    if (row.status === 'approved') return res.status(200).json({ ok: true, duplicate: true });
+    if (row.status !== 'pending_review') return res.status(200).json({ ok: true, ignored: true });
+    // Confere a cobrança de volta na API antes de liberar: o corpo
+    // do webhook sozinho não libera nada.
+    const check = await asaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
+    const p = (check.json || {}) as Record<string, unknown>;
+    const statusOk = ['CONFIRMED', 'RECEIVED'].includes(String(p.status || ''));
+    const refOk = String(p.externalReference || '') === enrollmentId;
+    const amountOk = asaasAmountMatches(p, expectedCents, installments);
+    if (!check.ok || !statusOk || !refOk || !amountOk) {
+      await query(`UPDATE heniza_educa_enrollments
+                      SET reason = $2 WHERE id = $1 AND status = 'pending_review'`,
+        [enrollmentId, `Cartão Asaas divergente na conferência (status ${String(p.status || '?')}); conferência manual.`]);
+      return res.status(200).json({ ok: true, decision: 'manual_review' });
+    }
+    // Bolsa parcial: a vaga fecha na confirmação, não no clique.
+    if (row.scholarship_code) {
+      const bolsa = await findScholarship(String(row.scholarship_code));
+      if (bolsa && !(await consumeScholarshipSeat(bolsa, String(row.email)))) {
+        await query(`UPDATE heniza_educa_enrollments
+                        SET reason = 'Cartão pago, mas as vagas da bolsa acabaram; conferência manual do Tael.'
+                      WHERE id = $1 AND status = 'pending_review'`, [enrollmentId]);
+        return res.status(200).json({ ok: true, decision: 'manual_review' });
+      }
+      if (bolsa) await recordScholarshipUse(bolsa, enrollmentId, String(row.name), String(row.email));
+    }
+    const approved = await approveEnrollment(enrollmentId, 'asaas-cartao', true);
+    if (!approved) return res.status(200).json({ ok: true, duplicate: true });
+    return res.status(200).json({ ok: true, decision: 'released', emailed: approved.emailed });
+  }
+
+  if (event === 'PAYMENT_REFUNDED' || event === 'PAYMENT_PARTIALLY_REFUNDED' ||
+      event === 'PAYMENT_CHARGEBACK_REQUESTED') {
+    await query(
+      `UPDATE heniza_educa_enrollments
+          SET status = $2, expires_at = now(), decided_at = now(),
+              decided_by = 'asaas-cartao', reason = $3
+        WHERE id = $1 AND status IN ('approved', 'pending_review')`,
+      [enrollmentId,
+       event === 'PAYMENT_CHARGEBACK_REQUESTED' ? 'chargeback' : 'refunded',
+       event === 'PAYMENT_CHARGEBACK_REQUESTED'
+         ? 'Chargeback no cartão: acesso suspenso até decisão do banco.'
+         : 'Estorno no cartão: acesso encerrado.']);
+    return res.status(200).json({ ok: true, decision: 'suspended' });
+  }
+
+  return res.status(200).json({ ok: true, ignored: true });
+}
+
 /**
  * Handler do agente financeiro. Ações públicas: submit, redeem, login.
  * Ações admin (platformAdmin, sessão conferida em misc.ts): queue,
@@ -796,6 +1075,19 @@ export async function educaFinanceHandler(
       message: bolsa.percent === 100
         ? 'Bolsa integral aplicada — você não paga nada.'
         : `Bolsa de ${bolsa.percent}% aplicada — de R$ 97,00 por R$ ${(scholarshipFinalCents(bolsa.percent) / 100).toFixed(2).replace('.', ',')} no Pix.` });
+  }
+
+  if (action === 'card-config') {
+    return res.status(200).json({ ok: true, cardEnabled: Boolean(asaasApiKey()),
+      maxInstallments: 3 });
+  }
+
+  if (action === 'card-checkout') {
+    return handleCardCheckout(req, res, body);
+  }
+
+  if (String(body.event || '').startsWith('PAYMENT_')) {
+    return handleAsaasWebhook(req, res, body);
   }
 
   if (action === 'bank-pair-start') {
