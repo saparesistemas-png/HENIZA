@@ -10,14 +10,14 @@ npm install
 npm run dev
 ```
 
-Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `vercel dev`) e configure `DATABASE_URL` no ambiente do servidor. Consulte `.env.example`. Nunca use prefixo `VITE_` para essa credencial.
+Para executar interface e rotas API juntas, configure o arquivo `.env.local` com base em `.env.example` e rode `npx vercel dev` na pasta `apps/sante`. `npm run dev` inicia somente o Vite e não executa as rotas serverless. Nunca use prefixo `VITE_` para credenciais.
 
 ## Estado desta entrega
 
-- Interface mobile-first em React + Vite. O fluxo público de agendamento consome a API; o painel administrativo ainda usa dados demonstrativos.
+- Interface mobile-first em React + Vite. O fluxo público e o painel autenticado consomem a API server-side; o painel mostra agenda, serviços e cadastro inicial do estabelecimento.
 - Projeto Neon separado: `sante-heniza-dev`, região AWS São Paulo.
 - Banco `sante`, branch `main`, projeto `morning-cake-60685559`.
-- 15 tabelas criadas e verificadas; RLS habilitado em todas.
+- 15 tabelas operacionais com RLS habilitado e quatro tabelas de autenticação Better Auth, acessíveis somente pelo backend.
 - Papel `sante_app` criado com `rolbypassrls=false`; acesso sem tenant foi testado e não enxerga estabelecimentos.
 - Função SQL `create_public_appointment` valida profissional, serviço, expediente, bloqueios, reservas vencidas e colisões.
 - Funções SQL `get_public_establishment`, `get_public_availability`, `create_public_appointment`, `create_public_appointment_result` e `consume_public_booking_attempt` são SECURITY DEFINER com execução restrita ao papel `sante_app`.
@@ -33,6 +33,17 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 6. `database/006_professional_service_rules.sql` — validação de vínculo opcional entre profissional e serviço.
 7. `database/007_public_read_functions.sql` — encapsula consultas públicas em funções restritas, sem exigir BYPASSRLS da API.
 8. `database/008_public_booking_result.sql` — retorna o resultado da reserva sem liberar SELECT direto nas tabelas.
+9. `database/009_auth_and_dashboard.sql` — tabelas Better Auth, provisionamento de usuário, criação de estabelecimento, painel e cadastro de serviços.
+
+## Autenticação e API administrativa
+
+- Better Auth com e-mail/senha, senha mínima de 12 caracteres, sessão de 14 dias, verificação de e-mail obrigatória e limitação de tentativas.
+- Cadastro público fica desativado por padrão. Só é habilitado quando `SANTE_PUBLIC_SIGNUP_ENABLED=true` e SMTP + remetente estão configurados; sem e-mail verificado, o login não é liberado.
+- `POST /api/auth/*` — endpoints Better Auth.
+- `GET /api/dashboard?date=YYYY-MM-DD` — dados do estabelecimento, agenda e serviços da sessão autenticada.
+- `POST /api/admin/establishments` — cria o estabelecimento e o vínculo de proprietário.
+- `POST /api/admin/services` — cadastra serviço, com validação de permissão no banco.
+- Rotas administrativas validam sessão e origem da requisição; o navegador nunca envia o identificador do usuário autenticado.
 
 ## API pública inicial
 
@@ -44,11 +55,12 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 
 ## Ainda não está pronto para clientes
 
-- O painel administrativo ainda não está conectado à API nem ao banco; cadastro, agenda e serviços do profissional continuam demonstrativos.
-- Autenticação e API administrativa ainda precisam ser implementadas.
+- Não há fluxo automatizado de convite de equipe, recuperação de senha na interface ou troca de estabelecimento quando um usuário pertence a vários.
+- O cadastro público permanece desativado até inserir e testar credenciais SMTP no ambiente privado.
+- Ainda não há criação manual de atendimento pelo painel, edição/exclusão de serviços, gestão de expediente ou bloqueios no painel.
 - Integração de pagamento não foi feita. Quando há exigência de sinal, a página mostra a regra e a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
-- Webhooks, notificações, cancelamento, remarcação e gestão autenticada ainda precisam ser implementados.
-- Build automatizado não foi executado neste ambiente porque a conexão de rede não conseguiu acessar o GitHub para baixar o repositório.
+- Webhooks de pagamento, notificações, cancelamento e remarcação ainda precisam ser implementados.
+- Build TypeScript ainda precisa ser validado em CI; nenhum build verde foi confirmado nesta entrega.
 
 ## Segurança e produção
 
