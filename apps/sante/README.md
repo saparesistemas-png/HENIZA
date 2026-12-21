@@ -20,7 +20,7 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 - 15 tabelas criadas e verificadas; RLS habilitado em todas.
 - Papel `sante_app` criado com `rolbypassrls=false`; acesso sem tenant foi testado e não enxerga estabelecimentos.
 - Função SQL `create_public_appointment` valida profissional, serviço, expediente, bloqueios, reservas vencidas e colisões.
-- Funções SQL `get_public_establishment`, `get_public_availability`, `create_public_appointment_result` e `consume_public_booking_attempt` são SECURITY DEFINER com execução restrita ao papel `sante_app`.
+- Funções SQL `get_public_establishment`, `get_public_availability`, `create_public_appointment`, `create_public_appointment_result` e `consume_public_booking_attempt` são SECURITY DEFINER com execução restrita ao papel `sante_app`.
 - Testes no banco confirmaram bloqueio de reservas sobrepostas e liberação de reserva pendente expirada.
 
 ## Migrations aplicadas
