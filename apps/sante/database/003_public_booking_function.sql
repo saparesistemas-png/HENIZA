@@ -30,7 +30,7 @@ BEGIN
   IF length(trim(coalesce(p_client_name, ''))) < 2 OR length(trim(coalesce(p_client_name, ''))) > 120 THEN
     RAISE EXCEPTION 'Nome do cliente inválido' USING ERRCODE = '22023';
   END IF;
-  IF length(regexp_replace(coalesce(p_client_phone, ''), '\\D', '', 'g')) < 10 THEN
+  IF length(regexp_replace(coalesce(p_client_phone, ''), '[^0-9]', '', 'g')) < 10 THEN
     RAISE EXCEPTION 'Telefone inválido' USING ERRCODE = '22023';
   END IF;
   IF p_starts_at IS NULL OR p_starts_at <= now() THEN
@@ -96,8 +96,8 @@ BEGIN
   SELECT id INTO v_client_id
   FROM clients
   WHERE establishment_id = v_establishment.id
-    AND regexp_replace(coalesce(phone, ''), '\\D', '', 'g') =
-        regexp_replace(coalesce(p_client_phone, ''), '\\D', '', 'g')
+    AND regexp_replace(coalesce(phone, ''), '[^0-9]', '', 'g') =
+        regexp_replace(coalesce(p_client_phone, ''), '[^0-9]', '', 'g')
   LIMIT 1;
 
   IF v_client_id IS NULL THEN
