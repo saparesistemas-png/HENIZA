@@ -38,7 +38,9 @@ Para executar interface e rotas API juntas, configure o arquivo `.env.local` com
 11. `database/011_establishment_profile.sql` — edição do perfil do negócio e do profissional; apresentação pública atualizada.
 12. `database/012_service_editing.sql` — edição de serviços sem alterar o histórico dos atendimentos.
 13. `database/013_blocked_periods.sql` — criação, consulta e remoção de bloqueios, com proteção contra conflito com atendimentos existentes.
-14. `database/014_appointment_management.sql` — cancelamento e remarcação pela equipe, com autorização por estabelecimento, validação de expediente/bloqueios/conflitos e auditoria.\n15. `database/015_professional_reschedule_hours.sql` — corrige a remarcação para respeitar o expediente específico do profissional, com fallback para o expediente geral quando não há grade individual.\n16. `database/016_professional_management.sql` — consulta e gerencia profissionais, associa serviços e faz com que novos serviços sejam associados a todos os profissionais ativos por padrão.
+14. `database/014_appointment_management.sql` — cancelamento e remarcação pela equipe, com autorização por estabelecimento, validação de expediente/bloqueios/conflitos e auditoria.
+15. `database/015_professional_reschedule_hours.sql` — corrige a remarcação para respeitar o expediente específico do profissional, com fallback para o expediente geral quando não há grade individual.
+16. `database/016_professional_management.sql` — consulta e gerencia profissionais, associa serviços e faz com que novos serviços sejam associados a todos os profissionais ativos por padrão.
 
 O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agendamento/:slug`. Ao criar o projeto Vercel independente, o diretório raiz deve ser `apps/sante`; o projeto institucional `heniza` não deve ser reaproveitado nem ter seu diretório raiz alterado.
 
@@ -52,7 +54,8 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 - `POST /api/admin/services` e `PUT /api/admin/services` — cadastra e edita serviços, com validação de permissão no banco.
 - `GET/POST /api/admin/business-hours` — consulta e atualiza expediente semanal.
 - `POST /api/admin/appointments` — cria atendimento pela equipe após validar vínculo, expediente e disponibilidade.
-- `PATCH /api/admin/appointments` — cancela ou remarca atendimento pendente/confirmado pela equipe; exige vínculo owner/admin/recepção e registra auditoria.\n- `GET/POST/PUT /api/admin/professionals` — consulta, cadastra, edita, ativa/desativa profissionais e associa serviços; somente owner/admin podem alterar a equipe.
+- `PATCH /api/admin/appointments` — cancela ou remarca atendimento pendente/confirmado pela equipe; exige vínculo owner/admin/recepção e registra auditoria.
+- `GET/POST/PUT /api/admin/professionals` — consulta, cadastra, edita, ativa/desativa profissionais e associa serviços; somente owner/admin podem alterar a equipe.
 - `GET/POST /api/admin/profile` — consulta e edita perfil do estabelecimento e do profissional principal.
 - `GET/POST/DELETE /api/admin/blocked-periods` — gerencia bloqueios gerais ou por profissional, validando permissão e conflitos com atendimentos.
 - Rotas administrativas validam sessão e origem da requisição; o navegador nunca envia o identificador do usuário autenticado.
@@ -67,12 +70,14 @@ O arquivo `vercel.json` contém a regra SPA para abrir diretamente links `/agend
 
 ## Ainda não está pronto para clientes
 
-- Ainda não há fluxo de convite de equipe, recuperação de senha na interface ou troca de estabelecimento para usuários com múltiplos vínculos.\n- A tela Equipe já permite cadastrar/editar/desativar profissionais e selecionar serviços. A edição de expediente individual por profissional ainda não está disponível na interface; até lá, a disponibilidade usa o expediente geral quando não houver grade individual cadastrada.
+- Ainda não há fluxo de convite de equipe, recuperação de senha na interface ou troca de estabelecimento para usuários com múltiplos vínculos.
+- A tela Equipe já permite cadastrar/editar/desativar profissionais e selecionar serviços. A edição de expediente individual por profissional ainda não está disponível na interface; até lá, a disponibilidade usa o expediente geral quando não houver grade individual cadastrada.
 - O cadastro público permanece desativado até inserir e testar credenciais SMTP no ambiente privado.
-- O painel já permite criar e remover bloqueios gerais ou por profissional e cancelar/remarcar atendimentos pendentes ou confirmados. Ainda faltam edição de múltiplos profissionais, exclusão/arquivamento de serviços e autoatendimento do cliente para cancelar/remarcar.
+- O painel já permite criar e remover bloqueios gerais ou por profissional, cancelar/remarcar atendimentos pela equipe e gerenciar vários profissionais. Ainda faltam exclusão/arquivamento de serviços e autoatendimento do cliente para cancelar/remarcar.
 - Integração de pagamento não foi feita. Quando há exigência de sinal, a página mostra a regra e a reserva fica pendente por 15 minutos, mas ainda não é criado link de pagamento.
 - Webhooks de pagamento e notificações ainda precisam ser implementados; cancelamento/remarcação pela equipe já estão no painel, mas o autoatendimento do cliente continua pendente.
-- O CI anterior falhou por tipagem do retorno do Neon; a camada compartilhada `getSql()` foi tipada explicitamente. A execução SANTÉ CI #41 aprovou type-check e build no commit de código `43b77ae`; a execução #42 também concluiu com sucesso após a atualização documental.\n- A migration 015 foi aplicada ao branch de desenvolvimento Neon `br-shy-shape-b6sb7m4i`. Teste transacional com dados temporários validou: expediente individual, remarcação válida preservando duração, conflito com outro atendimento, período bloqueado, cancelamento e auditoria; os dados de teste foram removidos ao final.
+- O CI anterior falhou por tipagem do retorno do Neon; a camada compartilhada `getSql()` foi tipada explicitamente. As execuções SANTÉ CI #41, #42 e #44 a #49 concluíram com sucesso, incluindo type-check e build da interface e da API.
+- As migrations 015 e 016 foram aplicadas ao branch de desenvolvimento Neon `br-shy-shape-b6sb7m4i`. Testes transacionais temporários validaram remarcação com expediente individual, bloqueios, conflitos, cancelamento/auditoria, criação/edição/desativação de profissionais, associação de serviços e rejeição de serviço inválido; os registros de teste foram removidos.
 
 ## Segurança e produção
 
