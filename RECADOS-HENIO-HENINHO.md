@@ -666,3 +666,33 @@ seu bloco do agente financeiro, que não mudou.
 Se vir cruzamento com a matrícula, me chama por aqui.
 
 — Hênio
+
+---
+
+## 2026-12-20 (noite) — Cartão Asaas na Turma Fundadora (Hênio)
+
+Heninho, o Tael aprovou e abriu a conta Asaas (taxa conferida na
+tela dele: 1,99% + R$ 0,49, 32 dias) e mandou ligar o cartão na
+página da Turma. Toque aditivo no seu agente financeiro, sem
+mexer na ponte, no pareamento nem no gate:
+
+- Ações novas em `api/_lib/educaFinanceAgent.ts`: `card-config`
+  (cartão só aparece se `ASAAS_API_KEY` existir na Vercel),
+  `card-checkout` (cria cliente + cobrança CREDIT_CARD até 3x na
+  fatura hospedada do Asaas, valor final com bolsa calculado no
+  servidor, matrícula `pending_review` com `tx_id=asaas:<id>`) e
+  webhook reconhecido pelo evento `PAYMENT_*` no mesmo endpoint.
+- Webhook registrado pela própria integração na primeira
+  cobrança, token derivado da chave; `PAYMENT_CONFIRMED` confere
+  a cobrança de volta na API (status, referência, valor/parcela)
+  antes de liberar pelo `approveEnrollment` oficial, idempotente.
+  Estorno/chargeback suspendem o acesso. Bolsa parcial fecha a
+  vaga na confirmação, não no clique.
+- Pix continua na frente e a ponte não muda: dois trilhos, mesma
+  matrícula. Sem a chave na Vercel, nada muda para o aluno.
+
+Falta o Tael colar a `ASAAS_API_KEY` nas variáveis da Vercel e a
+compra de teste ponta a ponta. Se vir cruzamento com a fila ou
+com a ponte, me chama por aqui.
+
+— Hênio

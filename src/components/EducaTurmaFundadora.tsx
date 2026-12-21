@@ -8,6 +8,7 @@ import {
   Copy,
   GraduationCap,
   Mail,
+  CreditCard,
   ShieldCheck,
   Wrench,
 } from 'lucide-react';
@@ -69,6 +70,10 @@ export default function EducaTurmaFundadora() {
   const [bolsa, setBolsa] = useState<{ percent: number; finalCents: number; message: string } | null>(null);
   const [bolsaMsg, setBolsaMsg] = useState('');
   const [bolsaBusy, setBolsaBusy] = useState(false);
+  const [cardEnabled, setCardEnabled] = useState(false);
+  const [installments, setInstallments] = useState(1);
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardMsg, setCardMsg] = useState('');
   const integral = bolsa?.percent === 100;
   const finalLabel = bolsa
     ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}` : 'R$ 97,00';
@@ -76,7 +81,38 @@ export default function EducaTurmaFundadora() {
   useEffect(() => {
     const fromLink = new URLSearchParams(window.location.search).get('bolsa');
     if (fromLink) setBolsaCode(fromLink.toUpperCase());
+    fetch('/api/educa-finance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'card-config' }),
+    }).then((r) => r.json()).then((j) => setCardEnabled(Boolean(j?.cardEnabled)))
+      .catch(() => setCardEnabled(false));
   }, []);
+
+  async function payByCard() {
+    if (cardBusy) return;
+    if (!buyerName.trim() || !buyerEmail.trim()) {
+      setCardMsg('Preencha seu nome e o e-mail do acesso aqui em cima antes de pagar no cartão.');
+      return;
+    }
+    setCardBusy(true); setCardMsg('');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'card-checkout', name: buyerName.trim(),
+          email: buyerEmail.trim().toLowerCase(), installments,
+          scholarshipCode: bolsa ? bolsaCode.trim() : '' }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok && json.invoiceUrl) {
+        setCardMsg('Abrindo o pagamento seguro do Asaas…');
+        window.location.href = json.invoiceUrl;
+        return;
+      }
+      setCardMsg(json?.error || 'Não consegui abrir o cartão agora. Pague no Pix aqui em cima.');
+    } catch {
+      setCardMsg('Não consegui abrir o cartão agora. Confira a internet ou pague no Pix.');
+    } finally { setCardBusy(false); }
+  }
 
   async function applyBolsa() {
     if (!bolsaCode.trim() || bolsaBusy) return;
@@ -198,7 +234,7 @@ export default function EducaTurmaFundadora() {
           </p>
           <div className="mx-auto mt-6 max-w-md rounded-3xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-5">
             <p className="text-4xl font-black text-white font-display">
-              R$ 97 <span className="text-base font-bold text-slate-300">no Pix</span>
+              R$ 97 <span className="text-base font-bold text-slate-300">{cardEnabled ? 'no Pix ou no cartão' : 'no Pix'}</span>
             </p>
             <p className="mt-1 text-sm text-slate-300">
               Pagamento único · 12 meses de acesso · garantia de 7 dias
@@ -332,6 +368,35 @@ export default function EducaTurmaFundadora() {
               >
                 <Mail className="h-5 w-5" /> {sending ? 'Liberando…' : integral ? 'Usar bolsa integral e liberar' : 'Enviar comprovante e liberar'}
               </button>
+              {cardEnabled && !integral && (
+                <div className="rounded-2xl border border-white/10 bg-black/20 p-3">
+                  <p className="text-xs font-black uppercase tracking-wide text-slate-400">
+                    Ou pague no cartão de crédito — {finalLabel}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {[1, 2, 3].map((n) => (
+                      <button key={n} type="button" onClick={() => setInstallments(n)}
+                        aria-pressed={installments === n}
+                        className={`min-h-[44px] rounded-xl border px-3 py-2 text-xs font-black uppercase tracking-wide transition ${
+                          installments === n
+                            ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                            : 'border-white/15 text-slate-300 hover:border-[#FACC15]/60'}`}>
+                        {n}x sem juros
+                      </button>
+                    ))}
+                  </div>
+                  <button type="button" onClick={() => void payByCard()} disabled={cardBusy}
+                    className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl border border-[#FACC15]/70 px-6 py-3.5 text-sm font-black uppercase tracking-wider text-[#FACC15] transition hover:bg-[#FACC15]/10 disabled:opacity-50 sm:w-auto">
+                    <CreditCard className="h-5 w-5" /> {cardBusy ? 'Abrindo…' : `Pagar no cartão ${installments > 1 ? `em ${installments}x` : 'à vista'}`}
+                  </button>
+                  <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                    O pagamento acontece na página segura do Asaas; nenhum dado do cartão
+                    passa pela HENIZA. Confirmado o pagamento, o código de acesso chega
+                    no seu e-mail. Mesmo preço do Pix, sem taxa escondida.
+                  </p>
+                  {cardMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{cardMsg}</p>}
+                </div>
+              )}
               <p className="text-xs leading-relaxed text-slate-500">
                 A conferência é automática e imediata quando valor, recebedor e data batem.
                 Comprovante ilegível ou divergente vai para conferência da HENIZA, com aviso
@@ -368,8 +433,8 @@ export default function EducaTurmaFundadora() {
             <h3 className="mt-2 text-sm font-black text-white">Garantia de 7 dias</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               Se em até 7 dias após a liberação do acesso você decidir que o curso não é
-              para você, peça o reembolso pelo e-mail {SUPPORT_EMAIL} e devolvemos os
-              R$ 97 integralmente pelo Pix.
+              para você, peça o reembolso pelo e-mail {SUPPORT_EMAIL} e devolvemos o valor pago
+              integralmente, pelo mesmo meio do pagamento (Pix ou cartão).
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">
@@ -387,7 +452,7 @@ export default function EducaTurmaFundadora() {
           <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
             <p>
               Nesta fase, a venda é feita por pessoa física: {RECEIVER}, fundador da HENIZA.
-              O pagamento é Pix e o comprovante enviado nesta página é conferido na hora:
+              O pagamento pode ser Pix ou cartão de crédito pelo Asaas. No Pix, o comprovante enviado nesta página é conferido na hora:
               batendo valor, recebedor e data, o acesso libera imediatamente para o e-mail
               informado; caso contrário, a HENIZA confere à mão em até 1 dia útil.
             </p>
@@ -404,7 +469,7 @@ export default function EducaTurmaFundadora() {
             </p>
             <p>
               A garantia de 7 dias vale a partir da liberação do acesso, com reembolso
-              integral pelo Pix para a mesma conta de origem.
+              integral pelo mesmo meio do pagamento, para a mesma conta ou cartão de origem.
             </p>
           </div>
         </section>
