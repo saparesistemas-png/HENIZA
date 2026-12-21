@@ -9,7 +9,7 @@ type PublicService = {
   priceCents: number;
 };
 
-type PublicProfessional = { id: string; name: string };
+type PublicProfessional = { id: string; name: string; description: string | null };
 type PublicProfile = {
   name: string;
   slug: string;
@@ -226,7 +226,7 @@ export default function PublicBooking() {
         <label>Profissional
           <select value={professionalId} onChange={(event) => setProfessionalId(event.target.value)} required>
             {profile.professionals.map((professional) => (
-              <option key={professional.id} value={professional.id}>{professional.name}</option>
+              <option key={professional.id} value={professional.id}>{professional.name}{professional.description ? ` · ${professional.description}` : ''}</option>
             ))}
           </select>
         </label>
