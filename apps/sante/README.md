@@ -1,4 +1,4 @@
-# SANTÉ — primeira base de agendamento
+# SANTÉ — base inicial do agendamento
 
 Aplicação independente em `apps/sante`, isolada do site institucional HENIZA.
 
@@ -13,17 +13,29 @@ npm run dev
 ## Estado desta entrega
 
 - Interface mobile-first em React + Vite.
-- Alternância entre Agenda e Serviços.
-- Inclusão de agendamento na memória da tela para demonstração.
-- Validação visual simples contra horário duplicado.
-- Dados demonstrativos; não usar para operação real.
+- Agenda e catálogo de serviços com dados demonstrativos.
+- Projeto PostgreSQL próprio criado no Neon: `sante-heniza-dev` (região São Paulo).
+- Banco `sante` criado e migrations 001, 002 e 003 aplicadas.
+- 14 tabelas confirmadas: estabelecimentos, usuários, vínculos, profissionais, serviços, clientes, horários, bloqueios, agendamentos, pagamentos, configurações de sinal, auditoria e eventos de webhook.
+- RLS habilitado nas tabelas multiempresa; execução pública da função de agendamento revogada.
+- Função `create_public_appointment` criada para validar profissional, serviço, expediente, bloqueios e colisões antes de gravar o agendamento.
 
-## Próxima etapa técnica
+## Migrations
 
-1. Criar e configurar projeto/banco SANTÉ no Neon.
-2. Aplicar migração PostgreSQL com isolamento por estabelecimento.
-3. Criar API de disponibilidade e criação transacional de agendamentos.
-4. Ligar a interface à API e substituir os dados fictícios.
-5. Adicionar autenticação e permissões antes de qualquer piloto com clientes.
+1. `database/001_initial_schema.sql` — entidades centrais, pagamentos, isolamento por estabelecimento e trava contra sobreposição.
+2. `database/002_scheduling_and_audit.sql` — horários, bloqueios, expiração de reservas, idempotência, webhooks e auditoria.
+3. `database/003_public_booking_function.sql` — função transacional de criação pública de agendamento.
 
-Nenhum domínio, projeto Vercel, banco existente ou configuração de produção foi alterado.
+## Ainda não está pronto para clientes
+
+- A tela ainda usa dados locais demonstrativos; não está ligada ao banco.
+- Autenticação, API HTTP, gestão de disponibilidade, confirmação de pagamento e notificações ainda precisam ser implementadas.
+- A função SQL existe, mas não foi exposta a uma API pública.
+- Build automatizado não foi executado neste ambiente.
+
+## Segurança e produção
+
+- Nunca colocar credenciais do Neon no frontend.
+- O backend deve validar identidade e vínculo com o estabelecimento e definir `app.tenant_id` por transação; não aceitar esse valor diretamente do navegador.
+- Não publicar nem apontar `sante.heniza.com` para este app até concluir autenticação, API, testes e revisão de segurança.
+- Nenhuma alteração foi feita na branch principal, no projeto Vercel institucional ou no DNS.
