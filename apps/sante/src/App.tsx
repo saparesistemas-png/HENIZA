@@ -284,6 +284,34 @@ function DashboardApp() {
   }, [dashboard?.selectedEstablishment?.id]);
 
   useEffect(() => {
+    const establishment = dashboard?.selectedEstablishment;
+    if (!establishment || tab !== 'bloqueios') return;
+    const controller = new AbortController();
+    setLoadingBlocks(true);
+    const from = new Date().toISOString();
+    const to = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const params = new URLSearchParams({
+      establishmentId: establishment.id,
+      from,
+      to,
+    });
+    fetch(`/api/admin/blocked-periods?${params.toString()}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Não foi possível carregar os bloqueios.');
+        return response.json() as Promise<BlockedPeriod[]>;
+      })
+      .then(setBlockedPeriods)
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name !== 'AbortError') setError(reason.message);
+      })
+      .finally(() => setLoadingBlocks(false));
+    return () => controller.abort();
+  }, [dashboard?.selectedEstablishment?.id, tab]);
+
+  useEffect(() => {
     if (!dashboard) return;
     if (!newServiceId && dashboard.services[0]) setNewServiceId(dashboard.services[0].id);
     if (!newProfessionalId && dashboard.professionals[0]) setNewProfessionalId(dashboard.professionals[0].id);
@@ -529,6 +557,70 @@ function DashboardApp() {
     }
   }
 
+  async function createBlockedPeriod(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const establishment = dashboard?.selectedEstablishment;
+    if (!establishment || !blockStart || !blockEnd) return;
+    const startsAt = localDateTimeToUtc(blockStart, establishment.timezone);
+    const endsAt = localDateTimeToUtc(blockEnd, establishment.timezone);
+    if (new Date(endsAt) <= new Date(startsAt)) {
+      setError('O horário final precisa ser posterior ao inicial.');
+      return;
+    }
+    setSavingBlock(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/blocked-periods', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentId: establishment.id,
+          professionalId: blockProfessionalId === 'all' ? null : blockProfessionalId,
+          startsAt,
+          endsAt,
+          reason: blockReason.trim(),
+        }),
+      });
+      const result = await response.json() as BlockedPeriod | { error?: string };
+      if (!response.ok) throw new Error((result as { error?: string }).error || 'Não foi possível criar o bloqueio.');
+      setBlockReason('');
+      setNotice('Período bloqueado. Os clientes não verão esses horários.');
+      const from = new Date().toISOString();
+      const to = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+      const params = new URLSearchParams({ establishmentId: establishment.id, from, to });
+      const refreshed = await fetch(`/api/admin/blocked-periods?${params.toString()}`, { cache: 'no-store' });
+      if (refreshed.ok) setBlockedPeriods(await refreshed.json() as BlockedPeriod[]);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível criar o bloqueio.');
+    } finally {
+      setSavingBlock(false);
+    }
+  }
+
+  async function deleteBlockedPeriod(blockedPeriodId: string) {
+    const establishment = dashboard?.selectedEstablishment;
+    if (!establishment) return;
+    setSavingBlock(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/blocked-periods', {
+        method: 'DELETE',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ establishmentId: establishment.id, blockedPeriodId }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Não foi possível remover o bloqueio.');
+      setBlockedPeriods((current) => current.filter((item) => item.id !== blockedPeriodId));
+      setNotice('Bloqueio removido.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível remover o bloqueio.');
+    } finally {
+      setSavingBlock(false);
+    }
+  }
+
   async function signOut() {
     await authClient.signOut();
     setDashboard(null);
@@ -632,6 +724,7 @@ function DashboardApp() {
         <button className={tab === 'servicos' ? 'tab active' : 'tab'} onClick={() => setTab('servicos')}>Serviços</button>
         <button className={tab === 'horarios' ? 'tab active' : 'tab'} onClick={() => setTab('horarios')}>Horários</button>
         <button className={tab === 'perfil' ? 'tab active' : 'tab'} onClick={() => setTab('perfil')}>Perfil</button>
+        <button className={tab === 'bloqueios' ? 'tab active' : 'tab'} onClick={() => setTab('bloqueios')}>Bloqueios</button>
       </nav>
 
       <section className="content">
@@ -774,7 +867,7 @@ function DashboardApp() {
               </form>
             )}
           </>
-        ) : (
+        ) : tab === 'perfil' ? (
           <>
             <div className="section-heading"><div><p className="eyebrow">DADOS DO NEGÓCIO</p><h2>Perfil e apresentação</h2></div></div>
             {loadingProfile ? <p className="demo-note">Carregando perfil…</p> : (
@@ -815,6 +908,48 @@ function DashboardApp() {
                   {savingProfile ? 'Salvando…' : 'Salvar perfil'}
                 </button>
               </form>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="section-heading"><div><p className="eyebrow">DISPONIBILIDADE</p><h2>Bloqueios de agenda</h2></div></div>
+            <p className="schedule-intro">Bloqueie férias, pausas, compromissos ou períodos em que não deseja receber agendamentos. Um bloqueio geral vale para toda a equipe.</p>
+            <form className="booking-form block-editor" onSubmit={createBlockedPeriod}>
+              <label>Aplicar a
+                <select value={blockProfessionalId} onChange={(event) => setBlockProfessionalId(event.target.value)}>
+                  <option value="all">Todos os profissionais</option>
+                  {dashboard.professionals.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                </select>
+              </label>
+              <div className="form-two-columns">
+                <label>Início
+                  <input type="datetime-local" value={blockStart} onChange={(event) => setBlockStart(event.target.value)} required />
+                </label>
+                <label>Fim
+                  <input type="datetime-local" value={blockEnd} onChange={(event) => setBlockEnd(event.target.value)} required />
+                </label>
+              </div>
+              <label>Motivo <span className="optional-label">opcional</span>
+                <input value={blockReason} onChange={(event) => setBlockReason(event.target.value)} maxLength={160} placeholder="Ex.: férias, intervalo, compromisso" />
+              </label>
+              <button className="primary-button full" type="submit" disabled={savingBlock || !blockStart || !blockEnd}>
+                {savingBlock ? 'Salvando…' : 'Bloquear período'}
+              </button>
+            </form>
+            {loadingBlocks ? <p className="demo-note">Carregando bloqueios…</p> : (
+              <div className="block-list">
+                {blockedPeriods.map((item) => (
+                  <article className="block-card" key={item.id}>
+                    <div>
+                      <strong>{item.professionalName || 'Toda a equipe'}</strong>
+                      <span>{new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: establishment.timezone }).format(new Date(item.startsAt))} — {new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone: establishment.timezone }).format(new Date(item.endsAt))}</span>
+                      {item.reason && <small>{item.reason}</small>}
+                    </div>
+                    <button className="text-button" type="button" disabled={savingBlock} onClick={() => deleteBlockedPeriod(item.id)}>Remover</button>
+                  </article>
+                ))}
+                {blockedPeriods.length === 0 && <p className="empty-slots">Nenhum bloqueio nos próximos 30 dias.</p>}
+              </div>
             )}
           </>
         )}
