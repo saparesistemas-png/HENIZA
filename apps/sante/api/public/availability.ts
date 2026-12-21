@@ -19,7 +19,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     Number.isFinite(parsedDate.getTime()) &&
     parsedDate.toISOString().slice(0, 10) === date;
 
-  if (!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])$/.test(slug) ||
+  if (!/^[a-z0-9](?:[a-z0-9-]{0,62}[a-z0-9])?$/.test(slug) ||
       !UUID_RE.test(serviceId) || !UUID_RE.test(professionalId) || !validDate) {
     return res.status(400).json({ error: 'Parâmetros de disponibilidade inválidos.' });
   }
