@@ -66,15 +66,15 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         SELECT
           h.establishment_id,
           h.professional_id,
-          (h.local_date + generated.slot_time) AT TIME ZONE h.timezone AS starts_at,
-          ((h.local_date + generated.slot_time) AT TIME ZONE h.timezone)
+          (generated.local_start AT TIME ZONE h.timezone) AS starts_at,
+          (generated.local_start AT TIME ZONE h.timezone)
             + make_interval(mins => h.duration_minutes) AS ends_at
         FROM hours h
         CROSS JOIN LATERAL generate_series(
-          h.opens_at,
-          h.closes_at - make_interval(mins => h.duration_minutes),
+          h.local_date + h.opens_at,
+          h.local_date + h.closes_at - make_interval(mins => h.duration_minutes),
           interval '15 minutes'
-        ) AS generated(slot_time)
+        ) AS generated(local_start)
       )
       SELECT starts_at
       FROM slots s
