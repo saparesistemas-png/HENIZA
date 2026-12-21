@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import type { FormEvent } from 'react';
 
 type PublicService = {
   id: string;
@@ -119,7 +120,7 @@ export default function PublicBooking() {
     return () => controller.abort();
   }, [profile, slug, serviceId, professionalId, date, availabilityRefresh]);
 
-  async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
+  async function submitBooking(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!selectedSlot) {
       setError('Escolha um horário disponível.');
