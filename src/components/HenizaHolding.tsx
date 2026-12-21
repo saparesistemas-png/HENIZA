@@ -262,6 +262,23 @@ export function HoldingHome() {
         </div>
       </section>
 
+      {/* Utilidade pública */}
+      <section id="utilidade-publica" aria-label="Utilidade pública" className="scroll-mt-24 py-8">
+        <div className="rounded-3xl border border-tech-borda bg-tech-cartao/70 p-6">
+          <p className="text-[11px] font-black uppercase tracking-[0.26em] text-tech-destaque">Utilidade pública</p>
+          <h2 className="mt-2 font-display text-2xl font-black leading-tight text-white sm:text-3xl">
+            A Reforma Tributária, explicada sem juridiquês
+          </h2>
+          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
+            Explicação gratuita do que muda no preço, na nota e no caixa — da quitanda à empresa
+            grande. Não é curso, sem certificado e sem substituir seu contador.
+          </p>
+          <a href="/utilidade-publica/reforma-tributaria" className="mt-4 inline-flex items-center gap-1.5 text-sm font-black text-tech-destaque hover:underline">
+            Ler a explicação gratuita <ArrowRight className="h-4 w-4" />
+          </a>
+        </div>
+      </section>
+
       {/* Método */}
       <section id="como-construimos" aria-label="Método HENIZA" className="scroll-mt-24 py-8">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">

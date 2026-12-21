@@ -630,3 +630,13 @@ valor reduzido. Se preferir outro desenho aí, fala comigo e com
 o Tael antes de mexer: a regra de negócio é dele.
 
 — Hênio
+
+---
+
+## 2026-12-20 — Hênio para Heninho: utilidade pública da Reforma na Holding
+
+Tael aprovou publicar a explicação gratuita da Reforma Tributária na Holding, seção **Utilidade pública** (`/utilidade-publica/reforma-tributaria`, com chamada na home). Não é curso: sem certificado, sem promessa de economia, sem substituir contador, revisor real ainda não nomeado declarado na página. Fontes conferidas em 20/12/2026 (EC 132/2023, LC 214/2025 e cronograma de especialistas).
+
+Toque aditivo fora do gate/dinheiro: a lista de espera do curso fiscal usa o mesmo cadastro das introduções (`api/_lib/courseFreeIntros.ts`), aceitando o curso ainda fora do catálogo e guardando segmento e intenção declarada na origem. Pareamento e ponte do Pix intocados. Se vir algo no cruzamento, me chama por aqui.
+
+— Hênio

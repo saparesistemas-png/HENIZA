@@ -269,9 +269,17 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     });
   }
 
+  // Lista de espera do curso fiscal (utilidade pública da Holding):
+  // ainda não é curso do catálogo, mas usa o mesmo cadastro com
+  // consentimento, guardando segmento e intenção declarada na origem.
+  const isFiscalWaitlist = courseId === 'fiscal-tributario-reforma';
+  const segment = ['oficina-autopecas', 'comercio', 'clinica-servico', 'outro'].includes(String(body.segment || ''))
+    ? String(body.segment) : 'outro';
+  const intent = ['sim', 'talvez', 'nao'].includes(String(body.intent || ''))
+    ? String(body.intent) : 'talvez';
   const intros = await listCourseFreeIntros();
   const intro = intros.find((item) => item.id === courseId);
-  if (!intro) {
+  if (!intro && !isFiscalWaitlist) {
     return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
   }
 
@@ -284,11 +292,11 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
 
   const saved = await query(
     `INSERT INTO heniza_educa_waitlist (email, course_id, consent_at, source)
-     VALUES ($1, $2, NOW(), 'introducao-gratuita')
+     VALUES ($1, $2, NOW(), $3)
      ON CONFLICT (email, course_id) DO UPDATE
        SET consent_at = NOW(), source = EXCLUDED.source, updated_at = NOW()
      RETURNING email, course_id`,
-    [email, courseId],
+    [email, courseId, isFiscalWaitlist ? `utilidade-publica-reforma:${segment}:${intent}` : 'introducao-gratuita'],
   );
   if (!saved?.rows[0]) {
     return res.status(503).json({
@@ -299,7 +307,9 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
 
   return res.status(200).json({
     ok: true,
-    message: intro.trail === 'Santé'
+    message: isFiscalWaitlist
+      ? 'Você entrou na lista. Avisaremos quando o curso fiscal abrir; nada está à venda agora.'
+      : intro?.trail === 'Santé'
       ? 'Você entrou na lista. Avisaremos quando a revisão real terminar; nada está à venda agora.'
       : 'Você entrou na lista. Avisaremos sobre a abertura comercial e as próximas aulas gratuitas.',
   });
