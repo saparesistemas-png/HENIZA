@@ -22,6 +22,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         'phone', e.phone,
         'address', e.address,
         'description', e.description,
+        'deposit', COALESCE((
+          SELECT jsonb_build_object('mode', ps.deposit_mode, 'value', ps.deposit_value)
+          FROM payment_settings ps WHERE ps.establishment_id = e.id
+        ), jsonb_build_object('mode', 'none', 'value', 0)),
         'services', COALESCE((
           SELECT jsonb_agg(jsonb_build_object(
             'id', s.id,
