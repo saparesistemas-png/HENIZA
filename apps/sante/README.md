@@ -30,6 +30,7 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 4. `database/004_public_booking_rate_limit.sql` — limite de tentativas por IP, sem armazenar IP em texto puro.
 5. `database/005_expire_pending_reservations.sql` — expiração de reservas pendentes antes de liberar o horário.
 6. `database/006_professional_service_rules.sql` — validação de vínculo opcional entre profissional e serviço.
+7. `database/007_public_read_functions.sql` — encapsula consultas públicas em funções restritas, sem exigir BYPASSRLS da API.
 
 ## API pública inicial
 
@@ -37,7 +38,7 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 - `GET /api/public/availability?slug=...&serviceId=...&professionalId=...&date=YYYY-MM-DD` — horários livres em intervalos de 15 minutos, respeitando expediente, bloqueios, reservas e vínculos profissional/serviço.
 - `POST /api/public/bookings` — valida os dados e cria a reserva no banco.
 - A rota de criação inclui limite de oito tentativas por IP por hora e campo-isca simples.
-- A credencial `DATABASE_URL` é usada somente no servidor e deve ser configurada como segredo no projeto Vercel.
+- A credencial `DATABASE_URL` deve usar o papel `sante_app` (sem SUPERUSER e sem BYPASSRLS), somente no servidor, como segredo no projeto Vercel. Não usar a credencial proprietária `sante_owner` na API.
 
 ## Ainda não está pronto para clientes
 
@@ -49,8 +50,8 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 
 ## Segurança e produção
 
-- Nunca colocar credenciais do Neon no frontend.
+- Nunca colocar credenciais do Neon no frontend. Não usar `sante_owner` como credencial da aplicação.
 - O backend deve validar identidade e vínculo com o estabelecimento e definir `app.tenant_id` por transação; nunca aceitar esse valor diretamente do navegador.
-- A API pública usa apenas consultas e funções parametrizadas; a execução das funções SQL foi revogada para PUBLIC.
+- A API pública usa apenas funções SQL parametrizadas e explicitamente concedidas a `sante_app`; execução para PUBLIC foi revogada. O papel `sante_app` foi verificado com `rolbypassrls=false`; uma consulta direta sem tenant não enxerga estabelecimentos.
 - Não publicar nem apontar `sante.heniza.com` para este app até concluir autenticação, pagamentos, testes e revisão de segurança.
 - Nenhuma alteração foi feita na branch principal, no projeto Vercel institucional ou no DNS.
