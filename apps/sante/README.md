@@ -18,8 +18,9 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 - Projeto Neon separado: `sante-heniza-dev`, região AWS São Paulo.
 - Banco `sante`, branch `main`, projeto `morning-cake-60685559`.
 - 15 tabelas criadas e verificadas; RLS habilitado em todas.
+- Papel `sante_app` criado com `rolbypassrls=false`; acesso sem tenant foi testado e não enxerga estabelecimentos.
 - Função SQL `create_public_appointment` valida profissional, serviço, expediente, bloqueios, reservas vencidas e colisões.
-- Função SQL `consume_public_booking_attempt` limita tentativas por IP usando hash SHA-256.
+- Funções SQL `get_public_establishment`, `get_public_availability`, `create_public_appointment_result` e `consume_public_booking_attempt` são SECURITY DEFINER com execução restrita ao papel `sante_app`.
 - Testes no banco confirmaram bloqueio de reservas sobrepostas e liberação de reserva pendente expirada.
 
 ## Migrations aplicadas
@@ -31,6 +32,7 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 5. `database/005_expire_pending_reservations.sql` — expiração de reservas pendentes antes de liberar o horário.
 6. `database/006_professional_service_rules.sql` — validação de vínculo opcional entre profissional e serviço.
 7. `database/007_public_read_functions.sql` — encapsula consultas públicas em funções restritas, sem exigir BYPASSRLS da API.
+8. `database/008_public_booking_result.sql` — retorna o resultado da reserva sem liberar SELECT direto nas tabelas.
 
 ## API pública inicial
 
@@ -52,6 +54,6 @@ Para executar as rotas API localmente, use o ambiente Vercel (por exemplo, `verc
 
 - Nunca colocar credenciais do Neon no frontend. Não usar `sante_owner` como credencial da aplicação.
 - O backend deve validar identidade e vínculo com o estabelecimento e definir `app.tenant_id` por transação; nunca aceitar esse valor diretamente do navegador.
-- A API pública usa apenas funções SQL parametrizadas e explicitamente concedidas a `sante_app`; execução para PUBLIC foi revogada. O papel `sante_app` foi verificado com `rolbypassrls=false`; uma consulta direta sem tenant não enxerga estabelecimentos.
+- A API pública usa apenas funções SQL parametrizadas e explicitamente concedidas a `sante_app`; execução para PUBLIC foi revogada. O papel proprietário `sante_owner` não deve ser usado pela aplicação. O papel `sante_app` foi verificado com `rolbypassrls=false`; uma consulta direta sem tenant não enxerga estabelecimentos.
 - Não publicar nem apontar `sante.heniza.com` para este app até concluir autenticação, pagamentos, testes e revisão de segurança.
 - Nenhuma alteração foi feita na branch principal, no projeto Vercel institucional ou no DNS.
