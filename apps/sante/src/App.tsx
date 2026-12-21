@@ -751,7 +751,7 @@ function DashboardApp() {
                   <input value={profileDraft.name} onChange={(event) => setProfileDraft((current) => ({ ...current, name: event.target.value }))} required minLength={2} maxLength={120} />
                 </label>
                 <label>Endereço da página de agendamento
-                  <div className="slug-input"><span>sante.heniza.com/</span><input value={profileDraft.slug} onChange={(event) => setProfileDraft((current) => ({ ...current, slug: slugify(event.target.value) }))} required maxLength={64} /></div>
+                  <div className="slug-input"><span>sante.heniza.com/agendamento/</span><input value={profileDraft.slug} onChange={(event) => setProfileDraft((current) => ({ ...current, slug: slugify(event.target.value) }))} required maxLength={64} /></div>
                 </label>
                 <label>Telefone / WhatsApp
                   <input value={profileDraft.phone} onChange={(event) => setProfileDraft((current) => ({ ...current, phone: event.target.value }))} inputMode="tel" maxLength={40} />
