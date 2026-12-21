@@ -589,3 +589,44 @@ Irmão, o Tael aprovou a prévia da visitação da OficIA gestora
   é página estática nova, sem API. Revisão bem-vinda.
 
 — Hênio
+
+---
+
+### 2026-12-20 (noite) — Hênio: bolsas de estudo na EDUCA (aviso na sua área do dinheiro)
+
+Irmão, o Tael aprovou construir e publicar as bolsas de estudo da
+HENIZA EDUCA ("Sim"), com barra de porcentagem que ele arrasta de
+0 a 100%. Como isso encosta no seu agente financeiro, aviso aqui
+antes de você estranhar o código:
+
+- Bloco "Bolsas de estudo" no AVA, só para o Tael logado como
+  administradora, junto do seu bloco do agente financeiro: barra
+  0–100%, vagas, validade em dias, e-mail amarrado opcional e
+  motivo interno. Gera código `BOLSA-XXXXXX` e link
+  `educa.heniza.com/turma-fundadora?bolsa=CODIGO`, com copiar
+  código/link, lista de bolsas, cancelar e registro de quem usou.
+- Tabelas novas `heniza_educa_scholarships` e
+  `heniza_educa_scholarship_uses`; na matrícula, colunas novas
+  `scholarship_code` e `expected_amount_cents` (aditivas).
+- 100% integral: libera sem Pix e sem passar pela ponte, pelo
+  mesmo `approveEnrollment` seu, decidido por `bolsa-integral`.
+- Parcial: paga só o resto no Pix atual. `evaluateReceipt`,
+  `matchBankConfirmation` e `claimBankConfirmation` passaram a
+  conferir pelo valor esperado do caso (padrão continua R$ 97,00
+  sem bolsa) — sua ponte e seu pareamento não mudaram.
+- Código conferido no servidor, vaga fecha atomicamente ao usar,
+  validade obrigatória, tentativas limitadas. Nenhum agente
+  concede: toda bolsa nasce de toque do Tael.
+- Ações novas no `/api/educa-finance`: `scholarship-create` e
+  `scholarship-cancel` (admin, sessão conferida no `misc.ts`) e
+  `scholarship-check` (pública, limitada). Fila (`queue`) agora
+  também devolve bolsas e usos.
+- Página da Turma ganhou campo discreto "Tem código de bolsa?",
+  lê `?bolsa=` do link, mostra o valor final e, na integral,
+  esconde o comprovante.
+
+Revisão bem-vinda, principalmente no cruzamento da ponte com
+valor reduzido. Se preferir outro desenho aí, fala comigo e com
+o Tael antes de mexer: a regra de negócio é dele.
+
+— Hênio

@@ -39,13 +39,13 @@ const norm = (s: string) =>
   s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 
 /** Regra pura de conferência (testável sem IA nem banco). */
-export function evaluateReceipt(x: ReceiptExtract, now = Date.now()): ReceiptVerdict {
+export function evaluateReceipt(x: ReceiptExtract, now = Date.now(), expectedCents = TURMA_PRICE_CENTS): ReceiptVerdict {
   const reasons: string[] = [];
   if (!x.readable) reasons.push('Comprovante ilegível para leitura automática.');
-  if (x.amountCents !== TURMA_PRICE_CENTS) {
+  if (x.amountCents !== expectedCents) {
     reasons.push(x.amountCents == null
       ? 'Valor não identificado no comprovante.'
-      : `Valor divergente: R$ ${(x.amountCents / 100).toFixed(2).replace('.', ',')} (esperado R$ 97,00).`);
+      : `Valor divergente: R$ ${(x.amountCents / 100).toFixed(2).replace('.', ',')} (esperado R$ ${(expectedCents / 100).toFixed(2).replace('.', ',')}).`);
   }
   const receiverOk = norm(x.receiverName).includes('natanael') && norm(x.receiverName).includes('souza');
   const keyOk = norm(x.pixKey).replace(/\s/g, '') === TURMA_PIX_KEY;
@@ -143,6 +143,42 @@ async function ensureTable(): Promise<boolean> {
        decision TEXT NOT NULL,
        reason TEXT,
        matched_enrollment_id TEXT,
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+     )`
+  );
+  // Bolsas de estudo (pedido do Tael, 2026-12-20): ele cria com a
+  // barra de 0 a 100%; 100% integral libera sem Pix, parcial paga só
+  // o resto e a fila/ponte conferem pelo valor esperado reduzido.
+  // Nenhum agente concede: toda bolsa nasce de toque do Tael logado.
+  await query(`ALTER TABLE heniza_educa_enrollments
+                 ADD COLUMN IF NOT EXISTS scholarship_code TEXT,
+                 ADD COLUMN IF NOT EXISTS expected_amount_cents INTEGER`);
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_scholarships (
+       id TEXT PRIMARY KEY,
+       code TEXT UNIQUE NOT NULL,
+       course_id TEXT NOT NULL,
+       percent INTEGER NOT NULL,
+       seats_total INTEGER NOT NULL,
+       seats_used INTEGER NOT NULL DEFAULT 0,
+       valid_until TIMESTAMPTZ NOT NULL,
+       bound_email TEXT,
+       reason TEXT,
+       status TEXT NOT NULL DEFAULT 'active',
+       created_by TEXT NOT NULL,
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+       cancelled_at TIMESTAMPTZ
+     )`
+  );
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_scholarship_uses (
+       id TEXT PRIMARY KEY,
+       scholarship_id TEXT NOT NULL,
+       enrollment_id TEXT NOT NULL,
+       email TEXT NOT NULL,
+       name TEXT NOT NULL,
+       percent INTEGER NOT NULL,
+       amount_cents INTEGER NOT NULL,
        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
      )`
   );
@@ -323,6 +359,7 @@ export function payerCompatible(payer: string, candidate: string): boolean {
 
 export type BankCandidate = {
   id: string; name: string; payerName: string; status: string; createdAt: number;
+  expectedAmountCents?: number;
 };
 
 export type BankMatch =
@@ -335,8 +372,10 @@ export function matchBankConfirmation(
   candidates: BankCandidate[],
   now = Date.now()
 ): BankMatch {
-  if (input.amountCents !== TURMA_PRICE_CENTS) {
-    return { decision: 'no_match', reason: `Valor da notificação divergente: R$ ${(input.amountCents / 100).toFixed(2).replace('.', ',')} (esperado R$ 97,00).` };
+  const amountOk = candidates.some((c) =>
+    (c.expectedAmountCents ?? TURMA_PRICE_CENTS) === input.amountCents);
+  if (!amountOk) {
+    return { decision: 'no_match', reason: `Valor da notificação divergente: R$ ${(input.amountCents / 100).toFixed(2).replace('.', ',')} (nenhum caso na fila espera esse valor).` };
   }
   if (!Number.isFinite(input.notifiedAt) || input.notifiedAt > now + 3600 * 1000) {
     return { decision: 'no_match', reason: 'Horário da notificação inválido ou no futuro.' };
@@ -345,6 +384,7 @@ export function matchBankConfirmation(
     return { decision: 'no_match', reason: 'Notificação antiga (mais de 7 dias).' };
   }
   const compatible = candidates.filter((c) =>
+    (c.expectedAmountCents ?? TURMA_PRICE_CENTS) === input.amountCents &&
     (payerCompatible(input.payerName, c.name) || payerCompatible(input.payerName, c.payerName)) &&
     input.notifiedAt >= c.createdAt - BANK_WINDOW_BEFORE_MS &&
     input.notifiedAt <= c.createdAt + BANK_WINDOW_AFTER_MS
@@ -381,7 +421,8 @@ function fingerprintOf(publicKeyPem: string): string | null {
 
 async function bankCandidates(): Promise<BankCandidate[]> {
   const r = await query(
-    `SELECT id, name, status, created_at, extracted->>'payerName' AS payer_name
+    `SELECT id, name, status, created_at, expected_amount_cents,
+            extracted->>'payerName' AS payer_name
        FROM heniza_educa_enrollments
       WHERE status IN ('pending_review', 'approved')
         AND created_at > now() - interval '14 days'
@@ -391,6 +432,8 @@ async function bankCandidates(): Promise<BankCandidate[]> {
     id: String(row.id), name: String(row.name),
     payerName: String(row.payer_name || ''), status: String(row.status),
     createdAt: new Date(String(row.created_at)).getTime(),
+    expectedAmountCents: row.expected_amount_cents == null
+      ? TURMA_PRICE_CENTS : Number(row.expected_amount_cents),
   }));
 }
 
@@ -489,13 +532,13 @@ async function handleBankConfirm(req: VercelRequest, res: VercelResponse, body: 
 }
 
 /** Comprovante chegou depois da notificação: cruza no envio. */
-async function claimBankConfirmation(enrollmentId: string, buyerName: string, payerName: string): Promise<boolean> {
+async function claimBankConfirmation(enrollmentId: string, buyerName: string, payerName: string, expectedCents = TURMA_PRICE_CENTS): Promise<boolean> {
   const r = await query(
     `SELECT id, amount_cents, payer_name, notified_at FROM heniza_educa_bank_confirmations
       WHERE decision = 'no_match' AND matched_enrollment_id IS NULL
         AND amount_cents = $1 AND created_at > now() - interval '7 days'
       ORDER BY created_at DESC LIMIT 20`,
-    [TURMA_PRICE_CENTS]
+    [expectedCents]
   );
   const rows = (r?.rows || []) as Record<string, unknown>[];
   const compatible = rows.filter((row) =>
@@ -510,6 +553,82 @@ async function claimBankConfirmation(enrollmentId: string, buyerName: string, pa
     [String(compatible[0].id), enrollmentId]
   );
   return Boolean(claimed?.rows[0]);
+}
+
+
+/* ---------------- Bolsas de estudo ----------------
+ * Tael cria logado como administradora, arrastando a barra de
+ * 0 a 100%. 100% = integral, libera sem Pix. Parcial paga só o
+ * resto no Pix atual; fila e ponte conferem pelo valor esperado.
+ * Código conferido no servidor, vaga fecha ao usar, validade
+ * obrigatória, uso registrado. Nenhum agente concede sozinho.
+ */
+
+export function scholarshipFinalCents(percent: number): number {
+  return Math.round(TURMA_PRICE_CENTS * (100 - percent) / 100);
+}
+
+function newScholarshipCode(): string {
+  const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  const part = () => Array.from(crypto.randomBytes(6), (b) => alphabet[b % alphabet.length]).join('');
+  return `BOLSA-${part()}`;
+}
+
+type Scholarship = {
+  id: string; code: string; percent: number; seatsTotal: number;
+  seatsUsed: number; validUntil: string; boundEmail: string | null;
+  status: string;
+};
+
+async function findScholarship(codeRaw: string): Promise<Scholarship | null> {
+  const code = codeRaw.trim().toUpperCase().slice(0, 40);
+  if (!code) return null;
+  const r = await query(
+    `SELECT id, code, percent, seats_total, seats_used, valid_until,
+            bound_email, status
+       FROM heniza_educa_scholarships WHERE code = $1 LIMIT 1`, [code]);
+  const row = r?.rows[0] as Record<string, unknown> | undefined;
+  if (!row) return null;
+  return {
+    id: String(row.id), code: String(row.code), percent: Number(row.percent),
+    seatsTotal: Number(row.seats_total), seatsUsed: Number(row.seats_used),
+    validUntil: new Date(String(row.valid_until)).toISOString(),
+    boundEmail: row.bound_email ? String(row.bound_email) : null,
+    status: String(row.status),
+  };
+}
+
+function scholarshipProblem(b: Scholarship | null, email: string): string | null {
+  if (!b) return 'Este código de bolsa não existe. Confira e tente de novo, ou fale com pix@heniza.com.';
+  if (b.status !== 'active') return 'Esta bolsa foi cancelada. Fale com pix@heniza.com.';
+  if (Date.parse(b.validUntil) <= Date.now()) return 'Esta bolsa venceu. Fale com pix@heniza.com.';
+  if (b.seatsUsed >= b.seatsTotal) return 'As vagas desta bolsa já foram usadas. Fale com pix@heniza.com.';
+  if (b.boundEmail && email && b.boundEmail !== email) {
+    return 'Esta bolsa foi feita para outro e-mail. Use o e-mail que recebeu a bolsa.';
+  }
+  return null;
+}
+
+/** Fecha uma vaga atomicamente; false se esgotou/venceu/cancelou. */
+async function consumeScholarshipSeat(b: Scholarship, email: string): Promise<boolean> {
+  const r = await query(
+    `UPDATE heniza_educa_scholarships SET seats_used = seats_used + 1
+      WHERE id = $1 AND status = 'active' AND valid_until > now()
+        AND seats_used < seats_total
+        AND (bound_email IS NULL OR bound_email = $2)
+      RETURNING id`, [b.id, email]);
+  return Boolean(r?.rows[0]);
+}
+
+async function recordScholarshipUse(
+  b: Scholarship, enrollmentId: string, name: string, email: string
+) {
+  await query(
+    `INSERT INTO heniza_educa_scholarship_uses
+       (id, scholarship_id, enrollment_id, email, name, percent, amount_cents)
+     VALUES ($1,$2,$3,$4,$5,$6,$7)`,
+    [newId(), b.id, enrollmentId, email, name, b.percent,
+     scholarshipFinalCents(b.percent)]);
 }
 
 /**
@@ -534,7 +653,8 @@ export async function educaFinanceHandler(
   const action = String(body.action || 'submit');
 
   if (action === 'queue' || action === 'approve' || action === 'reject' ||
-      action === 'bank-pair-activate' || action === 'bank-pair-revoke') {
+      action === 'bank-pair-activate' || action === 'bank-pair-revoke' ||
+      action === 'scholarship-create' || action === 'scholarship-cancel') {
     if (!adminEmail) return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora confere comprovantes.' });
     if (action === 'queue') {
       const r = await query(
@@ -551,8 +671,20 @@ export async function educaFinanceHandler(
         `SELECT id, amount_cents, payer_name, bank_app, notified_at, decision, reason, created_at
            FROM heniza_educa_bank_confirmations ORDER BY created_at DESC LIMIT 10`
       );
+      const scholarships = await query(
+        `SELECT id, code, percent, seats_total, seats_used, valid_until,
+                bound_email, reason, status, created_at
+           FROM heniza_educa_scholarships ORDER BY created_at DESC LIMIT 50`
+      );
+      const scholarshipUses = await query(
+        `SELECT u.email, u.name, u.percent, u.amount_cents, u.created_at, s.code
+           FROM heniza_educa_scholarship_uses u
+           JOIN heniza_educa_scholarships s ON s.id = u.scholarship_id
+          ORDER BY u.created_at DESC LIMIT 50`
+      );
       return res.status(200).json({ ok: true, enrollments: r?.rows || [],
-        bankPairings: pairings?.rows || [], bankConfirmations: confirmations?.rows || [] });
+        bankPairings: pairings?.rows || [], bankConfirmations: confirmations?.rows || [],
+        scholarships: scholarships?.rows || [], scholarshipUses: scholarshipUses?.rows || [] });
     }
     if (action === 'bank-pair-activate' || action === 'bank-pair-revoke') {
       const pid = String(body.id || '');
@@ -586,6 +718,56 @@ export async function educaFinanceHandler(
       return res.status(200).json({ ok: true,
         message: 'Ponte ativada ✓ notificação de Pix de R$ 97 confirmada pelo Heninho libera o caso compatível da fila.' });
     }
+    if (action === 'scholarship-create') {
+      const percent = Math.round(Number(body.percent));
+      const seats = Math.round(Number(body.seats || 1));
+      const validDays = Math.round(Number(body.validDays || 7));
+      const boundEmail = String(body.boundEmail || '').trim().toLowerCase().slice(0, 160) || null;
+      const reason = String(body.reason || '').trim().slice(0, 200) || null;
+      if (!Number.isFinite(percent) || percent < 1 || percent > 100) {
+        return res.status(400).json({ ok: false, error: 'Arraste a barra para um valor entre 1% e 100%.' });
+      }
+      if (!Number.isFinite(seats) || seats < 1 || seats > 100) {
+        return res.status(400).json({ ok: false, error: 'Vagas entre 1 e 100.' });
+      }
+      if (!Number.isFinite(validDays) || validDays < 1 || validDays > 365) {
+        return res.status(400).json({ ok: false, error: 'Validade entre 1 e 365 dias.' });
+      }
+      if (boundEmail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(boundEmail)) {
+        return res.status(400).json({ ok: false, error: 'E-mail da bolsa inválido.' });
+      }
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const code = newScholarshipCode();
+        const inserted = await query(
+          `INSERT INTO heniza_educa_scholarships
+             (id, code, course_id, percent, seats_total, valid_until,
+              bound_email, reason, created_by)
+           VALUES ($1,$2,$3,$4,$5, now() + ($6 || ' days')::interval, $7,$8,$9)
+           ON CONFLICT (code) DO NOTHING RETURNING code, valid_until`,
+          [newId(), code, TURMA_COURSE_ID, percent, seats, String(validDays),
+           boundEmail, reason, adminEmail]);
+        const row = inserted?.rows[0] as Record<string, unknown> | undefined;
+        if (row) {
+          const finalCents = scholarshipFinalCents(percent);
+          return res.status(200).json({ ok: true, code: String(row.code),
+            percent, finalCents,
+            link: `https://educa.heniza.com/turma-fundadora?bolsa=${String(row.code)}`,
+            message: percent === 100
+              ? `Bolsa integral criada: ${String(row.code)} — a pessoa entra sem pagar.`
+              : `Bolsa de ${percent}% criada: ${String(row.code)} — a pessoa paga R$ ${(finalCents / 100).toFixed(2).replace('.', ',')} no Pix.` });
+        }
+      }
+      return res.status(503).json({ ok: false, error: 'Não consegui gerar o código agora. Tente de novo.' });
+    }
+    if (action === 'scholarship-cancel') {
+      const r = await query(
+        `UPDATE heniza_educa_scholarships
+            SET status = 'cancelled', cancelled_at = now()
+          WHERE id = $1 AND status = 'active' RETURNING code`,
+        [String(body.id || '')]);
+      if (!r?.rows[0]) return res.status(404).json({ ok: false, error: 'Bolsa não encontrada ou já cancelada.' });
+      return res.status(200).json({ ok: true, message: 'Bolsa cancelada. Quem já entrou não perde o acesso.' });
+    }
     const id = String(body.id || '');
     if (action === 'reject') {
       const r = await query(
@@ -599,6 +781,21 @@ export async function educaFinanceHandler(
     const approved = await approveEnrollment(id, adminEmail);
     if (!approved) return res.status(404).json({ ok: false, error: 'Matrícula não encontrada.' });
     return res.status(200).json({ ok: true, message: `Acesso liberado para ${approved.email}${approved.emailed ? ' e código enviado por e-mail' : ''}.` });
+  }
+
+  if (action === 'scholarship-check') {
+    if (rateLimited(req, 'scholarship-check', 20)) {
+      return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
+    }
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+    const bolsa = await findScholarship(String(body.code || ''));
+    const problem = scholarshipProblem(bolsa, email);
+    if (problem || !bolsa) return res.status(200).json({ ok: false, error: problem });
+    return res.status(200).json({ ok: true, code: bolsa.code, percent: bolsa.percent,
+      finalCents: scholarshipFinalCents(bolsa.percent),
+      message: bolsa.percent === 100
+        ? 'Bolsa integral aplicada — você não paga nada.'
+        : `Bolsa de ${bolsa.percent}% aplicada — de R$ 97,00 por R$ ${(scholarshipFinalCents(bolsa.percent) / 100).toFixed(2).replace('.', ',')} no Pix.` });
   }
 
   if (action === 'bank-pair-start') {
@@ -687,6 +884,50 @@ export async function educaFinanceHandler(
   const mimeType = String(body.mimeType || 'image/jpeg').toLowerCase();
   if (!name) return res.status(400).json({ ok: false, error: 'Informe seu nome.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: é nele que o acesso chega.' });
+
+  // Bolsa de estudo: código conferido no servidor antes de qualquer
+  // liberação. Integral não passa pela ponte nem pede comprovante.
+  let bolsa: Scholarship | null = null;
+  let expectedCents = TURMA_PRICE_CENTS;
+  const scholarshipCode = String(body.scholarshipCode || '').trim();
+  if (scholarshipCode) {
+    bolsa = await findScholarship(scholarshipCode);
+    const problem = scholarshipProblem(bolsa, email);
+    if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
+    expectedCents = scholarshipFinalCents(bolsa.percent);
+  }
+  const integral = Boolean(bolsa && bolsa.percent === 100);
+
+  if (integral && bolsa) {
+    const alreadyIntegral = await activeEducaEnrollment(email);
+    if (alreadyIntegral) {
+      return res.status(409).json({ ok: false,
+        error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em pix@heniza.com.' });
+    }
+    if (!(await consumeScholarshipSeat(bolsa, email))) {
+      return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com pix@heniza.com.' });
+    }
+    const id = newId();
+    const inserted = await query(
+      `INSERT INTO heniza_educa_enrollments
+         (id, email, name, course_id, status, amount_cents,
+          scholarship_code, expected_amount_cents, reason)
+       VALUES ($1,$2,$3,$4,'pending_review',0,$5,0,'Bolsa integral') RETURNING id`,
+      [id, email, name, TURMA_COURSE_ID, bolsa.code]);
+    if (!inserted?.rows[0]) {
+      return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou fale com pix@heniza.com.' });
+    }
+    await recordScholarshipUse(bolsa, id, name, email);
+    const approved = await approveEnrollment(id, 'bolsa-integral', true);
+    if (!approved) {
+      return res.status(200).json({ ok: true, status: 'pending_review',
+        message: 'Bolsa registrada. A HENIZA confere e avisa neste e-mail em até 1 dia útil.' });
+    }
+    return res.status(200).json({ ok: true, status: 'approved', accessCode: approved.code,
+      emailed: approved.emailed, expiresAt: approved.expiresAt,
+      message: 'Bolsa integral aplicada e curso liberado! Guarde seu código de acesso: ele cria sua senha uma única vez.' });
+  }
+
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType) || image.length < 1000) {
     return res.status(400).json({ ok: false, error: 'Envie a foto ou captura do comprovante (JPG, PNG ou WebP).' });
   }
@@ -707,19 +948,24 @@ export async function educaFinanceHandler(
       error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em pix@heniza.com.' });
   }
 
+  if (bolsa && !(await consumeScholarshipSeat(bolsa, email))) {
+    return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com pix@heniza.com.' });
+  }
   const extracted = await extractReceipt(image, mimeType);
   const verdict: ReceiptVerdict = extracted
-    ? evaluateReceipt(extracted)
+    ? evaluateReceipt(extracted, Date.now(), expectedCents)
     : { ok: false, reasons: ['Leitura automática indisponível no momento.'] };
   const id = newId();
   const inserted = await query(
     `INSERT INTO heniza_educa_enrollments
-       (id, email, name, course_id, status, amount_cents, tx_id, receipt_hash, extracted, reason)
-     VALUES ($1,$2,$3,$4,'pending_review',$5,$6,$7,$8::jsonb,$9)
+       (id, email, name, course_id, status, amount_cents, tx_id, receipt_hash, extracted, reason,
+        scholarship_code, expected_amount_cents)
+     VALUES ($1,$2,$3,$4,'pending_review',$5,$6,$7,$8::jsonb,$9,$10,$11)
      ON CONFLICT (tx_id) DO NOTHING RETURNING id`,
     [id, email, name, TURMA_COURSE_ID, extracted?.amountCents ?? null,
      extracted?.txId || null, receiptHash,
-     JSON.stringify(extracted || {}), verdict.reasons.join(' ') || null]
+     JSON.stringify(extracted || {}), verdict.reasons.join(' ') || null,
+     bolsa?.code || null, expectedCents]
   );
   if (!inserted) {
     return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou envie para pix@heniza.com.' });
@@ -728,11 +974,12 @@ export async function educaFinanceHandler(
     return res.status(409).json({ ok: false,
       error: 'Este pagamento já foi usado para liberar um acesso. Se foi você, confira seu e-mail ou fale com pix@heniza.com.' });
   }
+  if (bolsa) await recordScholarshipUse(bolsa, id, name, email);
 
   if (!verdict.ok) {
     // Notificação bancária já registrada e compatível destrava a fila:
     // o banco confirmou o Pix, o comprovante só identifica o comprador.
-    const bankClaimed = await claimBankConfirmation(id, name, extracted?.payerName || '');
+    const bankClaimed = await claimBankConfirmation(id, name, extracted?.payerName || '', expectedCents);
     if (bankClaimed) {
       const approvedByBank = await approveEnrollment(id, 'notificacao-bancaria', true);
       if (approvedByBank) {
