@@ -890,7 +890,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       let resolvedYear = year;
       let vinDecoded = null as Awaited<ReturnType<typeof decodeVinNhtsa>>;
 
-      if (vin && vin.replace(/\\s/g, '').length >= 11) {
+      if (vin && vin.replace(/\s/g, '').length >= 11) {
         vinDecoded = await decodeVinNhtsa(vin);
         if (vinDecoded) {
           resolvedMake = resolvedMake || vinDecoded.make || '';
