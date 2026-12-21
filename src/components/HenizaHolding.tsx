@@ -305,6 +305,9 @@ export function HoldingHome() {
           ))}
         </div>
       </section>
+      <p className="text-center text-xs text-slate-400">
+        <a href="/privacidade.html" className="underline">Política de Privacidade</a>
+      </p>
     </div>
   );
 }

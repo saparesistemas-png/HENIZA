@@ -513,6 +513,9 @@ export default function EducaTurmaFundadora() {
         <p className="mt-10 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
           HENIZA EDUCA · Turma Fundadora OficIA · educa.heniza.com
         </p>
+        <p className="mt-3 text-center text-xs text-slate-400">
+          <a href="/privacidade.html" className="underline">Política de Privacidade</a>
+        </p>
       </main>
     </div>
   );
