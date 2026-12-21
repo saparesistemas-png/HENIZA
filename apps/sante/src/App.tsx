@@ -562,7 +562,7 @@ function DashboardApp() {
               <input value={establishmentName} onChange={(event) => { setEstablishmentName(event.target.value); setEstablishmentSlug(slugify(event.target.value)); }} required minLength={2} maxLength={120} placeholder="Ex.: Studio Ana" />
             </label>
             <label>Endereço da página
-              <div className="slug-input"><span> sante.heniza.com/ </span><input value={establishmentSlug} onChange={(event) => setEstablishmentSlug(slugify(event.target.value))} required maxLength={64} /></div>
+              <div className="slug-input"><span> sante.heniza.com/agendamento/ </span><input value={establishmentSlug} onChange={(event) => setEstablishmentSlug(slugify(event.target.value))} required maxLength={64} /></div>
             </label>
             <button className="primary-button full" type="submit" disabled={busy || !establishmentSlug}>
               {busy ? 'Salvando…' : 'Criar meu espaço'}
