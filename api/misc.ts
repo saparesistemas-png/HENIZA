@@ -53,6 +53,7 @@ import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, fina
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
 import { ICON_PNG_BASE64 } from './_lib/iconAssets.js';
+import { OG_PNG_BASE64 } from './_lib/ogImage.js';
 import {
   ORICIA_LESSON_COUNT,
   ORICIA_NOTEBOOK,
@@ -879,6 +880,12 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(200).send(Buffer.from(b64, 'base64'));
   }
 
+
+  if (r === 'og') {
+    res.setHeader('Content-Type', 'image/png');
+    res.setHeader('Cache-Control', 'public, max-age=86400');
+    return res.status(200).send(Buffer.from(OG_PNG_BASE64, 'base64'));
+  }
 
   if (r === 'localiza') {
     return localizaHandler(req, res);

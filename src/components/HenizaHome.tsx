@@ -172,7 +172,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
           ========================================================================= */}
       {isTechHost && (
         <section
-          aria-label="OficIA em operação"
+          aria-label="OficIA em prova"
           className="relative rounded-2xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-4 sm:p-6 overflow-hidden"
         >
           <div className="absolute top-0 inset-x-0 h-1 bg-tech-destaque shadow-[0_0_10px_#00FF66]" />
@@ -180,13 +180,13 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             <div className="text-left">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 px-2 py-0.5 rounded-full border border-tech-destaque/30 uppercase tracking-widest">
                 <span className="w-1.5 h-1.5 rounded-full bg-tech-destaque animate-pulse" />
-                Em operação
+                Piloto fundador em preparação
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight mt-2.5">
-                OficIA <span className="text-tech-destaque">em operação</span>
+                OficIA <span className="text-tech-destaque">em prova</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-2xl">
-                Já roda em oficina de verdade: entra código ou foto do scanner e sai causa provável, teste de confirmação, prova da peça, custo e decisão de aprovação — da recepção à entrega, com setores, link do cliente e Pix.
+                Em prova, com piloto fundador assistido em preparação (ainda não é venda aberta): entra código ou foto do scanner e sai causa provável, teste de confirmação, prova da peça, custo e decisão de aprovação — da recepção à entrega, com setores, link do cliente e Pix.
               </p>
             </div>
             <a

@@ -10,9 +10,12 @@ import {
 /**
  * Visitação da OficIA gestora — propaganda aprovada pelo Tael em
  * 2026-12-20 ("Pode publicar"). Leva o interessado ao vídeo
- * introdutório e mostra as telas reais em desenvolvimento.
- * Sem preço e sem promessa de venda: a gestora ainda não está
- * à venda. Curso OficIA é outro produto, da HENIZA EDUCA.
+ * introdutório e mostra as telas reais do sistema em prova.
+ * Verdade comercial: piloto fundador assistido em preparação,
+ * ainda não é venda aberta. Modelo: sem mensalidade, 2% só da
+ * OS aprovada, paga e entregue, extrato transparente e teto
+ * mensal por porte (valor do piloto a definir).
+ * Curso OficIA é outro produto, da HENIZA EDUCA.
  */
 
 const FLOW: Array<[string, string]> = [
@@ -189,7 +192,7 @@ export default function OficiaVisitacao() {
     <div className="vst">
       <style>{CSS}</style>
       <div className="vst-banner">
-        OficIA gestora · em desenvolvimento · propaganda · ainda não está à venda
+        OficIA gestora · piloto fundador assistido em preparação · ainda não é venda aberta
       </div>
       <main className="vst-wrap">
         <header className="vst-hero">
@@ -270,7 +273,7 @@ export default function OficiaVisitacao() {
                 )}
               </div>
               <p className="vst-caption">
-                Vídeo introdutório da OficIA gestora, em desenvolvimento. Toque para assistir com
+                Vídeo introdutório da OficIA gestora, em prova. Toque para assistir com
                 som.
               </p>
             </div>
@@ -340,9 +343,9 @@ export default function OficiaVisitacao() {
 
         <section id="telas" aria-labelledby="vst-telas-titulo">
           <div className="vst-head">
-            <h2 id="vst-telas-titulo">Telas reais, ainda em desenvolvimento</h2>
+            <h2 id="vst-telas-titulo">Telas reais do sistema em prova</h2>
             <p>
-              Estas são telas do sistema em construção, com <strong>dados de teste</strong>. Toque
+              Estas são telas do sistema em prova, com <strong>dados de teste</strong>. Toque
               numa tela para ampliar e ler com calma.
             </p>
           </div>
@@ -377,20 +380,27 @@ export default function OficiaVisitacao() {
           <p className="vst-screens-note">
             Os valores que aparecem nas telas são{' '}
             <strong>dados de teste de orçamentos fictícios</strong> — não são preço da OficIA
-            gestora. A gestora <strong>não tem preço definido e ainda não está à venda</strong>.
+            gestora. O modelo é <strong>sem mensalidade: 2% só da OS aprovada, paga e
+            entregue</strong>, com extrato transparente e teto mensal por porte (valor do
+            piloto a definir).
           </p>
           <div className="vst-status">
             <h3>Onde a OficIA gestora está, sem rodeio</h3>
             <ul>
               <li>
-                <strong>Em desenvolvimento.</strong> Esta página é propaganda do que está sendo
-                construído.
+                <strong>Piloto fundador assistido em preparação.</strong> Esta página apresenta
+                o sistema em prova, antes da abertura para oficinas externas.
               </li>
               <li>
-                <strong>Ainda não está à venda</strong> — sem preço, sem data prometida, sem
-                promessa de venda.
+                <strong>Ainda não é venda aberta</strong> — sem data prometida e sem promessa
+                de venda.
               </li>
-              <li>As telas acima são reais do sistema em construção, rodando com dados de teste.</li>
+              <li>
+                <strong>Modelo:</strong> sem mensalidade, 2% só da OS aprovada, paga e
+                entregue, extrato transparente e teto mensal por porte (valor do piloto a
+                definir).
+              </li>
+              <li>As telas acima são reais do sistema em prova, rodando com dados de teste.</li>
             </ul>
           </div>
         </section>
@@ -400,7 +410,7 @@ export default function OficiaVisitacao() {
             <span className="vst-other">OUTRO PRODUTO · HENIZA EDUCA</span>
             <h2 id="vst-curso-titulo">Quer aprender o método agora? Isso é o curso OficIA.</h2>
             <p>
-              A gestora ainda está em desenvolvimento, mas o{' '}
+              A gestora está em prova, com piloto fundador em preparação, mas o{' '}
               <strong>curso OficIA da HENIZA EDUCA</strong> já existe — é um produto diferente:
               formação para quem trabalha e gere oficina, no mesmo padrão de processo que você viu
               nesta visitação. Comece pela introdução gratuita, sem cadastro para ler.
@@ -425,14 +435,14 @@ export default function OficiaVisitacao() {
             </div>
             <p className="vst-fine">
               Introdução gratuita e Turma Fundadora são do <strong>curso</strong> OficIA, não da
-              gestora. A OficIA gestora segue em desenvolvimento e ainda não está à venda.
+              gestora. A OficIA gestora segue em prova, em piloto fundador em preparação — ainda não é venda aberta.
             </p>
           </div>
         </section>
 
         <footer>
-          <strong>HENIZA</strong> — fala-se “eniza” · OficIA gestora em desenvolvimento ·
-          propaganda, ainda não está à venda
+          <strong>HENIZA</strong> — fala-se “eniza” · OficIA gestora em prova · piloto
+          fundador assistido em preparação, ainda não é venda aberta
         </footer>
       </main>
 
@@ -441,7 +451,7 @@ export default function OficiaVisitacao() {
           <div className="vst-lb-bar">
             <div>
               <div className="vst-lb-title">{open.title}</div>
-              <div className="vst-lb-tag">Tela em desenvolvimento · dados de teste</div>
+              <div className="vst-lb-tag">Tela do sistema em prova · dados de teste</div>
             </div>
             <button
               className="vst-lb-close"

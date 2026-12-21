@@ -60,8 +60,91 @@ function jpegAssets(): Plugin {
   };
 }
 
+
+/**
+ * Meta por superficie no HTML servido (auditoria 2026-12-21): buscador e
+ * previa de WhatsApp/X/Facebook nao rodam JS, entao cada filha/rota de
+ * venda precisa de title/description/OG/canonical proprios ja no HTML.
+ * Gera dist/meta/<slug>.html a partir do index.html final (mesmo bundle
+ * da SPA); o middleware.ts entrega a variante certa por host/rota.
+ */
+const META_SURFACES: Record<string, { title: string; description: string; url: string }> = {
+  tech: {
+    title: 'HENIZA Tech — OficIA e tecnologia | tech.heniza.com',
+    description: 'HENIZA Tech: OficIA, a plataforma da oficina que prova antes de trocar a peça. Piloto fundador em preparação, sem mensalidade.',
+    url: 'https://tech.heniza.com/',
+  },
+  cult: {
+    title: 'HENIZA Cult — música e livros | cult.heniza.com',
+    description: 'HENIZA Cult: Sonora, álbuns e livros. Música e literatura da HENIZA Holding.',
+    url: 'https://cult.heniza.com/',
+  },
+  art: {
+    title: 'HENIZA Art — artesanato | Art.heniza.com',
+    description: 'HENIZA Art (Art.heniza.com): artesanato em desenvolvimento, com cursos na HENIZA EDUCA. Catálogo ainda não lançado.',
+    url: 'https://Art.heniza.com/',
+  },
+  sante: {
+    title: 'SANTÉ — Tecnologia em prol da saúde | sante.heniza.com',
+    description: 'SANTÉ (sante.heniza.com): tecnologia em prol da saúde, em desenvolvimento, com curso de gestão na HENIZA EDUCA.',
+    url: 'https://sante.heniza.com/',
+  },
+  educa: {
+    title: 'HENIZA EDUCA — cursos livres | educa.heniza.com',
+    description: 'HENIZA EDUCA: cursos livres completos das trilhas Tech, Cult, Art e SANTÉ, com certificado de conclusão ao final.',
+    url: 'https://educa.heniza.com/',
+  },
+  'turma-fundadora': {
+    title: 'Turma Fundadora OficIA — curso completo por R$ 97 | HENIZA EDUCA',
+    description: 'OficIA — da recepção à entrega: 57 lições, apostila ilustrada e certificado verificável. Curso livre, 12 meses de acesso, R$ 97 no Pix, garantia de 7 dias.',
+    url: 'https://educa.heniza.com/turma-fundadora',
+  },
+  introducoes: {
+    title: 'Introduções gratuitas dos cursos | HENIZA EDUCA',
+    description: 'Conheça grátis, sem login, as introduções dos 11 cursos livres da HENIZA EDUCA: Tech, Cult, Art e SANTÉ.',
+    url: 'https://educa.heniza.com/introducoes',
+  },
+  oficia: {
+    title: 'OficIA — a oficina que prova antes de trocar | oficia.heniza.com',
+    description: 'OficIA: recepção, diagnóstico com prova, orçamento aprovado pelo cliente e entrega registrada. Piloto fundador em preparação, sem mensalidade.',
+    url: 'https://oficia.heniza.com/',
+  },
+  universidade: {
+    title: 'Universidade OficIA — curso livre completo | universidade.heniza.com',
+    description: 'Universidade OficIA: o curso livre completo da recepção à entrega para a sua empresa mecânica, com certificado de conclusão.',
+    url: 'https://universidade.heniza.com/',
+  },
+};
+
+function metaSurfaces(): Plugin {
+  return {
+    name: 'heniza-meta-surfaces',
+    closeBundle() {
+      const dist = path.resolve(__dirname, 'dist');
+      const indexPath = path.join(dist, 'index.html');
+      if (!fs.existsSync(indexPath)) return;
+      const base = fs.readFileSync(indexPath, 'utf8');
+      const outDir = path.join(dist, 'meta');
+      fs.mkdirSync(outDir, { recursive: true });
+      const esc = (v: string) => v.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+      for (const [slug, meta] of Object.entries(META_SURFACES)) {
+        let html = base;
+        html = html.replace(/<title>[^<]*<\/title>/, `<title>${esc(meta.title)}</title>`);
+        html = html.replace(/(<meta name="description" content=")[^"]*(")/, `$1${esc(meta.description)}$2`);
+        html = html.replace(/(<meta property="og:title" content=")[^"]*(")/, `$1${esc(meta.title)}$2`);
+        html = html.replace(/(<meta property="og:description" content=")[^"]*(")/, `$1${esc(meta.description)}$2`);
+        html = html.replace(/(<meta property="og:url" content=")[^"]*(")/, `$1${meta.url}$2`);
+        html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${meta.url}$2`);
+        html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(meta.title)}$2`);
+        html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(meta.description)}$2`);
+        fs.writeFileSync(path.join(outDir, `${slug}.html`), html);
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), tailwindcss(), jpegAssets()],
+  plugins: [react(), tailwindcss(), jpegAssets(), metaSurfaces()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, '.'),

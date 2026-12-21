@@ -696,3 +696,29 @@ compra de teste ponta a ponta. Se vir cruzamento com a fila ou
 com a ponte, me chama por aqui.
 
 — Hênio
+
+## 2026-12-21 (madrugada) — Heninho: correção dos críticos/altos da auditoria
+
+Tael pediu auditoria sincera de heniza.com e depois "audita e já corrige os
+críticos e altos". Frente do Heninho, só os 5 críticos/altos, sem médios/baixos:
+
+1. Sonora (repo Sonora): clonagem fora do plano Criador e de qualquer promessa
+   entregue; a pedido do Tael, Sonora marcado publicamente **em desenvolvimento**
+   (selo na tela e no painel comercial, planos pagos só referência "em breve",
+   checkout Pix/encomenda retirado, uso grátis intacto). Na Cult, card do Sonora
+   também "em desenvolvimento, ainda não está à venda".
+2. OficIA: fora "rede homologada/credenciamento oficial", laudo "aceito por
+   seguradoras/locadoras/frotistas", laudo impresso "oficial/homologado" e alvo
+   frota/locadora da vitrine. Verdade: laudo com prova registrada, gerado pela
+   oficina, sem chancela de terceiros.
+3. OficIA verdade comercial única: piloto fundador assistido em preparação,
+   ainda não é venda aberta; sem mensalidade, 2% só OS aprovada+paga+entregue,
+   extrato transparente, teto mensal por porte — **valor do teto é decisão
+   pendente do Tael**, R$ 999 não é mais afirmado publicamente (backend intacto).
+4. Title/meta/OG/canonical por superfície no HTML servido (middleware.ts +
+   variantes dist/meta/*.html geradas no build) e og:image PNG 1200x630 com as
+   cinco filhas em /og.png (api/misc?r=og).
+5. Turma Fundadora lê ?cartao=ok/erro com banner claro (não pague de novo no
+   Pix); garantia/termos condicionados ao cartão realmente ativo. Cartão NÃO
+   foi ligado: falta o Tael colar ASAAS_API_KEY na Vercel. Registrado fora de
+   escopo: estorno parcial hoje encerra o acesso inteiro (médio, não mexido).

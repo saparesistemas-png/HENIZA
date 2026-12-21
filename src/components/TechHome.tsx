@@ -208,10 +208,11 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                   Sem mensalidade. <span className="text-tech-destaque">2% do que passar pelo OficIA.</span>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Piloto fundador assistido em preparação — ainda não é venda aberta.
                   Só entra na conta a OS aprovada pelo cliente, paga e entregue, com teto
-                  mensal de R$ 999 por oficina. Você recebe no Pix da sua oficina — a HENIZA
-                  não fica com o dinheiro do serviço. No fim do mês, extrato transparente
-                  OS por OS. Se não passar nada, não paga nada.
+                  mensal por porte (valor do piloto a definir). Você recebe no Pix da sua
+                  oficina — a HENIZA não fica com o dinheiro do serviço. No fim do mês,
+                  extrato transparente OS por OS. Se não passar nada, não paga nada.
                 </p>
               </div>
             </div>

@@ -152,7 +152,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     question: 'Como a HENIZA cobra pelo OficIA?',
     answer:
       'Sem mensalidade: a HENIZA cobra 2% do que passar pelo OficIA.\\n' +
-      'Só entra na conta a OS aprovada pelo cliente, paga e entregue — com teto mensal de R$ 999 por oficina.\\n' +
+      'Só entra na conta a OS aprovada pelo cliente, paga e entregue — com teto mensal por porte, valor do piloto a definir.\\n' +
       'Você recebe no Pix da sua oficina; a HENIZA não fica com o dinheiro do serviço.\\n' +
       'O extrato fica na Gestão e no Financeiro, OS por OS, com peças e mão de obra separados. ' +
       'No fim do mês a HENIZA fecha a competência e você paga no Pix da HENIZA que aparece no extrato, até o dia 10 do mês seguinte.\\n' +

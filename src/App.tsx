@@ -1089,7 +1089,7 @@ function AppMain() {
               TECNOLOGIA QUE CONECTA. SOLUÇÕES QUE TRANSFORMAM.
             </div>
             <h1 className="text-lg font-black uppercase tracking-tight mt-2 text-black">
-              OficIA™ — Laudo Técnico Automotivo Oficial
+              OficIA™ — Laudo Técnico Automotivo
             </h1>
             <p className="text-xs text-gray-700">Diagnóstico Assistido por IA & Manuais Mundiais de Serviço</p>
           </div>
@@ -1098,7 +1098,7 @@ function AppMain() {
             <div className="text-[10px] text-gray-600 mt-1 font-mono">Autenticação: OFICIA-{Date.now().toString().slice(-6)}</div>
           </div>
         </div>
-        <p className="text-xs text-gray-600">Documento homologado para comprovação técnica, garantia de peças e frotas de locadoras.</p>
+        <p className="text-xs text-gray-600">Laudo técnico gerado pela oficina, com prova registrada (medição, foto ou teste).</p>
       </section>
 
       {/* OFFICIAL HENIZA FOOTER */}

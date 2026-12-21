@@ -74,12 +74,19 @@ export default function EducaTurmaFundadora() {
   const [installments, setInstallments] = useState(1);
   const [cardBusy, setCardBusy] = useState(false);
   const [cardMsg, setCardMsg] = useState('');
+  const [cardReturn, setCardReturn] = useState<string | null>(null);
   const integral = bolsa?.percent === 100;
   const finalLabel = bolsa
     ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}` : 'R$ 97,00';
 
   useEffect(() => {
-    const fromLink = new URLSearchParams(window.location.search).get('bolsa');
+    const params = new URLSearchParams(window.location.search);
+    // Retorno do checkout Asaas (auditoria 2026-12-21): sem ler ?cartao=ok
+    // o comprador voltava a pagina de venda sem confirmacao e podia pagar
+    // de novo no Pix achando que tinha falhado.
+    const cartao = params.get('cartao');
+    if (cartao) setCardReturn(cartao);
+    const fromLink = params.get('bolsa');
     if (fromLink) setBolsaCode(fromLink.toUpperCase());
     fetch('/api/educa-finance', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -216,6 +223,31 @@ export default function EducaTurmaFundadora() {
             <BookOpen className="h-3.5 w-3.5" /> Introdução gratuita do OficIA
           </a>
         </div>
+
+
+        {cardReturn === 'ok' && (
+          <section role="status" className="mt-4 rounded-3xl border border-emerald-400/50 bg-emerald-400/10 p-5 text-left">
+            <h2 className="flex items-center gap-2 text-base font-black text-emerald-200">
+              <CheckCircle2 className="h-5 w-5" /> Pagamento no cartão recebido — em confirmação
+            </h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-200">
+              Obrigado! Assim que o Asaas confirmar o pagamento, seu código de acesso
+              chega no e-mail que você informou no checkout. Confira também a caixa de
+              spam. <strong>Não pague de novo no Pix</strong> — se o código não chegar em
+              até 1 dia útil, escreva para {SUPPORT_EMAIL} com o comprovante do cartão.
+            </p>
+          </section>
+        )}
+        {cardReturn && cardReturn !== 'ok' && (
+          <section role="status" className="mt-4 rounded-3xl border border-amber-400/50 bg-amber-400/10 p-5 text-left">
+            <h2 className="text-base font-black text-amber-200">O pagamento no cartão não foi concluído</h2>
+            <p className="mt-2 text-sm leading-relaxed text-slate-200">
+              Nenhum acesso foi liberado por essa tentativa e nada foi cobrado por aqui.
+              Você pode tentar o cartão de novo abaixo ou pagar no Pix. Se o banco mostrar
+              cobrança mesmo assim, escreva para {SUPPORT_EMAIL} antes de pagar outra vez.
+            </p>
+          </section>
+        )}
 
         <section className="mt-4 text-center">
           <div className="flex justify-center">
@@ -434,7 +466,9 @@ export default function EducaTurmaFundadora() {
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               Se em até 7 dias após a liberação do acesso você decidir que o curso não é
               para você, peça o reembolso pelo e-mail {SUPPORT_EMAIL} e devolvemos o valor pago
-              integralmente, pelo mesmo meio do pagamento (Pix ou cartão).
+              {cardEnabled
+                ? 'integralmente, pelo mesmo meio do pagamento (Pix ou cartão).'
+                : 'integralmente, pelo mesmo meio do pagamento (Pix; cartão quando estiver ativo nesta página).'}
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">
@@ -452,7 +486,9 @@ export default function EducaTurmaFundadora() {
           <div className="mt-3 space-y-2 text-sm leading-relaxed text-slate-300">
             <p>
               Nesta fase, a venda é feita por pessoa física: {RECEIVER}, fundador da HENIZA.
-              O pagamento pode ser Pix ou cartão de crédito pelo Asaas. No Pix, o comprovante enviado nesta página é conferido na hora:
+              {cardEnabled
+              ? 'O pagamento pode ser Pix ou cartão de crédito pelo Asaas.'
+              : 'Hoje o pagamento é no Pix; o cartão de crédito pelo Asaas entra quando estiver ativo nesta página.'} No Pix, o comprovante enviado nesta página é conferido na hora:
               batendo valor, recebedor e data, o acesso libera imediatamente para o e-mail
               informado; caso contrário, a HENIZA confere à mão em até 1 dia útil.
             </p>

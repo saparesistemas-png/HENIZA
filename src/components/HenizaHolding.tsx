@@ -25,7 +25,7 @@ const HOME_CARDS: Record<
     status: 'No ar',
     headline: 'Música, livros e Sonora',
     description:
-      'Frente cultural da HENIZA: obras de Natanael Souza e o Sonora, estúdio próprio de criação musical assistida por tecnologia.',
+      'Frente cultural da HENIZA: obras de Natanael Souza e o Sonora, estúdio próprio de criação musical assistida por tecnologia, em desenvolvimento.',
     image: '/home/cult-vai.jpg',
     imageAlt: 'Capa do livro Vai, de Natanael Souza',
   },
@@ -537,13 +537,14 @@ function CultCatalog({ color }: { color: string }) {
             Sonora <span style={{ color }}>AI Studio</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            O estúdio de música da HENIZA Cult: música completa com IA em português —
-            letra automática, arranjo humanizado por gênero e produção profissional
-            HENIZA, com 3 músicas completas grátis por mês. É aqui dentro da Cult que
-            o Sonora vive.
+            O estúdio de música da HENIZA Cult, <strong>em desenvolvimento</strong>:
+            música completa com IA em português — letra automática, arranjo humanizado
+            por gênero e produção profissional HENIZA, com 3 músicas completas grátis
+            por mês para testar. Ainda não é produto acabado nem está à venda. É aqui
+            dentro da Cult que o Sonora vive.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            Produto HENIZA Cult • no ar
+            Produto HENIZA Cult • em desenvolvimento
           </p>
           <a
             href="https://sonora.heniza.com"

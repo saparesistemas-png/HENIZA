@@ -11,6 +11,10 @@
   },
   "rewrites": [
     {
+      "source": "/og.png",
+      "destination": "/api/misc?r=og"
+    },
+    {
       "source": "/icon-192.png",
       "destination": "/api/misc?r=icon&name=icon192"
     },

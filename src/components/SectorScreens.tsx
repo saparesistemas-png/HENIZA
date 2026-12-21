@@ -619,7 +619,7 @@ export function FeeStatementCard() {
       </div>
       <p className="text-xs leading-relaxed text-slate-400">
         Sem mensalidade. A HENIZA cobra 2% só da OS aprovada pelo cliente, paga e entregue
-        pelo OficIA, com teto mensal. Você recebe no Pix da sua oficina — a HENIZA não fica
+        pelo OficIA, com teto mensal por porte (valor do piloto a definir). Você recebe no Pix da sua oficina — a HENIZA não fica
         com o dinheiro do serviço. No fim do mês, o extrato mostra cada OS e o total devido.
       </p>
       {error ? (

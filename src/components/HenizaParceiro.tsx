@@ -58,13 +58,13 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
             </div>
             <div>
               <span className="text-[10px] font-black font-mono tracking-widest text-amber-400 uppercase bg-amber-950/60 px-2 py-0.5 rounded border border-amber-500/30">
-                REDE HOMOLOGADA • CREDENCIAMENTO OFICIAL
+                PILOTO FUNDADOR • INTERESSE DE PARCERIA
               </span>
               <h2 className="text-lg sm:text-2xl font-black text-white font-display tracking-tight mt-1.5">
                 Programa de Parceiros OficIA
               </h2>
               <p className="text-xs text-slate-300 mt-1 font-mono">
-                Conecte sua oficina mecânica, funilaria ou frota corporativa ao sistema e expanda seu faturamento com laudos técnicos certificados.
+                Conecte sua oficina mecânica ou funilaria ao OficIA e organize diagnóstico, orçamento e entrega com laudo técnico e prova registrada (medição, foto ou teste).
               </p>
             </div>
           </div>
@@ -77,9 +77,9 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
           <div className="w-8 h-8 rounded-lg bg-tech-destaque/15 text-tech-destaque flex items-center justify-center mb-2.5 sm:mb-3">
             <ShieldCheck className="w-4 h-4" />
           </div>
-          <h4 className="text-sm font-bold text-white mb-1">Homologação Oficial</h4>
+          <h4 className="text-sm font-bold text-white mb-1">Laudo com prova registrada</h4>
           <p className="text-xs text-slate-400 leading-relaxed font-mono">
-            Emita laudos técnicos aceitos por seguradoras, locadoras e frotistas com certificação digital.
+            Emita laudo técnico gerado pela sua oficina, com medição, foto ou teste registrados junto ao diagnóstico — sem chancela de terceiros.
           </p>
         </div>
 
@@ -97,9 +97,9 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
           <div className="w-8 h-8 rounded-lg bg-amber-500/15 text-amber-400 flex items-center justify-center mb-2.5 sm:mb-3">
             <Building2 className="w-4 h-4" />
           </div>
-          <h4 className="text-sm font-bold text-white mb-1">Rede de Peças & Descontos</h4>
+          <h4 className="text-sm font-bold text-white mb-1">Cotação de peças na OS</h4>
           <p className="text-xs text-slate-400 leading-relaxed font-mono">
-            Acesso prioritário a fornecedores credenciados e preços diferenciados para itens de alto giro e sensores.
+            Cadastre seus fornecedores e cote peças pelo fluxo da oficina, com preço e prazo registrados na OS.
           </p>
         </div>
       </div>
@@ -113,7 +113,7 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
             </div>
             <h3 className="text-lg font-black text-white">Solicitação de Parceria Recebida!</h3>
             <p className="text-xs text-slate-300 max-w-md mx-auto font-mono">
-              Obrigado por manifestar interesse em integrar a rede oficial. Nossa equipe técnica e comercial entrará em contato via WhatsApp/Telefone.
+              Obrigado por manifestar interesse no piloto fundador do OficIA. Nossa equipe entrará em contato via WhatsApp/Telefone.
             </p>
             <div className="pt-2">
               <button
@@ -129,10 +129,10 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
             <div className="border-b border-tech-borda pb-3">
               <h3 className="text-base font-black text-white flex items-center gap-2">
                 <Handshake className="w-4 h-4 text-amber-400" />
-                Formulário de Credenciamento de Parceiro
+                Formulário de Interesse de Parceiro
               </h3>
               <p className="text-xs text-slate-400 mt-0.5">
-                Preencha os dados abaixo para que nossa equipe avalie a homologação da sua oficina ou empresa.
+                Preencha os dados abaixo para manifestar interesse no piloto fundador do OficIA.
               </p>
             </div>
 
@@ -146,7 +146,7 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
                   required
                   value={formData.nomeEmpresa}
                   onChange={(e) => setFormData({ ...formData, nomeEmpresa: e.target.value })}
-                  placeholder="Ex: Auto Mecânica Estrela / Locadora Alpha"
+                  placeholder="Ex: Auto Mecânica Estrela"
                   className="w-full bg-tech-fundo border border-tech-borda rounded-lg px-3 py-2 text-xs text-white focus:border-tech-destaque focus:outline-none"
                 />
               </div>
@@ -205,7 +205,6 @@ export default function HenizaParceiro({ onBack, setSuccessToast }: HenizaParcei
                   <option value="Autoelétrica e Eletrônica Embarcada">Autoelétrica e Eletrônica Embarcada</option>
                   <option value="Especializada em Veículos Elétricos e Híbridos">Especializada em Veículos Elétricos e Híbridos</option>
                   <option value="Funilaria e Pintura Express">Funilaria e Pintura Express</option>
-                  <option value="Gestão de Frota / Locadora de Veículos">Gestão de Frota / Locadora de Veículos</option>
                   <option value="Distribuidora de Peças Automotivas">Distribuidora de Peças Automotivas</option>
                 </select>
               </div>
