@@ -7,7 +7,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-
 function getClientIp(req: VercelRequest): string {
   const forwarded = req.headers['x-forwarded-for'];
   const firstForwarded = Array.isArray(forwarded) ? forwarded[0] : forwarded?.split(',')[0];
-  return (firstForwarded || req.headers['x-real-ip'] || req.socket.remoteAddress || 'unknown').toString().trim();
+  return (req.headers['x-real-ip'] || firstForwarded || req.socket.remoteAddress || 'unknown').toString().trim();
 }
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
@@ -60,20 +60,25 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const result = await sql`
-      SELECT create_public_appointment(
-        ${slug},
-        ${professionalId}::uuid,
-        ${serviceId}::uuid,
-        ${startDate.toISOString()}::timestamptz,
-        ${name},
-        ${phone},
-        ${email}
-      ) AS appointment_id
+      WITH created AS (
+        SELECT create_public_appointment(
+          ${slug},
+          ${professionalId}::uuid,
+          ${serviceId}::uuid,
+          ${startDate.toISOString()}::timestamptz,
+          ${name},
+          ${phone},
+          ${email}
+        ) AS appointment_id
+      )
+      SELECT a.id AS appointment_id, a.status
+      FROM created c
+      JOIN appointments a ON a.id = c.appointment_id
     `;
 
     return res.status(201).json({
       appointmentId: result[0]?.appointment_id,
-      status: 'received'
+      status: result[0]?.status
     });
   } catch (error) {
     const code = (error as { code?: string })?.code;
