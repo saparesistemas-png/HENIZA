@@ -57,6 +57,8 @@ export default function PublicBooking() {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [email, setEmail] = useState('');
+  const [website, setWebsite] = useState('');
+  const [availabilityRefresh, setAvailabilityRefresh] = useState(0);
   const [loadingProfile, setLoadingProfile] = useState(true);
   const [loadingSlots, setLoadingSlots] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -113,7 +115,7 @@ export default function PublicBooking() {
       .finally(() => setLoadingSlots(false));
 
     return () => controller.abort();
-  }, [profile, slug, serviceId, professionalId, date]);
+  }, [profile, slug, serviceId, professionalId, date, availabilityRefresh]);
 
   async function submitBooking(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -138,7 +140,7 @@ export default function PublicBooking() {
           name: name.trim(),
           phone: phone.trim(),
           email: email.trim() || null,
-          website: '',
+          website,
         }),
       });
       const result = await response.json() as { appointmentId?: string; status?: string; error?: string };
@@ -151,6 +153,8 @@ export default function PublicBooking() {
       setName('');
       setPhone('');
       setEmail('');
+      setWebsite('');
+      setAvailabilityRefresh((value) => value + 1);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível concluir o agendamento.');
     } finally {
@@ -252,7 +256,7 @@ export default function PublicBooking() {
           <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" placeholder="voce@email.com" />
         </label>
         <label className="honeypot" aria-hidden="true">Site
-          <input name="website" tabIndex={-1} autoComplete="off" />
+          <input name="website" value={website} onChange={(event) => setWebsite(event.target.value)} tabIndex={-1} autoComplete="off" />
         </label>
 
         {selectedService && selectedProfessional && selectedSlot && (
