@@ -25,6 +25,20 @@ type Appointment = {
 };
 type BusinessHour = { id: string; weekday: number; opensAt: string; closesAt: string };
 type DayDraft = { enabled: boolean; opensAt: string; closesAt: string };
+type ProfileDraft = {
+  name: string;
+  slug: string;
+  phone: string;
+  address: string;
+  description: string;
+  timezone: string;
+  professionalName: string;
+  professionalDescription: string;
+};
+type ProfileResponse = {
+  establishment: { id: string; name: string; slug: string; phone: string | null; address: string | null; description: string | null; timezone: string };
+  professionals: { id: string; name: string; description: string | null; active: boolean }[];
+};
 type Dashboard = {
   establishments: Establishment[];
   selectedEstablishment: {
@@ -40,6 +54,10 @@ type Dashboard = {
   services: Service[];
   professionals: { id: string; name: string; active: boolean }[];
 };
+
+function emptyProfile(): ProfileDraft {
+  return { name: '', slug: '', phone: '', address: '', description: '', timezone: 'America/Sao_Paulo', professionalName: '', professionalDescription: '' };
+}
 
 const WEEKDAYS = [
   { value: 1, label: 'Segunda-feira' },
@@ -101,7 +119,7 @@ function DashboardApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'agenda' | 'servicos' | 'horarios'>('agenda');
+  const [tab, setTab] = useState<'agenda' | 'servicos' | 'horarios' | 'perfil'>('agenda');
 
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentSlug, setEstablishmentSlug] = useState('');
@@ -109,6 +127,9 @@ function DashboardApp() {
   const [serviceDescription, setServiceDescription] = useState('');
   const [serviceDuration, setServiceDuration] = useState('30');
   const [servicePrice, setServicePrice] = useState('');
+  const [profileDraft, setProfileDraft] = useState<ProfileDraft>(emptyProfile);
+  const [loadingProfile, setLoadingProfile] = useState(false);
+  const [savingProfile, setSavingProfile] = useState(false);
 
   const [hoursDraft, setHoursDraft] = useState<Record<number, DayDraft>>(emptyHours);
   const [loadingHours, setLoadingHours] = useState(false);
@@ -185,6 +206,45 @@ function DashboardApp() {
         if (reason instanceof Error && reason.name !== 'AbortError') setError(reason.message);
       })
       .finally(() => setLoadingHours(false));
+
+    return () => controller.abort();
+  }, [dashboard?.selectedEstablishment?.id]);
+
+  useEffect(() => {
+    const establishmentId = dashboard?.selectedEstablishment?.id;
+    if (!establishmentId) {
+      setProfileDraft(emptyProfile());
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingProfile(true);
+    fetch(`/api/admin/profile?establishmentId=${encodeURIComponent(establishmentId)}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Não foi possível carregar o perfil.');
+        return response.json() as Promise<ProfileResponse>;
+      })
+      .then((result) => {
+        const establishment = result.establishment;
+        const professional = result.professionals?.[0];
+        setProfileDraft({
+          name: establishment.name,
+          slug: establishment.slug,
+          phone: establishment.phone || '',
+          address: establishment.address || '',
+          description: establishment.description || '',
+          timezone: establishment.timezone || 'America/Sao_Paulo',
+          professionalName: professional?.name || '',
+          professionalDescription: professional?.description || '',
+        });
+      })
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name !== 'AbortError') setError(reason.message);
+      })
+      .finally(() => setLoadingProfile(false));
 
     return () => controller.abort();
   }, [dashboard?.selectedEstablishment?.id]);
@@ -395,6 +455,44 @@ function DashboardApp() {
     }
   }
 
+  async function saveProfile(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!dashboard?.selectedEstablishment) return;
+    setSavingProfile(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/profile', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentId: dashboard.selectedEstablishment.id,
+          ...profileDraft,
+        }),
+      });
+      const result = await response.json() as ProfileResponse | { error?: string };
+      if (!response.ok) throw new Error((result as { error?: string }).error || 'Não foi possível salvar o perfil.');
+      const saved = result as ProfileResponse;
+      setProfileDraft({
+        name: saved.establishment.name,
+        slug: saved.establishment.slug,
+        phone: saved.establishment.phone || '',
+        address: saved.establishment.address || '',
+        description: saved.establishment.description || '',
+        timezone: saved.establishment.timezone,
+        professionalName: saved.professionals?.[0]?.name || '',
+        professionalDescription: saved.professionals?.[0]?.description || '',
+      });
+      setNotice('Perfil atualizado.');
+      const refreshed = await fetch(`/api/dashboard?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+      if (refreshed.ok) setDashboard(await refreshed.json() as Dashboard);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar o perfil.');
+    } finally {
+      setSavingProfile(false);
+    }
+  }
+
   async function signOut() {
     await authClient.signOut();
     setDashboard(null);
@@ -497,6 +595,7 @@ function DashboardApp() {
         <button className={tab === 'agenda' ? 'tab active' : 'tab'} onClick={() => setTab('agenda')}>Agenda</button>
         <button className={tab === 'servicos' ? 'tab active' : 'tab'} onClick={() => setTab('servicos')}>Serviços</button>
         <button className={tab === 'horarios' ? 'tab active' : 'tab'} onClick={() => setTab('horarios')}>Horários</button>
+        <button className={tab === 'perfil' ? 'tab active' : 'tab'} onClick={() => setTab('perfil')}>Perfil</button>
       </nav>
 
       <section className="content">
@@ -606,7 +705,7 @@ function DashboardApp() {
             </div>
             {dashboard.services.length === 0 && <p className="empty-slots">Cadastre seu primeiro serviço para começar a receber agendamentos.</p>}
           </>
-        ) : (
+        ) : tab === 'horarios' ? (
           <>
             <div className="section-heading"><div><p className="eyebrow">DISPONIBILIDADE</p><h2>Horários de atendimento</h2></div></div>
             <p className="schedule-intro">Defina quando seu estabelecimento atende. Esses horários serão usados para mostrar opções livres aos clientes.</p>
@@ -634,6 +733,49 @@ function DashboardApp() {
                 ))}
                 <button className="primary-button full" type="submit" disabled={savingHours}>
                   {savingHours ? 'Salvando…' : 'Salvar expediente'}
+                </button>
+              </form>
+            )}
+          </>
+        ) : (
+          <>
+            <div className="section-heading"><div><p className="eyebrow">DADOS DO NEGÓCIO</p><h2>Perfil e apresentação</h2></div></div>
+            {loadingProfile ? <p className="demo-note">Carregando perfil…</p> : (
+              <form className="booking-form profile-editor" onSubmit={saveProfile}>
+                <h3>Estabelecimento</h3>
+                <label>Nome do estabelecimento
+                  <input value={profileDraft.name} onChange={(event) => setProfileDraft((current) => ({ ...current, name: event.target.value }))} required minLength={2} maxLength={120} />
+                </label>
+                <label>Endereço da página de agendamento
+                  <div className="slug-input"><span>sante.heniza.com/</span><input value={profileDraft.slug} onChange={(event) => setProfileDraft((current) => ({ ...current, slug: slugify(event.target.value) }))} required maxLength={64} /></div>
+                </label>
+                <label>Telefone / WhatsApp
+                  <input value={profileDraft.phone} onChange={(event) => setProfileDraft((current) => ({ ...current, phone: event.target.value }))} inputMode="tel" maxLength={40} />
+                </label>
+                <label>Endereço
+                  <input value={profileDraft.address} onChange={(event) => setProfileDraft((current) => ({ ...current, address: event.target.value }))} maxLength={240} placeholder="Rua, número, bairro e cidade" />
+                </label>
+                <label>Descrição do estabelecimento
+                  <textarea value={profileDraft.description} onChange={(event) => setProfileDraft((current) => ({ ...current, description: event.target.value }))} maxLength={1000} rows={3} placeholder="Conte um pouco sobre o espaço e os atendimentos." />
+                </label>
+                <label>Fuso horário
+                  <select value={profileDraft.timezone} onChange={(event) => setProfileDraft((current) => ({ ...current, timezone: event.target.value }))}>
+                    <option value="America/Sao_Paulo">Brasília / São Paulo</option>
+                    <option value="America/Manaus">Manaus</option>
+                    <option value="America/Rio_Branco">Rio Branco</option>
+                    <option value="America/Noronha">Fernando de Noronha</option>
+                  </select>
+                </label>
+                <div className="public-divider" />
+                <h3>Apresentação do profissional principal</h3>
+                <label>Nome do profissional
+                  <input value={profileDraft.professionalName} onChange={(event) => setProfileDraft((current) => ({ ...current, professionalName: event.target.value }))} maxLength={120} />
+                </label>
+                <label>Descrição do profissional
+                  <textarea value={profileDraft.professionalDescription} onChange={(event) => setProfileDraft((current) => ({ ...current, professionalDescription: event.target.value }))} maxLength={500} rows={3} placeholder="Especialidades, experiência e informações úteis ao cliente." />
+                </label>
+                <button className="primary-button full" type="submit" disabled={savingProfile}>
+                  {savingProfile ? 'Salvando…' : 'Salvar perfil'}
                 </button>
               </form>
             )}
