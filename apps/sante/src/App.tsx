@@ -47,6 +47,7 @@ type ProfileResponse = {
   establishment: { id: string; name: string; slug: string; phone: string | null; address: string | null; description: string | null; timezone: string };
   professionals: { id: string; name: string; description: string | null; active: boolean }[];
 };
+type ManagedProfessional = { id: string; name: string; description: string | null; active: boolean; serviceIds: string[] };
 type Dashboard = {
   establishments: Establishment[];
   selectedEstablishment: {
@@ -145,7 +146,7 @@ function DashboardApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'agenda' | 'servicos' | 'horarios' | 'perfil' | 'bloqueios'>('agenda');
+  const [tab, setTab] = useState<'agenda' | 'servicos' | 'equipe' | 'horarios' | 'perfil' | 'bloqueios'>('agenda');
 
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentSlug, setEstablishmentSlug] = useState('');
@@ -157,6 +158,15 @@ function DashboardApp() {
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>(emptyProfile);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
+  const [team, setTeam] = useState<ManagedProfessional[]>([]);
+  const [loadingTeam, setLoadingTeam] = useState(false);
+  const [savingProfessional, setSavingProfessional] = useState(false);
+  const [showProfessionalForm, setShowProfessionalForm] = useState(false);
+  const [editingProfessionalId, setEditingProfessionalId] = useState('');
+  const [professionalNameDraft, setProfessionalNameDraft] = useState('');
+  const [professionalDescriptionDraft, setProfessionalDescriptionDraft] = useState('');
+  const [professionalActiveDraft, setProfessionalActiveDraft] = useState(true);
+  const [professionalServiceIdsDraft, setProfessionalServiceIdsDraft] = useState<string[]>([]);
   const [blockedPeriods, setBlockedPeriods] = useState<BlockedPeriod[]>([]);
   const [loadingBlocks, setLoadingBlocks] = useState(false);
   const [savingBlock, setSavingBlock] = useState(false);
@@ -283,6 +293,27 @@ function DashboardApp() {
 
     return () => controller.abort();
   }, [dashboard?.selectedEstablishment?.id]);
+
+  useEffect(() => {
+    const establishmentId = dashboard?.selectedEstablishment?.id;
+    if (!establishmentId || tab !== 'equipe') return;
+    const controller = new AbortController();
+    setLoadingTeam(true);
+    fetch(`/api/admin/professionals?establishmentId=${encodeURIComponent(establishmentId)}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Não foi possível carregar a equipe.');
+        return response.json() as Promise<ManagedProfessional[]>;
+      })
+      .then(setTeam)
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name !== 'AbortError') setError(reason.message);
+      })
+      .finally(() => setLoadingTeam(false));
+    return () => controller.abort();
+  }, [dashboard?.selectedEstablishment?.id, tab]);
 
   useEffect(() => {
     const establishment = dashboard?.selectedEstablishment;
@@ -593,6 +624,64 @@ function DashboardApp() {
     }
   }
 
+  function startProfessionalCreate() {
+    setEditingProfessionalId('');
+    setProfessionalNameDraft('');
+    setProfessionalDescriptionDraft('');
+    setProfessionalActiveDraft(true);
+    setProfessionalServiceIdsDraft(dashboard?.services.filter((item) => item.active).map((item) => item.id) || []);
+    setShowProfessionalForm(true);
+    setError('');
+    setNotice('');
+  }
+
+  function editProfessional(item: ManagedProfessional) {
+    setEditingProfessionalId(item.id);
+    setProfessionalNameDraft(item.name);
+    setProfessionalDescriptionDraft(item.description || '');
+    setProfessionalActiveDraft(item.active);
+    setProfessionalServiceIdsDraft(item.serviceIds || []);
+    setShowProfessionalForm(true);
+    setError('');
+    setNotice('');
+  }
+
+  async function saveProfessional(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const establishment = dashboard?.selectedEstablishment;
+    if (!establishment) return;
+    setSavingProfessional(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/professionals', {
+        method: editingProfessionalId ? 'PUT' : 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentId: establishment.id,
+          professionalId: editingProfessionalId || undefined,
+          name: professionalNameDraft.trim(),
+          description: professionalDescriptionDraft.trim(),
+          active: professionalActiveDraft,
+          serviceIds: professionalServiceIdsDraft,
+        }),
+      });
+      const result = await response.json() as { error?: string };
+      if (!response.ok) throw new Error(result.error || 'Não foi possível salvar o profissional.');
+      const refreshedTeam = await fetch(`/api/admin/professionals?establishmentId=${encodeURIComponent(establishment.id)}`, { cache: 'no-store' });
+      if (refreshedTeam.ok) setTeam(await refreshedTeam.json() as ManagedProfessional[]);
+      const refreshedDashboard = await fetch(`/api/dashboard?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+      if (refreshedDashboard.ok) setDashboard(await refreshedDashboard.json() as Dashboard);
+      setShowProfessionalForm(false);
+      setEditingProfessionalId('');
+      setNotice(editingProfessionalId ? 'Profissional atualizado.' : 'Profissional cadastrado.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar o profissional.');
+    } finally {
+      setSavingProfessional(false);
+    }
+  }
+
   async function createBlockedPeriod(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const establishment = dashboard?.selectedEstablishment;
@@ -758,6 +847,7 @@ function DashboardApp() {
       <nav className="tabs" aria-label="Navegação principal">
         <button className={tab === 'agenda' ? 'tab active' : 'tab'} onClick={() => setTab('agenda')}>Agenda</button>
         <button className={tab === 'servicos' ? 'tab active' : 'tab'} onClick={() => setTab('servicos')}>Serviços</button>
+        <button className={tab === 'equipe' ? 'tab active' : 'tab'} onClick={() => setTab('equipe')}>Equipe</button>
         <button className={tab === 'horarios' ? 'tab active' : 'tab'} onClick={() => setTab('horarios')}>Horários</button>
         <button className={tab === 'perfil' ? 'tab active' : 'tab'} onClick={() => setTab('perfil')}>Perfil</button>
         <button className={tab === 'bloqueios' ? 'tab active' : 'tab'} onClick={() => setTab('bloqueios')}>Bloqueios</button>
@@ -880,6 +970,69 @@ function DashboardApp() {
               ))}
             </div>
             {dashboard.services.length === 0 && <p className="empty-slots">Cadastre seu primeiro serviço para começar a receber agendamentos.</p>}
+          </>
+        ) : tab === 'equipe' ? (
+          <>
+            <div className="section-heading">
+              <div><p className="eyebrow">GESTÃO DA EQUIPE</p><h2>Profissionais</h2></div>
+              <button className="primary-button" type="button" onClick={() => showProfessionalForm ? setShowProfessionalForm(false) : startProfessionalCreate()}>
+                {showProfessionalForm ? 'Fechar' : '+ Profissional'}
+              </button>
+            </div>
+            <p className="schedule-intro">Cadastre quem atende no estabelecimento e escolha os serviços de cada profissional. Desativar mantém o histórico e impede novos agendamentos.</p>
+            {showProfessionalForm && (
+              <form className="booking-form team-editor" onSubmit={saveProfessional}>
+                <h3>{editingProfessionalId ? 'Editar profissional' : 'Novo profissional'}</h3>
+                <label>Nome
+                  <input value={professionalNameDraft} onChange={(event) => setProfessionalNameDraft(event.target.value)} required minLength={2} maxLength={120} placeholder="Nome que aparecerá ao cliente" />
+                </label>
+                <label>Apresentação <span className="optional-label">opcional</span>
+                  <textarea value={professionalDescriptionDraft} onChange={(event) => setProfessionalDescriptionDraft(event.target.value)} maxLength={500} rows={3} placeholder="Especialidades e informações úteis." />
+                </label>
+                <div className="team-service-options">
+                  <span className="field-label">Serviços realizados</span>
+                  {dashboard.services.filter((item) => item.active).map((item) => (
+                    <label className="team-service-option" key={item.id}>
+                      <input
+                        type="checkbox"
+                        checked={professionalServiceIdsDraft.includes(item.id)}
+                        onChange={(event) => setProfessionalServiceIdsDraft((current) => event.target.checked
+                          ? [...current, item.id]
+                          : current.filter((id) => id !== item.id))}
+                      />
+                      <span>{item.name}</span>
+                    </label>
+                  ))}
+                  {dashboard.services.filter((item) => item.active).length === 0 && <p className="empty-slots">Cadastre os serviços primeiro. Depois você poderá associá-los à equipe.</p>}
+                </div>
+                <label className="team-active-toggle">
+                  <input type="checkbox" checked={professionalActiveDraft} onChange={(event) => setProfessionalActiveDraft(event.target.checked)} />
+                  <span>Ativo para novos agendamentos</span>
+                </label>
+                <button className="primary-button full" type="submit" disabled={savingProfessional || !professionalNameDraft.trim() || (dashboard.services.some((item) => item.active) && professionalServiceIdsDraft.length === 0)}>
+                  {savingProfessional ? 'Salvando…' : 'Salvar profissional'}
+                </button>
+                {editingProfessionalId && <button className="text-button" type="button" onClick={() => { setShowProfessionalForm(false); setEditingProfessionalId(''); }}>Cancelar edição</button>}
+              </form>
+            )}
+            {loadingTeam ? <p className="demo-note">Carregando equipe…</p> : (
+              <div className="team-list">
+                {team.map((item) => (
+                  <article className="team-card" key={item.id}>
+                    <div className="team-card-main">
+                      <div className="team-card-heading">
+                        <strong>{item.name}</strong>
+                        <span className={item.active ? 'status confirmed' : 'status'}>{item.active ? 'Ativo' : 'Inativo'}</span>
+                      </div>
+                      {item.description && <p>{item.description}</p>}
+                      <small>{item.serviceIds.length ? `${item.serviceIds.length} serviço(s) associado(s)` : 'Todos os serviços disponíveis'}</small>
+                    </div>
+                    <button className="text-button" type="button" onClick={() => editProfessional(item)}>Editar</button>
+                  </article>
+                ))}
+                {team.length === 0 && <p className="empty-slots">Nenhum profissional cadastrado.</p>}
+              </div>
+            )}
           </>
         ) : tab === 'horarios' ? (
           <>
