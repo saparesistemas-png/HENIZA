@@ -102,6 +102,7 @@ export default function PublicBooking() {
 
     const controller = new AbortController();
     setLoadingSlots(true);
+    setError('');
     setSelectedSlot('');
     const params = new URLSearchParams({ slug, serviceId, professionalId, date });
     fetch(`/api/public/availability?${params.toString()}`, { signal: controller.signal })
@@ -165,13 +166,14 @@ export default function PublicBooking() {
 
   const selectedService = profile?.services.find((item) => item.id === serviceId);
   const selectedProfessional = profile?.professionals.find((item) => item.id === professionalId);
-  const depositLabel = profile?.deposit.mode === 'fixed'
-    ? money(profile.deposit.value)
-    : profile?.deposit.mode === 'percentage'
-      ? `${profile.deposit.value}% do serviço`
-      : profile?.deposit.mode === 'full'
-        ? 'Pagamento integral antecipado'
-        : 'Sem adiantamento';
+  const deposit = profile?.deposit;
+  const depositLabel = !deposit || deposit.mode === 'none'
+    ? 'Sem adiantamento'
+    : deposit.mode === 'fixed'
+      ? money(deposit.value)
+      : deposit.mode === 'percentage'
+        ? `${deposit.value}% do serviço`
+        : 'Pagamento integral antecipado';
   const dateLabel = new Intl.DateTimeFormat('pt-BR', {
     weekday: 'long', day: '2-digit', month: 'long',
     timeZone: profile?.timezone || 'America/Sao_Paulo',
