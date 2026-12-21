@@ -8,3 +8,6 @@
 .booking-form textarea{width:100%;min-height:86px;border:1px solid #dce5de;border-radius:10px;padding:10px 11px;background:#fff;color:#263b31;font:inherit;font-size:14px;line-height:1.45;resize:vertical}.booking-form textarea:focus{outline:2px solid #39795d30;border-color:#39795d}.profile-editor h3{margin:5px 0;color:#203a30}.profile-editor .public-divider{margin:5px 0}
 
 .service-card-actions{display:flex;align-items:center;gap:8px}.service-card-actions .text-button{padding:8px 4px}
+
+.block-editor{margin-bottom:18px}.block-list{display:grid;gap:9px}.block-card{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px;border:1px solid #e6ece7;border-radius:13px;background:#fff}.block-card>div{display:grid;gap:4px;min-width:0}.block-card strong{font-size:13px;color:#294236}.block-card span,.block-card small{font-size:11px;line-height:1.45;color:#78877e}.block-card .text-button{flex-shrink:0}
+@media(max-width:390px){.block-card{align-items:flex-start;flex-direction:column}.block-card .text-button{align-self:flex-end}}
