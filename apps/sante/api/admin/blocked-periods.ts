@@ -27,8 +27,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ error: 'Estabelecimento inválido.' });
   }
 
-  const sql = getSql();
   try {
+    const sql = getSql();
     if (req.method === 'GET') {
       const from = typeof query.from === 'string' ? query.from : new Date().toISOString();
       const to = typeof query.to === 'string'
