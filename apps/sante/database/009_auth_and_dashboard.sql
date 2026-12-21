@@ -142,7 +142,7 @@ CREATE OR REPLACE FUNCTION get_dashboard_for_user(
   p_local_date date
 ) RETURNS jsonb
 LANGUAGE plpgsql
-STABLE
+VOLATILE
 SECURITY DEFINER
 SET search_path = public, pg_temp
 AS $$
@@ -240,7 +240,10 @@ BEGIN
   IF NOT EXISTS (SELECT 1 FROM auth_user WHERE id = p_auth_subject) THEN
     RAISE EXCEPTION 'Sessão não reconhecida' USING ERRCODE = '42501';
   END IF;
-  v_user_id := ensure_sante_user(p_auth_subject, p_auth_subject, NULL);
+  SELECT id INTO v_user_id FROM users WHERE auth_subject = p_auth_subject;
+  IF v_user_id IS NULL THEN
+    RAISE EXCEPTION 'Usuário interno não provisionado' USING ERRCODE = 'P0002';
+  END IF;
 
   IF NOT EXISTS (
     SELECT 1 FROM memberships
