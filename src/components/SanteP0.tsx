@@ -6,7 +6,7 @@ import { submitCoursePractice, type EscolaPracticeItem, type FreeCourse } from '
  * (correções da banca de especialistas, 19/12/2026):
  * - simulador financeiro-tributário jogável (anexo, Fator R, DAS,
  *   preço com imposto no denominador, equilíbrio e pacote diferido);
- * - prática mínima conferida registrada no servidor, que condiciona
+ * - prática mínima enviada e autoavaliada pelo aluno, que condiciona
  *   o certificado novo (sem foto de paciente/prontuário);
  * - fontes datadas e nota honesta de revisão.
  * Estimativa de estudo: não substitui contador, responsável técnico,
@@ -72,7 +72,7 @@ export function SanteFinanceSimulator() {
     const aliqSaude = fatorR >= 0.28 ? aliqIII : aliqV;
     const aliqMista = aliqIII * (1 - saudePct / 100) + aliqSaude * (saudePct / 100);
     const das = receita * aliqMista;
-    const dasErrado = receita * (saudePct > 0 ? aliqV : aliqIII);
+    const dasErrado = receita * (aliqIII * (1 - saudePct / 100) + aliqV * (saudePct / 100));
     const denominador = 1 - aliqMista - comissaoPct / 100 - cartaoPct / 100 - margemPct / 100;
     const preco = denominador > 0.05 ? custoDireto / denominador : NaN;
     const margemContribuicao = 1 - aliqMista - 0.15 - comissaoPct / 100 - cartaoPct / 100;
@@ -90,17 +90,19 @@ export function SanteFinanceSimulator() {
     <div className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/5 p-3.5">
       <p className="text-sm font-black text-white">🧮 Simulador financeiro-tributário — mexa nos números</p>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
-        Estética (CNAE 9602-5/02) cai no Anexo III sem Fator R. Serviço de saúde segue o
-        Fator R: folha de 12 meses ≥ 28% da receita leva ao Anexo III; abaixo, Anexo V.
-        Receita mista se segrega. Estimativa de estudo com as tabelas do Simples —
-        confirme enquadramento e DAS com o contador.
+        Cenário didático: a receita de estética é modelada no Anexo III conforme a hipótese
+        específica da Solução Cosit 127/2019 (atividade exclusiva de estética e beleza); a
+        parcela informada como sujeita ao Fator R usa o limite de 28%. Nem toda atividade de
+        saúde está sujeita ao Fator R. O simulador não classifica CNAE nem apura DAS: confirme
+        atividade, segregação, tabela vigente e enquadramento com o contador. Revalidar antes
+        de usar após 01/01/2027.
       </p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         <Slider label="Receita mensal" value={receita} min={5000} max={200000} step={1000}
           format={brl} onChange={setReceita} />
         <Slider label="Folha de 12 meses sobre a receita (Fator R)" value={folhaPct} min={0} max={60} step={1}
           format={(v) => `${v}%`} onChange={setFolhaPct} />
-        <Slider label="Parte da receita que é serviço de saúde" value={saudePct} min={0} max={100} step={5}
+        <Slider label="Receita sujeita ao Fator R (após validação contábil)" value={saudePct} min={0} max={100} step={5}
           format={(v) => `${v}%`} onChange={setSaudePct} />
         <Slider label="Custo direto + tempo do procedimento" value={custoDireto} min={20} max={800} step={10}
           format={brl} onChange={setCustoDireto} />
@@ -115,7 +117,7 @@ export function SanteFinanceSimulator() {
       </div>
       <div className="mt-3 grid gap-2 text-sm text-slate-200 sm:grid-cols-2">
         <div className={cell}>
-          <p className="text-xs font-black uppercase tracking-wide text-slate-400">Fator R e anexo da saúde</p>
+          <p className="text-xs font-black uppercase tracking-wide text-slate-400">Fator R e anexo da parcela elegível</p>
           <p className="mt-1 font-black text-white">
             {pct(r.fatorR)} → {r.fatorR >= 0.28 ? 'Anexo III' : 'Anexo V'}
           </p>
@@ -128,7 +130,7 @@ export function SanteFinanceSimulator() {
           <p className="text-xs font-black uppercase tracking-wide text-slate-400">DAS estimado do mês</p>
           <p className="mt-1 font-black text-white">{brl(r.das)}</p>
           <p className="text-xs text-slate-400">
-            Se a parte de saúde caísse no Anexo V: {brl(r.dasErrado)}
+            Se a parcela sujeita ao Fator R estivesse no Anexo V: {brl(r.dasErrado)}
             {r.dasErrado > r.das ? ` — diferença de ${brl(r.dasErrado - r.das)} por mês` : ''}
           </p>
         </div>
@@ -163,8 +165,9 @@ export function SanteFinanceSimulator() {
         Pacote é dívida de sessões: {brl(r.porSessao)} por sessão · receita reconhecida{' '}
         <strong className="text-white">{brl(r.receitaPacote)}</strong> · saldo a realizar{' '}
         <strong className="text-white">{brl(r.saldoPacote)}</strong> de sala, profissional e
-        insumo ainda devidos. Perda total de sessão paga e não realizada é cláusula abusiva
-        (CDC, art. 51); compra fora do estabelecimento tem arrependimento de 7 dias (art. 49).
+        insumo ainda devidos. Cancelamento e reembolso dependem do contrato e do contexto;
+        cláusulas que eliminem direitos ou imponham vantagem exagerada podem ser abusivas
+        (CDC, art. 51). O art. 49 trata de contratação fora do estabelecimento, nos termos da lei.
       </p>
     </div>
   );
@@ -195,7 +198,7 @@ export function SantePracticePanel({ token, course, practice, onSaved }: {
     const evidence = (drafts[artifactId] || '').trim();
     const rubric = rubrics[artifactId] || RUBRIC_PRACTICE.map(() => false);
     if (evidence.length < 40 || !rubric.every(Boolean)) {
-      setMsg('Para entregar: evidência escrita com pelo menos 40 caracteres e os três itens da rubrica conferidos. Sem foto de paciente ou prontuário.');
+      setMsg('Para entregar: evidência escrita com pelo menos 40 caracteres e os três itens da autoavaliação marcados. Sem foto de paciente ou prontuário.');
       return;
     }
     setBusy(artifactId); setMsg('');
@@ -210,13 +213,14 @@ export function SantePracticePanel({ token, course, practice, onSaved }: {
   return (
     <div className="rounded-xl border-2 border-tech-destaque/50 bg-tech-destaque/5 p-3.5">
       <p className="text-sm font-black text-white">
-        ✋ Prática mínima conferida — {doneCount} de {artifacts.length} artefatos entregues
+        ✋ Prática mínima registrada — {doneCount} de {artifacts.length} artefatos entregues
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
         O certificado novo deste curso só é emitido com os {artifacts.length} artefatos
-        registrados no servidor, além das aulas e das provas. Conferência por rubrica
-        estruturada e amostragem anonimizada — não é supervisão presencial. Valores podem
-        ser simulados; nunca envie dado, foto ou prontuário de cliente real.
+        registrados, além das aulas e provas. A rubrica é uma autoavaliação preenchida pelo aluno:
+        não há revisão por profissional, aprovação de avaliador nem supervisão presencial.
+        O certificado confirma a conclusão do curso, não competência prática validada.
+        Nunca envie dado, foto ou prontuário de cliente real.
       </p>
       <div className="mt-3 space-y-3">
         {artifacts.map((a) => {
@@ -240,7 +244,7 @@ export function SantePracticePanel({ token, course, practice, onSaved }: {
                   className="mt-1 w-full rounded-lg border border-tech-borda bg-tech-fundo px-3 py-2 text-sm text-white" />
               </label>
               <fieldset className="mt-2">
-                <legend className="text-xs font-bold text-slate-300">Rubrica — confira antes de entregar</legend>
+                <legend className="text-xs font-bold text-slate-300">Autoavaliação — confira antes de entregar</legend>
                 <div className="mt-1.5 space-y-1.5">
                   {RUBRIC_PRACTICE.map((item, i) => (
                     <label key={item} className="flex min-h-[36px] cursor-pointer items-center gap-2.5 rounded-lg border border-tech-borda bg-tech-fundo/60 px-3 py-2 text-sm text-slate-200">

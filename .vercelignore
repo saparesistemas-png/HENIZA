@@ -1,3 +1,5 @@
-# OCR é atendido por api/misc.ts (limite de 12 funções do plano Hobby).
-# api/ocr.ts fica no repo como referência, fora do deploy.
+# Rotas consolidadas em api/misc.ts para respeitar o limite de funções do plano Hobby.
+# Os arquivos originais permanecem no histórico do repo, fora do deploy.
 api/ocr.ts
+api/nhtsa.ts
+api/obd.ts
