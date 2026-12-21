@@ -43,6 +43,14 @@
       "destination": "/api/misc?r=vehicle-lookup"
     },
     {
+      "source": "/api/nhtsa",
+      "destination": "/api/misc?r=nhtsa"
+    },
+    {
+      "source": "/api/obd",
+      "destination": "/api/misc?r=obd"
+    },
+    {
       "source": "/api/course-intros",
       "destination": "/api/misc?r=course-intros"
     },
