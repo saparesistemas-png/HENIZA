@@ -1,7 +1,9 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.js';
 import { ocrHandler } from './_lib/ocrHandler.js';
-import { getOpenLaborStatus } from './_lib/publicTechnicalApis.js';
+import { autoSearchNhtsa, decodeVinNhtsa, getOpenLaborStatus } from './_lib/publicTechnicalApis.js';
+import { extractObdCodes, getObdStats, lookupObdCode } from './_lib/obdDatabase.js';
+import { diagnoseTemperature, TEMP_SENSORS, TEMP_DTC } from './_lib/temperatureSensors.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
@@ -869,6 +871,169 @@ async function oriciaHandler(req: VercelRequest, res: VercelResponse) {
 
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   const r = String(req.query?.r || '');
+
+  if (r === 'nhtsa') {
+    if (req.method !== 'GET') {
+      res.setHeader('Allow', 'GET');
+      return res.status(405).json({ ok: false, error: 'Method not allowed' });
+    }
+
+    const make = String(req.query.make || '').trim();
+    const model = String(req.query.model || '').trim();
+    const year = String(req.query.year || '').trim() || undefined;
+    const vin = String(req.query.vin || '').trim();
+    const description = String(req.query.q || req.query.description || '').trim();
+
+    try {
+      let resolvedMake = make;
+      let resolvedModel = model;
+      let resolvedYear = year;
+      let vinDecoded = null as Awaited<ReturnType<typeof decodeVinNhtsa>>;
+
+      if (vin && vin.replace(/\\s/g, '').length >= 11) {
+        vinDecoded = await decodeVinNhtsa(vin);
+        if (vinDecoded) {
+          resolvedMake = resolvedMake || vinDecoded.make || '';
+          resolvedModel = resolvedModel || vinDecoded.model || '';
+          resolvedYear = resolvedYear || vinDecoded.year;
+        }
+      }
+
+      if (!resolvedMake || !resolvedModel) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Informe make+model ou vin.',
+          example: '/api/nhtsa?make=Ford&model=Focus&year=2015',
+        });
+      }
+
+      const result = await autoSearchNhtsa({
+        make: resolvedMake,
+        model: resolvedModel,
+        year: resolvedYear,
+        description,
+      });
+
+      return res.status(200).json({
+        ok: true,
+        query: {
+          make: resolvedMake,
+          model: resolvedModel,
+          year: resolvedYear,
+          vin: vin || undefined,
+        },
+        vinDecoded: vinDecoded || undefined,
+        softwareCampaigns: result.softwareHits.length,
+        recallsAndComplaints: result.hits.length,
+        summary: result.summaryLines,
+        sources: result.sources,
+        hits: result.hits,
+        softwareHits: result.softwareHits,
+        complaintHits: result.complaintHits,
+      });
+    } catch (err: any) {
+      return res.status(500).json({
+        ok: false,
+        error: String(err?.message || err).slice(0, 200),
+      });
+    }
+  }
+
+  if (r === 'obd') {
+    try {
+      if (req.method === 'GET' && (req.query.stats === '1' || req.query.stats === 'true')) {
+        const stats = await getObdStats();
+        return res.status(200).json({
+          ok: true,
+          stats: {
+            ...stats,
+            temperatureSensors: TEMP_SENSORS.length,
+            temperatureDtcs: Object.keys(TEMP_DTC).length,
+          },
+        });
+      }
+
+      if (req.method === 'GET' && (req.query.temp === '1' || req.query.sensors === 'temp')) {
+        return res.status(200).json({
+          ok: true,
+          sensors: TEMP_SENSORS.map((s) => ({
+            id: s.id,
+            name: s.name,
+            location: s.location,
+            typicalRangeC: s.typicalRangeC,
+            relatedCodes: s.relatedCodes,
+          })),
+        });
+      }
+
+      let obdText = '';
+      if (req.method === 'GET') {
+        obdText = String(req.query.code || req.query.q || req.query.description || '');
+      } else if (req.method === 'POST') {
+        const body = parseBody(req);
+        obdText = String(body.code || body.codes || body.description || body.q || '');
+      } else {
+        res.setHeader('Allow', 'GET, POST');
+        return res.status(405).json({ ok: false, error: 'Method not allowed' });
+      }
+
+      const codes = extractObdCodes(obdText);
+      if (!codes.length && obdText && /^[PCBU][0-9A-F]{4}$/i.test(obdText.trim())) {
+        codes.push(obdText.trim().toUpperCase());
+      }
+
+      const results = [];
+      for (const code of codes.slice(0, 8)) {
+        const entry = await lookupObdCode(code);
+        const temp = TEMP_DTC[code];
+        results.push({
+          ...(entry || {
+            code,
+            title: temp?.title || 'Código não encontrado',
+            meaning: temp?.meaning || 'Sem definição na base.',
+            checks: temp?.checks || ['Confirmar no scanner'],
+            source: temp ? 'temp-module' : 'none',
+          }),
+          temperatureSensor: temp?.sensor || null,
+        });
+      }
+
+      const tempDiag = diagnoseTemperature(obdText);
+
+      if (!results.length && !tempDiag) {
+        return res.status(400).json({
+          ok: false,
+          error: 'Informe code=P0118 ou description=superaquecimento',
+        });
+      }
+
+      return res.status(200).json({
+        ok: true,
+        count: results.length,
+        results,
+        temperature: tempDiag
+          ? {
+              problemName: tempDiag.problemName,
+              severity: tempDiag.severity,
+              sensors: tempDiag.matchedSensors.map((s) => ({
+                id: s.id,
+                name: s.name,
+                location: s.location,
+                typicalRangeC: s.typicalRangeC,
+                resistanceHint: s.resistanceHint,
+              })),
+              checks: tempDiag.checks,
+              codes: tempDiag.codes,
+              notes: tempDiag.diagnosticNotes,
+            }
+          : null,
+      });
+    } catch (err: any) {
+      console.error('[obd]', err);
+      return res.status(500).json({ ok: false, error: String(err?.message || err).slice(0, 200) });
+    }
+  }
+
 
   if (r === 'icon') {
     // PNG real do icone padrao HENIZA. O Android/Chrome nao usa icone SVG
