@@ -314,3 +314,152 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
       : 'Você entrou na lista. Avisaremos sobre a abertura comercial e as próximas aulas gratuitas.',
   });
 }
+
+/**
+ * Painel único da EDUCA (pedido do Tael, 2026-12-20): cadastrados
+ * nas introduções gratuitas, inscritos e matriculados por curso e
+ * visitas à plataforma, num lugar só, só para a administradora.
+ *
+ * Visita é contagem agregada por dia e página: não guarda IP,
+ * cookie, aparelho nem pessoa (LGPD, sem rastreamento invasivo).
+ * Conta a partir da publicação do painel; antes disso não há
+ * número e o painel diz isso com honestidade.
+ * Inscrito = entrou na lista de espera do curso (consentimento).
+ * Matriculado = acesso liberado (matrícula aprovada/bolsa).
+ */
+
+const VISIT_BUCKETS = ['educa-home', 'introducoes', 'turma-fundadora', 'utilidade-publica', 'holding', 'outro'] as const;
+
+declare global {
+  // eslint-disable-next-line no-var
+  var __henizaEducaVisitsSchema: boolean | undefined;
+}
+
+async function ensureVisitsSchema(): Promise<boolean> {
+  if (!isPostgresEnabled()) return false;
+  if (global.__henizaEducaVisitsSchema) return true;
+  const result = await query(`
+    CREATE TABLE IF NOT EXISTS heniza_educa_visits (
+      day DATE NOT NULL,
+      bucket TEXT NOT NULL,
+      visits BIGINT NOT NULL DEFAULT 0,
+      PRIMARY KEY (day, bucket)
+    );
+  `);
+  if (result) global.__henizaEducaVisitsSchema = true;
+  return Boolean(result);
+}
+
+const visitAttempts = new Map<string, number[]>();
+
+export async function recordEducaVisit(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const forwarded = req.headers['x-forwarded-for'];
+  const ip = (Array.isArray(forwarded) ? forwarded[0] : forwarded || '').split(',')[0].trim() || 'unknown';
+  const now = Date.now();
+  const recent = (visitAttempts.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
+  recent.push(now);
+  visitAttempts.set(ip, recent);
+  if (recent.length > 60) return res.status(200).json({ ok: true });
+  const body = parseBody(req);
+  const bucket = (VISIT_BUCKETS as readonly string[]).includes(String(body.bucket || ''))
+    ? String(body.bucket) : 'outro';
+  if (await ensureVisitsSchema()) {
+    await query(
+      `INSERT INTO heniza_educa_visits (day, bucket, visits)
+       VALUES ((NOW() AT TIME ZONE 'America/Sao_Paulo')::date, $1, 1)
+       ON CONFLICT (day, bucket) DO UPDATE SET visits = heniza_educa_visits.visits + 1`,
+      [bucket],
+    );
+  }
+  return res.status(200).json({ ok: true });
+}
+
+export async function educaPanelHandler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'GET') {
+    res.setHeader('Allow', 'GET');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  if (!(await ensureWaitlistSchema()) || !(await ensureVisitsSchema())) {
+    return res.status(503).json({ ok: false, error: 'Painel temporariamente indisponível.' });
+  }
+  const intros = await listCourseFreeIntros();
+  const titles = new Map(intros.map((i) => [i.id, i.title]));
+  titles.set('fiscal-tributario-reforma', 'Fiscal e Tributário — Reforma (em desenho)');
+
+  const waitlist = await query(
+    `SELECT email, course_id, source, created_at FROM heniza_educa_waitlist
+     ORDER BY created_at DESC LIMIT 200`,
+  );
+  const inscritos = await query(
+    `SELECT course_id, COUNT(*)::int AS n FROM heniza_educa_waitlist GROUP BY course_id`,
+  );
+  const people = await query(
+    `SELECT COUNT(DISTINCT email)::int AS n FROM heniza_educa_waitlist`,
+  );
+  // Matrículas vivem na tabela do agente financeiro; se ela ainda
+  // não existir, matriculados é zero, sem quebrar o painel.
+  const hasEnrollments = await query(
+    `SELECT to_regclass('public.heniza_educa_enrollments') IS NOT NULL AS ok`,
+  );
+  const matriculados = hasEnrollments?.rows[0]?.ok
+    ? await query(
+        `SELECT course_id, COUNT(*)::int AS n FROM heniza_educa_enrollments
+         WHERE status = 'approved' GROUP BY course_id`,
+      )
+    : null;
+  const visits = await query(
+    `SELECT
+       COALESCE(SUM(visits),0)::int AS total,
+       COALESCE(SUM(visits) FILTER (WHERE day = (NOW() AT TIME ZONE 'America/Sao_Paulo')::date),0)::int AS today,
+       COALESCE(SUM(visits) FILTER (WHERE day >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date - 6),0)::int AS last7
+     FROM heniza_educa_visits`,
+  );
+  const visitsByBucket = await query(
+    `SELECT bucket, SUM(visits)::int AS n FROM heniza_educa_visits GROUP BY bucket ORDER BY n DESC`,
+  );
+  const visitsByDay = await query(
+    `SELECT day::text AS day, SUM(visits)::int AS n FROM heniza_educa_visits
+     WHERE day >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date - 6
+     GROUP BY day ORDER BY day`,
+  );
+
+  const inscritosBy = new Map((inscritos?.rows || []).map((r) => [String(r.course_id), Number(r.n)]));
+  const matriculadosBy = new Map((matriculados?.rows || []).map((r) => [String(r.course_id), Number(r.n)]));
+  const courseIds = [...new Set([...titles.keys(), ...inscritosBy.keys(), ...matriculadosBy.keys()])];
+  const byCourse = courseIds.map((id) => ({
+    courseId: id,
+    title: titles.get(id) || id,
+    inscritos: inscritosBy.get(id) || 0,
+    matriculados: matriculadosBy.get(id) || 0,
+  })).sort((a, b) => b.inscritos - a.inscritos || b.matriculados - a.matriculados);
+
+  return res.status(200).json({
+    ok: true,
+    panel: {
+      people: Number(people?.rows[0]?.n || 0),
+      inscritosTotal: byCourse.reduce((s, c) => s + c.inscritos, 0),
+      matriculadosTotal: byCourse.reduce((s, c) => s + c.matriculados, 0),
+      visits: {
+        total: Number(visits?.rows[0]?.total || 0),
+        today: Number(visits?.rows[0]?.today || 0),
+        last7: Number(visits?.rows[0]?.last7 || 0),
+        byBucket: (visitsByBucket?.rows || []).map((r) => ({ bucket: String(r.bucket), visits: Number(r.n) })),
+        byDay: (visitsByDay?.rows || []).map((r) => ({ day: String(r.day), visits: Number(r.n) })),
+      },
+      byCourse,
+      waitlist: (waitlist?.rows || []).map((r) => ({
+        email: String(r.email),
+        courseId: String(r.course_id),
+        courseTitle: titles.get(String(r.course_id)) || String(r.course_id),
+        source: String(r.source || ''),
+        createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
+      })),
+    },
+  });
+}

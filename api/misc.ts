@@ -47,7 +47,7 @@ import { pesHandler } from './_lib/pesAgent.js';
 import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeStore.js';
 import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
-import { courseFreeIntrosHandler } from './_lib/courseFreeIntros.js';
+import { courseFreeIntrosHandler, educaPanelHandler, recordEducaVisit } from './_lib/courseFreeIntros.js';
 import { educaFinanceHandler } from './_lib/educaFinanceAgent.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
@@ -906,6 +906,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'course-intros') {
+    // Painel único da EDUCA: visita é contagem agregada pública;
+    // painel (cadastrados/inscritos/matriculados/visitas) só com
+    // sessão platformAdmin, igual ao agente financeiro.
+    const panelAction = String(req.query?.action || '');
+    if (panelAction === 'visit') return recordEducaVisit(req, res);
+    if (panelAction === 'panel') {
+      const session = await requireWorkshopSession(req, res);
+      if (!session) return;
+      if (!session.platformAdmin) {
+        return res.status(403).json({ ok: false, error: 'Painel só para a HENIZA administradora.' });
+      }
+      return educaPanelHandler(req, res);
+    }
     return courseFreeIntrosHandler(req, res);
   }
 
