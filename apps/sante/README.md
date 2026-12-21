@@ -29,7 +29,7 @@ npm run dev
 ## Ainda não está pronto para clientes
 
 - A tela ainda usa dados locais demonstrativos; não está ligada ao banco.
-- Autenticação, API HTTP, gestão de disponibilidade, confirmação de pagamento e notificações ainda precisam ser implementadas.
+- Autenticação e API administrativa ainda precisam ser implementadas. A API pública inicial não substitui a gestão autenticada.
 - A função SQL existe, mas não foi exposta a uma API pública.
 - Build automatizado não foi executado neste ambiente.
 
