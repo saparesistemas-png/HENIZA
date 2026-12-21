@@ -1,3 +1,4 @@
+import PublicBooking from './PublicBooking';
 import { useMemo, useState } from 'react';
 
 type Appointment = {
@@ -22,6 +23,7 @@ const services = [
 ];
 
 export default function App() {
+  if (window.location.pathname.startsWith('/agendamento')) return <PublicBooking />;
   const [tab, setTab] = useState<'agenda' | 'servicos'>('agenda');
   const [appointments, setAppointments] = useState(initialAppointments);
   const [showForm, setShowForm] = useState(false);
