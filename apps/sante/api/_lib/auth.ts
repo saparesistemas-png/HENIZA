@@ -4,7 +4,10 @@ import nodemailer from 'nodemailer';
 
 const connectionString = process.env.DATABASE_URL;
 const secret = process.env.BETTER_AUTH_SECRET;
-const baseURL = process.env.BETTER_AUTH_URL || 'http://localhost:3000';
+const vercelOrigin = process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : undefined;
+const baseURL = process.env.VERCEL_ENV === 'preview' && vercelOrigin
+  ? vercelOrigin
+  : process.env.BETTER_AUTH_URL || vercelOrigin || 'http://localhost:3000';
 
 if (!connectionString) throw new Error('DATABASE_URL não configurada.');
 if (!secret || secret.length < 32) throw new Error('BETTER_AUTH_SECRET precisa ter ao menos 32 caracteres.');
