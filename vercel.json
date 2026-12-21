@@ -35,6 +35,10 @@
       "destination": "/api/misc?r=icon&name=favicon32"
     },
     {
+      "source": "/api/nhtsa",
+      "destination": "/api/misc?r=nhtsa"
+    },
+    {
       "source": "/api/localiza",
       "destination": "/api/misc?r=localiza"
     },
