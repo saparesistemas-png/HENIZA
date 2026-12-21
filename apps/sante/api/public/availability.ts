@@ -51,6 +51,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         JOIN services s
           ON s.establishment_id = e.id AND s.id = ${serviceId}::uuid AND s.active = true
         WHERE e.slug = ${slug}
+          AND (
+            NOT EXISTS (
+              SELECT 1 FROM professional_services ps
+              WHERE ps.establishment_id = e.id AND ps.professional_id = p.id
+            )
+            OR EXISTS (
+              SELECT 1 FROM professional_services ps
+              WHERE ps.establishment_id = e.id
+                AND ps.professional_id = p.id
+                AND ps.service_id = s.id
+            )
+          )
       ),
       hours AS (
         SELECT c.*, h.opens_at, h.closes_at
