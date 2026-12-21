@@ -23,6 +23,8 @@ type Appointment = {
   priceCents: number;
   professional: string;
 };
+type BusinessHour = { id: string; weekday: number; opensAt: string; closesAt: string };
+type DayDraft = { enabled: boolean; opensAt: string; closesAt: string };
 type Dashboard = {
   establishments: Establishment[];
   selectedEstablishment: {
@@ -38,6 +40,22 @@ type Dashboard = {
   services: Service[];
   professionals: { id: string; name: string; active: boolean }[];
 };
+
+const WEEKDAYS = [
+  { value: 1, label: 'Segunda-feira' },
+  { value: 2, label: 'Terça-feira' },
+  { value: 3, label: 'Quarta-feira' },
+  { value: 4, label: 'Quinta-feira' },
+  { value: 5, label: 'Sexta-feira' },
+  { value: 6, label: 'Sábado' },
+  { value: 0, label: 'Domingo' },
+];
+
+function emptyHours(): Record<number, DayDraft> {
+  return Object.fromEntries(WEEKDAYS.map((day) => [
+    day.value, { enabled: false, opensAt: '09:00', closesAt: '18:00' },
+  ])) as Record<number, DayDraft>;
+}
 
 function localToday() {
   const now = new Date();
@@ -83,13 +101,28 @@ function DashboardApp() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
-  const [tab, setTab] = useState<'agenda' | 'servicos'>('agenda');
+  const [tab, setTab] = useState<'agenda' | 'servicos' | 'horarios'>('agenda');
+
   const [establishmentName, setEstablishmentName] = useState('');
   const [establishmentSlug, setEstablishmentSlug] = useState('');
   const [serviceName, setServiceName] = useState('');
   const [serviceDescription, setServiceDescription] = useState('');
   const [serviceDuration, setServiceDuration] = useState('30');
   const [servicePrice, setServicePrice] = useState('');
+
+  const [hoursDraft, setHoursDraft] = useState<Record<number, DayDraft>>(emptyHours);
+  const [loadingHours, setLoadingHours] = useState(false);
+  const [savingHours, setSavingHours] = useState(false);
+
+  const [showAppointmentForm, setShowAppointmentForm] = useState(false);
+  const [newClient, setNewClient] = useState('');
+  const [newPhone, setNewPhone] = useState('');
+  const [newEmail, setNewEmail] = useState('');
+  const [newServiceId, setNewServiceId] = useState('');
+  const [newProfessionalId, setNewProfessionalId] = useState('');
+  const [availableSlots, setAvailableSlots] = useState<string[]>([]);
+  const [selectedSlot, setSelectedSlot] = useState('');
+  const [loadingSlots, setLoadingSlots] = useState(false);
 
   useEffect(() => {
     fetch('/api/public/config')
@@ -123,6 +156,78 @@ function DashboardApp() {
 
     return () => controller.abort();
   }, [session?.user?.id, date]);
+
+  useEffect(() => {
+    const establishmentId = dashboard?.selectedEstablishment?.id;
+    if (!establishmentId) {
+      setHoursDraft(emptyHours());
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingHours(true);
+    fetch(`/api/admin/business-hours?establishmentId=${encodeURIComponent(establishmentId)}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Não foi possível carregar o expediente.');
+        return response.json() as Promise<BusinessHour[]>;
+      })
+      .then((rows) => {
+        const next = emptyHours();
+        rows.forEach((row) => {
+          next[row.weekday] = { enabled: true, opensAt: row.opensAt, closesAt: row.closesAt };
+        });
+        setHoursDraft(next);
+      })
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name !== 'AbortError') setError(reason.message);
+      })
+      .finally(() => setLoadingHours(false));
+
+    return () => controller.abort();
+  }, [dashboard?.selectedEstablishment?.id]);
+
+  useEffect(() => {
+    if (!dashboard) return;
+    if (!newServiceId && dashboard.services[0]) setNewServiceId(dashboard.services[0].id);
+    if (!newProfessionalId && dashboard.professionals[0]) setNewProfessionalId(dashboard.professionals[0].id);
+  }, [dashboard, newServiceId, newProfessionalId]);
+
+  useEffect(() => {
+    const establishment = dashboard?.selectedEstablishment;
+    if (!showAppointmentForm || !establishment || !newServiceId || !newProfessionalId) {
+      setAvailableSlots([]);
+      setSelectedSlot('');
+      return;
+    }
+
+    const controller = new AbortController();
+    setLoadingSlots(true);
+    setSelectedSlot('');
+    const params = new URLSearchParams({
+      slug: establishment.slug,
+      serviceId: newServiceId,
+      professionalId: newProfessionalId,
+      date,
+    });
+    fetch(`/api/public/availability?${params.toString()}`, {
+      signal: controller.signal,
+      cache: 'no-store',
+    })
+      .then(async (response) => {
+        if (!response.ok) throw new Error('Não foi possível consultar os horários livres.');
+        return response.json() as Promise<{ slots: string[] }>;
+      })
+      .then((result) => setAvailableSlots(result.slots || []))
+      .catch((reason: unknown) => {
+        if (reason instanceof Error && reason.name !== 'AbortError') setError(reason.message);
+      })
+      .finally(() => setLoadingSlots(false));
+
+    return () => controller.abort();
+  }, [showAppointmentForm, dashboard?.selectedEstablishment?.slug, newServiceId, newProfessionalId, date]);
 
   async function submitAuth(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -215,6 +320,76 @@ function DashboardApp() {
       if (refreshed.ok) setDashboard(await refreshed.json() as Dashboard);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'Não foi possível salvar o serviço.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function saveBusinessHours(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!dashboard?.selectedEstablishment) return;
+    const hours = WEEKDAYS
+      .filter((day) => hoursDraft[day.value]?.enabled)
+      .map((day) => ({
+        weekday: day.value,
+        opensAt: hoursDraft[day.value].opensAt,
+        closesAt: hoursDraft[day.value].closesAt,
+      }));
+
+    setSavingHours(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/business-hours', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ establishmentId: dashboard.selectedEstablishment.id, hours }),
+      });
+      const result = await response.json() as BusinessHour[] | { error?: string };
+      if (!response.ok) throw new Error((result as { error?: string }).error || 'Não foi possível salvar o expediente.');
+      setNotice('Expediente atualizado.');
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível salvar o expediente.');
+    } finally {
+      setSavingHours(false);
+    }
+  }
+
+  async function createAppointment(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!dashboard?.selectedEstablishment || !selectedSlot) return;
+
+    setBusy(true);
+    setError('');
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/appointments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          establishmentId: dashboard.selectedEstablishment.id,
+          professionalId: newProfessionalId,
+          serviceId: newServiceId,
+          startsAt: selectedSlot,
+          name: newClient.trim(),
+          phone: newPhone.trim(),
+          email: newEmail.trim() || null,
+        }),
+      });
+      const result = await response.json() as { error?: string; status?: string };
+      if (!response.ok) throw new Error(result.error || 'Não foi possível criar o atendimento.');
+      setNotice(result.status === 'pending'
+        ? 'Atendimento criado e aguardando o adiantamento.'
+        : 'Atendimento confirmado na agenda.');
+      setShowAppointmentForm(false);
+      setNewClient('');
+      setNewPhone('');
+      setNewEmail('');
+      setSelectedSlot('');
+      const refreshed = await fetch(`/api/dashboard?date=${encodeURIComponent(date)}`, { cache: 'no-store' });
+      if (refreshed.ok) setDashboard(await refreshed.json() as Dashboard);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : 'Não foi possível criar o atendimento.');
     } finally {
       setBusy(false);
     }
@@ -321,16 +496,23 @@ function DashboardApp() {
       <nav className="tabs" aria-label="Navegação principal">
         <button className={tab === 'agenda' ? 'tab active' : 'tab'} onClick={() => setTab('agenda')}>Agenda</button>
         <button className={tab === 'servicos' ? 'tab active' : 'tab'} onClick={() => setTab('servicos')}>Serviços</button>
+        <button className={tab === 'horarios' ? 'tab active' : 'tab'} onClick={() => setTab('horarios')}>Horários</button>
       </nav>
 
       <section className="content">
         {error && <p className="public-error" role="alert">{error}</p>}
         {notice && <p className="public-success" role="status">{notice}</p>}
+
         {tab === 'agenda' ? (
           <>
             <div className="section-heading">
               <div><p className="eyebrow">SEUS ATENDIMENTOS</p><h2>Agenda</h2></div>
-              <input className="date-control" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+              <div className="agenda-actions">
+                <input className="date-control" type="date" value={date} onChange={(event) => setDate(event.target.value)} />
+                <button className="primary-button" type="button" onClick={() => { setShowAppointmentForm((value) => !value); setError(''); setNotice(''); }}>
+                  {showAppointmentForm ? 'Fechar' : '+ Atendimento'}
+                </button>
+              </div>
             </div>
             <p className="agenda-date">{dateLabel(date)}</p>
             <div className="summary-grid">
@@ -338,6 +520,46 @@ function DashboardApp() {
               <article className="summary-card"><span>Confirmados</span><strong>{confirmed}</strong></article>
               <article className="summary-card"><span>Aguardando</span><strong>{pending}</strong></article>
             </div>
+
+            {showAppointmentForm && (
+              <form className="booking-form staff-booking-form" onSubmit={createAppointment}>
+                <h3>Adicionar atendimento</h3>
+                <label>Serviço
+                  <select value={newServiceId} onChange={(event) => setNewServiceId(event.target.value)} required>
+                    {dashboard.services.filter((item) => item.active).map((item) => (
+                      <option key={item.id} value={item.id}>{item.name} · {item.durationMinutes} min · {money(item.priceCents)}</option>
+                    ))}
+                  </select>
+                </label>
+                <label>Profissional
+                  <select value={newProfessionalId} onChange={(event) => setNewProfessionalId(event.target.value)} required>
+                    {dashboard.professionals.filter((item) => item.active).map((item) => <option key={item.id} value={item.id}>{item.name}</option>)}
+                  </select>
+                </label>
+                <div className="slot-heading">
+                  <div><span className="field-label">Horários livres</span><strong>{dateLabel(date)}</strong></div>
+                  {loadingSlots && <span className="public-meta">Buscando…</span>}
+                </div>
+                {availableSlots.length ? (
+                  <div className="slot-grid">
+                    {availableSlots.map((slot) => (
+                      <button key={slot} type="button" className={selectedSlot === slot ? 'slot-button selected' : 'slot-button'} onClick={() => setSelectedSlot(slot)}>
+                        {timeLabel(slot, establishment.timezone)}
+                      </button>
+                    ))}
+                  </div>
+                ) : (
+                  <p className="empty-slots">{loadingSlots ? 'Consultando disponibilidade…' : 'Sem horários livres. Confira o expediente e os serviços cadastrados.'}</p>
+                )}
+                <label>Nome do cliente<input value={newClient} onChange={(event) => setNewClient(event.target.value)} required minLength={2} maxLength={120} placeholder="Nome completo" /></label>
+                <label>Telefone / WhatsApp<input value={newPhone} onChange={(event) => setNewPhone(event.target.value)} inputMode="tel" required placeholder="(00) 00000-0000" /></label>
+                <label>E-mail <span className="optional-label">opcional</span><input type="email" value={newEmail} onChange={(event) => setNewEmail(event.target.value)} /></label>
+                <button className="primary-button full" type="submit" disabled={busy || !selectedSlot || !dashboard.services.length || !dashboard.professionals.length}>
+                  {busy ? 'Salvando…' : 'Confirmar atendimento'}
+                </button>
+              </form>
+            )}
+
             {loadingDashboard && <p className="demo-note">Atualizando agenda…</p>}
             <div className="appointment-list">
               {dashboard.appointments.map((item) => (
@@ -355,7 +577,7 @@ function DashboardApp() {
             </div>
             {dashboard.appointments.length === 0 && <p className="empty-slots">Nenhum atendimento nesta data.</p>}
           </>
-        ) : (
+        ) : tab === 'servicos' ? (
           <>
             <div className="section-heading"><div><p className="eyebrow">SEU CATÁLOGO</p><h2>Serviços</h2></div></div>
             <form className="booking-form service-editor" onSubmit={createService}>
@@ -383,6 +605,38 @@ function DashboardApp() {
               ))}
             </div>
             {dashboard.services.length === 0 && <p className="empty-slots">Cadastre seu primeiro serviço para começar a receber agendamentos.</p>}
+          </>
+        ) : (
+          <>
+            <div className="section-heading"><div><p className="eyebrow">DISPONIBILIDADE</p><h2>Horários de atendimento</h2></div></div>
+            <p className="schedule-intro">Defina quando seu estabelecimento atende. Esses horários serão usados para mostrar opções livres aos clientes.</p>
+            {loadingHours ? <p className="demo-note">Carregando expediente…</p> : (
+              <form className="hours-editor" onSubmit={saveBusinessHours}>
+                {WEEKDAYS.map((day) => (
+                  <div className={hoursDraft[day.value]?.enabled ? 'hours-row enabled' : 'hours-row'} key={day.value}>
+                    <label className="hours-day">
+                      <input type="checkbox" checked={hoursDraft[day.value]?.enabled || false} onChange={(event) => setHoursDraft((current) => ({
+                        ...current,
+                        [day.value]: { ...current[day.value], enabled: event.target.checked },
+                      }))} />
+                      <span>{day.label}</span>
+                    </label>
+                    <div className="hours-times">
+                      <input aria-label={`Abertura ${day.label}`} type="time" value={hoursDraft[day.value]?.opensAt || '09:00'} disabled={!hoursDraft[day.value]?.enabled} onChange={(event) => setHoursDraft((current) => ({
+                        ...current, [day.value]: { ...current[day.value], opensAt: event.target.value },
+                      }))} />
+                      <span>até</span>
+                      <input aria-label={`Fechamento ${day.label}`} type="time" value={hoursDraft[day.value]?.closesAt || '18:00'} disabled={!hoursDraft[day.value]?.enabled} onChange={(event) => setHoursDraft((current) => ({
+                        ...current, [day.value]: { ...current[day.value], closesAt: event.target.value },
+                      }))} />
+                    </div>
+                  </div>
+                ))}
+                <button className="primary-button full" type="submit" disabled={savingHours}>
+                  {savingHours ? 'Salvando…' : 'Salvar expediente'}
+                </button>
+              </form>
+            )}
           </>
         )}
       </section>
