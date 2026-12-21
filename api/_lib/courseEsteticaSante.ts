@@ -164,7 +164,7 @@ export const ESTETICA_COURSE: FreeCourse = {
   subtitle: '(curso livre de aperfeiçoamento em gestão de clínica de estética da HENIZA SANTÉ)',
   system: 'SANTÉ · Gestão de clínicas de estética',
   hours: 0,
-  published: true,
+  published: false,
   category: 'Curso livre de aperfeiçoamento profissional em gestão de clínicas de estética',
   objective: 'Aperfeiçoar quem gere clínica de estética com segurança do paciente acima da venda, do portão ao lixo: chegada, agenda, triagem, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, dinheiro, marketing ético, intercorrências, pós, resíduos e PGRSS, licenças e indicadores. Não habilita procedimento nem substitui responsável técnico, conselho ou licença.',
   audience: 'Dono, gestor, recepção e equipe de clínica de estética, e quem quer abrir uma com processo certo desde o primeiro dia',
