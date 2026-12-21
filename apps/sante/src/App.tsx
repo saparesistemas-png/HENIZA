@@ -127,6 +127,7 @@ function DashboardApp() {
   const [serviceDescription, setServiceDescription] = useState('');
   const [serviceDuration, setServiceDuration] = useState('30');
   const [servicePrice, setServicePrice] = useState('');
+  const [editingServiceId, setEditingServiceId] = useState('');
   const [profileDraft, setProfileDraft] = useState<ProfileDraft>(emptyProfile);
   const [loadingProfile, setLoadingProfile] = useState(false);
   const [savingProfile, setSavingProfile] = useState(false);
@@ -359,10 +360,11 @@ function DashboardApp() {
     setNotice('');
     try {
       const response = await fetch('/api/admin/services', {
-        method: 'POST',
+        method: editingServiceId ? 'PUT' : 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           establishmentId: dashboard.selectedEstablishment.id,
+          serviceId: editingServiceId || undefined,
           name: serviceName.trim(),
           description: serviceDescription.trim(),
           durationMinutes: Number(serviceDuration),
@@ -371,6 +373,7 @@ function DashboardApp() {
       });
       const result = await response.json() as { error?: string };
       if (!response.ok) throw new Error(result.error || 'Não foi possível salvar o serviço.');
+      setEditingServiceId('');
       setServiceName('');
       setServiceDescription('');
       setServiceDuration('30');
@@ -680,7 +683,7 @@ function DashboardApp() {
           <>
             <div className="section-heading"><div><p className="eyebrow">SEU CATÁLOGO</p><h2>Serviços</h2></div></div>
             <form className="booking-form service-editor" onSubmit={createService}>
-              <h3>Adicionar serviço</h3>
+              <h3>{editingServiceId ? 'Editar serviço' : 'Adicionar serviço'}</h3>
               <label>Nome<input value={serviceName} onChange={(event) => setServiceName(event.target.value)} required minLength={2} maxLength={100} placeholder="Ex.: Manicure" /></label>
               <label>Descrição <span className="optional-label">opcional</span><input value={serviceDescription} onChange={(event) => setServiceDescription(event.target.value)} maxLength={500} placeholder="O que está incluído?" /></label>
               <div className="form-two-columns">
@@ -693,13 +696,14 @@ function DashboardApp() {
                   <input inputMode="decimal" value={servicePrice} onChange={(event) => setServicePrice(event.target.value)} required placeholder="0,00" />
                 </label>
               </div>
-              <button className="primary-button full" type="submit" disabled={busy}>{busy ? 'Salvando…' : 'Salvar serviço'}</button>
+              <button className="primary-button full" type="submit" disabled={busy}>{busy ? 'Salvando…' : editingServiceId ? 'Salvar alterações' : 'Salvar serviço'}</button>
+              {editingServiceId && <button className="text-button" type="button" onClick={() => { setEditingServiceId(''); setServiceName(''); setServiceDescription(''); setServiceDuration('30'); setServicePrice(''); }}>Cancelar edição</button>}
             </form>
             <div className="service-list">
               {dashboard.services.map((item) => (
                 <article className="service-card" key={item.id}>
                   <div><strong>{item.name}</strong><span>{item.durationMinutes} min{item.description ? ` · ${item.description}` : ''}</span></div>
-                  <b>{money(item.priceCents)}</b>
+                  <div className="service-card-actions"><b>{money(item.priceCents)}</b><button className="text-button" type="button" onClick={() => { setEditingServiceId(item.id); setServiceName(item.name); setServiceDescription(item.description || ''); setServiceDuration(String(item.durationMinutes)); setServicePrice((item.priceCents / 100).toFixed(2).replace('.', ',')); }}>Editar</button></div>
                 </article>
               ))}
             </div>
