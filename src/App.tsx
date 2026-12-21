@@ -39,6 +39,7 @@ const EducaHome = React.lazy(() => import('./components/EducaHome'));
 const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
 const EducaTurmaFundadora = React.lazy(() => import('./components/EducaTurmaFundadora'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
+const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
@@ -82,6 +83,13 @@ export default function App() {
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     const preview = new URLSearchParams(window.location.search).get('view');
+    if (/^\/utilidade-publica(?:\/reforma-tributaria)?\/?$/.test(window.location.pathname.toLowerCase())) {
+      return (
+        <Suspense fallback={null}>
+          <UtilidadePublicaReforma />
+        </Suspense>
+      );
+    }
     if (/^\/visitacao-oficia\/?$/.test(window.location.pathname.toLowerCase())) {
       return (
         <Suspense fallback={null}>
