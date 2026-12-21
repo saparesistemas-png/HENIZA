@@ -85,6 +85,7 @@ CREATE TABLE appointments (
   price_cents_snapshot integer NOT NULL CHECK (price_cents_snapshot >= 0),
   created_at timestamptz NOT NULL DEFAULT now(),
   CHECK (ends_at > starts_at),
+  UNIQUE (establishment_id, id),
   FOREIGN KEY (establishment_id, professional_id) REFERENCES professionals(establishment_id, id),
   FOREIGN KEY (establishment_id, service_id) REFERENCES services(establishment_id, id),
   FOREIGN KEY (establishment_id, client_id) REFERENCES clients(establishment_id, id)
