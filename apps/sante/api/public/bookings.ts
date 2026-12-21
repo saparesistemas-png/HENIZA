@@ -60,26 +60,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     }
 
     const result = await sql`
-      WITH created AS (
-        SELECT create_public_appointment(
-          ${slug},
-          ${professionalId}::uuid,
-          ${serviceId}::uuid,
-          ${startDate.toISOString()}::timestamptz,
-          ${name},
-          ${phone},
-          ${email}
-        ) AS appointment_id
-      )
-      SELECT a.id AS appointment_id, a.status
-      FROM created c
-      JOIN appointments a ON a.id = c.appointment_id
+      SELECT create_public_appointment_result(
+        ${slug},
+        ${professionalId}::uuid,
+        ${serviceId}::uuid,
+        ${startDate.toISOString()}::timestamptz,
+        ${name},
+        ${phone},
+        ${email}
+      ) AS booking
     `;
 
-    return res.status(201).json({
-      appointmentId: result[0]?.appointment_id,
-      status: result[0]?.status
-    });
+    return res.status(201).json(result[0]?.booking || {});
   } catch (error) {
     const code = (error as { code?: string })?.code;
     if (code === '23P01' || code === '23505' || code === 'P0001') {
