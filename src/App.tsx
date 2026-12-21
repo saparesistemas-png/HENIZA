@@ -75,6 +75,31 @@ export default function App() {
       return applyLanguage(loadLang());
     }
   }, []);
+  // Visita do Painel EDUCA: contagem agregada por dia e página,
+  // uma vez por sessão do navegador, sem cookie nem rastrear pessoa.
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const host = window.location.hostname;
+    const path = window.location.pathname.toLowerCase();
+    const bucket = path.startsWith('/utilidade-publica') ? 'utilidade-publica'
+      : host.startsWith('educa.') && path.startsWith('/introducoes') ? 'introducoes'
+      : host.startsWith('educa.') && path.startsWith('/turma-fundadora') ? 'turma-fundadora'
+      : host.startsWith('educa.') ? 'educa-home'
+      : host === 'www.heniza.com' || host === 'heniza.com' ? 'holding'
+      : '';
+    if (!bucket) return;
+    try {
+      const key = `heniza-visita-${bucket}`;
+      if (sessionStorage.getItem(key)) return;
+      sessionStorage.setItem(key, '1');
+    } catch { /* sem storage, conta mesmo assim */ }
+    fetch('/api/course-intros?action=visit', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ bucket }),
+      keepalive: true,
+    }).catch(() => { /* visita é apoio; falha não trava a página */ });
+  }, []);
   const [inAva, setInAva] = useState(
     () =>
       typeof window !== 'undefined' &&

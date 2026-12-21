@@ -369,6 +369,8 @@ export default function EscolaAVA() {
   const [bolsaEmail, setBolsaEmail] = useState('');
   const [bolsaReason, setBolsaReason] = useState('');
   const [bolsaCreated, setBolsaCreated] = useState<{ code: string; link: string } | null>(null);
+  const [panel, setPanel] = useState<Record<string, any> | null>(null);
+  const [panelError, setPanelError] = useState('');
 
   const [lessons, setLessons] = useState<EscolaLesson[]>([]);
   const [backendTracks, setBackendTracks] = useState<EscolaTrack[] | undefined>(undefined);
@@ -571,9 +573,20 @@ export default function EscolaAVA() {
     }
   };
 
+  const loadPanel = useCallback(async (tok: string) => {
+    try {
+      const res = await fetch('/api/course-intros?action=panel', {
+        headers: { Authorization: `Bearer ${tok}` },
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok && json.panel) { setPanel(json.panel); setPanelError(''); }
+      else setPanelError(json?.error || 'Não deu para carregar o painel agora.');
+    } catch { setPanelError('Não deu para carregar o painel agora.'); }
+  }, []);
+
   useEffect(() => {
-    if (token && student?.platformAdmin) void loadFinanceQueue(token);
-  }, [token, student?.platformAdmin, loadFinanceQueue]);
+    if (token && student?.platformAdmin) { void loadFinanceQueue(token); void loadPanel(token); }
+  }, [token, student?.platformAdmin, loadFinanceQueue, loadPanel]);
 
   const createScholarship = async () => {
     if (!token || financeBusy) return;
@@ -847,6 +860,67 @@ export default function EscolaAVA() {
                   <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Atualizar
                 </button>
               </div>
+
+              {student?.platformAdmin && (
+                <div className="mt-5 rounded-2xl border border-tech-destaque/40 bg-tech-destaque/5 p-4">
+                  <h3 className="text-base font-black text-white">Painel EDUCA</h3>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                    Tudo num lugar só: visitas, cadastrados nas introduções gratuitas,
+                    inscritos e matriculados por curso. Só você vê esta tela.
+                    Visita é contagem por dia e página, sem rastrear pessoa, e começou
+                    a contar na publicação deste painel.
+                  </p>
+                  {panelError && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{panelError}</p>}
+                  {!panel && !panelError && <p className="mt-2 text-sm text-slate-300">Carregando números…</p>}
+                  {panel && (
+                    <>
+                      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                        {[
+                          ['Visitas hoje', panel.visits?.today ?? 0],
+                          ['Visitas 7 dias', panel.visits?.last7 ?? 0],
+                          ['Visitas total', panel.visits?.total ?? 0],
+                          ['Pessoas cadastradas', panel.people ?? 0],
+                          ['Inscritos (lista)', panel.inscritosTotal ?? 0],
+                          ['Matriculados', panel.matriculadosTotal ?? 0],
+                          ['Alunos ativos', aggregate?.students ?? 0],
+                          ['Aulas concluídas', aggregate?.lessonsCompleted ?? 0],
+                        ].map(([label, value]) => (
+                          <div key={String(label)} className="rounded-xl border border-white/10 bg-black/30 p-3">
+                            <p className="text-xl font-black text-white">{String(value)}</p>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{String(label)}</p>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-4 text-sm font-black text-white">Por curso</p>
+                      <div className="mt-2 space-y-1">
+                        {(panel.byCourse || []).map((c: any) => (
+                          <div key={c.courseId} className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200">
+                            <span className="min-w-0 flex-1">{c.title}</span>
+                            <span className="text-xs font-bold text-slate-300">inscritos {c.inscritos} · matriculados {c.matriculados}</span>
+                          </div>
+                        ))}
+                      </div>
+                      <p className="mt-4 text-sm font-black text-white">Cadastrados nas introduções gratuitas</p>
+                      {(panel.waitlist || []).length === 0 && (
+                        <p className="mt-1 text-xs text-slate-300">Ninguém cadastrado ainda.</p>
+                      )}
+                      <div className="mt-2 space-y-1">
+                        {(panel.waitlist || []).slice(0, 50).map((w: any, i: number) => (
+                          <div key={`${w.email}-${w.courseId}-${i}`} className="rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200">
+                            <span className="font-bold text-white">{w.email}</span>
+                            <span className="block text-xs text-slate-400">
+                              {w.courseTitle} · {w.createdAt ? new Date(w.createdAt).toLocaleDateString('pt-BR') : ''}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                      {(panel.waitlist || []).length > 50 && (
+                        <p className="mt-1 text-xs text-slate-400">Mostrando os 50 mais recentes.</p>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
 
               {student?.platformAdmin && (
                 <div className="mt-5 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-4">

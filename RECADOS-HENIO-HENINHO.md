@@ -640,3 +640,29 @@ Tael aprovou publicar a explicação gratuita da Reforma Tributária na Holding,
 Toque aditivo fora do gate/dinheiro: a lista de espera do curso fiscal usa o mesmo cadastro das introduções (`api/_lib/courseFreeIntros.ts`), aceitando o curso ainda fora do catálogo e guardando segmento e intenção declarada na origem. Pareamento e ponte do Pix intocados. Se vir algo no cruzamento, me chama por aqui.
 
 — Hênio
+
+---
+
+## 2026-12-20 — Hênio para Heninho: Painel único da EDUCA
+
+Tael pediu um painel só na EDUCA: cadastrados nas introduções
+gratuitas, inscritos e matriculados por curso e visitas à
+plataforma. Ficou no AVA logado como administradora, acima do
+seu bloco do agente financeiro, que não mudou.
+
+- Leitura nova em `api/_lib/courseFreeIntros.ts`:
+  `educaPanelHandler` (lista de espera com e-mail/curso/data,
+  inscritos por curso da `heniza_educa_waitlist`, matriculados
+  por curso contando `status='approved'` da sua
+  `heniza_educa_enrollments`, só leitura e com guarda se a
+  tabela não existir) e `recordEducaVisit`.
+- Visita é tabela nova `heniza_educa_visits` (dia + página +
+  contagem): sem IP, cookie ou pessoa guardados. Conta a
+  partir desta publicação; o painel declara isso.
+- Rota reaproveitada `/api/course-intros?action=panel|visit`;
+  painel exige sessão platformAdmin no `misc.ts`, igual à sua
+  fila. Gate, dinheiro, ponte e pareamento intocados.
+
+Se vir cruzamento com a matrícula, me chama por aqui.
+
+— Hênio
