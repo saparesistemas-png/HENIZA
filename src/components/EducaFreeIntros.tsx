@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { findEducaProduct, formatBRL } from '../../api/_lib/educaPrices';
 import {
   ArrowLeft,
   ArrowRight,
@@ -84,7 +85,7 @@ function WaitlistForm({ intro }: { intro: FreeIntro }) {
         <h2 className="mt-2 text-lg font-black text-white">Lista confirmada</h2>
         <p className="mt-1 text-sm leading-relaxed text-slate-200">{message}</p>
         <p className="mt-2 text-xs leading-relaxed text-slate-400">
-          Nenhuma cobrança foi feita e nenhum preço foi publicado nesta página.
+          Nenhuma cobrança foi feita ao entrar na lista.
         </p>
       </div>
     );
@@ -95,8 +96,7 @@ function WaitlistForm({ intro }: { intro: FreeIntro }) {
       <Mail className="h-7 w-7 text-[#FACC15]" />
       <h2 className="mt-2 text-lg font-black text-white">{intro.waitlistLabel}</h2>
       <p className="mt-1 text-sm leading-relaxed text-slate-300">
-        Deixe o e-mail para receber o aviso. Nada está à venda nesta página e entrar na
-        lista não cria obrigação de compra.
+        Deixe o e-mail para receber o aviso. Entrar na lista não cria obrigação de compra.
       </p>
 
       <label className="mt-4 block text-xs font-black uppercase tracking-wider text-slate-300" htmlFor={`waitlist-email-${intro.id}`}>
@@ -337,6 +337,24 @@ function IntroDetail({ intro }: { intro: FreeIntro }) {
         </div>
       </section>
 
+      {(() => {
+        const product = findEducaProduct(intro.id)
+          || (intro.id === 'diagnostico-automotivo-essencial'
+            ? findEducaProduct('turma-fundadora') : null);
+        return product?.sellable ? (
+          <section className="mt-6 rounded-3xl border border-[#00FF66]/50 bg-[#00FF66]/5 p-5 text-center">
+            <p className="text-sm leading-relaxed text-slate-200">
+              Curso completo por <strong className="text-white">{formatBRL(product.priceCents)} no Pix</strong>{' '}
+              (preço de lançamento) · 12 meses de acesso com atualizações incluídas ·
+              garantia de 7 dias · certificado de conclusão verificável, um só, no fim.
+            </p>
+            <a href={product.id === 'turma-fundadora' ? '/turma-fundadora' : `/cursos?curso=${product.id}`}
+              className="mt-4 inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90">
+              Quero o curso completo
+            </a>
+          </section>
+        ) : null;
+      })()}
       <section className="mt-6">
         <WaitlistForm intro={intro} />
       </section>

@@ -18,7 +18,7 @@
 import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
 import { authFromRequest, loadRemoteUsers, type TokenPayload } from './authTokens.js';
-import { activeEducaEnrollment } from './educaFinanceAgent.js';
+import { activeEducaCourseIds, activeEducaEnrollment } from './educaFinanceAgent.js';
 
 export const DEFAULT_WORKSHOP_ID = 'oficina-principal';
 export const SUSPENDED_MESSAGE =
@@ -834,6 +834,8 @@ export async function releaseInvite(inviteId: string, workshopId: string): Promi
 export type SessionContext = Omit<TokenPayload, 'workshop'> & {
   /** Curso liberado quando a sessão é de aluno externo EDUCA. */
   educaCourseId?: string;
+  /** Todos os cursos liberados (compra avulsa, combo, várias matrículas). */
+  educaCourseIds?: string[];
   workshopId: string;
   workshopName: string;
   platformAdmin: boolean;
@@ -900,7 +902,8 @@ export async function requireWorkshopSession(
       return null;
     }
     const enrollment = await activeEducaEnrollment(payload.email).catch(() => null);
-    if (!enrollment) {
+    const courseIds = await activeEducaCourseIds(payload.email).catch(() => [] as string[]);
+    if (!enrollment || !courseIds.length) {
       res.status(403).json({ ok: false, error: 'Acesso ao curso vencido ou não encontrado. Fale com contato@heniza.com.' });
       return null;
     }
@@ -910,6 +913,7 @@ export async function requireWorkshopSession(
       workshopName: 'HENIZA EDUCA',
       platformAdmin: false,
       educaCourseId: enrollment.courseId,
+      educaCourseIds: courseIds,
       workshop: {
         id: 'educa-alunos', name: 'HENIZA EDUCA', status: 'ativa',
         contributeAnonymous: false, createdAt: '', updatedAt: '',

@@ -365,6 +365,7 @@ export default function EscolaAVA() {
   const [financeBusy, setFinanceBusy] = useState('');
   const [scholarships, setScholarships] = useState<Array<Record<string, unknown>>>([]);
   const [scholarshipUses, setScholarshipUses] = useState<Array<Record<string, unknown>>>([]);
+  const [courseFeedback, setCourseFeedback] = useState<Array<Record<string, unknown>>>([]);
   const [bolsaPercent, setBolsaPercent] = useState(100);
   const [bolsaSeats, setBolsaSeats] = useState('1');
   const [bolsaDays, setBolsaDays] = useState('7');
@@ -551,10 +552,11 @@ export default function EscolaAVA() {
       if (json?.ok && Array.isArray(json.bankConfirmations)) setBankConfirmations(json.bankConfirmations);
       if (json?.ok && Array.isArray(json.scholarships)) setScholarships(json.scholarships);
       if (json?.ok && Array.isArray(json.scholarshipUses)) setScholarshipUses(json.scholarshipUses);
+      if (json?.ok && Array.isArray(json.feedback)) setCourseFeedback(json.feedback);
     } catch { /* fila é apoio admin; falha não trava o AVA */ }
   }, []);
 
-  const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke' | 'scholarship-cancel') => {
+  const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke' | 'scholarship-cancel' | 'feedback-resolve') => {
     if (!token || financeBusy) return;
     setFinanceBusy(action);
     setFinanceMsg(action === 'bank-pair-activate' ? 'Ativando a ponte…' : 'Registrando…');
@@ -803,7 +805,7 @@ export default function EscolaAVA() {
                 onClick={() => setShowCodeForm((v) => !v)}
                 className="min-h-[44px] w-full text-sm font-black text-[#FACC15] hover:underline"
               >
-                Turma Fundadora: entrar com código
+                Entrar com código de acesso
               </button>
               {showCodeForm && (
                 <form onSubmit={handleRedeem} className="mt-2 space-y-3">
@@ -926,20 +928,42 @@ export default function EscolaAVA() {
 
               {student?.platformAdmin && (
                 <div className="mt-5 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-4">
-                  <h3 className="text-base font-black text-white">Agente financeiro · Turma Fundadora</h3>
+                  <h3 className="text-base font-black text-white">Agente financeiro · cursos EDUCA</h3>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
                     Comprovante que o agente não liberou sozinho espera aqui. Aprovar gera o
                     código e envia para o e-mail do comprador.
                   </p>
                   {financeMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
                   <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
+                    <p className="text-sm font-black text-white">Sugestões e reclamações dos cursos</p>
+                    {courseFeedback.filter((x) => x.status === 'open').length === 0 && (
+                      <p className="mt-1 text-xs text-slate-300">Nenhuma mensagem aberta. O canal fica em educa.heniza.com/cursos.</p>
+                    )}
+                    {courseFeedback.filter((x) => x.status === 'open').map((x) => (
+                      <div key={String(x.id)} className="mt-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200">
+                        <p className="text-xs font-black uppercase tracking-wide text-[#FACC15]">
+                          {x.kind === 'reclamacao' ? 'Reclamação' : 'Sugestão'} · {String(x.course_id)}
+                        </p>
+                        <p className="mt-1 leading-relaxed">{String(x.message)}</p>
+                        <p className="mt-1 text-xs text-slate-400">
+                          {x.email ? String(x.email) : 'sem e-mail'}
+                          {x.created_at ? ` · ${new Date(String(x.created_at)).toLocaleDateString('pt-BR')}` : ''}
+                        </p>
+                        <button type="button" disabled={!!financeBusy}
+                          onClick={() => void decideFinance(String(x.id), 'feedback-resolve')}
+                          className="mt-2 min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black disabled:opacity-50">
+                          Marcar resolvida
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
                     <p className="text-sm font-black text-white">Ponte da notificação bancária</p>
                     {financeMsg && <p role="status" className="mt-2 rounded-lg bg-[#FACC15]/15 px-3 py-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
                     {bankPairings.length === 0 && (
                       <p className="mt-1 text-xs leading-relaxed text-slate-300">
                         Desligada. Quando o Heninho iniciar o pareamento, a impressão digital aparece
-                        aqui para você conferir e ativar num toque. Com ela ligada, Pix de R$ 97
-                        confirmado pela notificação do seu banco libera o caso compatível da fila.
+                        aqui para você conferir e ativar num toque. Com ela ligada, Pix confirmado pela notificação do seu banco libera o caso compatível da fila pelo valor esperado.
                       </p>
                     )}
                     {bankPairings.map((x) => (

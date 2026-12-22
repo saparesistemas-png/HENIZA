@@ -41,6 +41,15 @@ export type CourseLesson = { id: string; title: string; minutes: number; body: s
   model3dMinutes?: number };
 export type CourseModule = { title: string; intro?: SectionIntro; introMinutes?: number; lessons: CourseLesson[] };
 export type CoursePracticeArtifact = { id: string; title: string; task: string };
+/**
+ * Conteúdo atualizável (2026-12-22): cursos recebem atualizações
+ * durante os 12 meses de acesso de quem comprou, sem quebrar o
+ * acesso (matrícula é por course_id) nem o progresso (lições por
+ * id estável). Edição pela administradora via overrides no banco
+ * (updateCourse) e novas versões publicadas no código.
+ */
+export const COURSE_CONTENT_VERSION = '2026-12-22';
+
 export type FreeCourse = {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
   /** Fontes datadas declaradas e nota honesta de revisão (P0 Santé). */

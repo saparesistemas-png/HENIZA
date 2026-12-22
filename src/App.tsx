@@ -38,6 +38,7 @@ const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
 const EducaHome = React.lazy(() => import('./components/EducaHome'));
 const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
 const EducaTurmaFundadora = React.lazy(() => import('./components/EducaTurmaFundadora'));
+const EducaCursos = React.lazy(() => import('./components/EducaCursos'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
@@ -84,6 +85,7 @@ export default function App() {
     const bucket = path.startsWith('/utilidade-publica') ? 'utilidade-publica'
       : host.startsWith('educa.') && path.startsWith('/introducoes') ? 'introducoes'
       : host.startsWith('educa.') && path.startsWith('/turma-fundadora') ? 'turma-fundadora'
+      : host.startsWith('educa.') && path.startsWith('/cursos') ? 'cursos'
       : host.startsWith('educa.') ? 'educa-home'
       : host === 'www.heniza.com' || host === 'heniza.com' ? 'holding'
       : '';
@@ -127,6 +129,13 @@ export default function App() {
       return null;
     }
     if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
+      if (/^\/cursos\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <Suspense fallback={null}>
+            <EducaCursos />
+          </Suspense>
+        );
+      }
       if (/^\/turma-fundadora\/?$/.test(window.location.pathname.toLowerCase())) {
         return (
           <Suspense fallback={null}>

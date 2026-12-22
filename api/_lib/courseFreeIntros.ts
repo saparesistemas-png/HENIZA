@@ -9,7 +9,7 @@ import { isPostgresEnabled, query } from './pg.js';
  * A página aberta mostra valor real sem entregar o curso inteiro:
  * objetivo, público, pré-requisito, carga calculada do conteúdo,
  * seções, uma amostra da primeira lição e os limites honestos.
- * Não publica preço, não vende e não libera o AVA. A lista de
+ * Preço e venda ficam em /cursos; a introdução não libera o AVA. A lista de
  * espera só guarda e-mail com consentimento explícito para avisar
  * sobre abertura comercial e próximas aulas gratuitas.
  */
@@ -160,14 +160,12 @@ export function courseFreeIntro(course: FreeCourse): CourseFreeIntro | null {
     reviewNote: course.reviewNote,
     rebuilding,
     rebuildingNote: rebuilding ? REBUILDING_NOTE : undefined,
-    statusLabel: rebuilding
-      ? (isSante
-        ? 'Em reconstrução · introdução gratuita · curso em revisão, sem venda'
-        : 'Em reconstrução · introdução gratuita sem login')
-      : 'Introdução gratuita · sem login',
-    waitlistLabel: rebuilding
+    statusLabel: isSante
+      ? 'Em reconstrução · introdução gratuita · curso em revisão, sem venda'
+      : 'Introdução gratuita · curso completo à venda no Pix',
+    waitlistLabel: isSante
       ? 'Entrar na lista para saber quando a reconstrução terminar'
-      : 'Entrar na lista da abertura comercial e das próximas aulas gratuitas',
+      : 'Entrar na lista das próximas aulas gratuitas',
   };
 }
 

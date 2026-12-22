@@ -460,6 +460,12 @@ function certificateExamInfo(attempts: ExamAttempt[]) {
 async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   const session = await requireWorkshopSession(req, res, { allowEducaStudent: true });
   if (!session) return;
+  // Aluno EDUCA vê só os cursos comprados (avulso, combo ou várias
+  // matrículas); sem lista, vale o curso único legado.
+  const educaIds = session.educaCourseIds?.length
+    ? session.educaCourseIds
+    : (session.educaCourseId ? [session.educaCourseId] : null);
+  const educaAllowed = (id: string) => !educaIds || educaIds.includes(id);
 
   if (req.method === 'POST') {
     const body = parseBody(req);
@@ -474,8 +480,8 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     // --- Avaliações: seção (nota ≥60 avança) e final (libera certificado) ---
     if (action === 'exam-start' || action === 'exam-submit') {
       const courseId = String(body.courseId || '').slice(0, 80);
-      if (session.educaCourseId && courseId !== session.educaCourseId) {
-        return res.status(403).json({ ok: false, error: 'Seu acesso é ao curso da Turma Fundadora.' });
+      if (!educaAllowed(courseId)) {
+        return res.status(403).json({ ok: false, error: 'Seu acesso não inclui este curso. Veja os cursos abertos em educa.heniza.com/cursos.' });
       }
       const kind: ExamKind = body.kind === 'final' ? 'final' : 'section';
       const sectionIndex = kind === 'final' ? 0 : Math.max(0, Math.min(20, Number(body.sectionIndex) || 0));
@@ -549,8 +555,8 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
       }
     }
     if (action === 'practice') {
-      if (session.educaCourseId && String(body.courseId || '') !== session.educaCourseId) {
-        return res.status(403).json({ ok: false, error: 'Seu acesso é ao curso da Turma Fundadora.' });
+      if (!educaAllowed(String(body.courseId || ''))) {
+        return res.status(403).json({ ok: false, error: 'Seu acesso não inclui este curso. Veja os cursos abertos em educa.heniza.com/cursos.' });
       }
       const courses = await listCourses(session.platformAdmin);
       const course = courses.find((c) => c.id === String(body.courseId || ''));
@@ -580,10 +586,10 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
     }
-    if (session.educaCourseId && action === 'complete') {
-      const enrolled = (await listCourses(false)).find((c) => c.id === session.educaCourseId);
-      if (!enrolled?.modules.some((m) => m.lessons.some((l) => l.id === lessonId))) {
-        return res.status(403).json({ ok: false, error: 'Seu acesso é ao curso da Turma Fundadora.' });
+    if (educaIds && action === 'complete') {
+      const enrolled = (await listCourses(false)).filter((c) => educaIds.includes(c.id));
+      if (!enrolled.some((c) => c.modules.some((m) => m.lessons.some((l) => l.id === lessonId)))) {
+        return res.status(403).json({ ok: false, error: 'Seu acesso não inclui este curso. Veja os cursos abertos em educa.heniza.com/cursos.' });
       }
     }
     if (action === 'complete' && allCourseLessonIds().has(lessonId)) {
@@ -640,7 +646,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
-  const caseLessons = session.educaCourseId
+  const caseLessons = educaIds
     ? { lessons: [], tracks: undefined }
     : await listLessons({
         q: String(req.query?.q || ''),
@@ -652,7 +658,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
   const allCourses = await listCourses(session.platformAdmin);
-  const courses = session.educaCourseId ? allCourses.filter((c) => c.id === session.educaCourseId) : allCourses;
+  const courses = educaIds ? allCourses.filter((c) => educaIds.includes(c.id)) : allCourses;
   const examAttempts = normalizeAttempts(await listAttempts(session.email));
   const practice = await listEscolaPractice(session.email);
   const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));

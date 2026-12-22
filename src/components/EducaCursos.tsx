@@ -1,0 +1,283 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, BookOpen, CheckCircle2, Copy, MessageSquareWarning, RefreshCw, ShieldCheck } from 'lucide-react';
+import { DaughterLogo } from './HenizaBrand';
+import { EDUCA_PRODUCTS, formatBRL, type EducaProduct } from '../../api/_lib/educaPrices';
+
+/**
+ * HENIZA EDUCA — cursos à venda (tabela aprovada pelo Tael em
+ * 2026-12-22). Compra no Pix pix@heniza.com com o mesmo agente
+ * financeiro da Turma Fundadora, generalizado por curso/combo:
+ * comprovante conferido libera código de acesso por 12 meses.
+ * SANTÉ aparece com preço definido mas sem venda até reconstrução
+ * e revisão terminarem. Cartão só aparece se o servidor confirmar
+ * Asaas ativo. Curso atualizável: atualizações incluídas nos
+ * 12 meses + canal de sugestão/reclamação por curso.
+ */
+
+const PIX_KEY = 'pix@heniza.com';
+const RECEIVER = 'Natanael Souza';
+
+type Result = { ok: boolean; status?: string; accessCode?: string; emailed?: boolean; message?: string; error?: string };
+
+export default function EducaCursos() {
+  const sellable = useMemo(() => EDUCA_PRODUCTS.filter((p) => p.sellable), []);
+  const [selectedId, setSelectedId] = useState('combo-educa-completa');
+  const selected: EducaProduct = sellable.find((p) => p.id === selectedId) || sellable[0];
+  const [copied, setCopied] = useState(false);
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [receipt, setReceipt] = useState<File | null>(null);
+  const [sending, setSending] = useState(false);
+  const [result, setResult] = useState<Result | null>(null);
+  const [cardEnabled, setCardEnabled] = useState(false);
+  const [cardBusy, setCardBusy] = useState(false);
+  const [cardMsg, setCardMsg] = useState('');
+  const [fbCourse, setFbCourse] = useState('');
+  const [fbKind, setFbKind] = useState<'sugestao' | 'reclamacao'>('sugestao');
+  const [fbMessage, setFbMessage] = useState('');
+  const [fbEmail, setFbEmail] = useState('');
+  const [fbBusy, setFbBusy] = useState(false);
+  const [fbResult, setFbResult] = useState<Result | null>(null);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const curso = params.get('curso');
+    if (curso && sellable.some((p) => p.id === curso)) setSelectedId(curso);
+    if (params.get('cartao') === 'ok') {
+      setResult({ ok: true, message: 'Pagamento no cartão recebido. O código de acesso chega no seu e-mail assim que o Asaas confirmar — não pague de novo no Pix.' });
+    }
+    fetch('/api/educa-finance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'card-config' }),
+    }).then((r) => r.json()).then((j) => setCardEnabled(Boolean(j?.cardEnabled)))
+      .catch(() => setCardEnabled(false));
+  }, [sellable]);
+
+  async function copyPix() {
+    try { await navigator.clipboard.writeText(PIX_KEY); setCopied(true); setTimeout(() => setCopied(false), 2500); }
+    catch { setCopied(false); }
+  }
+
+  async function submitReceipt(e: React.FormEvent) {
+    e.preventDefault();
+    if (!receipt) { setResult({ ok: false, error: 'Anexe a foto ou captura do comprovante Pix.' }); return; }
+    setSending(true); setResult(null);
+    try {
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result || ''));
+        reader.onerror = () => reject(new Error('read'));
+        reader.readAsDataURL(receipt);
+      });
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action: 'submit', productId: selected.id,
+          name: name.trim(), email: email.trim().toLowerCase(),
+          mimeType: receipt.type || 'image/jpeg',
+          imageBase64: dataUrl.split(',')[1] || '',
+        }),
+      });
+      const json = (await res.json().catch(() => null)) as Result | null;
+      setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou fale com contato@heniza.com.' });
+    } catch {
+      setResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo, ou envie o comprovante para contato@heniza.com.' });
+    } finally { setSending(false); }
+  }
+
+  async function payByCard() {
+    if (cardBusy) return;
+    if (!name.trim() || !email.trim()) { setCardMsg('Preencha nome e e-mail aqui em cima antes de pagar no cartão.'); return; }
+    setCardBusy(true); setCardMsg('');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'card-checkout', productId: selected.id,
+          name: name.trim(), email: email.trim().toLowerCase(), installments: 1 }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok && json.invoiceUrl) { window.location.href = json.invoiceUrl; return; }
+      setCardMsg(json?.error || 'Não consegui abrir o cartão agora. Pague no Pix aqui em cima.');
+    } catch { setCardMsg('Não consegui abrir o cartão agora. Confira a internet ou pague no Pix.'); }
+    finally { setCardBusy(false); }
+  }
+
+  async function submitFeedback(e: React.FormEvent) {
+    e.preventDefault();
+    setFbBusy(true); setFbResult(null);
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'feedback-submit', courseId: fbCourse,
+          kind: fbKind, message: fbMessage.trim(), email: fbEmail.trim().toLowerCase() }),
+      });
+      const json = (await res.json().catch(() => null)) as Result | null;
+      setFbResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo.' });
+      if (json?.ok) setFbMessage('');
+    } catch { setFbResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo.' }); }
+    finally { setFbBusy(false); }
+  }
+
+  const inputCls = 'w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white placeholder:text-slate-500';
+
+  return (
+    <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
+      <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
+      <main className="mx-auto max-w-4xl animate-fadeIn px-3 py-6 sm:px-4 sm:py-10">
+        <a href="/" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
+          <ArrowLeft className="h-3.5 w-3.5" /> HENIZA EDUCA
+        </a>
+        <section className="mt-4 text-center">
+          <div className="flex justify-center"><DaughterLogo id="educa" size={56} /></div>
+          <h1 className="mt-5 text-4xl font-black tracking-tight text-white font-display sm:text-5xl">
+            Cursos <span className="text-[#FACC15]">EDUCA</span>
+          </h1>
+          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+            Cursos livres completos, com apostila ilustrada, prova e certificado de conclusão
+            verificável — um certificado por curso, só no fim. Não é diploma técnico nem
+            reconhecimento do MEC. 12 meses de acesso, garantia de 7 dias e
+            <strong className="text-white"> atualizações do curso incluídas durante todo o acesso</strong>.
+          </p>
+          <a href="/introducoes" className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-black text-[#FACC15] hover:underline">
+            <BookOpen className="h-4 w-4" /> Comece pelas introduções gratuitas, sem login
+          </a>
+        </section>
+
+        <section aria-label="Cursos e combos" className="mt-10 grid gap-3 sm:grid-cols-2">
+          {EDUCA_PRODUCTS.map((p) => (
+            <article key={p.id} className={`rounded-3xl border p-5 ${selected.id === p.id && p.sellable
+              ? 'border-[#00FF66]/70 bg-[#00FF66]/5' : 'border-white/10 bg-tech-cartao/80'}`}>
+              <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
+                {p.trail}{p.combo ? ' · combo' : ''}
+              </p>
+              <h2 className="mt-1 text-base font-black text-white">{p.title}</h2>
+              {p.note && <p className="mt-1 text-xs leading-relaxed text-slate-400">{p.note}</p>}
+              <p className="mt-3 text-2xl font-black text-white">
+                {formatBRL(p.priceCents)}{' '}
+                <span className="text-sm font-bold text-slate-400">no Pix</span>
+                {p.fullPriceCents > p.priceCents && (
+                  <span className="ml-2 text-sm font-bold text-slate-500 line-through">{formatBRL(p.fullPriceCents)}</span>
+                )}
+              </p>
+              <p className="text-xs text-slate-500">
+                Preço de lançamento · 12 meses de acesso · garantia de 7 dias
+                {p.courseIds.length > 1 ? ` · libera ${p.courseIds.length} cursos` : ''}
+              </p>
+              {p.sellable ? (
+                <button type="button" onClick={() => {
+                  setSelectedId(p.id); setResult(null);
+                  document.getElementById('comprar')?.scrollIntoView({ behavior: 'smooth' });
+                }}
+                  className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90">
+                  {selected.id === p.id ? 'Selecionado abaixo' : 'Quero este'}
+                </button>
+              ) : (
+                <p className="mt-4 rounded-2xl border border-white/10 px-4 py-3 text-center text-sm font-bold text-slate-400">
+                  Ainda não está à venda
+                </p>
+              )}
+            </article>
+          ))}
+        </section>
+
+        <section id="comprar" aria-label="Comprar" className="mt-10 rounded-3xl border border-[#00FF66]/40 bg-[#00FF66]/5 p-5">
+          <h2 className="text-xl font-black text-white font-display">Comprar: {selected.title}</h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            Faça o Pix de <strong className="text-white">{formatBRL(selected.priceCents)}</strong> para{' '}
+            <strong className="text-white">{PIX_KEY}</strong> e confira se o recebedor aparece como{' '}
+            <strong className="text-white">{RECEIVER}</strong> antes de confirmar. Depois envie o
+            comprovante aqui: nosso agente financeiro confere valor, recebedor e data na hora e
+            libera seu código de acesso por 12 meses. Se algo não bater, a HENIZA confere à mão
+            e avisa em até 1 dia útil. Garantia de 7 dias: se não for pra você, devolvemos.
+          </p>
+          <button type="button" onClick={() => void copyPix()}
+            className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">
+            <Copy className="h-4 w-4" /> {copied ? 'Chave copiada ✓' : `Copiar chave Pix ${PIX_KEY}`}
+          </button>
+          <form onSubmit={(e) => void submitReceipt(e)} className="mt-4 grid gap-3">
+            <input className={inputCls} placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} required />
+            <input className={inputCls} type="email" placeholder="E-mail do acesso (é nele que o código chega)" value={email} onChange={(e) => setEmail(e.target.value)} required />
+            <label className="text-sm font-bold text-slate-300">
+              Comprovante do Pix (foto ou captura)
+              <input className={`${inputCls} mt-1`} type="file" accept="image/jpeg,image/png,image/webp"
+                onChange={(e) => setReceipt(e.target.files?.[0] || null)} required />
+            </label>
+            <button type="submit" disabled={sending}
+              className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-50">
+              <ShieldCheck className="h-5 w-5" /> {sending ? 'Conferindo…' : 'Enviar comprovante e liberar'}
+            </button>
+          </form>
+          {cardEnabled && (
+            <div className="mt-3">
+              <button type="button" onClick={() => void payByCard()} disabled={cardBusy}
+                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-white/25 px-4 py-3 text-sm font-black text-white hover:bg-white/10 disabled:opacity-50">
+                {cardBusy ? 'Abrindo…' : `Pagar ${formatBRL(selected.priceCents)} no cartão (Asaas)`}
+              </button>
+              {cardMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{cardMsg}</p>}
+            </div>
+          )}
+          {result && (
+            <div role="status" className={`mt-4 rounded-2xl border p-4 text-sm leading-relaxed ${result.ok
+              ? 'border-[#00FF66]/50 bg-[#00FF66]/10 text-emerald-100' : 'border-red-400/50 bg-red-400/10 text-red-100'}`}>
+              <p className="flex items-start gap-2">
+                {result.ok && <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />}
+                <span>{result.message || result.error}</span>
+              </p>
+              {result.accessCode && (
+                <p className="mt-2">Seu código de acesso: <strong className="text-lg tracking-widest">{result.accessCode}</strong>
+                  {result.emailed ? ' (também enviado ao seu e-mail)' : ''}. Entre em educa.heniza.com,
+                  toque em “Entrar com código de acesso”, crie sua senha e comece.</p>
+              )}
+            </div>
+          )}
+        </section>
+
+        <section aria-label="Curso atualizável" className="mt-6 rounded-3xl border border-white/10 bg-tech-cartao/80 p-5">
+          <h2 className="flex items-center gap-2 text-lg font-black text-white">
+            <RefreshCw className="h-5 w-5 text-[#FACC15]" /> Curso vivo, não curso parado
+          </h2>
+          <p className="mt-2 text-sm leading-relaxed text-slate-300">
+            Quem compra recebe as atualizações do curso durante os 12 meses de acesso, sem pagar
+            de novo e sem perder progresso. E quem estuda ajuda a melhorar: sugira ou reclame
+            aqui embaixo — a HENIZA lê todas as mensagens.
+          </p>
+          <form onSubmit={(e) => void submitFeedback(e)} className="mt-4 grid gap-3">
+            <select className={inputCls} value={fbCourse} onChange={(e) => setFbCourse(e.target.value)} required>
+              <option value="">Escolha o curso…</option>
+              {EDUCA_PRODUCTS.filter((p) => !p.combo).map((p) => (
+                <option key={p.id} value={p.courseIds[0]}>{p.title}</option>
+              ))}
+            </select>
+            <div className="flex gap-2">
+              {(['sugestao', 'reclamacao'] as const).map((k) => (
+                <button key={k} type="button" onClick={() => setFbKind(k)}
+                  className={`min-h-[44px] flex-1 rounded-xl px-3 py-2 text-sm font-black ${fbKind === k
+                    ? 'bg-[#FACC15] text-black' : 'border border-white/20 text-slate-300'}`}>
+                  {k === 'sugestao' ? 'Sugerir melhoria' : 'Reclamar'}
+                </button>
+              ))}
+            </div>
+            <textarea className={inputCls} rows={4} value={fbMessage} onChange={(e) => setFbMessage(e.target.value)}
+              placeholder="Conte o que melhorar ou o que deu errado — lição, apostila, prova, tela…" required />
+            <input className={inputCls} type="email" value={fbEmail} onChange={(e) => setFbEmail(e.target.value)}
+              placeholder="Seu e-mail (opcional, para respondermos)" />
+            <button type="submit" disabled={fbBusy}
+              className="inline-flex min-h-[48px] items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-50">
+              <MessageSquareWarning className="h-5 w-5" /> {fbBusy ? 'Enviando…' : 'Enviar para a HENIZA'}
+            </button>
+          </form>
+          {fbResult && (
+            <p role="status" className={`mt-3 text-sm font-bold ${fbResult.ok ? 'text-[#00FF66]' : 'text-red-300'}`}>
+              {fbResult.message || fbResult.error}
+            </p>
+          )}
+        </section>
+
+        <footer className="mt-10 text-center text-xs leading-relaxed text-slate-500">
+          HENIZA EDUCA · curso livre, sem diploma técnico nem MEC · certificado de conclusão
+          verificável, um por curso, só no fim · suporte em até 1 dia útil: contato@heniza.com
+        </footer>
+      </main>
+    </div>
+  );
+}

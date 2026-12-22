@@ -1028,3 +1028,16 @@ como oficial no site), Facebook Página Heniza Holding
 conta). LinkedIn fora, como ele mandou. Nenhuma função nova.
 
 — Heninho
+
+## 2026-12-22 — Heninho: preços EDUCA e venda dos cursos aberta
+
+Tael aprovou a tabela: IA 67/97/127, Música/Teoria/Pintura 67,
+Fotografia 77, Bordado/Crochê 47, combos IA 197, Cult 97, Art 167,
+EDUCA completa fundadora 397 (10 cursos prontos, inclui OficIA,
+sem SANTÉ). SANTÉ 147 definido mas sem venda até reconstrução e
+revisão. Página nova educa.heniza.com/cursos com compra no Pix
+pelo agente financeiro generalizado por produto/combo (matrícula
+com course_ids/product_id, sessão do aluno com todos os cursos
+comprados). Canal de sugestão/reclamação por curso gravado no
+banco, fila na área admin do AVA; curso atualizável com
+atualizações incluídas nos 12 meses. Nenhuma função nova.

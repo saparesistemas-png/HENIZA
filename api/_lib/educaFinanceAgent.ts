@@ -3,6 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPostgresEnabled, query } from './pg.js';
 import { AI_TIMEOUT_MS, GEMINI_MODELS, extractJson, getGenAIClient, isQuotaError, withTimeout } from './gemini.js';
 import { signToken } from './authTokens.js';
+import { findEducaProduct, type EducaProduct } from './educaPrices.js';
 
 /**
  * Agente financeiro da Turma Fundadora EDUCA OficIA (pedido do Tael,
@@ -153,6 +154,29 @@ async function ensureTable(): Promise<boolean> {
   await query(`ALTER TABLE heniza_educa_enrollments
                  ADD COLUMN IF NOT EXISTS scholarship_code TEXT,
                  ADD COLUMN IF NOT EXISTS expected_amount_cents INTEGER`);
+  // Venda dos cursos/combos EDUCA (2026-12-22): uma matrícula pode
+  // liberar vários cursos; course_id guarda o primeiro, course_ids
+  // a lista completa separada por vírgula, product_id o item comprado.
+  await query(`ALTER TABLE heniza_educa_enrollments
+                 ADD COLUMN IF NOT EXISTS course_ids TEXT,
+                 ADD COLUMN IF NOT EXISTS product_id TEXT`);
+  // Canal de sugestão/reclamação por curso (pedido do Tael,
+  // 2026-12-22): curso atualizável ouve quem estuda. Fila da
+  // administradora, sem função serverless nova.
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_feedback (
+       id TEXT PRIMARY KEY,
+       course_id TEXT NOT NULL,
+       kind TEXT NOT NULL,
+       message TEXT NOT NULL,
+       email TEXT,
+       name TEXT,
+       status TEXT NOT NULL DEFAULT 'open',
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+       resolved_at TIMESTAMPTZ,
+       resolved_by TEXT
+     )`
+  );
   await query(
     `CREATE TABLE IF NOT EXISTS heniza_educa_scholarships (
        id TEXT PRIMARY KEY,
@@ -190,6 +214,23 @@ export type EducaEnrollment = {
   id: string; email: string; name: string; courseId: string;
   status: string; expiresAt: string | null;
 };
+
+/** Todos os cursos com acesso ativo do aluno (união das matrículas). */
+export async function activeEducaCourseIds(email: string): Promise<string[]> {
+  if (!(await ensureTable())) return [];
+  const r = await query(
+    `SELECT course_id, course_ids FROM heniza_educa_enrollments
+      WHERE email = $1 AND status = 'approved' AND expires_at > now()`,
+    [email.trim().toLowerCase()]
+  );
+  const ids = new Set<string>();
+  for (const row of (r?.rows || []) as Record<string, unknown>[]) {
+    String(row.course_ids || row.course_id || '')
+      .split(',').map((x) => x.trim()).filter(Boolean)
+      .forEach((id) => ids.add(id));
+  }
+  return [...ids];
+}
 
 /** Matrícula ativa do aluno EDUCA (guarda de sessão do AVA). */
 export async function activeEducaEnrollment(email: string): Promise<EducaEnrollment | null> {
@@ -251,7 +292,7 @@ async function extractReceipt(imageBase64: string, mimeType: string): Promise<Re
   return null;
 }
 
-async function sendAccessEmail(email: string, name: string, code: string): Promise<boolean> {
+async function sendAccessEmail(email: string, name: string, code: string, productTitle = 'Turma Fundadora OficIA'): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
@@ -262,10 +303,10 @@ async function sendAccessEmail(email: string, name: string, code: string): Promi
         from: process.env.EDUCA_FROM_EMAIL || 'HENIZA EDUCA <educa@heniza.com>',
         reply_to: 'contato@heniza.com',
         to: [email],
-        subject: 'Turma Fundadora OficIA — seu acesso foi liberado',
+        subject: `${productTitle} — seu acesso foi liberado`,
         text:
-          `Olá, ${name}!\n\nSeu pagamento da Turma Fundadora OficIA foi conferido e o curso está liberado por 12 meses.\n\n` +
-          `Seu código de acesso: ${code}\n\nEntre em https://educa.heniza.com, toque em "Turma Fundadora: entrar com código", ` +
+          `Olá, ${name}!\n\nSeu pagamento (${productTitle}) foi conferido e o acesso está liberado por 12 meses.\n\n` +
+          `Seu código de acesso: ${code}\n\nEntre em https://educa.heniza.com, toque em "Entrar com código de acesso", ` +
           `informe este e-mail, o código e crie sua senha. Depois é só entrar com e-mail e senha.\n\n` +
           `Guarde o código: ele é de uso único para criar sua senha. Dúvidas: contato@heniza.com\n\nHENIZA EDUCA`,
       }),
@@ -319,12 +360,13 @@ async function approveEnrollment(id: string, decidedBy: string, onlyPending = fa
             decided_at = now(), decided_by = $4, reason = NULL
       WHERE id = $1 AND status IN ('pending_review', 'approved')
         AND ($5::boolean = false OR status = 'pending_review')
-      RETURNING email, name`,
+      RETURNING email, name, product_id`,
     [id, sha256(code.replace(/-/g, '').toUpperCase()), expires, decidedBy, onlyPending]
   );
   const row = r?.rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;
-  const emailed = await sendAccessEmail(String(row.email), String(row.name), code);
+  const product = findEducaProduct(String(row.product_id || 'turma-fundadora'));
+  const emailed = await sendAccessEmail(String(row.email), String(row.name), code, product?.title || 'HENIZA EDUCA');
   return { code, expiresAt: expires, emailed, email: String(row.email), name: String(row.name) };
 }
 
@@ -772,9 +814,17 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: é nele que o acesso chega.' });
   }
+  const product: EducaProduct | null = findEducaProduct(
+    String(body.productId || 'turma-fundadora'));
+  if (!product || !product.sellable) {
+    return res.status(400).json({ ok: false, error: 'Este curso ainda não está à venda.' });
+  }
   let bolsa: Scholarship | null = null;
-  let expectedCents = TURMA_PRICE_CENTS;
+  let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
+  if (scholarshipCode && product.id !== 'turma-fundadora') {
+    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para a Turma Fundadora OficIA.' });
+  }
   if (scholarshipCode) {
     bolsa = await findScholarship(scholarshipCode);
     const problem = scholarshipProblem(bolsa, email);
@@ -787,10 +837,10 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   if (expectedCents < 500) {
     return res.status(400).json({ ok: false, error: 'Valor final muito baixo para cartão. Pague no Pix aqui em cima.' });
   }
-  const already = await activeEducaEnrollment(email);
-  if (already) {
+  const owned = await activeEducaCourseIds(email);
+  if (product.courseIds.every((id) => owned.includes(id))) {
     return res.status(409).json({ ok: false,
-      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
+      error: 'Este e-mail já tem acesso ativo a tudo que este item libera. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }
   if (!(await ensureAsaasWebhook())) {
     return res.status(503).json({ ok: false,
@@ -800,11 +850,12 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   const inserted = await query(
     `INSERT INTO heniza_educa_enrollments
        (id, email, name, course_id, status, amount_cents, extracted, reason,
-        scholarship_code, expected_amount_cents)
-     VALUES ($1,$2,$3,$4,'pending_review',$5,$6::jsonb,$7,$8,$9) RETURNING id`,
-    [id, email, name, TURMA_COURSE_ID, expectedCents,
+        scholarship_code, expected_amount_cents, course_ids, product_id)
+     VALUES ($1,$2,$3,$4,'pending_review',$5,$6::jsonb,$7,$8,$9,$10,$11) RETURNING id`,
+    [id, email, name, product.courseIds[0], expectedCents,
      JSON.stringify({ provider: 'asaas', installments }),
-     'Cartão Asaas aguardando confirmação', bolsa?.code || null, expectedCents]
+     'Cartão Asaas aguardando confirmação', bolsa?.code || null, expectedCents,
+     product.courseIds.join(','), product.id]
   );
   if (!inserted?.rows[0]) {
     return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou pague no Pix.' });
@@ -826,10 +877,12 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
     customer: customerId,
     billingType: 'CREDIT_CARD',
     dueDate: due,
-    description: 'HENIZA EDUCA — Turma Fundadora OficIA (curso livre, 12 meses)',
+    description: `HENIZA EDUCA — ${product.title} (curso livre, 12 meses)`,
     externalReference: id,
     callback: {
-      successUrl: 'https://educa.heniza.com/turma-fundadora?cartao=ok',
+      successUrl: product.id === 'turma-fundadora'
+        ? 'https://educa.heniza.com/turma-fundadora?cartao=ok'
+        : 'https://educa.heniza.com/cursos?cartao=ok',
       autoRedirect: true,
     },
   };
@@ -974,11 +1027,12 @@ export async function educaFinanceHandler(
 
   if (action === 'queue' || action === 'approve' || action === 'reject' ||
       action === 'bank-pair-activate' || action === 'bank-pair-revoke' ||
-      action === 'scholarship-create' || action === 'scholarship-cancel') {
+      action === 'scholarship-create' || action === 'scholarship-cancel' ||
+      action === 'feedback-resolve') {
     if (!adminEmail) return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora confere comprovantes.' });
     if (action === 'queue') {
       const r = await query(
-        `SELECT id, email, name, status, amount_cents, tx_id, reason, created_at, decided_at, decided_by, expires_at
+        `SELECT id, email, name, status, amount_cents, tx_id, reason, created_at, decided_at, decided_by, expires_at, product_id, expected_amount_cents
            FROM heniza_educa_enrollments ORDER BY created_at DESC LIMIT 50`
       );
       const pairings = await query(
@@ -1002,9 +1056,14 @@ export async function educaFinanceHandler(
            JOIN heniza_educa_scholarships s ON s.id = u.scholarship_id
           ORDER BY u.created_at DESC LIMIT 50`
       );
+      const feedback = await query(
+        `SELECT id, course_id, kind, message, email, name, status, created_at
+           FROM heniza_educa_feedback ORDER BY created_at DESC LIMIT 100`
+      );
       return res.status(200).json({ ok: true, enrollments: r?.rows || [],
         bankPairings: pairings?.rows || [], bankConfirmations: confirmations?.rows || [],
-        scholarships: scholarships?.rows || [], scholarshipUses: scholarshipUses?.rows || [] });
+        scholarships: scholarships?.rows || [], scholarshipUses: scholarshipUses?.rows || [],
+        feedback: feedback?.rows || [] });
     }
     if (action === 'bank-pair-activate' || action === 'bank-pair-revoke') {
       const pid = String(body.id || '');
@@ -1036,7 +1095,7 @@ export async function educaFinanceHandler(
         return res.status(404).json({ ok: false, error: 'Pareamento expirado ou não encontrado. Peça ao Heninho para reiniciar o pareamento e toque de novo.' });
       }
       return res.status(200).json({ ok: true,
-        message: 'Ponte ativada ✓ notificação de Pix de R$ 97 confirmada pelo Heninho libera o caso compatível da fila.' });
+        message: 'Ponte ativada ✓ notificação de Pix confirmada pelo Heninho libera o caso compatível da fila pelo valor esperado.' });
     }
     if (action === 'scholarship-create') {
       const percent = Math.round(Number(body.percent));
@@ -1088,6 +1147,15 @@ export async function educaFinanceHandler(
       if (!r?.rows[0]) return res.status(404).json({ ok: false, error: 'Bolsa não encontrada ou já cancelada.' });
       return res.status(200).json({ ok: true, message: 'Bolsa cancelada. Quem já entrou não perde o acesso.' });
     }
+    if (action === 'feedback-resolve') {
+      const r = await query(
+        `UPDATE heniza_educa_feedback
+            SET status = 'resolved', resolved_at = now(), resolved_by = $2
+          WHERE id = $1 AND status = 'open' RETURNING id`,
+        [String(body.id || ''), adminEmail]);
+      if (!r?.rows[0]) return res.status(404).json({ ok: false, error: 'Sugestão não encontrada ou já resolvida.' });
+      return res.status(200).json({ ok: true, message: 'Sugestão marcada como resolvida.' });
+    }
     const id = String(body.id || '');
     if (action === 'reject') {
       const r = await query(
@@ -1101,6 +1169,39 @@ export async function educaFinanceHandler(
     const approved = await approveEnrollment(id, adminEmail);
     if (!approved) return res.status(404).json({ ok: false, error: 'Matrícula não encontrada.' });
     return res.status(200).json({ ok: true, message: `Acesso liberado para ${approved.email}${approved.emailed ? ' e código enviado por e-mail' : ''}.` });
+  }
+
+  if (action === 'feedback-submit') {
+    if (rateLimited(req, 'feedback', 10)) {
+      return res.status(429).json({ ok: false, error: 'Muitos envios seguidos. Aguarde alguns minutos.' });
+    }
+    const courseId = String(body.courseId || '').slice(0, 80);
+    const kind = body.kind === 'reclamacao' ? 'reclamacao' : 'sugestao';
+    const message = String(body.message || '').trim().slice(0, 2000);
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+    const name = String(body.name || '').trim().slice(0, 120);
+    const known = findEducaProduct(courseId)
+      || { courseIds: [courseId] };
+    if (!known.courseIds.includes(courseId) || courseId.length < 3) {
+      return res.status(400).json({ ok: false, error: 'Escolha o curso da sugestão.' });
+    }
+    if (message.length < 10) {
+      return res.status(400).json({ ok: false, error: 'Conte um pouco mais (pelo menos 10 caracteres) para a gente entender e melhorar.' });
+    }
+    if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return res.status(400).json({ ok: false, error: 'E-mail inválido. Corrija ou envie sem e-mail.' });
+    }
+    const inserted = await query(
+      `INSERT INTO heniza_educa_feedback (id, course_id, kind, message, email, name)
+       VALUES ($1,$2,$3,$4,$5,$6) RETURNING id`,
+      [newId(), courseId, kind, message, email || null, name || null]);
+    if (!inserted?.rows[0]) {
+      return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou fale com contato@heniza.com.' });
+    }
+    return res.status(200).json({ ok: true,
+      message: kind === 'reclamacao'
+        ? 'Reclamação registrada. A HENIZA lê todas e responde pelo e-mail informado.'
+        : 'Sugestão registrada. Obrigado — curso bom é curso que ouve quem estuda.' });
   }
 
   if (action === 'scholarship-check') {
@@ -1218,12 +1319,24 @@ export async function educaFinanceHandler(
   if (!name) return res.status(400).json({ ok: false, error: 'Informe seu nome.' });
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: é nele que o acesso chega.' });
 
+  // Produto comprado (curso, combo ou Turma): preço e cursos vêm da
+  // tabela aprovada no servidor, nunca do cliente. SANTÉ não vende.
+  const product: EducaProduct | null = findEducaProduct(
+    String(body.productId || 'turma-fundadora'));
+  if (!product || !product.sellable) {
+    return res.status(400).json({ ok: false,
+      error: 'Este curso ainda não está à venda. Veja os cursos abertos em educa.heniza.com/cursos.' });
+  }
   // Bolsa de estudo: código conferido no servidor antes de qualquer
   // liberação. Integral não passa pela ponte nem pede comprovante.
+  // Bolsa vale só para a Turma Fundadora.
   let bolsa: Scholarship | null = null;
-  let expectedCents = TURMA_PRICE_CENTS;
+  let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
   if (scholarshipCode) {
+    if (product.id !== 'turma-fundadora') {
+      return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para a Turma Fundadora OficIA.' });
+    }
     bolsa = await findScholarship(scholarshipCode);
     const problem = scholarshipProblem(bolsa, email);
     if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
@@ -1232,10 +1345,10 @@ export async function educaFinanceHandler(
   const integral = Boolean(bolsa && bolsa.percent === 100);
 
   if (integral && bolsa) {
-    const alreadyIntegral = await activeEducaEnrollment(email);
-    if (alreadyIntegral) {
+    const ownedIntegral = await activeEducaCourseIds(email);
+    if (product.courseIds.every((id) => ownedIntegral.includes(id))) {
       return res.status(409).json({ ok: false,
-        error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
+        error: 'Este e-mail já tem acesso ativo a este curso. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
     }
     if (!(await consumeScholarshipSeat(bolsa, email))) {
       return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com contato@heniza.com.' });
@@ -1244,9 +1357,10 @@ export async function educaFinanceHandler(
     const inserted = await query(
       `INSERT INTO heniza_educa_enrollments
          (id, email, name, course_id, status, amount_cents,
-          scholarship_code, expected_amount_cents, reason)
-       VALUES ($1,$2,$3,$4,'pending_review',0,$5,0,'Bolsa integral') RETURNING id`,
-      [id, email, name, TURMA_COURSE_ID, bolsa.code]);
+          scholarship_code, expected_amount_cents, reason, course_ids, product_id)
+       VALUES ($1,$2,$3,$4,'pending_review',0,$5,0,'Bolsa integral',$6,$7) RETURNING id`,
+      [id, email, name, product.courseIds[0], bolsa.code,
+       product.courseIds.join(','), product.id]);
     if (!inserted?.rows[0]) {
       return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou fale com contato@heniza.com.' });
     }
@@ -1258,7 +1372,7 @@ export async function educaFinanceHandler(
     }
     return res.status(200).json({ ok: true, status: 'approved', accessCode: approved.code,
       emailed: approved.emailed, expiresAt: approved.expiresAt,
-      message: 'Bolsa integral aplicada e curso liberado! Guarde seu código de acesso: ele cria sua senha uma única vez.' });
+      message: `Bolsa integral aplicada e curso liberado! Guarde seu código de acesso: ele cria sua senha uma única vez.` });
   }
 
   if (!['image/jpeg', 'image/png', 'image/webp'].includes(mimeType) || image.length < 1000) {
@@ -1275,10 +1389,10 @@ export async function educaFinanceHandler(
     return res.status(409).json({ ok: false,
       error: 'Este comprovante já foi enviado. Se o acesso não chegou, fale com contato@heniza.com.' });
   }
-  const already = await activeEducaEnrollment(email);
-  if (already) {
+  const ownedCard = await activeEducaCourseIds(email);
+  if (product.courseIds.every((id) => ownedCard.includes(id))) {
     return res.status(409).json({ ok: false,
-      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
+      error: 'Este e-mail já tem acesso ativo a tudo que este item libera. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }
 
   if (bolsa && !(await consumeScholarshipSeat(bolsa, email))) {
@@ -1292,13 +1406,14 @@ export async function educaFinanceHandler(
   const inserted = await query(
     `INSERT INTO heniza_educa_enrollments
        (id, email, name, course_id, status, amount_cents, tx_id, receipt_hash, extracted, reason,
-        scholarship_code, expected_amount_cents)
-     VALUES ($1,$2,$3,$4,'pending_review',$5,$6,$7,$8::jsonb,$9,$10,$11)
+        scholarship_code, expected_amount_cents, course_ids, product_id)
+     VALUES ($1,$2,$3,$4,'pending_review',$5,$6,$7,$8::jsonb,$9,$10,$11,$12,$13)
      ON CONFLICT (tx_id) DO NOTHING RETURNING id`,
-    [id, email, name, TURMA_COURSE_ID, extracted?.amountCents ?? null,
+    [id, email, name, product.courseIds[0], extracted?.amountCents ?? null,
      extracted?.txId || null, receiptHash,
      JSON.stringify(extracted || {}), verdict.reasons.join(' ') || null,
-     bolsa?.code || null, expectedCents]
+     bolsa?.code || null, expectedCents,
+     product.courseIds.join(','), product.id]
   );
   if (!inserted) {
     return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou envie para contato@heniza.com.' });
@@ -1318,7 +1433,7 @@ export async function educaFinanceHandler(
       if (approvedByBank) {
         return res.status(200).json({ ok: true, status: 'approved', accessCode: approvedByBank.code,
           emailed: approvedByBank.emailed, expiresAt: approvedByBank.expiresAt,
-          message: 'Pix confirmado pelo banco e curso liberado! Guarde seu código de acesso: ele cria sua senha uma única vez.' });
+          message: `Pix confirmado pelo banco e acesso liberado (${product.title})! Guarde seu código de acesso: ele cria sua senha uma única vez.` });
       }
     }
     return res.status(200).json({ ok: true, status: 'pending_review',
@@ -1332,5 +1447,5 @@ export async function educaFinanceHandler(
   }
   return res.status(200).json({ ok: true, status: 'approved', accessCode: approved.code,
     emailed: approved.emailed, expiresAt: approved.expiresAt,
-    message: 'Pagamento conferido e curso liberado! Guarde seu código de acesso: ele cria sua senha uma única vez.' });
+    message: `Pagamento conferido e acesso liberado (${product.title})! Guarde seu código de acesso: ele cria sua senha uma única vez.` });
 }

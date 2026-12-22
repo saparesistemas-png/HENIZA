@@ -4,6 +4,7 @@ import { DaughterLogo } from './HenizaBrand';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
 import { BrandModelLibrary } from './BrandModels';
 import { isCourseRebuilding, REBUILDING_LABEL } from '../../api/_lib/courseStatus';
+import { findEducaProduct, formatBRL } from '../../api/_lib/educaPrices';
 
 /**
  * HENIZA EDUCA — filha da Holding dedicada a formar pessoas.
@@ -32,8 +33,8 @@ const TRAILS = [
     door: 'Tech · Oficina e IA',
     color: '#00FF66',
     ready: true,
-    badge: 'OficIA no ar · IA em reconstrução',
-    text: 'OficIA — da recepção à entrega está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) está em reconstrução para o mesmo padrão — introdução gratuita aberta, sem promessa de padrão antes da hora.',
+    badge: 'OficIA e IA Tech à venda',
+    text: 'OficIA — da recepção à entrega está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) foi reconstruída para o mesmo padrão e está à venda no Pix, com introdução gratuita aberta.',
   },
   {
     door: 'Cult · Música e Teoria',
@@ -44,10 +45,10 @@ const TRAILS = [
   },
   {
     door: 'Art · Pintura, Fotografia, Bordado e Crochê',
-    badge: 'em reconstrução',
+    badge: 'à venda no Pix',
     color: '#FB923C',
     ready: true,
-    text: 'Quatro cursos livres em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e didática aprofundada): Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres reconstruídos no padrão HENIZA, à venda no Pix (cena 3D, esquemático, apostila desenhada e didática aprofundada): Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
   },
   {
     door: 'SANTÉ · Gestão de clínicas de estética',
@@ -107,8 +108,17 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               Turma Fundadora OficIA · R$ 97 no Pix
             </a>
           </div>
+          <div className="mt-3">
+            <a
+              href="/cursos"
+              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-[#00FF66]/60 px-6 py-3.5 text-sm font-black uppercase tracking-wider text-[#00FF66] transition hover:bg-[#00FF66]/10"
+            >
+              Todos os cursos e combos · a partir de R$ 47 no Pix
+            </a>
+          </div>
           <p className="mt-2 text-xs text-slate-500">
             Introduções gratuitas sem login. Quem já é da rede entra com o mesmo login HENIZA.
+            Cursos atualizáveis: atualizações incluídas nos 12 meses de acesso.
           </p>
         </section>
 
@@ -137,6 +147,20 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
                 <span>
                   <span className="block text-[10px] font-black uppercase tracking-widest text-slate-500">{intro.trail}</span>
                   <span className="block text-sm font-black leading-snug text-white">{intro.title}</span>
+                  {(() => {
+                    const product = findEducaProduct(intro.slug)
+                      || (intro.slug === 'diagnostico-automotivo-essencial'
+                        ? findEducaProduct('turma-fundadora') : null);
+                    return product?.sellable ? (
+                      <span className="mt-1 block text-xs font-black text-[#00FF66]">
+                        Curso completo {formatBRL(product.priceCents)} no Pix
+                      </span>
+                    ) : (
+                      <span className="mt-1 block text-xs font-bold text-slate-400">
+                        Venda abre após reconstrução e revisão
+                      </span>
+                    );
+                  })()}
                   {isCourseRebuilding(intro.slug) && (
                     <span className="mt-1 inline-block rounded-full border border-amber-400/60 bg-amber-400/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-200">
                       🏗️ {REBUILDING_LABEL}
