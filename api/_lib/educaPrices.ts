@@ -4,8 +4,8 @@
  * Preço de lançamento no Pix; preço cheio futuro é âncora verdadeira
  * (entra em vigor ao fim do lançamento). SANTÉ tem preço definido
  * mas NÃO está à venda até reconstrução + revisão terminarem.
- * Combo EDUCA completa fundadora: 10 cursos prontos (9 novos +
- * OficIA/Turma Fundadora), sem SANTÉ — dito na tela.
+ * Combo EDUCA completa: 10 cursos prontos (9 novos +
+ * OficIA), sem SANTÉ — dito na tela.
  */
 
 export type EducaProduct = {
@@ -23,7 +23,7 @@ export type EducaProduct = {
 export const OFICIA_COURSE_ID = 'diagnostico-automotivo-essencial';
 
 export const EDUCA_PRODUCTS: EducaProduct[] = [
-  { id: 'turma-fundadora', title: 'Turma Fundadora OficIA — da recepção à entrega', trail: 'Tech',
+  { id: 'turma-fundadora', title: 'OficIA — da recepção à entrega', trail: 'Tech',
     courseIds: [OFICIA_COURSE_ID], priceCents: 9700, fullPriceCents: 9700, sellable: true },
   { id: 'ia-tech-comecando-sem-mito', title: 'IA Tech — começando sem mito', trail: 'Tech',
     courseIds: ['ia-tech-comecando-sem-mito'], priceCents: 6700, fullPriceCents: 12700, sellable: true },
@@ -59,14 +59,14 @@ export const EDUCA_PRODUCTS: EducaProduct[] = [
     courseIds: ['pintura-art-do-olhar-a-obra', 'fotografia-art-do-olhar-ao-portfolio',
       'bordado-art-do-risco-a-peca', 'croche-art-do-fio-a-peca'],
     priceCents: 16700, fullPriceCents: 23800, sellable: true, combo: true },
-  { id: 'combo-educa-completa', title: 'EDUCA completa fundadora (10 cursos)', trail: 'EDUCA',
+  { id: 'combo-educa-completa', title: 'EDUCA completa (10 cursos)', trail: 'EDUCA',
     courseIds: [OFICIA_COURSE_ID, 'ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto',
       'ia-tech-arquitetura-e-governanca', 'musica-cult-da-ideia-ao-lancamento',
       'teoria-musical-cult-do-som-ao-arranjo', 'pintura-art-do-olhar-a-obra',
       'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca',
       'croche-art-do-fio-a-peca'],
     priceCents: 39700, fullPriceCents: 76000, sellable: true, combo: true,
-    note: 'Inclui a Turma Fundadora OficIA e os 9 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
+    note: 'Inclui o curso OficIA — da recepção à entrega e os 9 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
 ];
 
 export function findEducaProduct(id: string): EducaProduct | null {

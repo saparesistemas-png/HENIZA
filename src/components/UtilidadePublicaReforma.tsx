@@ -236,7 +236,7 @@ export default function UtilidadePublicaReforma() {
           </p>
           <p className="mt-4 flex flex-wrap gap-3 text-sm font-bold">
             <a className="text-tech-destaque hover:underline" href="https://educa.heniza.com/introducoes">Introduções gratuitas da HENIZA EDUCA</a>
-            <a className="text-tech-destaque hover:underline" href="https://educa.heniza.com/turma-fundadora">Turma Fundadora do curso OficIA</a>
+            <a className="text-tech-destaque hover:underline" href="https://educa.heniza.com/turma-fundadora">curso OficIA — da recepção à entrega</a>
           </p>
         </section>
       </div>

@@ -95,7 +95,7 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
     url: 'https://educa.heniza.com/',
   },
   'turma-fundadora': {
-    title: 'Turma Fundadora OficIA — curso completo por R$ 97 | HENIZA EDUCA',
+    title: 'OficIA — da recepção à entrega — curso completo por R$ 97 | HENIZA EDUCA',
     description: 'OficIA — da recepção à entrega: 57 lições, apostila ilustrada e certificado verificável. Curso livre, 12 meses de acesso, R$ 97 no Pix, garantia de 7 dias.',
     url: 'https://educa.heniza.com/turma-fundadora',
   },

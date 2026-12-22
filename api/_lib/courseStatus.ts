@@ -7,7 +7,7 @@
  * nas superfícies públicas como "em reconstrução": introdução
  * gratuita continua funcionando, aluno já matriculado mantém acesso
  * integral no AVA, e nenhuma tela promete padrão que o curso ainda
- * não tem. OficIA/Turma Fundadora não estão nesta lista.
+ * não tem. OficIA não está nesta lista.
  *
  * Fonte única: API (introduções) e front (EducaHome, filhas, AVA)
  * importam daqui. Quando um curso for reconstruído e verificado,

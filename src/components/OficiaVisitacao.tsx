@@ -431,11 +431,11 @@ export default function OficiaVisitacao() {
                 target="_blank"
                 rel="noopener"
               >
-                Conhecer a Turma Fundadora do curso
+                Conhecer o curso OficIA
               </a>
             </div>
             <p className="vst-fine">
-              Introdução gratuita e Turma Fundadora são do <strong>curso</strong> OficIA, não da
+              Introdução gratuita e o curso são do <strong>curso</strong> OficIA, não da
               gestora. A OficIA gestora tem teste grátis de 7 dias aberto em oficia.heniza.com.
             </p>
           </div>

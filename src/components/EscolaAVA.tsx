@@ -489,7 +489,7 @@ export default function EscolaAVA() {
       });
       let json = await res.json().catch(() => null);
       if (!res.ok || !json?.ok || !json?.token) {
-        // Aluno externo da Turma Fundadora entra com e-mail + senha
+        // Aluno externo do curso OficIA entra com e-mail + senha
         // criada a partir do código de acesso.
         const resAluno = await fetch('/api/educa-finance', {
           method: 'POST',

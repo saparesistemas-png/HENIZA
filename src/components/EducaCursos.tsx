@@ -6,7 +6,7 @@ import { EDUCA_PRODUCTS, formatBRL, type EducaProduct } from '../../api/_lib/edu
 /**
  * HENIZA EDUCA — cursos à venda (tabela aprovada pelo Tael em
  * 2026-12-22). Compra no Pix pix@heniza.com com o mesmo agente
- * financeiro da Turma Fundadora, generalizado por curso/combo:
+ * financeiro do curso OficIA, generalizado por curso/combo:
  * comprovante conferido libera código de acesso por 12 meses.
  * SANTÉ aparece com preço definido mas sem venda até reconstrução
  * e revisão terminarem. Cartão só aparece se o servidor confirmar

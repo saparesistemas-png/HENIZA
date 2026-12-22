@@ -15,7 +15,7 @@ import {
 import { DaughterLogo } from './HenizaBrand';
 
 /**
- * Turma Fundadora EDUCA OficIA — primeira oferta da HENIZA EDUCA,
+ * OficIA — da recepção à entrega, primeira oferta da HENIZA EDUCA,
  * aprovada pelo Tael em 2026-12-20: venda no CPF, R$ 97 no Pix,
  * chave pix@heniza.com (cadastrada por ele no banco dele).
  * Página honesta: curso livre, sem diploma nem MEC, sem aluno,
@@ -266,7 +266,7 @@ export default function EducaTurmaFundadora() {
             <DaughterLogo id="educa" size={56} />
           </div>
           <p className="mt-5 text-[11px] font-black uppercase tracking-[0.25em] text-[#FACC15]">
-            Turma Fundadora · HENIZA EDUCA
+            HENIZA EDUCA
           </p>
           <h1 className="mt-2 text-4xl font-black tracking-tight text-white font-display sm:text-5xl">
             OficIA — da recepção <span className="text-[#FACC15]">à entrega</span>
@@ -288,7 +288,7 @@ export default function EducaTurmaFundadora() {
               href="#pagamento"
               className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(250,204,21,0.35)] transition hover:opacity-90"
             >
-              <GraduationCap className="h-5 w-5" /> Quero entrar na Turma Fundadora
+              <GraduationCap className="h-5 w-5" /> Quero entrar no curso
             </a>
             <p className="mt-2 text-xs text-slate-500">
               Sem mensalidade e sem renovação automática.
@@ -461,7 +461,7 @@ export default function EducaTurmaFundadora() {
                       <p className="mt-2 text-slate-300">
                         {result.emailed ? 'Também enviamos para seu e-mail. ' : ''}
                         Entre em <a className="font-black text-[#FACC15] hover:underline" href="/">educa.heniza.com</a>,
-                        toque em “Turma Fundadora: entrar com código”, informe seu e-mail, o código e crie sua senha.
+                        toque em “Entrar com código de acesso”, informe seu e-mail, o código e crie sua senha.
                         O código é de uso único para criar a senha; guarde até entrar.
                       </p>
                     </>
@@ -524,7 +524,7 @@ export default function EducaTurmaFundadora() {
         </section>
 
         <p className="mt-10 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
-          HENIZA EDUCA · Turma Fundadora OficIA · educa.heniza.com
+          HENIZA EDUCA · OficIA — da recepção à entrega · educa.heniza.com
         </p>
         <p className="mt-3 text-center text-xs text-slate-400">
           <a href="https://www.heniza.com/privacidade.html" className="underline">Privacidade</a>

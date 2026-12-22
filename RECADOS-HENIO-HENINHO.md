@@ -1041,3 +1041,14 @@ com course_ids/product_id, sessão do aluno com todos os cursos
 comprados). Canal de sugestão/reclamação por curso gravado no
 banco, fila na área admin do AVA; curso atualizável com
 atualizações incluídas nos 12 meses. Nenhuma função nova.
+
+## 2026-12-22 — Heninho: oferta renomeada para OficIA — da recepção à entrega
+
+Tael decidiu: "Turma Fundadora" sai como nome público da oferta; o
+curso é "OficIA — da recepção à entrega". URL
+educa.heniza.com/turma-fundadora e id interno do produto mantidos
+para não quebrar links divulgados nem matrículas; só o nome
+exibido mudou (página de venda, home EDUCA, /cursos, introduções,
+termos, meta/OG, e-mail de acesso, combo EDUCA completa sem
+"fundadora"). Preço R$ 97 Pix, garantia 7 dias e agente
+financeiro intactos.

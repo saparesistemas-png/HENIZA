@@ -990,7 +990,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'educa-finance') {
-    // Agente financeiro da Turma Fundadora: submit/redeem/login são
+    // Agente financeiro do curso OficIA: submit/redeem/login são
     // públicos (com limite de ritmo); fila/conferência só com sessão
     // platformAdmin válida, resolvida aqui e passada como e-mail.
     const body = parseBody(req);

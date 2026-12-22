@@ -1,7 +1,7 @@
 /**
  * Meta por superfície no HTML servido (auditoria 2026-12-21).
  * Buscador e prévia de WhatsApp/X/Facebook não rodam JS: sem isto, toda
- * filha e a página de venda da Turma Fundadora apareciam como a Holding.
+ * filha e a página de venda do curso OficIA apareciam como a Holding.
  * O build gera dist/meta/<slug>.html (mesma SPA, title/OG próprios);
  * este middleware só entrega a variante certa nas rotas públicas abaixo.
  * Login, API e demais rotas não passam por aqui (matcher fechado).

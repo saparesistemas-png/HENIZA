@@ -6,7 +6,7 @@ import { signToken } from './authTokens.js';
 import { findEducaProduct, type EducaProduct } from './educaPrices.js';
 
 /**
- * Agente financeiro da Turma Fundadora EDUCA OficIA (pedido do Tael,
+ * Agente financeiro do curso OficIA EDUCA (pedido do Tael,
  * 2026-12-20): comprovante Pix chegou, curso liberou — sem empacar
  * na conferência manual. O agente lê o comprovante (Gemini grátis),
  * confere valor/recebedor/data/ID e libera na hora com código de
@@ -292,7 +292,7 @@ async function extractReceipt(imageBase64: string, mimeType: string): Promise<Re
   return null;
 }
 
-async function sendAccessEmail(email: string, name: string, code: string, productTitle = 'Turma Fundadora OficIA'): Promise<boolean> {
+async function sendAccessEmail(email: string, name: string, code: string, productTitle = 'OficIA — da recepção à entrega'): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
@@ -739,7 +739,7 @@ async function ensureAsaasWebhook(): Promise<boolean> {
   const created = await asaasFetch('/webhooks', {
     method: 'POST',
     body: {
-      name: 'HENIZA EDUCA Turma Fundadora',
+      name: 'HENIZA EDUCA OficIA',
       url: ASAAS_WEBHOOK_URL,
       email: 'contato@heniza.com',
       enabled: true,
@@ -823,7 +823,7 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
   if (scholarshipCode && product.id !== 'turma-fundadora') {
-    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para a Turma Fundadora OficIA.' });
+    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para o curso OficIA — da recepção à entrega.' });
   }
   if (scholarshipCode) {
     bolsa = await findScholarship(scholarshipCode);
@@ -1329,13 +1329,13 @@ export async function educaFinanceHandler(
   }
   // Bolsa de estudo: código conferido no servidor antes de qualquer
   // liberação. Integral não passa pela ponte nem pede comprovante.
-  // Bolsa vale só para a Turma Fundadora.
+  // Bolsa vale só para o curso OficIA.
   let bolsa: Scholarship | null = null;
   let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
   if (scholarshipCode) {
     if (product.id !== 'turma-fundadora') {
-      return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para a Turma Fundadora OficIA.' });
+      return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para o curso OficIA — da recepção à entrega.' });
     }
     bolsa = await findScholarship(scholarshipCode);
     const problem = scholarshipProblem(bolsa, email);

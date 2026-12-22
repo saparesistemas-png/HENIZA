@@ -19,7 +19,7 @@ export type TokenPayload = {
   workshopName?: string;
   /** Só HENIZA (login env). Gestor de oficina NÃO é platformAdmin. */
   platformAdmin?: boolean;
-  /** Aluno externo EDUCA (Turma Fundadora): só entra no AVA, no curso comprado. */
+  /** Aluno externo EDUCA (curso OficIA): só entra no AVA, no curso comprado. */
   educaStudent?: boolean;
   /** Versão da sessão do usuário: trocar setor/senha/desativar sobe a
    *  versão no cadastro e o token antigo cai na guarda de sessão. */
