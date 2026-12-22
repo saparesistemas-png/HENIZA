@@ -825,16 +825,7 @@ function AppMain() {
                 >
                   Instruções
                 </button>
-                <button
-                  onClick={() => handleNavigate('parceiro')}
-                  className={`px-2.5 py-1 rounded text-[10px] font-mono font-bold cursor-pointer transition whitespace-nowrap ${
-                    activeView === 'parceiro' 
-                      ? 'bg-amber-400 text-black shadow-[0_0_8px_rgba(245,158,11,0.25)]' 
-                      : 'text-slate-400 hover:text-white bg-tech-cartao border border-tech-borda'
-                  }`}
-                >
-                  Ser Parceiro
-                </button>
+                {/* Ser Parceiro escondido (regra 2026-12-22): formulário não enviava nada. Cadastro real é o teste grátis. */}
               </div>
             </div>
           </div>

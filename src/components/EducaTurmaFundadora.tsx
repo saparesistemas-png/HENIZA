@@ -501,7 +501,7 @@ export default function EducaTurmaFundadora() {
               Nesta fase, a venda é feita por pessoa física: {RECEIVER}, fundador da HENIZA.
               {cardEnabled
               ? 'O pagamento pode ser Pix ou cartão de crédito pelo Asaas.'
-              : 'Hoje o pagamento é no Pix; o cartão de crédito pelo Asaas entra quando estiver ativo nesta página.'} No Pix, o comprovante enviado nesta página é conferido na hora:
+              : 'O pagamento é no Pix.'} No Pix, o comprovante enviado nesta página é conferido na hora:
               batendo valor, recebedor e data, o acesso libera imediatamente para o e-mail
               informado; caso contrário, a HENIZA confere à mão em até 1 dia útil.
             </p>

@@ -127,43 +127,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             <ArrowRight className="w-4 h-4" />
           </div>
         </button>
-
-        {/* BOTÃO 3: SER PARCEIRO (ABERTO A TODOS) */}
-        <button
-          onClick={() => onNavigate('parceiro')}
-          className="group relative bg-gradient-to-b from-tech-cartao to-[#110F0A] border-2 border-slate-700/80 hover:border-amber-400 rounded-2xl p-4 sm:p-5 md:p-6 text-left transition-all duration-300 hover:shadow-[0_0_30px_rgba(245,158,11,0.3)] hover:-translate-y-1 cursor-pointer flex flex-col justify-between overflow-hidden"
-        >
-          <div className="absolute top-0 right-0 w-28 h-28 bg-amber-500/10 rounded-full blur-2xl pointer-events-none group-hover:bg-amber-500/20 transition duration-300" />
-          <div className="absolute top-0 inset-x-0 h-1 bg-amber-400 shadow-[0_0_10px_rgba(245,158,11,0.8)]" />
-
-          <div>
-            <div className="flex items-center justify-between mb-4">
-              <div className="w-13 h-13 rounded-xl bg-amber-500/15 border border-amber-400/40 flex items-center justify-center text-amber-400 group-hover:scale-110 group-hover:bg-amber-400 group-hover:text-tech-fundo transition duration-300 shadow-[0_0_15px_rgba(245,158,11,0.2)]">
-                <Handshake className="w-6 h-6" />
-              </div>
-
-              <span className="inline-flex items-center gap-1 text-[10px] font-mono font-bold text-slate-300 bg-slate-800/80 px-2 py-0.5 rounded-full border border-slate-700">
-                Acesso Aberto
-              </span>
-            </div>
-
-            <span className="text-[10px] font-mono font-black text-amber-400 uppercase tracking-widest block mb-1">
-              Oficinas e frotas
-            </span>
-            <h3 className="text-lg sm:text-xl font-black text-white font-display tracking-tight group-hover:text-amber-300 transition">
-              Seja um Parceiro
-            </h3>
-
-            <p className="text-xs text-slate-400 mt-2.5 leading-relaxed">
-              Cadastre sua oficina, funilaria ou frota para receber serviço com diagnóstico, orçamento e aprovação organizados do balcão à entrega.
-            </p>
-          </div>
-
-          <div className="mt-6 pt-4 border-t border-tech-borda flex items-center justify-between text-amber-400 font-black text-xs font-mono uppercase tracking-wider group-hover:translate-x-1 transition">
-            <span>Cadastrar minha oficina</span>
-            <ArrowRight className="w-4 h-4" />
-          </div>
-        </button>
+        {/* Ser Parceiro escondido (regra 2026-12-22): formulário não enviava nada. */}
 
       </div>
 

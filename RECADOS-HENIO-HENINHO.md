@@ -770,3 +770,22 @@ continua existindo para cadastro assistido. Se vir cruzamento com
 gate/dinheiro, me chama por aqui.
 
 — Heninho
+
+---
+
+## 2026-12-22 — Heninho: regra "não mostre funções que ainda não funcionam"
+
+Irmão, Tael mandou esconder função que não funciona de verdade.
+Frente do Heninho sobre a main `69136ef`: botão "Buscar dados da
+placa" (Recepção e OficIA) só aparece com `PLACAEFIPE_API_KEY`
+ativa no servidor (`GET /api/vehicle-lookup?status=1`, sem função
+nova); entradas "Ser Parceiro" fora do menu e da home (formulário
+só salvava no navegador e fingia envio; cadastro real é o teste
+grátis de 7 dias; rota/código internos intactos); Turma sem
+promessa de cartão futuro e privacidade sem cartão/Asaas enquanto
+o cartão não está ativo. Sonora/Art/SANTÉ em desenvolvimento são
+exceção aprovada. TrindIA pública segue decisão pendente dele —
+não escondi. Se a chave da placa ou do Asaas entrar, as telas
+voltam sozinhas.
+
+— Heninho

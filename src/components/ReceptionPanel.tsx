@@ -93,6 +93,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
   const [plateMsg, setPlateMsg] = useState('');
   const [fipeChoice, setFipeChoice] = useState(0);
   const [plateUsage, setPlateUsage] = useState<{ external: number; cached: number } | null>(null);
+  const [plateConfigured, setPlateConfigured] = useState(false);
   const [copied, setCopied] = useState(false);
   const fileRefs = useRef<Record<string, HTMLInputElement | null>>({});
 
@@ -249,6 +250,10 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
 
   useEffect(() => {
     if (!open) return;
+    fetch('/api/vehicle-lookup?status=1', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((j) => setPlateConfigured(Boolean(j?.configured)))
+      .catch(() => setPlateConfigured(false));
     fetch('/api/vehicle-lookup?usage=1', { headers: authHeaders() })
       .then((r) => r.json())
       .then((j) => { if (j?.ok) setPlateUsage(j.usage); })
@@ -456,6 +461,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
                     {history[0].odometerKm ? ` · ${Number(history[0].odometerKm).toLocaleString('pt-BR')} km` : ''}.
                   </p>
                 )}
+                {plateConfigured && (
                 <div className="flex flex-wrap items-center gap-2 mt-2">
                   <button type="button" disabled={busy === 'placa-busca' || localPlate.length !== 7}
                     onClick={() => void lookupPlate(false)}
@@ -474,7 +480,8 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
                     </span>
                   )}
                 </div>
-                {plateMsg && <p className="text-[11px] text-slate-300 mt-2">{plateMsg}</p>}
+                )}
+                {plateConfigured && plateMsg && <p className="text-[11px] text-slate-300 mt-2">{plateMsg}</p>}
                 {plateData && (
                   <div className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-3 mt-2 space-y-2">
                     <p className="text-[11px] font-black text-tech-destaque uppercase tracking-wide">

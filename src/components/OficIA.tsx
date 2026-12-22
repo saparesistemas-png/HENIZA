@@ -111,6 +111,13 @@ export default function OficIA({
   }>({ status: 'idle', message: '' });
   const lastPlateLookupRef = useRef('');
   const [fipeChoice, setFipeChoice] = useState(0);
+  const [plateConfigured, setPlateConfigured] = useState(false);
+  useEffect(() => {
+    fetch('/api/vehicle-lookup?status=1', { headers: authHeaders() })
+      .then((r) => r.json())
+      .then((j) => setPlateConfigured(Boolean(j?.configured)))
+      .catch(() => setPlateConfigured(false));
+  }, []);
 
   const currentMaker = useMemo(
     () => BRAZIL_AUTOMAKERS.find((m) => m.id === selectedMakerId) || null,
@@ -431,11 +438,13 @@ export default function OficIA({
               autoCapitalize="characters"
               className="w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white"
             />
-            <button type="button" disabled={vehicleLookup.status === 'loading' || plate.length !== 7}
-              onClick={() => void lookupPlate(false)}
-              className="mt-1 w-full py-2.5 rounded-lg bg-tech-destaque text-tech-fundo text-sm font-black disabled:opacity-50">
-              {vehicleLookup.status === 'loading' ? 'Buscando…' : 'Buscar dados da placa'}
-            </button>
+            {plateConfigured && (
+              <button type="button" disabled={vehicleLookup.status === 'loading' || plate.length !== 7}
+                onClick={() => void lookupPlate(false)}
+                className="mt-1 w-full py-2.5 rounded-lg bg-tech-destaque text-tech-fundo text-sm font-black disabled:opacity-50">
+                {vehicleLookup.status === 'loading' ? 'Buscando…' : 'Buscar dados da placa'}
+              </button>
+            )}
           </label>
           <label className="text-xs text-slate-400 space-y-1">
             <span>Chassi / VIN</span>

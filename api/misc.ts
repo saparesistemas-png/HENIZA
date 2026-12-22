@@ -1022,6 +1022,11 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     if (!['recepcao', 'triagem', 'diagnostico', 'gestor'].includes(role)) {
       return res.status(403).json({ ok: false, error: 'Consulta por placa é da Recepção, Triagem ou Diagnóstico.' });
     }
+    if (req.method === 'GET' && String(req.query?.status || '') === '1') {
+      // Regra de Tael (2026-12-22): função que não funciona não aparece.
+      // A tela só mostra o botão de consulta com a chave ativa no servidor.
+      return res.status(200).json({ ok: true, configured: Boolean(process.env.PLACAEFIPE_API_KEY) });
+    }
     if (req.method === 'GET' && String(req.query?.usage || '') === '1') {
       if (role !== 'gestor' && !session.platformAdmin) {
         return res.status(403).json({ ok: false, error: 'Uso do mês é do gestor.' });
