@@ -17,6 +17,7 @@ import { authenticateUser } from '../authService';
 import {
   emptyManagerForm,
   emptyWorkshopForm,
+  registerTrial,
   registerWorkshop,
   validateManagerForm,
   validateWorkshopForm,
@@ -69,7 +70,7 @@ export default function HenizaAuthModal({
   // Convite por setor: gestor convida, pessoa cria o próprio login
   const [sectorInvite, setSectorInvite] = useState({ code: '', name: '', email: '', password: '' });
 
-  // Cadastro de oficina com código de convite da HENIZA
+  // Cadastro de oficina: teste grátis de 7 dias (convite opcional)
   const [inviteCode, setInviteCode] = useState('');
   const [workshopForm, setWorkshopForm] = useState<WorkshopFormData>(emptyWorkshopForm);
   const [managerForm, setManagerForm] = useState<ManagerFormData>(emptyManagerForm);
@@ -190,10 +191,7 @@ export default function HenizaAuthModal({
     setErrorMessage('');
     setSuccessNotice(null);
 
-    if (!inviteCode.trim()) {
-      setErrorMessage('Informe o código de convite que a HENIZA enviou para a sua oficina.');
-      return;
-    }
+
     const invalid = validateWorkshopForm(workshopForm) || validateManagerForm(managerForm);
     if (invalid) {
       setErrorMessage(invalid);
@@ -202,7 +200,9 @@ export default function HenizaAuthModal({
 
     setIsLoading(true);
     try {
-      const result = await registerWorkshop(inviteCode, workshopForm, managerForm);
+      const result = inviteCode.trim()
+        ? await registerWorkshop(inviteCode, workshopForm, managerForm)
+        : await registerTrial(workshopForm, managerForm);
       if (!result.ok) {
         setErrorMessage(result.error);
         return;
@@ -222,7 +222,7 @@ export default function HenizaAuthModal({
       setManagerForm((f) => ({ ...f, password: '', passwordConfirm: '' }));
       setTab('login');
       setSuccessNotice(
-        `Oficina "${workshopForm.name.trim()}" cadastrada! Entre com o e-mail e a senha do gestor para começar.`,
+        `Oficina "${workshopForm.name.trim()}" cadastrada — teste grátis de 7 dias valendo! Entre com o e-mail e a senha do gestor para começar.`,
       );
       if (login.message) setErrorMessage(login.message);
     } catch (error) {
@@ -295,7 +295,7 @@ export default function HenizaAuthModal({
                 : 'text-slate-400 hover:text-slate-200'
             }`}
           >
-            Cadastrar minha oficina
+            Teste grátis 7 dias
           </button>
           <button
             type="button"
@@ -448,10 +448,11 @@ export default function HenizaAuthModal({
                   className="w-full min-h-[52px] py-3.5 rounded-xl border-2 border-tech-destaque/50 text-tech-destaque font-black text-sm uppercase tracking-wider hover:bg-tech-destaque/10 transition flex items-center justify-center gap-2 cursor-pointer"
                 >
                   <Building2 className="w-5 h-5" />
-                  Cadastrar minha oficina
+                  Começar teste grátis de 7 dias
                 </button>
                 <p className="text-xs text-slate-500">
-                  O cadastro pede o código de convite enviado pela HENIZA.
+                  Sem cartão e sem cobrança automática. Depois do teste, sem mensalidade:
+                  2% só da OS aprovada, paga e entregue.
                 </p>
               </div>
             </form>
@@ -460,14 +461,16 @@ export default function HenizaAuthModal({
               <div className="p-3.5 bg-tech-destaque/10 border border-tech-destaque/30 rounded-xl text-sm text-slate-200 flex items-start gap-2.5">
                 <Ticket className="w-5 h-5 shrink-0 mt-0.5 text-tech-destaque" />
                 <span className="leading-relaxed">
-                  Com o <strong>código de convite da HENIZA</strong> você cadastra a oficina e o
-                  gestor agora. Depois é só entrar e montar os logins de cada setor.
+                  <strong>Teste grátis por 7 dias</strong>, sem cartão e sem cobrança
+                  automática: cadastre a oficina e o gestor e entre agora. Durante o teste
+                  os 2% não são cobrados; depois continua sem mensalidade, 2% só da OS
+                  aprovada, paga e entregue, com teto mensal por porte. Seus dados ficam.
                 </span>
               </div>
 
               <div>
                 <label htmlFor="oficia-invite-code" className="block text-xs font-bold text-slate-300 mb-1.5">
-                  Código de convite da HENIZA *
+                  Código de convite da HENIZA (opcional)
                 </label>
                 <div className="relative">
                   <Ticket className="w-5 h-5 text-tech-destaque absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -475,7 +478,7 @@ export default function HenizaAuthModal({
                     id="oficia-invite-code"
                     value={inviteCode}
                     onChange={(e) => setInviteCode(e.target.value)}
-                    placeholder="Cole ou digite o código recebido"
+                    placeholder="Só se a HENIZA te enviou um código"
                     autoCapitalize="characters"
                     autoComplete="off"
                     className={`${inputCls} font-mono tracking-widest`}
@@ -519,7 +522,7 @@ export default function HenizaAuthModal({
                 ) : (
                   <>
                     <Building2 className="w-5 h-5" />
-                    <span>Cadastrar oficina e entrar</span>
+                    <span>Começar teste grátis e entrar</span>
                   </>
                 )}
               </button>

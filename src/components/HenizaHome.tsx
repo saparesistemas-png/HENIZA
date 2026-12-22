@@ -180,13 +180,13 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
             <div className="text-left">
               <span className="inline-flex items-center gap-1.5 text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 px-2 py-0.5 rounded-full border border-tech-destaque/30 uppercase tracking-widest">
                 <span className="w-1.5 h-1.5 rounded-full bg-tech-destaque animate-pulse" />
-                Piloto fundador em preparação
+                Teste grátis de 7 dias aberto
               </span>
               <h2 className="text-xl sm:text-2xl font-black text-white font-display tracking-tight mt-2.5">
-                OficIA <span className="text-tech-destaque">em prova</span>
+                OficIA <span className="text-tech-destaque">— teste grátis 7 dias</span>
               </h2>
               <p className="text-xs sm:text-sm text-slate-400 mt-2 leading-relaxed max-w-2xl">
-                Em prova, com piloto fundador assistido em preparação (ainda não é venda aberta): entra código ou foto do scanner e sai causa provável, teste de confirmação, prova da peça, custo e decisão de aprovação — da recepção à entrega, com setores, link do cliente e Pix.
+                Teste grátis de 7 dias aberto para oficinas, sem cartão: entra código ou foto do scanner e sai causa provável, teste de confirmação, prova da peça, custo e decisão de aprovação — da recepção à entrega, com setores, link do cliente e Pix da sua oficina. Depois do teste, sem mensalidade: 2% só da OS aprovada, paga e entregue.
               </p>
             </div>
             <a
@@ -195,7 +195,7 @@ export default function HenizaHome({ onNavigate, isLoggedIn = false, onOpenInsta
               rel="noopener noreferrer"
               className="w-full sm:w-auto shrink-0 px-4 py-2.5 bg-tech-destaque hover:bg-tech-destaque/90 text-tech-fundo font-mono font-black text-xs uppercase tracking-wider rounded-xl transition flex items-center justify-center gap-2 shadow-[0_0_12px_rgba(0,255,102,0.3)]"
             >
-              Abrir o OficIA — oficia.heniza.com
+              Começar teste grátis — oficia.heniza.com
               <ExternalLink className="w-4 h-4" />
             </a>
           </div>

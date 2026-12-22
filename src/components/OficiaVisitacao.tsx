@@ -11,8 +11,7 @@ import {
  * Visitação da OficIA gestora — propaganda aprovada pelo Tael em
  * 2026-12-20 ("Pode publicar"). Leva o interessado ao vídeo
  * introdutório e mostra as telas reais do sistema em prova.
- * Verdade comercial: piloto fundador assistido em preparação,
- * ainda não é venda aberta. Modelo: sem mensalidade, 2% só da
+ * Verdade comercial: teste grátis de 7 dias aberto (2026-12-22). Modelo: sem mensalidade, 2% só da
  * OS aprovada, paga e entregue, extrato transparente e teto
  * mensal por porte (valor do piloto a definir).
  * Curso OficIA é outro produto, da HENIZA EDUCA.
@@ -192,7 +191,7 @@ export default function OficiaVisitacao() {
     <div className="vst">
       <style>{CSS}</style>
       <div className="vst-banner">
-        OficIA gestora · piloto fundador assistido em preparação · ainda não é venda aberta
+        OficIA gestora · teste grátis de 7 dias aberto para oficinas · sem cartão
       </div>
       <main className="vst-wrap">
         <header className="vst-hero">
@@ -388,12 +387,14 @@ export default function OficiaVisitacao() {
             <h3>Onde a OficIA gestora está, sem rodeio</h3>
             <ul>
               <li>
-                <strong>Piloto fundador assistido em preparação.</strong> Esta página apresenta
-                o sistema em prova, antes da abertura para oficinas externas.
+                <strong>Teste grátis de 7 dias aberto.</strong> Qualquer oficina pode se
+                cadastrar em oficia.heniza.com e usar a gestora por 7 dias, sem cartão e
+                sem cobrança automática.
               </li>
               <li>
-                <strong>Ainda não é venda aberta</strong> — sem data prometida e sem promessa
-                de venda.
+                <strong>Durante o teste os 2% não são cobrados.</strong> Depois, continua sem
+                mensalidade: 2% só da OS aprovada, paga e entregue, pelo extrato — sem
+                apagar seus dados.
               </li>
               <li>
                 <strong>Modelo:</strong> sem mensalidade, 2% só da OS aprovada, paga e
@@ -410,7 +411,7 @@ export default function OficiaVisitacao() {
             <span className="vst-other">OUTRO PRODUTO · HENIZA EDUCA</span>
             <h2 id="vst-curso-titulo">Quer aprender o método agora? Isso é o curso OficIA.</h2>
             <p>
-              A gestora está em prova, com piloto fundador em preparação, mas o{' '}
+              A gestora está em teste grátis aberto para oficinas, e o{' '}
               <strong>curso OficIA da HENIZA EDUCA</strong> já existe — é um produto diferente:
               formação para quem trabalha e gere oficina, no mesmo padrão de processo que você viu
               nesta visitação. Comece pela introdução gratuita, sem cadastro para ler.
@@ -435,14 +436,14 @@ export default function OficiaVisitacao() {
             </div>
             <p className="vst-fine">
               Introdução gratuita e Turma Fundadora são do <strong>curso</strong> OficIA, não da
-              gestora. A OficIA gestora segue em prova, em piloto fundador em preparação — ainda não é venda aberta.
+              gestora. A OficIA gestora tem teste grátis de 7 dias aberto em oficia.heniza.com.
             </p>
           </div>
         </section>
 
         <footer>
-          <strong>HENIZA</strong> — fala-se “eniza” · OficIA gestora em prova · piloto
-          fundador assistido em preparação, ainda não é venda aberta
+          <strong>HENIZA</strong> — fala-se “eniza” · OficIA gestora · teste grátis de 7
+          dias aberto para oficinas, sem cartão
         </footer>
       </main>
 

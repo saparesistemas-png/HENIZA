@@ -208,11 +208,12 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                   Sem mensalidade. <span className="text-tech-destaque">2% do que passar pela OficIA.</span>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
-                  Piloto fundador assistido em preparação — ainda não é venda aberta.
-                  Só entra na conta a OS aprovada pelo cliente, paga e entregue, com teto
-                  mensal por porte (valor do piloto a definir). Você recebe no Pix da sua
-                  oficina — a HENIZA não fica com o dinheiro do serviço. No fim do mês,
-                  extrato transparente OS por OS. Se não passar nada, não paga nada.
+                  <strong>Teste grátis de 7 dias aberto</strong> para oficinas, sem cartão e
+                  sem cobrança automática: durante o teste os 2% não são cobrados. Depois,
+                  só entra na conta a OS aprovada pelo cliente, paga e entregue, com teto
+                  mensal por porte. Você recebe no Pix da sua oficina — a HENIZA não fica
+                  com o dinheiro do serviço. No fim do mês, extrato transparente OS por OS.
+                  Se não passar nada, não paga nada.
                 </p>
               </div>
             </div>

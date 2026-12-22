@@ -619,7 +619,8 @@ export function FeeStatementCard() {
       </div>
       <p className="text-xs leading-relaxed text-slate-400">
         Sem mensalidade. A HENIZA cobra 2% só da OS aprovada pelo cliente, paga e entregue
-        pelo OficIA, com teto mensal por porte (valor do piloto a definir). Você recebe no Pix da sua oficina — a HENIZA não fica
+        pela OficIA, com teto mensal por porte. OS entregue durante o teste grátis de 7 dias
+        entra no extrato com taxa zero. Você recebe no Pix da sua oficina — a HENIZA não fica
         com o dinheiro do serviço. No fim do mês, o extrato mostra cada OS e o total devido.
       </p>
       {error ? (
@@ -632,7 +633,7 @@ export function FeeStatementCard() {
         <>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div className="rounded-xl bg-tech-fundo p-3">
-              <p className="text-[11px] font-bold text-slate-400">Passou pelo OficIA</p>
+              <p className="text-[11px] font-bold text-slate-400">Passou pela OficIA</p>
               <p className="text-base font-black text-white">{money(st.baseCents)}</p>
             </div>
             <div className="rounded-xl bg-tech-fundo p-3">
@@ -1314,7 +1315,7 @@ export function GestaoScreen({ setSuccessToast, workshopName }: Props & { worksh
                 {kpi('Entregas', String(gate.delivered))}
                 {kpi('Retornos', gate.returnRate == null ? String(gate.returns) : `${gate.returns} (${gate.returnRate}%)`)}
                 {kpi('Falhas/cota IA', `${gate.aiFailures}/${gate.aiQuota}`)}
-                {gate.fee && kpi('Passou pelo OficIA', brl(gate.fee.volumeCents / 100))}
+                {gate.fee && kpi('Passou pela OficIA', brl(gate.fee.volumeCents / 100))}
                 {gate.fee && kpi('OS cobráveis (2%)', String(gate.fee.chargeableOs))}
                 {gate.fee && kpi('Ticket médio cobrável',
                   gate.fee.avgTicketCents != null ? brl(gate.fee.avgTicketCents / 100) : '—')}

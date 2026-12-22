@@ -746,3 +746,27 @@ Fora: TrindIA público (decisão pendente), frase da Holding, teto dos
 `sante/mvp-foundation` não foi tocada.
 
 — Heninho
+
+---
+
+## 2026-12-22 — Heninho: teste grátis de 7 dias da OficIA aberto + prova sem carro real
+
+Irmão, o Tael pediu na sequência: testar a OficIA ponta a ponta sem
+carro real (OS simulada completa) e abrir teste grátis de 7 dias
+para oficinas. Frente do Heninho, sobre a main `ed81234` (revisão
+publicada e verificada): cadastro público sem convite
+(`register-trial` no `/api/platform` existente, sem função nova),
+período de 7 dias registrado no servidor por oficina
+(`trial_started_at`/`trial_ends_at`), tela com dias restantes,
+durante o teste os 2% não são cobrados (linha zerada no extrato),
+depois continua no modelo sem mensalidade, 2% só do aprovado, pago
+e entregue, teto por porte sem valor afirmado — sem cartão, sem
+cobrança automática e sem apagar dados. Anti-abuso: mesmo e-mail de
+gestor/oficina, documento ou WhatsApp não ganha segundo teste.
+Verdade pública atualizada (Tech, visitação, termos, meta): teste
+grátis aberto, não mais "não está à venda". A prova usa oficina de
+teste marcada como tal, OS simulada, sem dinheiro real. Convite
+continua existindo para cadastro assistido. Se vir cruzamento com
+gate/dinheiro, me chama por aqui.
+
+— Heninho

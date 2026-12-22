@@ -15,7 +15,7 @@
  */
 import crypto from 'crypto';
 import { isPostgresEnabled, query } from './pg.js';
-import { requireWorkshopId } from './platformStore.js';
+import { getWorkshop, requireWorkshopId, trialInfo } from './platformStore.js';
 import { budgetTotal, type OsFlow } from './sectorStore.js';
 import { recordGateEvent } from './gateEvents.js';
 
@@ -339,6 +339,10 @@ export async function syncFeeForOs(os: OsFlow): Promise<FeeEntry | null> {
   const otherCents = Math.max(0, baseCents - partsCents - laborCents);
   const config = await getFeeConfig();
   const deliveredAt = os.deliveredAt || now();
+  // Teste grátis de 7 dias: OS entregue dentro do período entra no
+  // extrato com taxa zero (transparente), sem cobrança dos 2%.
+  const workshop = await getWorkshop(wid).catch(() => null);
+  const inTrial = Boolean(workshop && trialInfo(workshop, Date.parse(deliveredAt) || Date.now()).active);
   let competence = existing?.competence || competenceOf(deliveredAt);
   // Competência já fechada/paga não recebe linha nova: cai na próxima aberta.
   if (!existing) {
@@ -356,8 +360,8 @@ export async function syncFeeForOs(os: OsFlow): Promise<FeeEntry | null> {
     id: existing?.id || `fee-${wid}-${os.id}-v${version}`,
     workshopId: wid, osId: os.id, budgetVersion: version, plate: os.plate,
     baseCents, partsCents, laborCents, otherCents,
-    rateBps: config.rateBps,
-    feeCents: Math.round((baseCents * config.rateBps) / 10000),
+    rateBps: inTrial ? 0 : config.rateBps,
+    feeCents: inTrial ? 0 : Math.round((baseCents * config.rateBps) / 10000),
     competence, status: 'aberto', deliveredAt,
     createdAt: existing?.createdAt || now(), updatedAt: now(),
   };

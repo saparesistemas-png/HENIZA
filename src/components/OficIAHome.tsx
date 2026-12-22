@@ -69,6 +69,19 @@ type Props = {
  */
 export default function OficIAHome({ workshopName, userName, onOpen, onBackToTech }: Props) {
   const [counts, setCounts] = useState<Record<string, number> | null>(null);
+  const [trial, setTrial] = useState<{ active: boolean; daysRemaining: number; endsAt?: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void (async () => {
+      try {
+        const res = await fetch('/api/platform', { headers: authHeaders() });
+        const json = await res.json().catch(() => null);
+        if (!cancelled && res.ok && json?.ok && json.trial?.isTrial) setTrial(json.trial);
+      } catch { /* sem banner inventado */ }
+    })();
+    return () => { cancelled = true; };
+  }, []);
   const [playing, setPlaying] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const playVideo = async () => {
@@ -136,6 +149,25 @@ export default function OficIAHome({ workshopName, userName, onOpen, onBackToTec
           pessoa vendo só o que interessa ao setor dela.
         </p>
       </div>
+
+      {trial && (
+        <div role="status" className="mx-auto mt-6 max-w-lg rounded-3xl border border-tech-destaque/40 bg-tech-destaque/10 p-4 text-center">
+          {trial.active ? (
+            <p className="text-sm leading-relaxed text-slate-200">
+              <strong className="text-tech-destaque">Teste grátis: {trial.daysRemaining} {trial.daysRemaining === 1 ? 'dia restante' : 'dias restantes'}</strong>
+              {trial.endsAt ? ` (até ${new Date(trial.endsAt).toLocaleDateString('pt-BR')})` : ''}.
+              Durante o teste os 2% não são cobrados. Depois, sem mensalidade e sem cartão:
+              2% só da OS aprovada, paga e entregue. Seus dados ficam.
+            </p>
+          ) : (
+            <p className="text-sm leading-relaxed text-slate-200">
+              <strong className="text-tech-destaque">Seu teste grátis de 7 dias terminou.</strong>{' '}
+              Nada foi apagado e nada é cobrado automaticamente: você continua sem
+              mensalidade, pagando 2% só da OS aprovada, paga e entregue, pelo extrato.
+            </p>
+          )}
+        </div>
+      )}
 
       {/* Vídeo institucional: só carrega quando a pessoa toca — não pesa a abertura */}
       <div className="mx-auto mt-7 max-w-lg overflow-hidden rounded-3xl border border-tech-borda bg-tech-cartao">

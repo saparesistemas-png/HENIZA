@@ -4,8 +4,9 @@
  * - platformAdmin (HENIZA): lista oficinas/convites, cria convite,
  *   cria oficina+gestor, ativa/suspende/reativa, edita dados básicos.
  * - Gestor: vê e edita a própria oficina.
- * - Cadastro público de oficina: exige código de convite da HENIZA;
- *   depois o front faz o login normal com e-mail/senha do gestor.
+ * - Cadastro público: teste grátis de 7 dias sem convite e sem
+ *   cartão (register-trial); convite continua para cadastro
+ *   assistido. Depois o front faz o login normal do gestor.
  */
 import { authHeaders } from './onlineSession';
 
@@ -25,6 +26,8 @@ export interface Workshop {
   approvalCeiling?: number | null;
   color?: string | null;
   status: WorkshopStatus;
+  trialStartedAt?: string | null;
+  trialEndsAt?: string | null;
   /** Autoriza estatísticas anonimizadas p/ rede + Universidade OficIA (padrão true). */
   contributeAnonymous?: boolean;
   createdAt?: string | null;
@@ -40,7 +43,15 @@ export interface PlatformInvite {
   note?: string | null;
 }
 
+export interface TrialInfo {
+  isTrial: boolean;
+  active: boolean;
+  endsAt?: string;
+  daysRemaining: number;
+}
+
 export interface PlatformData {
+  trial?: TrialInfo;
   workshops?: Workshop[];
   invites?: PlatformInvite[];
   workshop?: Workshop;
@@ -229,6 +240,25 @@ export function registerWorkshop(
       }),
     },
     'Não deu para cadastrar a oficina. Confira o código de convite e os dados.',
+  );
+}
+
+/** Teste grátis de 7 dias: cadastro público sem convite e sem cartão. */
+export function registerTrial(
+  workshop: WorkshopFormData,
+  manager: ManagerFormData,
+): Promise<ApiResult<{ workshop?: Workshop; user?: unknown; trial?: TrialInfo }>> {
+  return platformRequest(
+    {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        action: 'register-trial',
+        workshop: cleanWorkshop(workshop),
+        manager: cleanManager(manager),
+      }),
+    },
+    'Não deu para cadastrar o teste grátis. Confira os dados e tente de novo.',
   );
 }
 

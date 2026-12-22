@@ -30,6 +30,10 @@ import {
   requireWorkshopSession,
   sanitizeWorkshopInput,
   setWorkshopStatus,
+  trialAlreadyUsed,
+  trialInfo,
+  TRIAL_DAYS,
+  ensurePlatformSchema,
   updateWorkshop,
   workshopWithCounts,
   type SessionContext,
@@ -123,6 +127,7 @@ async function createWorkshopWithManager(input: {
   manager: ManagerInput;
   status: WorkshopStatus;
   inviteCode?: string;
+  trialDays?: number;
 }): Promise<{ status: number; body: Record<string, unknown> }> {
   const { manager } = input;
   if (isReservedEmail(manager.email)) {
@@ -149,7 +154,7 @@ async function createWorkshopWithManager(input: {
   };
 
   try {
-    const workshop = await createWorkshop({ ...input.workshop, id: workshopId }, input.status);
+    const workshop = await createWorkshop({ ...input.workshop, id: workshopId, trialDays: input.trialDays }, input.status);
     const created = await upsertShopUser(
       workshop.id,
       { name: manager.name, email: manager.email, password: manager.password, sector: 'gestor' },
@@ -210,7 +215,7 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
     }
     const workshop = await workshopWithCounts(session.workshopId);
     if (!workshop) return res.status(404).json({ ok: false, error: 'Oficina não encontrada.' });
-    return res.status(200).json({ ok: true, workshop });
+    return res.status(200).json({ ok: true, workshop, trial: trialInfo(workshop) });
   }
 
   if (req.method !== 'POST') {
@@ -221,7 +226,54 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
   const body = parseBody(req);
   const action = String(body.action || '');
 
-  // Cadastro público de oficina: exige convite válido (uso único).
+  // Teste grátis de 7 dias (Tael, 2026-12-22): cadastro público sem
+  // convite, sem cartão e sem cobrança automática. Período gravado
+  // no servidor; durante o teste os 2% não são cobrados e depois
+  // continua o modelo sem mensalidade. Sem Postgres, falha fechado
+  // (teste em memória sumiria e viraria abuso).
+  if (action === 'register-trial') {
+    if (registerRateLimited(req)) {
+      res.setHeader('Retry-After', String(Math.ceil(REGISTER_WINDOW_MS / 1000)));
+      return res.status(429).json({ ok: false, error: 'Muitas tentativas de cadastro. Aguarde alguns minutos.' });
+    }
+    if (String(body.website || '').trim()) {
+      return res.status(400).json({ ok: false, error: 'Não deu para cadastrar agora. Tente de novo.' });
+    }
+    if (!(await ensurePlatformSchema())) {
+      return res.status(503).json({ ok: false, error: 'Cadastro do teste indisponível no momento. Tente de novo em alguns minutos ou fale com contato@heniza.com.' });
+    }
+    const workshopInput = sanitizeWorkshopInput(body.workshop);
+    if (workshopInput.error || !workshopInput.value.name) {
+      return res.status(400).json({ ok: false, error: workshopInput.error || 'Informe os dados da oficina.' });
+    }
+    const managerInput = sanitizeManager(body.manager);
+    if (!managerInput.manager) {
+      return res.status(400).json({ ok: false, error: managerInput.error });
+    }
+    const w = workshopInput.value;
+    // Anti-abuso básico: um teste por oficina/e-mail/documento/WhatsApp.
+    const used = await trialAlreadyUsed({
+      email: w.email || managerInput.manager.email,
+      document: w.document, whatsapp: w.whatsapp,
+    }).catch(() => false);
+    const usedManagerEmail = await trialAlreadyUsed({ email: managerInput.manager.email }).catch(() => false);
+    if (used || usedManagerEmail) {
+      return res.status(409).json({ ok: false, error: 'Esta oficina já usou o teste grátis de 7 dias. Entre com seu login ou fale com contato@heniza.com para continuar no modelo sem mensalidade.' });
+    }
+    const result = await createWorkshopWithManager({
+      workshop: { ...w, email: w.email || managerInput.manager.email } as WorkshopInput,
+      manager: managerInput.manager,
+      status: 'teste',
+      trialDays: TRIAL_DAYS,
+    });
+    if (result.status === 200 && result.body.workshop) {
+      const ws = result.body.workshop as { trialStartedAt?: string; trialEndsAt?: string };
+      result.body.trial = trialInfo(ws);
+    }
+    return res.status(result.status).json(result.body);
+  }
+
+  // Cadastro assistido de oficina: exige convite válido (uso único).
   if (action === 'register') {
     if (registerRateLimited(req)) {
       res.setHeader('Retry-After', String(Math.ceil(REGISTER_WINDOW_MS / 1000)));

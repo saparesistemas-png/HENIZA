@@ -71,7 +71,7 @@ function jpegAssets(): Plugin {
 const META_SURFACES: Record<string, { title: string; description: string; url: string }> = {
   tech: {
     title: 'HENIZA Tech — OficIA e tecnologia | tech.heniza.com',
-    description: 'HENIZA Tech: OficIA, a plataforma da oficina que prova antes de trocar a peça. Piloto fundador em preparação, sem mensalidade.',
+    description: 'HENIZA Tech: OficIA, a plataforma da oficina que prova antes de trocar a peça. Teste grátis de 7 dias aberto, sem cartão e sem mensalidade.',
     url: 'https://tech.heniza.com/',
   },
   cult: {
@@ -106,7 +106,7 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
   },
   oficia: {
     title: 'OficIA — a oficina que prova antes de trocar | oficia.heniza.com',
-    description: 'OficIA: recepção, diagnóstico com prova, orçamento aprovado pelo cliente e entrega registrada. Piloto fundador em preparação, sem mensalidade.',
+    description: 'OficIA: recepção, diagnóstico com prova, orçamento aprovado pelo cliente e entrega registrada. Teste grátis de 7 dias aberto para oficinas, sem cartão e sem mensalidade.',
     url: 'https://oficia.heniza.com/',
   },
   universidade: {

@@ -869,8 +869,8 @@ function AppMain() {
               </h3>
               <p className="text-sm text-slate-300 font-medium leading-relaxed">
                 Recepção, Oficina e Financeiro da sua oficina, cada setor com seu login e seu
-                agente especialista. Entre com o usuário da sua oficina ou cadastre a oficina com
-                o código de convite da HENIZA.
+                agente especialista. Entre com o usuário da sua oficina ou comece o teste
+                grátis de 7 dias, sem cartão.
               </p>
               <div className="flex flex-col gap-3 justify-center pt-2">
                 <button

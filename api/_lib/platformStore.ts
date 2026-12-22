@@ -50,6 +50,12 @@ export type Workshop = {
   contributeAnonymous: boolean;
   contributeConsentAt?: string;
   status: WorkshopStatus;
+  /** Teste grátis de 7 dias (decisão do Tael, 2026-12-22): período
+   * registrado no servidor; durante ele os 2% não são cobrados.
+   * Depois continua no modelo sem mensalidade, sem cartão e sem
+   * cobrança automática; dados preservados. */
+  trialStartedAt?: string;
+  trialEndsAt?: string;
   createdAt: string;
   updatedAt?: string;
   usersCount?: number;
@@ -393,6 +399,8 @@ async function ensurePlatformSchemaPg(): Promise<boolean> {
     ALTER TABLE heniza_workshops
       ADD COLUMN IF NOT EXISTS contribute_consent_at TIMESTAMPTZ;
     ALTER TABLE heniza_workshops ADD COLUMN IF NOT EXISTS pix_receiver TEXT;
+    ALTER TABLE heniza_workshops ADD COLUMN IF NOT EXISTS trial_started_at TIMESTAMPTZ;
+    ALTER TABLE heniza_workshops ADD COLUMN IF NOT EXISTS trial_ends_at TIMESTAMPTZ;
     ALTER TABLE heniza_workshops ADD COLUMN IF NOT EXISTS approval_ceiling DOUBLE PRECISION NOT NULL DEFAULT 800;
     UPDATE heniza_workshops SET contribute_consent_at = NOW()
      WHERE contribute_anonymous = TRUE AND contribute_consent_at IS NULL;
@@ -460,6 +468,10 @@ function workshopFromDb(r: Record<string, unknown>): StoredWorkshop {
     contributeConsentAt: r.contribute_consent_at
       ? new Date(r.contribute_consent_at as string).toISOString()
       : undefined,
+    trialStartedAt: r.trial_started_at
+      ? new Date(r.trial_started_at as string).toISOString() : undefined,
+    trialEndsAt: r.trial_ends_at
+      ? new Date(r.trial_ends_at as string).toISOString() : undefined,
     status: WORKSHOP_STATUSES.includes(String(r.status) as WorkshopStatus)
       ? (String(r.status) as WorkshopStatus)
       : 'teste',
@@ -546,8 +558,26 @@ export function generateWorkshopId(name: string): string {
   return `oficina-${slug}-${crypto.randomBytes(3).toString('hex')}`;
 }
 
+export const TRIAL_DAYS = 7;
+
+/** Estado do teste grátis derivado do período gravado no servidor. */
+export function trialInfo(
+  w: Pick<Workshop, 'trialStartedAt' | 'trialEndsAt'>,
+  nowMs = Date.now()
+): { isTrial: boolean; active: boolean; endsAt?: string; daysRemaining: number } {
+  if (!w.trialEndsAt) return { isTrial: false, active: false, daysRemaining: 0 };
+  const ends = Date.parse(w.trialEndsAt);
+  const active = Number.isFinite(ends) && ends > nowMs;
+  return {
+    isTrial: true,
+    active,
+    endsAt: w.trialEndsAt,
+    daysRemaining: active ? Math.max(1, Math.ceil((ends - nowMs) / 86400000)) : 0,
+  };
+}
+
 export async function createWorkshop(
-  input: WorkshopInput & { id?: string },
+  input: WorkshopInput & { id?: string; trialDays?: number },
   status: WorkshopStatus
 ): Promise<Workshop> {
   const workshop: StoredWorkshop = {
@@ -566,6 +596,10 @@ export async function createWorkshop(
     contributeAnonymous: input.contributeAnonymous === true,
     contributeConsentAt: input.contributeAnonymous === true ? nowIso() : undefined,
     status,
+    trialStartedAt: input.trialDays ? nowIso() : undefined,
+    trialEndsAt: input.trialDays
+      ? new Date(Date.now() + input.trialDays * 86400000).toISOString()
+      : undefined,
     createdAt: nowIso(),
     updatedAt: nowIso(),
     suppliersSeeded: false,
@@ -574,8 +608,9 @@ export async function createWorkshop(
     const r = await query(
       `INSERT INTO heniza_workshops
          (id,name,document,city,state,address,whatsapp,email,pix_key,color,status,
-          contribute_anonymous,contribute_consent_at,created_at,updated_at,pix_receiver,approval_ceiling)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15,$16)
+          contribute_anonymous,contribute_consent_at,created_at,updated_at,pix_receiver,approval_ceiling,
+          trial_started_at,trial_ends_at)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$14,$15,$16,$17,$18)
        RETURNING *`,
       [
         workshop.id, workshop.name, workshop.document || null, workshop.city || null,
@@ -583,6 +618,7 @@ export async function createWorkshop(
         workshop.email || null, workshop.pixKey || null, workshop.color || null,
         workshop.status, workshop.contributeAnonymous, workshop.contributeConsentAt || null,
         workshop.createdAt, workshop.pixReceiver || null, workshop.approvalCeiling ?? 800,
+        workshop.trialStartedAt || null, workshop.trialEndsAt || null,
       ]
     );
     if (r?.rows[0]) return publicWorkshop(workshopFromDb(r.rows[0] as Record<string, unknown>));
@@ -920,4 +956,26 @@ export async function requireWorkshopSession(
     platformAdmin,
     workshop,
   };
+}
+
+
+/** Anti-abuso do teste grátis: mesmo e-mail (oficina), documento ou
+ * WhatsApp que já ganhou teste não ganha outro. Comparação só de
+ * dígitos para documento/WhatsApp. */
+export async function trialAlreadyUsed(input: {
+  email?: string; document?: string; whatsapp?: string;
+}): Promise<boolean> {
+  const digits = (v?: string) => String(v || '').replace(/\D/g, '');
+  const email = clean(input.email, 160).toLowerCase();
+  const doc = digits(input.document);
+  const whats = digits(input.whatsapp);
+  if (!email && doc.length < 11 && whats.length < 10) return false;
+  const all = await listWorkshopsWithCounts();
+  return all.some((w) => {
+    if (!w.trialStartedAt && w.status !== 'teste') return false;
+    if (email && (w.email || '').toLowerCase() === email) return true;
+    if (doc.length >= 11 && digits(w.document) === doc) return true;
+    if (whats.length >= 10 && digits(w.whatsapp) === whats) return true;
+    return false;
+  });
 }
