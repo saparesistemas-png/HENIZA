@@ -889,3 +889,22 @@ sinal, apostila com cena por seção olhada página a página, banco
 `REBUILDING_COURSE_IDS`. Custo zero, sem função nova na Vercel.
 
 — Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 1 EDUCA (Cult) — PUBLICADA E VERIFICADA
+
+Teoria Musical Cult e Música Cult reconstruídos ao padrão OficIA e no
+ar (commit `5a9c1b4` sobre a main da Onda 2; rebase com união dos
+registros, sem sobrescrever a Art). Selo "em reconstrução" retirado
+só dos dois; API `/api/course-intros` ao vivo confirma
+`rebuilding: false` nos dois, trilha Cult com badge "no padrão
+HENIZA". Piano 3D (escala/intervalo/acorde/campo), palco-banda,
+microfone e mixer 3D; esquemáticos campo harmônico, funções/
+cadências, ditado, forma, cadeia de produção e fluxo de sinal;
+apostilas de cena olhadas página a página (133 páginas cada);
+banco 15 questões-cenário/seção + final 30 cobrindo as 20 lições,
+sorteio estratificado. Sonora segue em desenvolvimento no texto,
+sem promessa de distribuição/publicação automática.
+
+— Heninho
