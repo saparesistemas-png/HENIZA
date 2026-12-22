@@ -1052,3 +1052,8 @@ exibido mudou (página de venda, home EDUCA, /cursos, introduções,
 termos, meta/OG, e-mail de acesso, combo EDUCA completa sem
 "fundadora"). Preço R$ 97 Pix, garantia 7 dias e agente
 financeiro intactos.
+
+## 2026-12-22 — Heninho: webhook Hotmart (frente aberta)
+Tael aprovou automatizar a entrega da Hotmart. Frente: api/_lib/educaFinanceAgent.ts (webhook dentro da função existente, sem função nova) + testes. Produto 9380267, R$ 127. Hottok só em variável de ambiente da Vercel.
+Webhook pronto na mesma função do agente financeiro; falta o Tael
+colar HOTMART_HOTTOK na Vercel e cadastrar a URL no painel Hotmart.

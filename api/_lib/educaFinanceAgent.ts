@@ -912,6 +912,178 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
     message: 'Abrindo o pagamento seguro do Asaas. Depois de pagar, o código de acesso chega no seu e-mail.' });
 }
 
+/* ---------------- Hotmart: entrega automática por webhook ----------------
+ * Tael aprovou em 2026-12-22. Produto "OficIA — da recepção à
+ * entrega" na Hotmart (R$ 127, Pix/cartão até 12x, afiliados 30%).
+ * Webhook versão 2.0.0 dentro desta mesma função (limite de 12
+ * funções serverless): valida o Hottok do header X-HOTMART-HOTTOK
+ * contra HOTMART_HOTTOK (só variável de ambiente da Vercel, nunca
+ * Git/chat). Compra aprovada/completa libera código de uso único
+ * vinculado ao e-mail do comprador (12 meses) e envia por e-mail;
+ * reembolso/chargeback/cancelamento revoga. Idempotência pelo ID
+ * da transação (tx_id único "hotmart:<transaction>"): reenvio não
+ * libera duas vezes. Produto/valor/e-mail divergente e evento
+ * desconhecido caem na fila de conferência, nunca liberam no
+ * escuro. Sem banco ou sem Hottok configurado, falha fechado.
+ */
+
+export const HOTMART_PRODUCT_ID = 9380267;
+export const HOTMART_PRICE_CENTS = 12700;
+
+export type HotmartDecision =
+  | { kind: 'release' | 'revoke' | 'queue' | 'ignore';
+      status: string; reason: string | null;
+      transaction: string; email: string; name: string;
+      amountCents: number | null };
+
+const HOTMART_RELEASE = new Set(['PURCHASE_APPROVED', 'PURCHASE_COMPLETE']);
+const HOTMART_REVOKE: Record<string, string> = {
+  PURCHASE_REFUNDED: 'refunded',
+  PURCHASE_CHARGEBACK: 'chargeback',
+  PURCHASE_CANCELED: 'cancelled',
+  PURCHASE_PROTEST: 'chargeback',
+};
+
+/** Decisão pura do webhook Hotmart 2.0.0 (testável sem banco). */
+export function hotmartDecision(body: Record<string, unknown>): HotmartDecision {
+  const data = (body.data || {}) as Record<string, unknown>;
+  const product = (data.product || {}) as Record<string, unknown>;
+  const buyer = (data.buyer || {}) as Record<string, unknown>;
+  const purchase = (data.purchase || {}) as Record<string, unknown>;
+  const price = (purchase.price || {}) as Record<string, unknown>;
+  const event = String(body.event || '');
+  const transaction = String(purchase.transaction || '').trim().slice(0, 80);
+  const email = String(buyer.email || '').trim().toLowerCase().slice(0, 160);
+  const name = String(buyer.name || '').trim().slice(0, 120);
+  const amountCents = Number.isFinite(Number(price.value))
+    ? Math.round(Number(price.value) * 100) : null;
+  const base = { transaction, email, name, amountCents };
+
+  if (!transaction) {
+    return { ...base, kind: 'queue', status: 'pending_review',
+      reason: `Hotmart: evento ${event || '?'} sem ID de transação; conferência manual.` };
+  }
+  if (HOTMART_REVOKE[event]) {
+    return { ...base, kind: 'revoke', status: HOTMART_REVOKE[event],
+      reason: event === 'PURCHASE_REFUNDED'
+        ? 'Reembolso na Hotmart: acesso encerrado.'
+        : event === 'PURCHASE_CANCELED'
+          ? 'Compra cancelada na Hotmart: acesso encerrado.'
+          : 'Chargeback na Hotmart: acesso suspenso.' };
+  }
+  if (!HOTMART_RELEASE.has(event)) {
+    // Boleto impresso, atraso, expiração etc. não liberam nada e
+    // não poluem a fila; evento fora do mapa vai para conferência.
+    const known = new Set(['PURCHASE_BILLET_PRINTED', 'PURCHASE_DELAYED',
+      'PURCHASE_EXPIRED', 'PURCHASE_OUT_OF_SHOPPING_CART']);
+    return known.has(event)
+      ? { ...base, kind: 'ignore', status: 'ignored', reason: null }
+      : { ...base, kind: 'queue', status: 'pending_review',
+          reason: `Hotmart: evento desconhecido ${event || '?'}; conferência manual.` };
+  }
+  const problems: string[] = [];
+  if (Number(product.id) !== HOTMART_PRODUCT_ID) {
+    problems.push(`produto ${String(product.id || '?')} diferente do OficIA (${HOTMART_PRODUCT_ID})`);
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) problems.push('e-mail do comprador inválido');
+  if (amountCents !== HOTMART_PRICE_CENTS) {
+    problems.push(amountCents == null ? 'valor não identificado'
+      : `valor R$ ${(amountCents / 100).toFixed(2).replace('.', ',')} diferente de R$ 127,00`);
+  }
+  const currency = String(price.currency_value || 'BRL').toUpperCase();
+  if (currency !== 'BRL') problems.push(`moeda ${currency} diferente de BRL`);
+  if (problems.length) {
+    return { ...base, kind: 'queue', status: 'pending_review',
+      reason: `Hotmart divergente (${problems.join('; ')}); conferência manual.` };
+  }
+  return { ...base, kind: 'release', status: 'approved', reason: null };
+}
+
+async function handleHotmartWebhook(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  const expected = String(process.env.HOTMART_HOTTOK || '').trim();
+  if (!expected) {
+    return res.status(503).json({ ok: false,
+      error: 'Webhook Hotmart não configurado (HOTMART_HOTTOK ausente); nada foi liberado.' });
+  }
+  const header = req.headers['x-hotmart-hottok'];
+  const received = String(Array.isArray(header) ? header[0] : header || '');
+  const a = Buffer.from(received);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) {
+    return res.status(401).json({ ok: false, error: 'Hottok inválido.' });
+  }
+  const d = hotmartDecision(body);
+  if (d.kind === 'ignore') return res.status(200).json({ ok: true, ignored: true });
+  const txId = d.transaction ? `hotmart:${d.transaction}` : null;
+  const email = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(d.email)
+    ? d.email : 'sem-email@hotmart.invalid';
+  const extracted = JSON.stringify({ provider: 'hotmart',
+    event: String(body.event || ''), transaction: d.transaction });
+
+  if (d.kind === 'revoke') {
+    const updated = await query(
+      `UPDATE heniza_educa_enrollments
+          SET status = $2, expires_at = now(), decided_at = now(),
+              decided_by = 'hotmart-webhook', reason = $3
+        WHERE tx_id = $1 AND status IN ('approved', 'pending_review')
+        RETURNING id`,
+      [txId, d.status, d.reason]);
+    if (updated?.rows[0]) {
+      return res.status(200).json({ ok: true, decision: 'revoked' });
+    }
+    // Reembolso sem matrícula conhecida: registra na fila para o
+    // Tael ver, sem liberar nada.
+    await query(
+      `INSERT INTO heniza_educa_enrollments
+         (id, email, name, course_id, status, amount_cents, tx_id, extracted,
+          reason, expected_amount_cents, course_ids, product_id)
+       VALUES ($1,$2,$3,$4,'pending_review',$5,$6,$7::jsonb,$8,$9,$10,'turma-fundadora')
+       ON CONFLICT (tx_id) DO NOTHING`,
+      [newId(), email, d.name || 'Comprador Hotmart', TURMA_COURSE_ID,
+       d.amountCents, txId, extracted,
+       `${d.reason} (sem matrícula encontrada para a transação; conferir)`,
+       HOTMART_PRICE_CENTS, TURMA_COURSE_ID]);
+    return res.status(200).json({ ok: true, decision: 'manual_review' });
+  }
+
+  // release ou queue: uma matrícula por transação.
+  const id = newId();
+  const inserted = await query(
+    `INSERT INTO heniza_educa_enrollments
+       (id, email, name, course_id, status, amount_cents, tx_id, extracted,
+        reason, expected_amount_cents, course_ids, product_id)
+     VALUES ($1,$2,$3,$4,'pending_review',$5,$6,$7::jsonb,$8,$9,$10,'turma-fundadora')
+     ON CONFLICT (tx_id) DO NOTHING RETURNING id`,
+    [id, email, d.name || 'Comprador Hotmart', TURMA_COURSE_ID,
+     d.amountCents, txId, extracted, d.reason,
+     HOTMART_PRICE_CENTS, TURMA_COURSE_ID]);
+  if (!inserted) {
+    return res.status(503).json({ ok: false, error: 'Banco indisponível; nada foi liberado.' });
+  }
+  let enrollmentId: string | null = inserted.rows[0] ? id : null;
+  if (!enrollmentId) {
+    const prev = await query(
+      `SELECT id, status FROM heniza_educa_enrollments WHERE tx_id = $1 LIMIT 1`, [txId]);
+    const prow = prev?.rows[0] as Record<string, unknown> | undefined;
+    if (!prow) return res.status(503).json({ ok: false, error: 'Banco indisponível; nada foi liberado.' });
+    if (prow.status === 'approved') {
+      return res.status(200).json({ ok: true, duplicate: true,
+        message: 'Transação Hotmart já liberada; nada feito de novo.' });
+    }
+    if (prow.status !== 'pending_review' || d.kind !== 'release') {
+      return res.status(200).json({ ok: true, duplicate: true,
+        decision: String(prow.status) });
+    }
+    enrollmentId = String(prow.id); // reenvio após falha: completa a liberação
+  }
+  if (d.kind === 'queue') {
+    return res.status(200).json({ ok: true, decision: 'manual_review', reason: d.reason });
+  }
+  const approved = await approveEnrollment(enrollmentId, 'hotmart-webhook', true);
+  if (!approved) return res.status(200).json({ ok: true, duplicate: true });
+  return res.status(200).json({ ok: true, decision: 'released', emailed: approved.emailed });
+}
+
 async function handleAsaasWebhook(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
   const header = req.headers['asaas-access-token'];
   const received = String(Array.isArray(header) ? header[0] : header || '');
@@ -1230,6 +1402,11 @@ export async function educaFinanceHandler(
 
   if (String(body.event || '').startsWith('PAYMENT_')) {
     return handleAsaasWebhook(req, res, body);
+  }
+
+  if (String(body.event || '').startsWith('PURCHASE_') ||
+      req.headers['x-hotmart-hottok']) {
+    return handleHotmartWebhook(req, res, body);
   }
 
   if (action === 'bank-pair-start') {
