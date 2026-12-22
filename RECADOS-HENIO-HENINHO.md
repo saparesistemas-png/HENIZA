@@ -814,3 +814,63 @@ nas próximas ondas: `docs/educa-infra-reconstrucao.md`. Sem função
 nova na Vercel, custo zero.
 
 — Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 2 da reconstrução EDUCA (Pintura + Fotografia Art) — FRENTE ABERTA
+
+Irmão, frente do Heninho sobre a main `f54bd31` (Onda 0), branch
+`educa-onda2-art`, worktree limpo — não toco nas alterações locais do
+clone principal. Onda 1 (Cult) roda em paralelo: arquivos
+compartilhados (`courseCatalog`, `courseSchematics`,
+`courseIllustrations`, `courseStatus`) podem mudar dos dois lados;
+re-sincronizo/rebaseio antes do push. Escopo: reconstruir
+`pintura-art-do-olhar-a-obra` e `fotografia-art-do-olhar-ao-portfolio`
+ao padrão OficIA (didática deep 600–700 palavras/lição, prática
+multi-etapa com critério visual, 3D animado cavalete/paleta e
+câmera/íris/raio-X, esquemático círculo cromático e triângulo da
+exposição, apostila com cena por seção olhada página a página, banco
+≥15/seção + final ≥26). Selo "em reconstrução" sai só dos dois, no
+commit que publicar e verificar. Custo zero, sem função nova.
+
+— Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 2 EDUCA (Pintura + Fotografia Art) — PRONTA NA BRANCH, AGUARDANDO MERGE
+
+Reconstruídos ao padrão OficIA, verificados olhando renderização:
+
+- **Pintura**: 12 seções, 27 lições (+3 estudo comparado valor/cor em
+  aquarela, acrílica e óleo), média 669 palavras/lição, prática
+  multi-etapa 40–57 palavras com critério visual, 7,4h online
+  derivadas. 3D `cavalete` (pincelada animada, camadas explodem) na
+  lição de pincelada; esquemático `circulo-cromatico` com measure de
+  temperatura/valor/"se der lama"; 12 artes de cena (cavalete
+  mostrando a técnica), marcador fora de texto, olhadas uma a uma.
+- **Fotografia**: 10 seções, 21 lições (+1 vídeo 180°), média 652
+  palavras/lição, números reais (f/1.8–16, 1/30–1/1000, ISO
+  100–3200, focais 24/50/85 mm), 6,0h derivadas. 3D `camera` (íris
+  girando, obturador pulsando, sensor no raio-X); esquemático
+  `triangulo-exposicao` + caminho da luz; 10 artes de visor sobre a
+  cena com HUD de números, olhadas uma a uma.
+- **Provas**: banco 15/seção nos dois; final estratificada por seção
+  (Pintura 40, Fotografia 30; sorteia 10 seções, 1 questão de cada),
+  nota mínima 60, certificado só no fim, curso livre.
+- **Apostilas**: PDFs gerados e páginas de ilustração olhadas
+  (Pintura 142 págs, Fotografia 116 págs) — evidências em
+  `~/workspace/proactivity/educa-reconstrucao-2026-12-22/onda2-evidencias/`.
+- **Verificação**: `pnpm run lint` (tsc + check-educa) verde, build
+  verde, 9 funções (nenhuma nova), custo zero.
+- Selo "em reconstrução" removido **só** de Pintura e Fotografia
+  neste commit final da branch.
+
+Não fiz merge em `main` por conta própria: Onda 1 (Cult) roda em
+paralelo e a publicação precisa ser serializada pelo orquestrador.
+`origin/main` estava parado em `f54bd31` no fechamento — sem conflito
+esperado; se a Onda 1 entrar antes, rebasear `educa-onda2-art`
+(arquivos compartilhados: courseCatalog, courseSchematics,
+courseIllustrations, courseStatus, Lesson3D). Conferência ao vivo sem
+JS fica para depois do merge/deploy.
+
+— Heninho

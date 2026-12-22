@@ -520,6 +520,29 @@ export function pickExamQuestions(
       ...safety, ...modernaRest,
       ...shuffled(byGroup('sistemas')).slice(0, 1),
     ]);
+  } else if ((courseId === PAINT_COURSE_ID || courseId === PHOTO_COURSE_ID) && kind === 'final') {
+    // Onda 2 Art: final estratificada por seção — 1 questão sorteada
+    // de cada seção (Pintura tem 12 seções: 10 delas por tentativa,
+    // rodando; Fotografia tem 10: todas), do banco de 30+.
+    // Lições novas fora da numeração sequencial mapeiam para a seção
+    // onde moram (estudos comparados e vídeo).
+    const SECTION_OF: Record<string, number> = {
+      'curso:pintura-25': 6, 'curso:pintura-26': 7, 'curso:pintura-27': 8,
+      'curso:fotografia-21': 3,
+    };
+    const sectionOf = (lessonId: string): number => {
+      if (lessonId in SECTION_OF) return SECTION_OF[lessonId];
+      const num = Number(lessonId.replace(/\D/g, '')) || 1;
+      return Math.ceil(num / 2) - 1;
+    };
+    const bySection = new Map<number, ExamQuestion[]>();
+    for (const question of bank) {
+      const section = sectionOf(question.lessonId);
+      bySection.set(section, [...(bySection.get(section) || []), question]);
+    }
+    const sections = shuffled([...bySection.keys()]).slice(0, 10);
+    picked = shuffled(sections.map((section) => shuffled(bySection.get(section) || [])[0])
+      .filter(Boolean));
   } else if (courseId === ESTETICA_COURSE_ID) {
     // Santé P0: banco de casos com sorteio e linhas vermelhas sempre
     // presentes na tentativa (seção: até 2; final: 3 de segurança).

@@ -20,8 +20,6 @@ export const REBUILDING_COURSE_IDS: ReadonlySet<string> = new Set([
   'ia-tech-arquitetura-e-governanca',
   'musica-cult-da-ideia-ao-lancamento',
   'teoria-musical-cult-do-som-ao-arranjo',
-  'pintura-art-do-olhar-a-obra',
-  'fotografia-art-do-olhar-ao-portfolio',
   'bordado-art-do-risco-a-peca',
   'croche-art-do-fio-a-peca',
   'gestao-clinicas-estetica-sante-do-portao-ao-lixo',

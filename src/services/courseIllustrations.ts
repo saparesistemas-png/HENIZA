@@ -64,30 +64,30 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
     'carreira-produto-preco-e-audiencia': ['career', 'Produto, preço e audiência', 'Encomenda com conta e constância de conteúdo transformam música em trabalho.', 'Produto claro', 'Preço com conta', 'Audiência fiel'],
   },
   'pintura-art-do-olhar-a-obra': {
-    'olhar-e-desenho-ver-antes-de-pintar': ['eye', 'Ver formas grandes antes do detalhe', 'Contorno, proporção e espaço negativo organizam o desenho antes da tinta.', 'Forma grande', 'Proporção', 'Espaço negativo'],
-    'materiais-baratos-e-seguranca-de-verdade': ['materials', 'Kit barato, segurança séria', 'Papel, tinta e pincel certos funcionam; solvente e pigmento pedem ventilação e descarte.', 'Kit essencial', 'Ventilação', 'Descarte seguro'],
-    'cor-teoria-e-mistura-sem-desperdicio': ['colorwheel', 'Cor se mistura com intenção', 'Temperatura, complementares e paleta curta evitam lama e desperdício.', 'Temperatura', 'Complementar', 'Paleta curta'],
-    'luz-sombra-e-valor-tonal': ['value', 'Valor tonal sustenta a pintura', 'Uma luz só cria sombra própria, sombra projetada e reflexo em escala legível.', 'Luz única', 'Escala de valor', 'Reflexo'],
-    'composicao-onde-o-olho-entra-e-descansa': ['composition', 'Composição guia o olho', 'Ponto focal, respiro e ritmo decidem onde o olhar entra e onde descansa.', 'Ponto focal', 'Respiro', 'Ritmo visual'],
-    'pincelada-e-textura-a-caligrafia-da-mao': ['brush', 'Pincelada é caligrafia da mão', 'Carga, pressão, ângulo e direção criam textura, borda viva e impasto.', 'Carga certa', 'Pressão', 'Direção'],
-    'aquarela-agua-transparencia-e-branco-reservado': ['watercolor', 'Aquarela: água sob controle', 'Transparência, reserva do branco e camadas do claro ao escuro pedem planejamento.', 'Branco reservado', 'Água medida', 'Claro ao escuro'],
-    'acrilica-camada-rapida-suporte-barato-obra-possivel': ['acrylic', 'Acrílica em camadas rápidas', 'Cobertura, correção por cima e suporte bem preparado tornam a obra possível.', 'Camada seca', 'Correção por cima', 'Suporte preparado'],
-    'oleo-nocoes-camadas-e-solvente-com-respeito': ['oil', 'Óleo com tempo e respeito ao solvente', 'Secagem lenta e gordo sobre magro pedem sessões, limpeza mínima e descarte seguro.', 'Gordo sobre magro', 'Sessões', 'Solvente mínimo'],
-    'paisagem-e-natureza-morta-a-academia-do-olhar': ['landscape', 'Paisagem e natureza-morta por massas', 'Céu, distância e primeiro plano se resolvem em massas antes do detalhe.', 'Massas grandes', 'Distância', 'Primeiro plano'],
-    'retrato-e-figura-tecnica-com-consentimento': ['portrait', 'Retrato por massas, com consentimento', 'Proporção geral e luz constroem semelhança sem transformar modelo em objeto.', 'Massas da cabeça', 'Luz na pele', 'Consentimento'],
-    'obra-pronta-assinatura-foto-preco-e-direitos': ['frame', 'Obra pronta tem história e preço', 'Assinatura, ficha, fotografia fiel e direitos acompanham a pintura até a venda.', 'Assinatura', 'Foto fiel', 'Preço e direitos'],
+    'olhar-e-desenho-ver-antes-de-pintar': ['cena-desenho', 'Ver formas grandes antes do detalhe', 'Contorno, proporção e espaço negativo organizam o desenho antes da tinta.', 'Forma grande', 'Proporção', 'Espaço negativo'],
+    'materiais-baratos-e-seguranca-de-verdade': ['cena-materiais', 'Kit barato, segurança séria', 'Papel, tinta e pincel certos funcionam; solvente e pigmento pedem ventilação e descarte.', 'Kit essencial', 'Ventilação', 'Descarte seguro'],
+    'cor-teoria-e-mistura-sem-desperdicio': ['cena-cor', 'Cor se mistura com intenção', 'Temperatura, complementares e paleta curta evitam lama e desperdício.', 'Temperatura', 'Complementar', 'Paleta curta'],
+    'luz-sombra-e-valor-tonal': ['cena-valor', 'Valor tonal sustenta a pintura', 'Uma luz só cria sombra própria, sombra projetada e reflexo em escala legível.', 'Luz única', 'Escala de valor', 'Reflexo'],
+    'composicao-onde-o-olho-entra-e-descansa': ['cena-composicao', 'Composição guia o olho', 'Ponto focal, respiro e ritmo decidem onde o olhar entra e onde descansa.', 'Ponto focal', 'Respiro', 'Ritmo visual'],
+    'pincelada-e-textura-a-caligrafia-da-mao': ['cena-pincelada', 'Pincelada é caligrafia da mão', 'Carga, pressão, ângulo e direção criam textura, borda viva e impasto.', 'Carga certa', 'Pressão', 'Direção'],
+    'aquarela-agua-transparencia-e-branco-reservado': ['cena-aquarela', 'Aquarela: água sob controle', 'Transparência, reserva do branco e camadas do claro ao escuro pedem planejamento.', 'Branco reservado', 'Água medida', 'Claro ao escuro'],
+    'acrilica-camada-rapida-suporte-barato-obra-possivel': ['cena-acrilica', 'Acrílica em camadas rápidas', 'Cobertura, correção por cima e suporte bem preparado tornam a obra possível.', 'Camada seca', 'Correção por cima', 'Suporte preparado'],
+    'oleo-nocoes-camadas-e-solvente-com-respeito': ['cena-oleo', 'Óleo com tempo e respeito ao solvente', 'Secagem lenta e gordo sobre magro pedem sessões, limpeza mínima e descarte seguro.', 'Gordo sobre magro', 'Sessões', 'Solvente mínimo'],
+    'paisagem-e-natureza-morta-a-academia-do-olhar': ['cena-paisagem', 'Paisagem e natureza-morta por massas', 'Céu, distância e primeiro plano se resolvem em massas antes do detalhe.', 'Massas grandes', 'Distância', 'Primeiro plano'],
+    'retrato-e-figura-tecnica-com-consentimento': ['cena-retrato', 'Retrato por massas, com consentimento', 'Proporção geral e luz constroem semelhança sem transformar modelo em objeto.', 'Massas da cabeça', 'Luz na pele', 'Consentimento'],
+    'obra-pronta-assinatura-foto-preco-e-direitos': ['cena-obra-pronta', 'Obra pronta tem história e preço', 'Assinatura, ficha, fotografia fiel e direitos acompanham a pintura até a venda.', 'Assinatura', 'Foto fiel', 'Preço e direitos'],
   },
   'fotografia-art-do-olhar-ao-portfolio': {
-    'olhar-e-composicao-ver-antes-de-disparar': ['composition', 'Ver antes de disparar', 'Assunto, ponto de vista, linhas e respiro decidem a foto antes do clique.', 'Assunto claro', 'Ponto de vista', 'Respiro'],
-    'luz-direcao-qualidade-e-cor': ['light', 'Luz tem direção, qualidade e cor', 'Janela, sombra e rebatedor modelam o assunto sem gastar com equipamento.', 'Direção da luz', 'Sombra suave', 'Rebatedor'],
-    'celular-e-camera-dominar-a-ferramenta': ['camera', 'Celular e câmera sob seu comando', 'Foco, exposição e arquivo se dominam na ferramenta que você já tem.', 'Foco travado', 'Exposição', 'Arquivo certo'],
-    'exposicao-e-foco-controle-fino': ['exposure', 'Abertura, velocidade e ISO juntos', 'O triângulo da exposição controla luz, movimento e profundidade de campo.', 'Abertura', 'Velocidade', 'ISO'],
-    'retrato-direcao-e-consentimento': ['portrait', 'Retrato dirigido sem constranger', 'Conversa, pose simples e consentimento fazem a pessoa aparecer de verdade.', 'Direção leve', 'Olhar natural', 'Consentimento'],
-    'rua-e-documental-verdade-com-etica': ['street', 'Rua e documental com ética', 'Observar, esperar e montar série contam verdade sem explorar quem passa.', 'Observar', 'Esperar o momento', 'Série narrativa'],
-    'produto-e-comercial-oficina-e-artesanato': ['product', 'Foto de produto que prova', 'Luz limpa, cor fiel e detalhe mostram estado da peça e textura do artesanato.', 'Luz limpa', 'Cor fiel', 'Detalhe provado'],
-    'edicao-honesta-cor-e-arquivo': ['editing', 'Edição honesta e arquivo seguro', 'Corrigir sem enganar, organizar e fazer backup protegem cliente e fotógrafo.', 'Cor fiel', 'Backup', 'Sem engano'],
-    'narrativa-e-portfolio-selecao-que-vende': ['portfolio', 'Portfólio é seleção, não acúmulo', 'Cortar sem apego e ordenar a série mostra estilo e facilita a venda.', 'Seleção forte', 'Série ordenada', 'Apresentação leve'],
-    'direitos-precificacao-e-venda': ['rights', 'Direito de imagem e preço com conta', 'Licença, contrato simples e entrega combinada evitam conflito depois da foto.', 'Licença clara', 'Contrato simples', 'Entrega combinada'],
+    'olhar-e-composicao-ver-antes-de-disparar': ['visor-olhar', 'Ver antes de disparar', 'Assunto, ponto de vista, linhas e respiro decidem a foto antes do clique.', 'Assunto claro', 'Ponto de vista', 'Respiro'],
+    'luz-direcao-qualidade-e-cor': ['visor-luz', 'Luz tem direção, qualidade e cor', 'Janela, sombra e rebatedor modelam o assunto sem gastar com equipamento.', 'Direção da luz', 'Sombra suave', 'Rebatedor'],
+    'celular-e-camera-dominar-a-ferramenta': ['visor-camera', 'Celular e câmera sob seu comando', 'Foco, exposição e arquivo se dominam na ferramenta que você já tem.', 'Foco travado', 'Exposição', 'Arquivo certo'],
+    'exposicao-e-foco-controle-fino': ['visor-exposicao', 'Abertura, velocidade e ISO juntos', 'O triângulo da exposição controla luz, movimento e profundidade de campo.', 'Abertura', 'Velocidade', 'ISO'],
+    'retrato-direcao-e-consentimento': ['visor-retrato', 'Retrato dirigido sem constranger', 'Conversa, pose simples e consentimento fazem a pessoa aparecer de verdade.', 'Direção leve', 'Olhar natural', 'Consentimento'],
+    'rua-e-documental-verdade-com-etica': ['visor-rua', 'Rua e documental com ética', 'Observar, esperar e montar série contam verdade sem explorar quem passa.', 'Observar', 'Esperar o momento', 'Série narrativa'],
+    'produto-e-comercial-oficina-e-artesanato': ['visor-produto', 'Foto de produto que prova', 'Luz limpa, cor fiel e detalhe mostram estado da peça e textura do artesanato.', 'Luz limpa', 'Cor fiel', 'Detalhe provado'],
+    'edicao-honesta-cor-e-arquivo': ['visor-edicao', 'Edição honesta e arquivo seguro', 'Corrigir sem enganar, organizar e fazer backup protegem cliente e fotógrafo.', 'Cor fiel', 'Backup', 'Sem engano'],
+    'narrativa-e-portfolio-selecao-que-vende': ['visor-portfolio', 'Portfólio é seleção, não acúmulo', 'Cortar sem apego e ordenar a série mostra estilo e facilita a venda.', 'Seleção forte', 'Série ordenada', 'Apresentação leve'],
+    'direitos-precificacao-e-venda': ['visor-direitos', 'Direito de imagem e preço com conta', 'Licença, contrato simples e entrega combinada evitam conflito depois da foto.', 'Licença clara', 'Contrato simples', 'Entrega combinada'],
   },
   'teoria-musical-cult-do-som-ao-arranjo': {
     'som-e-notas-a-materia-da-musica': ['wave', 'Som tem altura, timbre e duração', 'A nota nasce de vibração: frequência vira altura, forma da onda vira timbre.', 'Altura', 'Timbre', 'Duração'],
@@ -417,6 +417,72 @@ function chart(x: number, y: number, w: number, h: number, p: Palette) {
   return grid + path(`${d} L ${x + w} ${y + h} L ${x} ${y + h} Z`, p.accent, 'opacity=".18"')
     + strokePath(d, p.accent, 7)
     + pts.map(([a, b]) => circ(x + a * w, y + b * h, 8, p.gold, `stroke="${p.cream}" stroke-width="3"`)).join('');
+}
+
+/** Cavalete com tela: gramática de cena da Pintura (Onda 2). A tela
+ *  ocupa x 262–698, y 92–428; `inner` desenha a técnica dentro dela. */
+function easel(p: Palette, inner: string) {
+  return ell(480, 492, 300, 26, '#000', 'opacity=".3"')
+    + line(480, 55, 330, 495, '#7c4a21', 17) + line(480, 55, 630, 495, '#7c4a21', 17)
+    + line(480, 55, 480, 495, '#96602e', 13)
+    + rr(238, 68, 484, 384, 14, '#8a5632')
+    + inner
+    + rr(228, 440, 504, 26, 10, '#7c4a21')
+    + circ(480, 55, 17, p.gold);
+}
+/** Visor sobre a cena: gramática de cena da Fotografia (Onda 2).
+ *  Cena x 110–850, y 65–470; terços, cantos e HUD com números reais. */
+function viewfinder(p: Palette, inner: string, hud: string) {
+  const corner = (x: number, y: number, dx: number, dy: number) =>
+    strokePath(`M ${x + dx * 64} ${y} L ${x} ${y} L ${x} ${y + dy * 64}`, p.accent, 11);
+  return inner
+    + [357, 603].map((x) => line(x, 65, x, 470, '#ffffff', 3, 'stroke-dasharray="10 10" opacity=".55"')).join('')
+    + [200, 335].map((y) => line(110, y, 850, y, '#ffffff', 3, 'stroke-dasharray="10 10" opacity=".55"')).join('')
+    + corner(96, 51, 1, 1) + corner(864, 51, -1, 1) + corner(96, 484, 1, -1) + corner(864, 484, -1, -1)
+    + rr(128, 82, 30 + hud.length * 15, 42, 21, '#0f172a', 'opacity=".88"')
+    + circ(152, 103, 8, '#ef4444')
+    + text(172, 112, hud, 23, '#ffffff', 900, 'start');
+}
+function colorWheel(cx: number, cy: number, r: number) {
+  const cols = ['#ef4444', '#f97316', '#facc15', '#a3e635', '#22c55e', '#14b8a6',
+    '#06b6d4', '#2563eb', '#4f46e5', '#9333ea', '#db2777', '#e11d48'];
+  let out = circ(cx, cy, r + 8, '#fff8ec');
+  cols.forEach((c, i) => {
+    const a0 = (i / 12) * Math.PI * 2 - Math.PI / 2;
+    const a1 = ((i + 1) / 12) * Math.PI * 2 - Math.PI / 2;
+    out += path(`M ${n(cx + Math.cos(a0) * r * 0.42)} ${n(cy + Math.sin(a0) * r * 0.42)}`
+      + ` L ${n(cx + Math.cos(a0) * r)} ${n(cy + Math.sin(a0) * r)}`
+      + ` A ${r} ${r} 0 0 1 ${n(cx + Math.cos(a1) * r)} ${n(cy + Math.sin(a1) * r)}`
+      + ` L ${n(cx + Math.cos(a1) * r * 0.42)} ${n(cy + Math.sin(a1) * r * 0.42)}`
+      + ` A ${n(r * 0.42)} ${n(r * 0.42)} 0 0 0 ${n(cx + Math.cos(a0) * r * 0.42)} ${n(cy + Math.sin(a0) * r * 0.42)} Z`, c);
+  });
+  return out + circ(cx, cy, r * 0.4, '#6b4a2f') + circ(cx, cy, r * 0.4, 'none', 'stroke="#fff8ec" stroke-width="4"');
+}
+function paletteArt(cx: number, cy: number, p: Palette) {
+  const blobs: Array<[number, number, string]> = [[-58, -34, '#ef4444'], [-8, -52, '#facc15'],
+    [44, -38, '#2563eb'], [62, 8, '#22c55e'], [22, 42, '#9333ea'], [-42, 34, '#ffffff']];
+  return ell(cx + 8, cy + 12, 108, 76, '#000', 'opacity=".28"')
+    + ell(cx, cy, 108, 76, '#c9a06c')
+    + ell(cx - 62, cy + 18, 20, 15, p.panel)
+    + blobs.map(([dx, dy, c]) => ell(cx + dx, cy + dy, 25, 17, c)
+      + ell(cx + dx - 7, cy + dy - 5, 8, 5, '#ffffff', 'opacity=".55"')).join('');
+}
+function bottle(x: number, y: number, p: Palette) {
+  return ell(x, y + 185, 78, 16, '#000', 'opacity=".3"')
+    + path(`M ${x - 18} ${y - 120} L ${x + 18} ${y - 120} L ${x + 24} ${y - 40} C ${x + 62} ${y + 10} ${x + 66} ${y + 90} ${x + 58} ${y + 175} L ${x - 58} ${y + 175} C ${x - 66} ${y + 90} ${x - 62} ${y + 10} ${x - 24} ${y - 40} Z`, p.accent2, 'opacity=".92"')
+    + rr(x - 20, y - 138, 40, 22, 6, '#7c4a21')
+    + path(`M ${x - 34} ${y - 20} C ${x - 48} ${y + 50} ${x - 46} ${y + 115} ${x - 38} ${y + 160}`, 'none',
+      'stroke="#ffffff" stroke-width="11" stroke-linecap="round" opacity=".55"')
+    + ell(x, y + 95, 40, 52, '#ffffff', 'opacity=".22"');
+}
+function database(cx: number, cy: number, s: number, p: Palette) {
+  return [0, 1, 2].map((i) => {
+    const y = cy - 95 * s + i * 78 * s;
+    return path(`M ${cx - 105 * s} ${y} L ${cx - 105 * s} ${y + 62 * s} A ${105 * s} ${34 * s} 0 0 0 ${cx + 105 * s} ${y + 62 * s} L ${cx + 105 * s} ${y} Z`,
+      i === 1 ? p.accent2 : p.accent, 'opacity=".94"')
+      + ell(cx, y, 105 * s, 34 * s, p.cream, 'opacity=".92"')
+      + circ(cx + 68 * s, y + 42 * s, 9 * s, '#ffffff', 'opacity=".9"');
+  }).join('');
 }
 
 type MotifResult = { svg: string; points: Array<[number, number]> };
@@ -1471,6 +1537,295 @@ const MOTIFS: Record<string, MotifFn> = {
     + rr(700, 350, 225, 66, 33, p.gold) + text(812, 392, 'limite respeitado', 22, p.ink, 900)
     + strokePath('M 430 300 C 500 300 560 360 690 380', p.gold, 8, 'stroke-dasharray="12 9"'),
     [[285, 265], [620, 240], [815, 200]]),
+  /* ---- Onda 2 Art: gramática de cena ----
+   * Pintura: cavalete mostrando a técnica da seção na tela.
+   * Fotografia: visor (moldura + terços + HUD) sobre a cena real.
+   * Marcador numerado nunca sobre texto: pontos em elementos da cena. */
+  'cena-desenho': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#fff8ec')
+      + strokePath('M 462 150 L 498 150 L 504 215 C 545 265 550 330 542 390 L 418 390 C 410 330 415 265 456 215 Z', '#7c4a21', 9)
+      + strokePath('M 320 390 L 650 390', '#7c4a21', 6)
+      + path('M 400 390 L 455 210 L 520 390 Z', p.accent2, 'opacity=".35"')
+      + ell(560, 175, 52, 40, p.gold, 'opacity=".85"')
+      + [350, 480, 610].map((x) => line(x, 100, x, 420, p.accent, 2, 'stroke-dasharray="7 9" opacity=".5"')).join('')
+      + strokePath('M 300 150 C 420 110 560 130 660 105', p.accent, 5, 'opacity=".8"'))
+    + bottle(150, 300, p) + brush(745, 330, 0.85, p, 40, '#7c4a21'),
+    [[480, 290], [150, 300], [350, 300]]),
+  'cena-materiais': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#bfe9ff')
+      + circ(590, 175, 46, p.gold)
+      + path('M 262 350 C 380 250 500 340 698 240 L 698 428 L 262 428 Z', '#2f7d4f')
+      + path('M 262 428 C 420 360 560 425 698 355 L 698 428 Z', '#17452d'))
+    + tube(140, 285, 0.8, '#ef4444', 'COR', -10) + tube(205, 300, 0.72, '#2563eb', 'AZUL', 9)
+    + rr(735, 120, 130, 170, 14, '#bfe9ff') + circ(832, 158, 20, p.gold)
+    + path('M 735 262 C 785 225 825 262 865 238 L 865 290 L 735 290 Z', '#2f7d4f')
+    + rr(735, 120, 130, 170, 14, 'none', 'stroke="#b7793f" stroke-width="9"')
+    + line(800, 120, 800, 290, '#b7793f', 8)
+    + line(735, 205, 865, 205, '#b7793f', 8)
+    + path('M 745 140 L 790 185 M 855 140 L 810 185', 'none', `stroke="${p.gold}" stroke-width="6" stroke-linecap="round"`)
+    + rr(745, 360, 110, 78, 16, '#334155') + rr(775, 338, 50, 26, 8, p.accent)
+    + shield(150, 450, 0.42, p, 'lock'),
+    [[140, 222], [800, 205], [800, 400]]),
+  'cena-cor': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#fff8ec')
+      + colorWheel(430, 260, 128)
+      + ell(610, 185, 62, 40, '#ef4444') + ell(630, 270, 62, 40, '#2563eb')
+      + ell(605, 355, 66, 42, '#6b4a2f') + text(605, 363, 'neutro', 21, '#fff', 900))
+    + paletteArt(150, 400, p) + brush(770, 330, 0.9, p, 42, '#6b4a2f'),
+    [[355, 175], [618, 228], [150, 400]]),
+  'cena-valor': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#e8e2d5')
+      + circ(430, 255, 118, '#9aa5b1')
+      + path('M 430 137 A 118 118 0 0 1 430 373 C 495 310 495 200 430 137 Z', '#23272e', 'opacity=".92"')
+      + ell(388, 205, 42, 66, '#ffffff', 'opacity=".9"')
+      + ell(500, 400, 150, 22, '#23272e', 'opacity=".65"')
+      + Array.from({ length: 5 }, (_, i) => rr(590, 120 + i * 58, 78, 48, 6, `rgb(${242 - i * 52},${242 - i * 52},${242 - i * 52})`)).join(''))
+    + circ(140, 150, 44, p.gold)
+    + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => {
+      const a = i / 8 * Math.PI * 2;
+      return line(140 + Math.cos(a) * 58, 150 + Math.sin(a) * 58, 140 + Math.cos(a) * 78, 150 + Math.sin(a) * 78, p.gold, 6);
+    }).join('')
+    + path('M 195 185 L 330 235', 'none', `stroke="${p.gold}" stroke-width="7" stroke-linecap="round" stroke-dasharray="12 9"`)
+    + brush(770, 340, 0.85, p, 42, '#23272e'),
+    [[140, 150], [629, 260], [470, 340]]),
+  'cena-composicao': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#bfe9ff')
+      + circ(575, 185, 44, p.gold) + circ(575, 185, 66, 'none', `stroke="${p.accent}" stroke-width="5" stroke-dasharray="11 9"`)
+      + path('M 262 360 C 390 265 500 350 698 255 L 698 428 L 262 428 Z', '#2f7d4f')
+      + path('M 430 428 C 465 365 520 345 600 300 L 632 318 C 545 370 520 400 525 428 Z', '#f4e4bc')
+      + [407, 553].map((x) => line(x, 92, x, 428, '#ffffff', 3, 'stroke-dasharray="10 10" opacity=".85"')).join('')
+      + [204, 316].map((y) => line(262, y, 698, y, '#ffffff', 3, 'stroke-dasharray="10 10" opacity=".85"')).join(''))
+    + [0, 1, 2].map((i) => panel(105, 120 + i * 118, 118, 96, p, '#fff8ec')
+      + circ(165, 150 + i * 118, 17, p.gold)
+      + path(`M 105 ${196 + i * 118} C 145 ${160 + i * 118} 185 ${195 + i * 118} 223 ${168 + i * 118} L 223 ${216 + i * 118} L 105 ${216 + i * 118} Z`, '#2f7d4f')).join('')
+    + brush(775, 340, 0.85, p, 42, p.accent),
+    [[575, 185], [340, 150], [480, 390]]),
+  'cena-pincelada': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#fff8ec')
+      + path('M 285 250 C 410 150 560 300 680 175 L 695 245 C 575 375 425 230 305 330 Z', p.accent, 'opacity=".95"')
+      + path('M 290 400 C 430 290 550 425 675 305', 'none', `stroke="${p.accent2}" stroke-width="46" stroke-linecap="round" opacity=".9"`)
+      + path('M 300 175 C 430 120 560 190 665 140', 'none', `stroke="${p.gold}" stroke-width="34" stroke-linecap="round" opacity=".9"`)
+      + path('M 305 238 C 425 150 555 290 672 188', 'none', 'stroke="#ffffff" stroke-width="9" stroke-linecap="round" opacity=".55"')
+      + path('M 300 392 C 435 292 548 412 665 308', 'none', 'stroke="#ffffff" stroke-width="8" stroke-linecap="round" opacity=".5"'))
+    + brush(720, 300, 1.15, p, 42, p.accent)
+    + panel(95, 330, 130, 120, p, '#fff8ec')
+    + [0, 1, 2].map((i) => path(`M 112 ${368 + i * 32} C 145 ${348 + i * 32} 180 ${382 + i * 32} 208 ${360 + i * 32}`, 'none',
+      `stroke="${[p.accent, p.accent2, '#7c4a21'][i]}" stroke-width="${10 - i * 2}" stroke-linecap="round"`)).join(''),
+    [[720, 300], [480, 290], [160, 390]]),
+  'cena-aquarela': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#fffdf5')
+      + rr(262, 92, 436, 20, 4, '#d6c9a8') + rr(262, 408, 436, 20, 4, '#d6c9a8')
+      + path('M 300 300 C 285 195 390 140 480 165 C 575 190 590 285 520 340 C 450 395 320 385 300 300 Z', '#38bdf8', 'opacity=".45"')
+      + path('M 415 385 C 405 300 500 255 585 280 C 670 305 675 390 600 415 C 520 440 425 435 415 385 Z', '#f472b6', 'opacity=".4"')
+      + path('M 355 215 C 360 145 470 115 545 145 C 615 172 610 245 535 262 C 460 278 350 270 355 215 Z', '#facc15', 'opacity=".45"')
+      + path('M 300 300 C 285 195 390 140 480 165 C 575 190 590 285 520 340', 'none', 'stroke="#0284c7" stroke-width="5" opacity=".5"')
+      + circ(610, 165, 40, '#ffffff', 'opacity=".97"')
+      + path('M 300 390 C 420 320 540 395 665 325', 'none', `stroke="${p.accent2}" stroke-width="9" stroke-linecap="round" opacity=".65"`)
+      + [0, 1, 2, 3, 4].map((i) => ell(330 + i * 72, 395 - (i % 2) * 14, 30, 10, '#38bdf8', 'opacity=".35"')).join(''))
+    + rr(105, 385, 105, 70, 14, '#bae6fd', 'opacity=".9"') + ell(157, 388, 52, 12, '#e0f2fe')
+    + brush(765, 330, 0.9, p, 42, '#38bdf8'),
+    [[610, 165], [157, 420], [480, 300]]),
+  'cena-acrilica': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#f8fafc')
+      + rr(292, 122, 376, 276, 10, '#38bdf8')
+      + path('M 292 335 C 420 240 540 340 668 235 L 668 398 L 292 398 Z', '#166534')
+      + circ(575, 185, 40, p.gold)
+      + path('M 320 398 C 430 325 545 398 640 315 L 668 345 L 668 398 Z', '#7c2d12', 'opacity=".85"')
+      + path('M 292 122 L 470 122 L 292 300 Z', '#ffffff', 'opacity=".28"'))
+    + [0, 1, 2].map((i) => rr(745 + i * 16, 130 + i * 56, 128, 40, 13, [p.accent, p.accent2, p.gold][i], 'opacity=".92"')).join('')
+    + rr(95, 300, 130, 155, 10, '#c9a06c') + rr(112, 275, 130, 155, 10, '#e5d3ae')
+    + tube(800, 410, 0.72, p.accent, 'ACRÍLICA', 8),
+    [[820, 205], [480, 300], [160, 375]]),
+  'cena-oleo': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#f8fafc')
+      + path('M 262 370 C 390 240 510 365 698 245 L 698 428 L 262 428 Z', '#365314')
+      + circ(590, 180, 42, '#facc15')
+      + path('M 262 428 C 430 355 560 425 698 350 L 698 428 Z', '#713f12')
+      + [0, 1, 2].map((i) => rr(295 + i * 34, 118 + i * 30, 235 - i * 34, 24, 12, ['#a16207', '#ca8a04', '#eab308'][i], 'opacity=".95"')).join(''))
+    + paletteArt(150, 390, p)
+    + circ(800, 165, 52, p.cream) + circ(800, 165, 52, 'none', `stroke="${p.accent}" stroke-width="6"`)
+    + line(800, 165, 800, 128, p.ink, 7) + line(800, 165, 828, 182, p.ink, 7)
+    + rr(730, 360, 125, 82, 16, '#334155') + rr(762, 336, 60, 28, 8, p.accent)
+    + path('M 85 165 C 130 140 195 145 228 170 L 218 240 C 175 262 115 258 92 238 Z', '#e5d3ae', 'opacity=".97"')
+    + path('M 100 190 C 145 172 190 176 218 192 M 98 218 C 142 202 188 206 214 220', 'none', 'stroke="#b7793f" stroke-width="5" opacity=".6"')
+    + ell(150, 205, 26, 14, '#365314', 'opacity=".55"') + ell(195, 228, 18, 10, '#713f12', 'opacity=".5"'),
+    [[410, 165], [800, 165], [792, 400]]),
+  'cena-paisagem': (p) => R(
+    rr(70, 60, 820, 410, 24, '#bfe9ff')
+    + circ(760, 140, 48, p.gold)
+    + path('M 70 330 L 260 190 L 390 310 L 540 175 L 890 360 L 890 470 L 70 470 Z', '#7d94a8', 'opacity=".75"')
+    + path('M 70 405 C 280 320 470 410 890 330 L 890 470 L 70 470 Z', '#2f7d4f')
+    + easel(p,
+      rr(262, 92, 436, 336, 6, '#bfe9ff')
+      + circ(590, 175, 42, p.gold)
+      + path('M 262 345 L 400 225 L 490 320 L 575 235 L 698 350 L 698 428 L 262 428 Z', '#5b7d99')
+      + path('M 262 428 C 420 360 560 425 698 360 L 698 428 Z', '#17452d')),
+    [[480, 300], [820, 300], [180, 420]]),
+  'cena-retrato': (p) => R(
+    easel(p,
+      rr(262, 92, 436, 336, 6, '#f8e8d8')
+      + ell(480, 225, 105, 132, '#c98a5e')
+      + path('M 375 205 C 380 95 580 90 586 210 C 545 145 420 140 375 205 Z', '#2b1608')
+      + ell(440, 225, 15, 9, p.ink) + ell(522, 225, 15, 9, p.ink)
+      + strokePath('M 480 235 C 470 268 470 288 488 296', '#8a5632', 6)
+      + strokePath('M 442 332 C 468 348 498 348 520 332', '#8a3b3b', 8)
+      + path('M 345 428 C 368 355 595 355 618 428 Z', p.accent2)
+      + [375, 480, 586].map((x) => line(x, 100, x, 420, p.accent, 2, 'stroke-dasharray="7 9" opacity=".55"')).join('')
+      + path('M 262 92 L 480 92 L 375 428 L 262 428 Z', '#ffffff', 'opacity=".18"'))
+    + paletteArt(140, 400, p) + brush(150, 265, 0.8, p, 38, '#c98a5e')
+    + checklist(722, 150, 208, p, ['consentiu', 'revisou']),
+    [[480, 225], [345, 175], [764, 252]]),
+  'cena-obra-pronta': (p) => R(
+    rr(215, 65, 530, 400, 16, '#7c4a21') + rr(245, 95, 470, 340, 8, '#bfe9ff')
+    + circ(605, 180, 44, p.gold)
+    + path('M 245 355 C 380 250 500 360 715 245 L 715 435 L 245 435 Z', '#2f7d4f')
+    + path('M 245 435 C 420 365 560 432 715 355 L 715 435 Z', '#17452d')
+    + strokePath('M 590 408 C 620 392 650 414 690 398', p.cream, 6)
+    + phone(105, 285, 105, 190, p) + circ(157, 380, 27, p.accent)
+    + rr(130, 322, 54, 40, 6, '#bfe9ff') + circ(168, 336, 9, p.gold)
+    + path('M 760 320 L 862 320 L 888 378 L 808 468 L 732 388 Z', p.gold)
+    + circ(782, 355, 13, p.ink)
+    + documentArt(745, 95, 150, 190, p, 'FICHA')
+    + [0, 1, 2, 3].map((i) => rr(772, 168 + i * 28, 96 - (i % 2) * 26, 10, 5, '#8a5632', 'opacity=".65"')).join(''),
+    [[640, 405], [157, 380], [812, 412]]),
+  'visor-olhar': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#bfe9ff')
+      + [0, 1, 2, 3].map((i) => rr(140 + i * 175, 150 + (i % 2) * 38, 120, 320 - (i % 2) * 38, 8, ['#7d94a8', '#5b7d99', '#94a8ba', '#6b8aa5'][i])).join('')
+      + rr(110, 405, 740, 65, 10, '#475569')
+      + path('M 385 405 C 392 322 568 322 575 405 Z', p.accent2) + circ(480, 282, 44, '#c98a5e')
+      + path('M 436 269 C 440 225 522 223 526 272 C 502 247 460 246 436 269 Z', '#2b1608')
+      + path('M 700 470 C 720 390 800 380 850 320 L 850 470 Z', '#2f7d4f'),
+      '35 mm'),
+    [[480, 340], [250, 300], [720, 150]]),
+  'visor-luz': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#f8e8d8')
+      + rr(135, 90, 215, 330, 12, '#fff7d6') + line(242, 90, 242, 420, '#b7793f', 8)
+      + line(135, 255, 350, 255, '#b7793f', 8)
+      + path('M 350 120 L 560 200 L 560 400 L 350 430 Z', p.gold, 'opacity=".28"')
+      + ell(560, 265, 105, 132, '#c98a5e')
+      + path('M 455 240 C 460 125 662 120 668 245 C 625 175 500 172 455 240 Z', '#2b1608')
+      + path('M 560 133 A 105 132 0 0 1 560 397 C 625 330 625 200 560 133 Z', '#6b3a22', 'opacity=".55"')
+      + ell(522, 262, 14, 9, p.ink) + ell(602, 262, 14, 9, p.ink)
+      + strokePath('M 525 350 C 550 366 578 366 600 350', '#8a3b3b', 8)
+      + path('M 720 170 L 830 230 L 800 420 L 700 360 Z', '#ffffff', 'opacity=".95"')
+      + path('M 720 270 L 640 290', 'none', `stroke="${p.gold}" stroke-width="7" stroke-linecap="round" stroke-dasharray="12 9"`),
+      'janela lateral'),
+    [[242, 255], [620, 280], [765, 300]]),
+  'visor-camera': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#dcecf5')
+      + path('M 110 390 C 300 315 520 400 850 325 L 850 470 L 110 470 Z', '#2f7d4f')
+      + circ(745, 150, 42, p.gold)
+      + ell(480, 320, 150, 62, '#7d94a8', 'opacity=".6"'),
+      '24 · 50 · 85 mm')
+    + phone(150, 210, 110, 205, p) + circ(205, 270, 24, p.accent2) + circ(205, 270, 11, '#0f172a')
+    + cameraArt(650, 300, 0.95, p),
+    [[205, 270], [650, 300], [792, 222]]),
+  'visor-exposicao': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#bfe9ff')
+      + circ(720, 150, 46, p.gold)
+      + path('M 110 390 C 320 300 540 400 850 315 L 850 470 L 110 470 Z', '#2f7d4f')
+      + path('M 252 405 C 258 330 402 330 408 405 Z', p.accent2) + circ(330, 292, 42, '#c98a5e')
+      + path('M 290 279 C 294 239 368 237 372 282 C 350 259 312 258 290 279 Z', '#2b1608')
+      + circ(610, 290, 92, p.ink) + circ(610, 290, 58, '#1e293b')
+      + Array.from({ length: 6 }, (_, i) => {
+        const a = i / 6 * Math.PI * 2;
+        return path(`M 610 290 L ${610 + Math.cos(a) * 88} ${290 + Math.sin(a) * 88} L ${610 + Math.cos(a + 0.9) * 88} ${290 + Math.sin(a + 0.9) * 88} Z`, '#475569', 'opacity=".9"');
+      }).join('')
+      + circ(610, 290, 30, '#bae6fd')
+      + circ(762, 392, 46, '#ffffff') + circ(762, 392, 46, 'none', `stroke="${p.accent}" stroke-width="7"`)
+      + line(762, 392, 762, 362, p.ink, 7) + line(762, 392, 786, 404, p.ink, 7)
+      + rr(150, 360, 128, 88, 12, '#14532d')
+      + Array.from({ length: 22 }, (_, i) => circ(168 + (i * 37) % 95, 376 + (i * 23) % 58, 3.5, '#bbf7d0', 'opacity=".8"')).join(''),
+      'f/2.8 · 1/250 · ISO 400'),
+    [[610, 290], [762, 392], [214, 404]]),
+  'visor-retrato': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#dcecf5')
+      + ell(430, 270, 120, 150, '#c98a5e')
+      + path('M 310 240 C 315 105 548 100 553 245 C 505 165 360 160 310 240 Z', '#2b1608')
+      + ell(388, 268, 15, 9, p.ink) + ell(475, 268, 15, 9, p.ink)
+      + strokePath('M 392 362 C 418 380 448 380 472 362', '#8a3b3b', 9)
+      + path('M 285 470 C 305 390 560 390 580 470 Z', p.accent)
+      + rr(338, 168, 185, 185, 14, 'none', `stroke="${p.accent}" stroke-width="5" stroke-dasharray="12 9"`),
+      'foco no olho')
+    + checklist(648, 150, 208, p, ['consentiu', 'revisou']),
+    [[430, 180], [388, 268], [690, 252]]),
+  'visor-rua': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#f4e4bc')
+      + [0, 1, 2].map((i) => rr(130 + i * 150, 130 + (i % 2) * 45, 105, 285 - (i % 2) * 45, 8, ['#c9a06c', '#a87e4f', '#d6b98a'][i])).join('')
+      + rr(110, 400, 740, 70, 10, '#78716c')
+      + ell(620, 335, 72, 62, p.accent2) + circ(620, 262, 34, '#8a5632')
+      + path('M 700 470 C 715 405 775 390 820 350 L 850 470 Z', '#2f7d4f')
+      + [0, 1, 2].map((i) => panel(128 + i * 104, 386, 92, 70, p, '#fff8ec')
+        + rr(138 + i * 104, 396, 72, 42, 6, '#bfe9ff')
+        + circ(192 + i * 104, 408, 9, p.gold)
+        + path(`M ${138 + i * 104} 438 C ${160 + i * 104} 418 ${188 + i * 104} 438 ${210 + i * 104} 424 L ${210 + i * 104} 438 Z`, '#2f7d4f')).join(''),
+      'esperar o momento'),
+    [[620, 320], [300, 220], [278, 422]]),
+  'visor-produto': (p) => R(
+    viewfinder(p,
+      rr(110, 65, 740, 405, 18, '#f8fafc')
+      + rr(110, 385, 740, 85, 10, '#e5d3ae')
+      + path('M 400 385 C 400 265 445 210 480 210 C 515 210 560 265 560 385 Z', p.accent2)
+      + ell(480, 210, 42, 16, '#0f766e') + ell(452, 300, 22, 58, '#ffffff', 'opacity=".55"')
+      + path('M 415 330 C 455 305 505 355 545 325', 'none', `stroke="${p.gold}" stroke-width="10" stroke-linecap="round"`)
+      + rr(585, 150, 190, 190, 16, '#ffffff') + circ(680, 245, 62, 'none', `stroke="${p.accent}" stroke-width="6"`)
+      + path('M 640 285 C 665 225 700 300 725 235', 'none', `stroke="${p.gold}" stroke-width="12" stroke-linecap="round"`)
+      + rr(180, 410, 300, 26, 6, '#fef3c7')
+      + Array.from({ length: 11 }, (_, i) => line(195 + i * 27, 410, 195 + i * 27, 410 + (i % 5 === 0 ? 24 : 13), p.ink, 3)).join(''),
+      'f/8 · detalhe provado'),
+    [[480, 300], [330, 423], [680, 245]]),
+  'visor-edicao': (p) => R(
+    panel(105, 70, 520, 400, p, '#0f172a')
+    + rr(130, 95, 470, 275, 12, '#bfe9ff')
+    + circ(490, 170, 38, p.gold)
+    + path('M 130 320 C 280 245 430 330 600 260 L 600 370 L 130 370 Z', '#2f7d4f')
+    + rr(130, 95, 235, 275, 12, '#94a3b8', 'opacity=".55"')
+    + line(365, 95, 365, 370, '#ffffff', 5) + circ(365, 232, 24, p.accent)
+    + path('M 355 232 L 375 232 M 365 222 L 365 242', 'none', `stroke="${p.ink}" stroke-width="5" stroke-linecap="round"`)
+    + [0, 1, 2, 3, 4, 5, 6, 7].map((i) => rr(150 + i * 52, 445 - [18, 34, 52, 66, 58, 40, 24, 12][i], 38, [18, 34, 52, 66, 58, 40, 24, 12][i], 4, p.accent2)).join('')
+    + database(755, 215, 0.85, p) + shield(755, 405, 0.5, p, 'check'),
+    [[365, 232], [755, 215], [490, 170]]),
+  'visor-portfolio': (p) => R(
+    [0, 1, 2, 3, 4, 5].map((i) => {
+      const x = 105 + (i % 3) * 255, y = 75 + Math.floor(i / 3) * 225;
+      const big = i === 1;
+      return panel(x, y, 225, 195, p, big ? '#fff7d6' : '#f8fafc')
+        + rr(x + 14, y + 14, 197, 135, 10, ['#bfe9ff', '#f8e8d8', '#dcecf5', '#f4e4bc', '#e8e2d5', '#d9f2e3'][i])
+        + circ(x + 160, y + 55, 22, p.gold)
+        + path(`M ${x + 14} ${y + 130} C ${x + 80} ${y + 82} ${x + 145} ${y + 132} ${x + 211} ${y + 95} L ${x + 211} ${y + 149} L ${x + 14} ${y + 149} Z`, '#2f7d4f')
+        + (big ? path(`M ${x + 112} ${y + 158} l 8 17 18 2 -13 13 3 18 -16 -9 -16 9 3 -18 -13 -13 18 -2 Z`, p.gold) : '');
+    }).join(''),
+    [[472, 185], [217, 372], [727, 372]]),
+  'visor-direitos': (p) => R(
+    panel(130, 75, 330, 410, p, p.cream)
+    + path('M 402 75 L 460 133 L 402 133 Z', p.accent, 'opacity=".8"')
+    + text(164, 127, 'LICENÇA', 27, p.ink, 900, 'start')
+    + [0, 1, 2].map((i) => circ(185, 185 + i * 58, 17, p.accent)
+      + path(`M 176 ${185 + i * 58} l 7 8 l 13 -15`, 'none', `stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"`)
+      + rr(220, 178 + i * 58, 185 - (i % 2) * 45, 13, 7, '#8a5632', 'opacity=".55"')).join('')
+    + strokePath('M 185 420 C 240 398 310 432 385 408', p.accent, 7)
+    + panel(540, 95, 300, 185, p, '#fff8ec')
+    + rr(565, 120, 180, 110, 10, '#bfe9ff') + circ(700, 155, 24, p.gold)
+    + path('M 565 215 C 625 168 690 218 745 182 L 745 230 L 565 230 Z', '#2f7d4f')
+    + path('M 760 300 L 855 300 L 880 355 L 805 440 L 735 365 Z', p.gold)
+    + circ(782, 332, 12, p.ink)
+    + phone(565, 330, 95, 160, p) + circ(612, 410, 23, p.accent),
+    [[185, 185], [690, 185], [808, 398]]),
 };
 
 function wrapLabel(label: string): string[] {
