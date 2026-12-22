@@ -191,6 +191,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/cursos",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/cursos/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/turma-fundadora",
       "destination": "/index.html"
     },
