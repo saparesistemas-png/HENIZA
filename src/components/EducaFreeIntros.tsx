@@ -490,7 +490,9 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
           {' · '}
           <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="underline">X @henizaholding</a>
           {' · '}
-          <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_tech</a>
+          <a href="https://www.instagram.com/heniza_holding/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_holding</a>
+          <a href="https://facebook.com/61594076441522" target="_blank" rel="noopener noreferrer" className="underline">Facebook Heniza Holding</a>
+          <a href="https://www.tiktok.com/@user4720623505784" target="_blank" rel="noopener noreferrer" className="underline">TikTok HENIZA</a>
         </p>
       </main>
     </div>

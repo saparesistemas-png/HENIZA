@@ -1132,7 +1132,9 @@ function AppMain() {
             </a>
             <span className="inline-flex items-center gap-3 font-mono text-xs">
               <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">X @henizaholding</a>
-              <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">Instagram @heniza_tech</a>
+              <a href="https://www.instagram.com/heniza_holding/" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">Instagram @heniza_holding</a>
+              <a href="https://facebook.com/61594076441522" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">Facebook Heniza Holding</a>
+              <a href="https://www.tiktok.com/@user4720623505784" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">TikTok HENIZA</a>
               <a href="https://www.heniza.com/privacidade.html" className="hover:underline">Privacidade</a>
               <a href="https://www.heniza.com/termos.html" className="hover:underline">Termos</a>
             </span>

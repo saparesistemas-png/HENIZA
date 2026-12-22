@@ -1016,3 +1016,15 @@ Pendente honesto: teste logado do Tael no celular (3D/esquemático
 no AVA) — publicação verificada sem JS via API de introduções.
 
 — Heninho
+
+## 2026-12-22 — Heninho: links sociais unificados no site
+
+Frente: rodapés com redes sociais (App, EducaHome, EducaFreeIntros,
+EducaTurmaFundadora). Contas oficiais únicas decididas pelo Tael:
+X @henizaholding, Instagram @heniza_holding (substitui @heniza_tech
+como oficial no site), Facebook Página Heniza Holding
+(facebook.com/61594076441522) e TikTok @user4720623505784
+(nome HENIZA EDUCA até 27/12; @henizaholding já é dele em outra
+conta). LinkedIn fora, como ele mandou. Nenhuma função nova.
+
+— Heninho
