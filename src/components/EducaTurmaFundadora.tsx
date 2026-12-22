@@ -26,13 +26,13 @@ import { DaughterLogo } from './HenizaBrand';
 
 const PIX_KEY = 'pix@heniza.com';
 const RECEIVER = 'Natanael Souza';
-const SUPPORT_EMAIL = 'pix@heniza.com';
+const SUPPORT_EMAIL = 'contato@heniza.com';
 
 const INCLUDES = [
   'Curso OficIA completo — da recepção à entrega, com 57 lições',
   'Peças vivas dos 6 sistemas (alternador, motor turbo, câmbio, freio, direção e suspensão) que giram e desmontam peça por peça',
   'Apostila ilustrada de 333 páginas',
-  '16,7h online certificadas + prática guiada à parte',
+  '16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada à parte',
   'Certificado verificável após as lições e a prova com nota mínima 60',
   '12 meses de acesso, sem mensalidade e sem renovação automática',
 ];
@@ -43,12 +43,7 @@ const NOT_THIS = [
   'Não promete emprego, cliente ou faturamento. Entrega método e processo de oficina, da recepção à entrega.',
 ];
 
-const STEPS = [
-  'Faça o Pix de R$ 97 para a chave pix@heniza.com e confira se o recebedor aparece como Natanael Souza antes de confirmar.',
-  'Envie o comprovante aqui embaixo, com seu nome e o e-mail que você quer usar no curso.',
-  'Nosso agente financeiro confere valor, recebedor e data na hora e libera seu código de acesso. Se algo não bater, a HENIZA confere à mão e avisa em até 1 dia útil.',
-  'Entre em educa.heniza.com com o código, crie sua senha e comece. Se algo der errado, o suporte responde em até 1 dia útil em pix@heniza.com.',
-];
+
 
 type ReceiptResult = {
   ok: boolean;
@@ -78,6 +73,23 @@ export default function EducaTurmaFundadora() {
   const integral = bolsa?.percent === 100;
   const finalLabel = bolsa
     ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}` : 'R$ 97,00';
+  const steps = integral
+    ? [
+        'Aplique o código de bolsa aqui embaixo e confira a bolsa integral.',
+        'Informe seu nome e o e-mail que você quer usar no curso e toque em liberar.',
+        'O acesso libera na hora, sem pagamento. Se algo não bater, a HENIZA confere à mão e avisa em até 1 dia útil.',
+        `Entre em educa.heniza.com com o código de acesso, crie sua senha e comece. Suporte em até 1 dia útil: ${SUPPORT_EMAIL}.`,
+      ]
+    : [
+        cardEnabled
+          ? `Pague ${finalLabel} no Pix (chave pix@heniza.com, recebedor Natanael Souza) ou no cartão pelo Asaas aqui embaixo.`
+          : `Faça o Pix de ${finalLabel} para a chave pix@heniza.com e confira se o recebedor aparece como Natanael Souza antes de confirmar.`,
+        cardEnabled
+          ? 'No Pix, envie o comprovante aqui embaixo com seu nome e e-mail. No cartão, o pagamento acontece na página segura do Asaas.'
+          : 'Envie o comprovante aqui embaixo, com seu nome e o e-mail que você quer usar no curso.',
+        'Nosso agente financeiro confere valor, recebedor e data na hora e libera seu código de acesso. Se algo não bater, a HENIZA confere à mão e avisa em até 1 dia útil.',
+        `Entre em educa.heniza.com com o código, crie sua senha e comece. Se algo der errado, o suporte responde em até 1 dia útil em ${SUPPORT_EMAIL}.`,
+      ];
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -155,7 +167,7 @@ export default function EducaTurmaFundadora() {
             scholarshipCode: bolsaCode.trim() }),
         });
         const json = (await res.json().catch(() => null)) as ReceiptResult | null;
-        setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou fale com pix@heniza.com.' });
+        setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou fale com contato@heniza.com.' });
       } catch {
         setResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo.' });
       } finally { setSending(false); }
@@ -187,9 +199,9 @@ export default function EducaTurmaFundadora() {
         }),
       });
       const json = (await res.json().catch(() => null)) as ReceiptResult | null;
-      setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou envie para pix@heniza.com.' });
+      setResult(json || { ok: false, error: 'Servidor indisponível. Tente de novo ou envie para contato@heniza.com.' });
     } catch {
-      setResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo, ou envie o comprovante para pix@heniza.com.' });
+      setResult({ ok: false, error: 'Não consegui enviar. Confira a internet e tente de novo, ou envie o comprovante para contato@heniza.com.' });
     } finally {
       setSending(false);
     }
@@ -206,7 +218,7 @@ export default function EducaTurmaFundadora() {
   }
 
   return (
-    <div className="relative isolate min-h-screen bg-tech-fundo font-sans text-tech-texto">
+    <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
       <main className="mx-auto max-w-4xl animate-fadeIn px-3 py-6 sm:px-4 sm:py-10">
         <div className="flex flex-wrap items-center justify-between gap-2">
@@ -220,7 +232,7 @@ export default function EducaTurmaFundadora() {
             href="/introducoes/diagnostico-automotivo-essencial"
             className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-black text-[#FACC15] hover:underline"
           >
-            <BookOpen className="h-3.5 w-3.5" /> Introdução gratuita do OficIA
+            <BookOpen className="h-3.5 w-3.5" /> Introdução gratuita da OficIA
           </a>
         </div>
 
@@ -270,6 +282,7 @@ export default function EducaTurmaFundadora() {
             </p>
             <p className="mt-1 text-sm text-slate-300">
               Pagamento único · 12 meses de acesso · garantia de 7 dias
+              {bolsa ? ` · com a bolsa aplicada, o valor final é ${finalLabel}` : ''}
             </p>
             <a
               href="#pagamento"
@@ -319,7 +332,7 @@ export default function EducaTurmaFundadora() {
         <section id="pagamento" aria-label="Como funciona o pagamento" className="mt-6 rounded-3xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-5">
           <h2 className="text-xl font-black text-white font-display">Como funciona</h2>
           <ol className="mt-4 space-y-3">
-            {STEPS.map((step, index) => (
+            {steps.map((step, index) => (
               <li key={step} className="flex items-start gap-3 text-sm leading-relaxed text-slate-200">
                 <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#FACC15] text-xs font-black text-black">
                   {index + 1}
@@ -512,6 +525,15 @@ export default function EducaTurmaFundadora() {
 
         <p className="mt-10 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
           HENIZA EDUCA · Turma Fundadora OficIA · educa.heniza.com
+        </p>
+        <p className="mt-3 text-center text-xs text-slate-400">
+          <a href="https://www.heniza.com/privacidade.html" className="underline">Privacidade</a>
+          {' · '}
+          <a href="https://www.heniza.com/termos.html" className="underline">Termos</a>
+          {' · '}
+          <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="underline">X @henizaholding</a>
+          {' · '}
+          <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_tech</a>
         </p>
       </main>
     </div>

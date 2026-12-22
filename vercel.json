@@ -167,7 +167,103 @@
       "destination": "/localiza.html"
     },
     {
+      "source": "/utilidade-publica",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/utilidade-publica/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/utilidade-publica/reforma-tributaria",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/utilidade-publica/reforma-tributaria/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/visitacao-oficia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/visitacao-oficia/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/turma-fundadora",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/turma-fundadora/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/introducoes",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/introducoes/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/introducoes/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/introducoes/:slug/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oficia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oficia/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oricia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oricia/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/predicia",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/predicia/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gestao",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/gestao/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "universidade.heniza.com"
+        }
+      ],
+      "destination": "/index.html"
+    },
+    {
+      "source": "/(.*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "escola.heniza.com"
+        }
+      ],
       "destination": "/index.html"
     }
   ],
@@ -193,6 +289,273 @@
       ],
       "destination": "/localiza.html",
       "permanent": false
+    },
+    {
+      "source": "/tech",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://tech.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/tech/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://tech.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/tech",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://tech.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/tech/",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://tech.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/cult",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://cult.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/cult/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://cult.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/cult",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://cult.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/cult/",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://cult.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/art",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://Art.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/art/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://Art.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/art",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://Art.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/art/",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://Art.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/sante",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/sante/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/sante",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/sante/",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/educa",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://educa.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/educa/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://educa.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/educa",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://educa.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/educa/",
+      "has": [
+        {
+          "type": "host",
+          "value": "heniza.com"
+        }
+      ],
+      "destination": "https://educa.heniza.com/",
+      "permanent": false
+    },
+    {
+      "source": "/privacidade",
+      "destination": "/privacidade.html",
+      "permanent": false
+    },
+    {
+      "source": "/privacidade/",
+      "destination": "/privacidade.html",
+      "permanent": false
+    },
+    {
+      "source": "/termos",
+      "destination": "/termos.html",
+      "permanent": false
+    },
+    {
+      "source": "/termos/",
+      "destination": "/termos.html",
+      "permanent": false
+    }
+  ],
+  "headers": [
+    {
+      "source": "/(.*)",
+      "headers": [
+        {
+          "key": "X-Content-Type-Options",
+          "value": "nosniff"
+        },
+        {
+          "key": "X-Frame-Options",
+          "value": "DENY"
+        },
+        {
+          "key": "Referrer-Policy",
+          "value": "strict-origin-when-cross-origin"
+        },
+        {
+          "key": "Permissions-Policy",
+          "value": "camera=(self), microphone=(self), geolocation=(), payment=(self), usb=(), interest-cohort=()"
+        },
+        {
+          "key": "Content-Security-Policy",
+          "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
+        }
+      ]
     }
   ]
 }

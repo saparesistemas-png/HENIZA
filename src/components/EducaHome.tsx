@@ -23,7 +23,7 @@ const FREE_INTROS = [
   { trail: 'Art', title: 'Fotografia Art — do olhar ao portfólio', slug: 'fotografia-art-do-olhar-ao-portfolio' },
   { trail: 'Art', title: 'Bordado Art — do risco à peça', slug: 'bordado-art-do-risco-a-peca' },
   { trail: 'Art', title: 'Crochê Art — do fio à peça', slug: 'croche-art-do-fio-a-peca' },
-  { trail: 'Santé', title: 'Gestão para Clínicas de Estética SANTÉ', slug: 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' },
+  { trail: 'SANTÉ', title: 'Gestão para Clínicas de Estética SANTÉ', slug: 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' },
 ];
 
 const TRAILS = [
@@ -31,7 +31,7 @@ const TRAILS = [
     door: 'Tech · Oficina e IA',
     color: '#00FF66',
     ready: true,
-    text: 'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h online certificadas + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
   },
   {
     door: 'Cult · Música e Teoria',
@@ -56,7 +56,7 @@ const TRAILS = [
 export default function EducaHome({ onEnter }: { onEnter: () => void }) {
   const [techMaterialOpen, setTechMaterialOpen] = useState(false);
   return (
-    <div className="relative isolate min-h-screen bg-tech-fundo font-sans text-tech-texto">
+    <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
       <main className="mx-auto max-w-4xl animate-fadeIn px-3 py-6 sm:px-4 sm:py-10">
         <a
@@ -136,7 +136,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             ))}
           </div>
           <p className="mt-3 text-xs leading-relaxed text-slate-500">
-            Santé aparece como introdução e lista de espera da revisão real, sem promessa de venda.
+            A SANTÉ aparece como introdução gratuita e lista de espera: o curso de gestão já roda no AVA da rede logada, mas a venda pública ainda não abriu — falta a revisão real nomeada, sem promessa de venda nesta página.
           </p>
         </section>
 
@@ -223,6 +223,15 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
 
         <p className="mt-10 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
           HENIZA EDUCA · uma filha da HENIZA Holding · educa.heniza.com
+        </p>
+        <p className="mt-3 text-center text-xs text-slate-400">
+          <a href="https://www.heniza.com/privacidade.html" className="underline">Privacidade</a>
+          {' · '}
+          <a href="https://www.heniza.com/termos.html" className="underline">Termos</a>
+          {' · '}
+          <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="underline">X @henizaholding</a>
+          {' · '}
+          <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_tech</a>
         </p>
       </main>
     </div>

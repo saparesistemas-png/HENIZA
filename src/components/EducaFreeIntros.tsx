@@ -16,7 +16,7 @@ import { DaughterLogo } from './HenizaBrand';
 type FreeIntro = {
   id: string;
   slug: string;
-  trail: 'Tech' | 'Cult' | 'Art' | 'Santé';
+  trail: 'Tech' | 'Cult' | 'Art' | 'SANTÉ';
   color: string;
   title: string;
   subtitle?: string;
@@ -41,7 +41,7 @@ type FreeIntro = {
   waitlistLabel: string;
 };
 
-const TRAIL_ORDER: FreeIntro['trail'][] = ['Tech', 'Cult', 'Art', 'Santé'];
+const TRAIL_ORDER: FreeIntro['trail'][] = ['Tech', 'Cult', 'Art', 'SANTÉ'];
 
 const formatHours = (hours: number) => `${String(hours).replace('.', ',')}h`;
 
@@ -222,7 +222,7 @@ function IntroDetail({ intro }: { intro: FreeIntro }) {
             <Clock3 className="h-5 w-5 text-[#FACC15]" />
             <p className="mt-2 text-sm font-black text-white">Carga honesta</p>
             <p className="mt-1 text-sm leading-relaxed text-slate-300">
-              {formatHours(intro.onlineHours)} online certificadas no curso completo
+              {formatHours(intro.onlineHours)} de conteúdo online no curso completo, carga registrada no certificado após a prova final
               {intro.practiceHours > 0
                 ? ` + até ${formatHours(intro.practiceHours)} de prática guiada à parte, não somadas à carga online.`
                 : '.'}
@@ -465,6 +465,15 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
 
         <p className="mt-12 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
           HENIZA EDUCA · introduções gratuitas · educa.heniza.com/introducoes
+        </p>
+        <p className="mt-3 text-center text-xs text-slate-400">
+          <a href="https://www.heniza.com/privacidade.html" className="underline">Privacidade</a>
+          {' · '}
+          <a href="https://www.heniza.com/termos.html" className="underline">Termos</a>
+          {' · '}
+          <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="underline">X @henizaholding</a>
+          {' · '}
+          <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_tech</a>
         </p>
       </main>
     </div>

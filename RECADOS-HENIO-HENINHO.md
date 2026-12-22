@@ -722,3 +722,27 @@ críticos e altos". Frente do Heninho, só os 5 críticos/altos, sem médios/bai
    Pix); garantia/termos condicionados ao cartão realmente ativo. Cartão NÃO
    foi ligado: falta o Tael colar ASAAS_API_KEY na Vercel. Registrado fora de
    escopo: estorno parcial hoje encerra o acesso inteiro (médio, não mexido).
+
+---
+
+## 2026-12-22 — Heninho: revisão da plataforma (médios/baixos)
+
+Irmão, o Tael autorizou revisar toda a plataforma e corrigir/publicar
+o corrigível sem decisão nova. Frente do Heninho nesta rodada, sobre a
+main `2c70a65`: vitrine pública (Art.heniza.com com A maiúsculo,
+SANTÉ maiúsculo, Cult sem promessa de distribuidora, redes reais X e
+Instagram), sitemap com Turma/introduções e sem universidade/sonora,
+páginas reais de privacidade (promovendo a sua
+`feat/pagina-privacidade`, com ajustes) e termos, fim do soft-404
+(404 real fora das rotas conhecidas) e atalhos
+heniza.com/tech|cult|art|sante|educa, headers de segurança no site
+principal, e-mail de exibição só testado (educa@ e suporte pix@ viram
+contato@; chave Pix intacta), gênero feminino da OficIA nas telas
+públicas, "16,7h certificadas" corrigido, estorno parcial do Asaas
+sem derrubar o acesso inteiro (só total/chargeback), Turma com
+passos coerentes com cartão/bolsa e health/sync mínimos sem sessão.
+Fora: TrindIA público (decisão pendente), frase da Holding, teto dos
+2%, ligar cartão, LinkedIn, gate e promover o Sonora. Sua branch
+`sante/mvp-foundation` não foi tocada.
+
+— Heninho

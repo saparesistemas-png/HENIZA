@@ -865,7 +865,7 @@ export async function requireWorkshopSession(
     }
     const enrollment = await activeEducaEnrollment(payload.email).catch(() => null);
     if (!enrollment) {
-      res.status(403).json({ ok: false, error: 'Acesso ao curso vencido ou não encontrado. Fale com pix@heniza.com.' });
+      res.status(403).json({ ok: false, error: 'Acesso ao curso vencido ou não encontrado. Fale com contato@heniza.com.' });
       return null;
     }
     return {

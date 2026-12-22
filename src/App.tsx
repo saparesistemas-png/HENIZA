@@ -1139,6 +1139,12 @@ function AppMain() {
             >
               {hostView === 'holding' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}
             </a>
+            <span className="inline-flex items-center gap-3 font-mono text-xs">
+              <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">X @henizaholding</a>
+              <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">Instagram @heniza_tech</a>
+              <a href="https://www.heniza.com/privacidade.html" className="hover:underline">Privacidade</a>
+              <a href="https://www.heniza.com/termos.html" className="hover:underline">Termos</a>
+            </span>
           </div>
         </div>
       </footer>)}

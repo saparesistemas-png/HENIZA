@@ -13,7 +13,7 @@ import { isPostgresEnabled, query } from './pg.js';
  * sobre abertura comercial e próximas aulas gratuitas.
  */
 
-export type FreeIntroTrail = 'Tech' | 'Cult' | 'Art' | 'Santé';
+export type FreeIntroTrail = 'Tech' | 'Cult' | 'Art' | 'SANTÉ';
 
 const TRAIL_BY_COURSE: Record<string, { trail: FreeIntroTrail; order: number; color: string }> = {
   'diagnostico-automotivo-essencial': { trail: 'Tech', order: 1, color: '#00FF66' },
@@ -26,7 +26,7 @@ const TRAIL_BY_COURSE: Record<string, { trail: FreeIntroTrail; order: number; co
   'fotografia-art-do-olhar-ao-portfolio': { trail: 'Art', order: 8, color: '#FB923C' },
   'bordado-art-do-risco-a-peca': { trail: 'Art', order: 9, color: '#FB923C' },
   'croche-art-do-fio-a-peca': { trail: 'Art', order: 10, color: '#FB923C' },
-  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': { trail: 'Santé', order: 11, color: '#2DD4BF' },
+  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': { trail: 'SANTÉ', order: 11, color: '#2DD4BF' },
 };
 
 const NOT_THIS_COURSE: Record<string, string[]> = {
@@ -309,7 +309,7 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     ok: true,
     message: isFiscalWaitlist
       ? 'Você entrou na lista. Avisaremos quando o curso fiscal abrir; nada está à venda agora.'
-      : intro?.trail === 'Santé'
+      : intro?.trail === 'SANTÉ'
       ? 'Você entrou na lista. Avisaremos quando a revisão real terminar; nada está à venda agora.'
       : 'Você entrou na lista. Avisaremos sobre a abertura comercial e as próximas aulas gratuitas.',
   });

@@ -230,9 +230,9 @@ const DICT: Record<string, [string, string]> = {
     'OficIA y tecnología aplicada al mantenimiento: diagnóstico, prueba de la pieza y operación del taller.',
   ],
   'Conteúdo que conecta': ['Content that connects', 'Contenido que conecta'],
-  'Produtora, gravadora e distribuidora. Música e livros que ficam.': [
-    'Production company, record label and distributor. Music and books that stay.',
-    'Productora, discográfica y distribuidora. Música y libros que quedan.',
+  'Produtora e gravadora. Música e livros que ficam.': [
+    'Production company and record label. Music and books that stay.',
+    'Productora y discográfica. Música y libros que quedan.',
   ],
   'Em desenvolvimento. Artesanatos e correlatos, peças com história, técnica e presença.': [
     'In development. Handcrafts and related work, pieces with history, technique and presence.',
@@ -251,14 +251,14 @@ const DICT: Record<string, [string, string]> = {
 
 const DICT2: Record<string, [string, string]> = {
   // Páginas das filhas (Cult, Art, SANTÉ)
-  'Produtora · Gravadora · Distribuidora. Música e livros que ficam.': [
-    'Production company · Record label · Distributor. Music and books that stay.',
-    'Productora · Discográfica · Distribuidora. Música y libros que quedan.',
+  'Produtora · Gravadora. Música e livros que ficam.': [
+    'Production company · Record label. Music and books that stay.',
+    'Productora · Discográfica. Música y libros que quedan.',
   ],
   'O que fazemos': ['What we do', 'Qué hacemos'],
-  'Criamos, registramos e distribuímos arte sonora e literária. Do estúdio ao ouvinte. Da página ao leitor.': [
-    'We create, register and distribute sound and literary art. From the studio to the listener. From the page to the reader.',
-    'Creamos, registramos y distribuimos arte sonoro y literario. Del estudio al oyente. De la página al lector.',
+  'Criamos e registramos arte sonora e literária: álbuns publicados no Spotify e livros na Amazon. O Sonora, nosso estúdio de música com IA, está em desenvolvimento e ainda não publica nas plataformas. Do estúdio ao ouvinte. Da página ao leitor.': [
+    'We create and register sound and literary art: albums published on Spotify and books on Amazon. Sonora, our AI music studio, is in development and does not publish to platforms yet. From the studio to the listener. From the page to the reader.',
+    'Creamos y registramos arte sonoro y literario: álbumes publicados en Spotify y libros en Amazon. Sonora, nuestro estudio de música con IA, está en desarrollo y aún no publica en las plataformas. Del estudio al oyente. De la página al lector.',
   ],
   'Falar com a Cult': ['Talk to Cult', 'Hablar con Cult'],
   'Em desenvolvimento. Artesanatos e correlatos. Peças com história, técnica e presença.': [
@@ -572,9 +572,9 @@ const DICT3: Record<string, [string, string]> = {
   ],
   'Trilhas por porta': ['Tracks by door', 'Rutas por puerta'],
   'Tech · Oficina e IA': ['Tech · Workshop and AI', 'Tech · Taller e IA'],
-  'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h online certificadas + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.': [
-    'Four open courses: OficIA — from reception to delivery (improvement in workshop method and process, 16.7 certified online hours + evidenced guided practice separately) and the artificial intelligence ladder AI Tech — starting without myths (beginner), from prompt to project (intermediate) and architecture and governance (advanced), with final exam and completion certificate.',
-    'Cuatro cursos libres: OficIA — de la recepción a la entrega (perfeccionamiento en método y proceso de taller, 16,7 h online certificadas + práctica guiada evidenciada aparte) y la escalera de inteligencia artificial IA Tech — empezando sin mitos (principiante), del prompt al proyecto (intermedio) y arquitectura y gobernanza (avanzado), con examen final y certificado de finalización.',
+  'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.': [
+    'Four open courses: OficIA — from reception to delivery (improvement in workshop method and process, 16.7 hours of online content, workload recorded on the certificate after the final exam, + evidenced guided practice separately) and the artificial intelligence ladder AI Tech — starting without myths (beginner), from prompt to project (intermediate) and architecture and governance (advanced), with final exam and completion certificate.',
+    'Cuatro cursos libres: OficIA — de la recepción a la entrega (perfeccionamiento en método y proceso de taller, 16,7 h de contenido online, carga registrada en el certificado tras el examen final, + práctica guiada evidenciada aparte) y la escalera de inteligencia artificial IA Tech — empezando sin mitos (principiante), del prompt al proyecto (intermedio) y arquitectura y gobernanza (avanzado), con examen final y certificado de finalización.',
   ],
   'Cult · Música e Teoria': ['Cult · Music and Theory', 'Cult · Música y Teoría'],
   'Dois cursos livres: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.': [

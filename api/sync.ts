@@ -40,11 +40,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         serverTime: new Date().toISOString(),
       });
     }
-    return res.status(200).json({
-      ok: true,
-      service: 'heniza-sync',
-      storage: isPostgresEnabled() ? 'postgres' : 'memory',
-    });
+    return res.status(200).json({ ok: true, service: 'heniza-sync' });
   }
 
   if (req.method !== 'POST') {

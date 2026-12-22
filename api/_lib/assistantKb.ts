@@ -282,7 +282,7 @@ export const ASSISTANT_KB: AssistantEntry[] = [
     answer:
       'Pelo botão da HENIZA EDUCA no OficIA, ou direto em educa.heniza.com.\n' +
       'Entre com o mesmo e-mail e senha do seu usuário da oficina — a sessão do AVA é separada da operação.\n' +
-      'O curso da Oficina é "OficIA — da recepção à entrega", curso livre de aperfeiçoamento em método e processo de oficina: 16,7h online certificadas + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada, com apostila ilustrada em PDF para baixar dentro do curso.',
+      'O curso da Oficina é "OficIA — da recepção à entrega", curso livre de aperfeiçoamento em método e processo de oficina: 16,7h de conteúdo online (carga registrada no certificado após a prova final) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada, com apostila ilustrada em PDF para baixar dentro do curso.',
     shortcut: { label: 'Abrir a EDUCA', action: 'universidade' },
   },
   {

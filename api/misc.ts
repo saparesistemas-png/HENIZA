@@ -1,7 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { APP_SYSTEM_META, SYSTEM_UPDATE_CAMPAIGNS } from './_lib/systemUpdates.js';
 import { ocrHandler } from './_lib/ocrHandler.js';
-import { getOpenLaborStatus } from './_lib/publicTechnicalApis.js';
 import { requireAiSession } from './_lib/aiGuard.js';
 import { closeLearningCase, learningStats, markReturned } from './_lib/learningStore.js';
 import { assignReverseSupplier, listReverseItems, registerReverseItem, reverseStats, settleReverseItem, syncPlannedFromApproval } from './_lib/reverseLogisticsStore.js';
@@ -613,7 +612,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     practice,
     passScore: PASS_SCORE,
     courseCertificates: await issueCertificates(session.email, session.name, session.workshopId, progress, finalSet, certificateExamInfo(examAttempts), practiceCompleteSet(courses, practice)),
-    courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 16,7h online certificadas após prova final aprovada (nota mínima 60) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
+    courseNote: 'Curso livre de aperfeiçoamento em método e processo de oficina, da recepção à entrega: 16,7h de conteúdo online, carga registrada no certificado após prova final aprovada (nota mínima 60) + até 28,9h de prática guiada evidenciada e autoavaliada à parte, não supervisionada. Não é formação completa de mecânico, diploma técnico nem reconhecimento do MEC.',
     ...((isGestor || session.platformAdmin)
       ? { aggregate: { ...(await escolaAggregate(session.platformAdmin ? null : session.workshopId)),
           exams: await examAggregate(session.platformAdmin ? null : session.workshopId) } } : {}),
@@ -1064,14 +1063,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
   }
 
   if (r === 'health') {
-    return res.status(200).json({
-      status: 'ok',
-      service: 'HENIZA OficIA',
-      aiKeyConfigured: Boolean(process.env.GEMINI_API_KEY),
-      aiStatus: process.env.GEMINI_API_KEY ? 'configured-unverified' : 'not-configured',
-      model: 'gemini-3.5-flash-lite',
-      openLabor: await getOpenLaborStatus(),
-    });
+    // Público e mínimo: modelo, cota e chaves não vão para a rua.
+    return res.status(200).json({ status: 'ok', service: 'HENIZA' });
   }
 
   if (r === 'system-status') {
@@ -1079,12 +1072,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       res.setHeader('Allow', 'GET');
       return res.status(405).json({ ok: false, error: 'Method not allowed' });
     }
-    const hasGemini = Boolean(process.env.GEMINI_API_KEY);
-    const hasOlp = Boolean(process.env.OPEN_LABOR_API_KEY);
     return res.status(200).json({
       ok: true,
-      app: APP_SYSTEM_META,
-      health: { geminiKeyConfigured: hasGemini, openLabor: await getOpenLaborStatus(), timestamp: new Date().toISOString() },
+      app: { name: APP_SYSTEM_META.name, version: APP_SYSTEM_META.version },
+      health: { timestamp: new Date().toISOString() },
       capabilities: {
         liveObd: true,
         faultEngine: true,

@@ -1140,7 +1140,7 @@ export default function EscolaAVA() {
                         <div key={cert.code} className="rounded-xl border border-tech-destaque/40 bg-tech-destaque/10 p-3.5 text-sm">
                           <p className="font-black text-white">🏆 Certificado do curso concluído — {cert.courseTitle}</p>
                           <p className="text-xs leading-relaxed text-slate-300">
-                            {formatHours(cert.hours)} online certificadas{cert.practiceHours ? ` + até ${formatHours(cert.practiceHours)} de prática evidenciada e autoavaliada, não supervisionada` : ''} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
+                            {formatHours(cert.hours)} de carga online no certificado{cert.practiceHours ? ` + até ${formatHours(cert.practiceHours)} de prática evidenciada e autoavaliada, não supervisionada` : ''} · {new Date(cert.issuedAt).toLocaleDateString('pt-BR')} · código{' '}
                             <span className="font-mono font-bold text-tech-destaque">{cert.code}</span>
                           </p>
                           <a className="text-xs font-bold text-tech-destaque hover:underline"
@@ -1190,12 +1190,12 @@ export default function EscolaAVA() {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
                             {course.system && <span className="rounded-full border border-tech-destaque/40 px-2.5 py-1 text-[11px] font-black text-slate-200">{course.system}</span>}
-                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)} online certificadas{course.recommendedPracticeHours ? ` + até ${formatHours(course.recommendedPracticeHours)} prática recomendada` : ''}</span>
+                            <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)} de conteúdo online{course.recommendedPracticeHours ? ` + até ${formatHours(course.recommendedPracticeHours)} prática recomendada` : ''}</span>
                           </div>
                           {course.subtitle && <p className="mt-1 text-sm font-bold text-tech-destaque">{course.subtitle}</p>}
                           <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
                           <p className="mt-1 text-xs text-slate-400">
-                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga online certificada calculada do conteúdo e das avaliações; prática guiada evidenciada à parte, autoavaliada e não supervisionada
+                            Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga online calculada do conteúdo e das avaliações, registrada no certificado após a prova final; prática guiada evidenciada à parte, autoavaliada e não supervisionada
                             {!course.published && ' · OCULTO (admin)'}
                           </p>
                           <div className="mt-2 h-2 overflow-hidden rounded-full bg-tech-cartao">

@@ -161,9 +161,9 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             TrindIA <span className="text-tech-destaque">Mecânica</span>
           </h2>
           <p className="mx-auto mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            O TrindIA pode operar em qualquer área mudando apenas o gestor
+            A TrindIA pode operar em qualquer área mudando apenas o gestor
             comercial. Na mecânica, ele se chama OficIA — e dentro da
-            TrindIA Mecânica ficam o OficIA, a OricIA, a PredicIA e a
+            TrindIA Mecânica ficam a OficIA, a OricIA, a PredicIA e a
             animação da passagem do carro pelas 7 etapas da oficina:
             Recepção → Diagnóstico → Orçamento → Aprovação do cliente →
             Execução → Pagamento → Entrega.
@@ -184,7 +184,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                 Ofic<span className="text-tech-destaque">IA</span>
               </h3>
               <p className="mt-2 text-sm leading-relaxed text-slate-400">
-                O gestor comercial do TrindIA é flexível e muda de nome conforme
+                O gestor comercial da TrindIA é flexível e muda de nome conforme
                 a operação. Aqui ele se chama OficIA porque a operação é a
                 oficina: Recepção, Oficina, Financeiro, Equipe e Gestão, cada
                 setor com sua tela e seu agente especialista — REC, OFI, FIN, PES
@@ -205,7 +205,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               </p>
               <div className="mt-4 rounded-2xl border border-tech-destaque/30 bg-tech-destaque/5 p-4">
                 <p className="text-base font-black text-white">
-                  Sem mensalidade. <span className="text-tech-destaque">2% do que passar pelo OficIA.</span>
+                  Sem mensalidade. <span className="text-tech-destaque">2% do que passar pela OficIA.</span>
                 </p>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
                   Piloto fundador assistido em preparação — ainda não é venda aberta.

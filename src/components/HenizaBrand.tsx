@@ -447,7 +447,7 @@ export const TrindIAEmblem: React.FC<{ size?: number; className?: string }> = ({
 /**
  * HENIZA Holding e suas filhas: Tech, Cult, Art, SANTÉ e EDUCA.
  * A Holding é a página principal (heniza.com); cada filha vive no
- * seu subdomínio (tech./cult./art.heniza.com), com logo e cor próprios.
+ * seu subdomínio (tech./cult./Art.heniza.com), com logo e cor próprios.
  */
 export type HenizaDaughterId = 'tech' | 'cult' | 'art' | 'sante' | 'educa';
 
@@ -479,7 +479,7 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     name: 'HENIZA Cult',
     label: 'Cult',
     headline: 'Conteúdo que conecta',
-    description: 'Produtora, gravadora e distribuidora. Música e livros que ficam.',
+    description: 'Produtora e gravadora. Música e livros que ficam.',
     color: '#E879F9',
     url: 'https://cult.heniza.com',
     email: 'cult@heniza.com',
@@ -491,7 +491,7 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     headline: 'Expressão que transforma',
     description: 'Em desenvolvimento. Artesanatos e correlatos, peças com história, técnica e presença.',
     color: '#FB923C',
-    url: 'https://art.heniza.com',
+    url: 'https://Art.heniza.com',
     email: 'art@heniza.com',
   },
   {
@@ -514,7 +514,7 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
       'Forma, treina e certifica no padrão HENIZA — para todas as portas e para quem vem de fora.',
     color: '#FACC15',
     url: 'https://educa.heniza.com',
-    email: 'educa@heniza.com',
+    email: 'contato@heniza.com',
   },
 ];
 

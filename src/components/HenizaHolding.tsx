@@ -252,7 +252,7 @@ export function HoldingHome() {
                     className="mt-4 inline-flex items-center gap-1.5 text-xs font-black tracking-wide transition group-hover:translate-x-1"
                     style={{ color: d.color }}
                   >
-                    {d.id === 'art' ? 'art' : d.id}.heniza.com <ArrowRight className="h-3.5 w-3.5" />
+                    {d.id === 'art' ? 'Art' : d.id}.heniza.com <ArrowRight className="h-3.5 w-3.5" />
                   </span>
                   <span className="mt-1 block text-[11px] text-slate-500">{d.email}</span>
                 </div>
@@ -311,11 +311,11 @@ export function HoldingHome() {
 
 const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections: { title: string; body: React.ReactNode }[]; cta: string }> = {
   cult: {
-    lead: 'Produtora · Gravadora · Distribuidora. Música e livros que ficam.',
+    lead: 'Produtora · Gravadora. Música e livros que ficam.',
     sections: [
       {
         title: 'O que fazemos',
-        body: 'Criamos, registramos e distribuímos arte sonora e literária. Do estúdio ao ouvinte. Da página ao leitor.',
+        body: 'Criamos e registramos arte sonora e literária: álbuns publicados no Spotify e livros na Amazon. O Sonora, nosso estúdio de música com IA, está em desenvolvimento e ainda não publica nas plataformas. Do estúdio ao ouvinte. Da página ao leitor.',
       },
     ],
     cta: 'Falar com a Cult',
@@ -403,21 +403,25 @@ function ArtCourses({ color }: { color: string }) {
     {
       title: 'Curso de pintura',
       name: 'Pintura Art — do olhar à obra',
+      slug: 'pintura-art-do-olhar-a-obra',
       text: 'Curso livre completo na HENIZA EDUCA: olhar e desenho, materiais baratos e segurança, cor, luz e valor, composição, pincelada, aquarela, acrílica, óleo, paisagem, natureza-morta, retrato, fotografia da obra, precificação, venda, exposição e direitos.',
     },
     {
       title: 'Curso de fotografia',
       name: 'Fotografia Art — do olhar ao portfólio',
+      slug: 'fotografia-art-do-olhar-ao-portfolio',
       text: 'Curso livre completo na HENIZA EDUCA: olhar e composição, luz, celular e câmera, exposição e foco, retrato, rua e documental, foto de produto para oficina e artesanato, edição honesta, cor, narrativa, portfólio, direitos de imagem, precificação e venda.',
     },
     {
       title: 'Curso de bordado',
       name: 'Bordado Art — do risco à peça',
+      slug: 'bordado-art-do-risco-a-peca',
       text: 'Curso livre completo na HENIZA EDUCA: materiais, risco e desenho, pontos essenciais, bordado livre, ponto cruz, cor e linha, acabamento, peças vendáveis, fotografia da peça, precificação, encomenda e direitos.',
     },
     {
       title: 'Curso de crochê',
       name: 'Crochê Art — do fio à peça',
+      slug: 'croche-art-do-fio-a-peca',
       text: 'Curso livre completo na HENIZA EDUCA: materiais, fios e agulhas, correntinha e pontos base, leitura de receita e gráfico, aumentos e diminuições, peças planas e circulares, amigurumi, acabamento, precificação, encomenda e fotografia da peça.',
     },
   ];
@@ -440,13 +444,13 @@ function ArtCourses({ color }: { color: string }) {
             HENIZA EDUCA • trilha Art • no ar
           </p>
           <a
-            href="https://educa.heniza.com"
+            href={`https://educa.heniza.com/introducoes/${c.slug}`}
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
             style={{ backgroundColor: color }}
           >
-            Começar o curso — educa.heniza.com
+            Ver introdução gratuita — educa.heniza.com
           </a>
         </div>
       ))}
@@ -478,19 +482,21 @@ function SanteCourse({ color }: { color: string }) {
           equipe e escopos, precificação e contratos, marketing ético, intercorrências,
           pós-atendimento, resíduos de saúde e PGRSS, licenças e indicadores. Prova final e
           certificado de conclusão — curso livre, sem diploma, sem habilitar procedimento e
-          sem substituir responsável técnico, conselho profissional ou licença.
+          sem substituir responsável técnico, conselho profissional ou licença. O curso já
+          roda no AVA para a rede logada; a venda pública ainda não abriu — falta a revisão
+          real nomeada. Por enquanto, introdução gratuita e lista de espera.
         </p>
         <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          HENIZA EDUCA • trilha SANTÉ • no ar
+          HENIZA EDUCA • trilha SANTÉ • no AVA da rede · venda pública ainda não aberta
         </p>
         <a
-          href="https://educa.heniza.com"
+          href="https://educa.heniza.com/introducoes/gestao-clinicas-estetica-sante-do-portao-ao-lixo"
           target="_blank"
           rel="noopener noreferrer"
           className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
           style={{ backgroundColor: color }}
         >
-          Começar o curso — educa.heniza.com
+          Ver introdução gratuita e entrar na lista
         </a>
       </div>
     </section>
@@ -572,13 +578,13 @@ function CultCatalog({ color }: { color: string }) {
             HENIZA EDUCA • trilha Cult • no ar
           </p>
           <a
-            href="https://educa.heniza.com"
+            href="https://educa.heniza.com/introducoes/musica-cult-da-ideia-ao-lancamento"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
             style={{ backgroundColor: color }}
           >
-            Começar o curso — educa.heniza.com
+            Ver introdução gratuita — educa.heniza.com
           </a>
         </div>
         <div
@@ -598,13 +604,13 @@ function CultCatalog({ color }: { color: string }) {
             HENIZA EDUCA • trilha Cult • no ar
           </p>
           <a
-            href="https://educa.heniza.com"
+            href="https://educa.heniza.com/introducoes/teoria-musical-cult-do-som-ao-arranjo"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
             style={{ backgroundColor: color }}
           >
-            Começar o curso — educa.heniza.com
+            Ver introdução gratuita — educa.heniza.com
           </a>
         </div>
       </section>

@@ -260,13 +260,14 @@ async function sendAccessEmail(email: string, name: string, code: string): Promi
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
         from: process.env.EDUCA_FROM_EMAIL || 'HENIZA EDUCA <educa@heniza.com>',
+        reply_to: 'contato@heniza.com',
         to: [email],
         subject: 'Turma Fundadora OficIA — seu acesso foi liberado',
         text:
           `Olá, ${name}!\n\nSeu pagamento da Turma Fundadora OficIA foi conferido e o curso está liberado por 12 meses.\n\n` +
           `Seu código de acesso: ${code}\n\nEntre em https://educa.heniza.com, toque em "Turma Fundadora: entrar com código", ` +
           `informe este e-mail, o código e crie sua senha. Depois é só entrar com e-mail e senha.\n\n` +
-          `Guarde o código: ele é de uso único para criar sua senha. Dúvidas: pix@heniza.com\n\nHENIZA EDUCA`,
+          `Guarde o código: ele é de uso único para criar sua senha. Dúvidas: contato@heniza.com\n\nHENIZA EDUCA`,
       }),
     });
     return res.ok;
@@ -599,10 +600,10 @@ async function findScholarship(codeRaw: string): Promise<Scholarship | null> {
 }
 
 function scholarshipProblem(b: Scholarship | null, email: string): string | null {
-  if (!b) return 'Este código de bolsa não existe. Confira e tente de novo, ou fale com pix@heniza.com.';
-  if (b.status !== 'active') return 'Esta bolsa foi cancelada. Fale com pix@heniza.com.';
-  if (Date.parse(b.validUntil) <= Date.now()) return 'Esta bolsa venceu. Fale com pix@heniza.com.';
-  if (b.seatsUsed >= b.seatsTotal) return 'As vagas desta bolsa já foram usadas. Fale com pix@heniza.com.';
+  if (!b) return 'Este código de bolsa não existe. Confira e tente de novo, ou fale com contato@heniza.com.';
+  if (b.status !== 'active') return 'Esta bolsa foi cancelada. Fale com contato@heniza.com.';
+  if (Date.parse(b.validUntil) <= Date.now()) return 'Esta bolsa venceu. Fale com contato@heniza.com.';
+  if (b.seatsUsed >= b.seatsTotal) return 'As vagas desta bolsa já foram usadas. Fale com contato@heniza.com.';
   if (b.boundEmail && email && b.boundEmail !== email) {
     return 'Esta bolsa foi feita para outro e-mail. Use o e-mail que recebeu a bolsa.';
   }
@@ -698,7 +699,7 @@ async function ensureAsaasWebhook(): Promise<boolean> {
     body: {
       name: 'HENIZA EDUCA Turma Fundadora',
       url: ASAAS_WEBHOOK_URL,
-      email: 'pix@heniza.com',
+      email: 'contato@heniza.com',
       enabled: true,
       interrupted: false,
       apiVersion: 3,
@@ -731,6 +732,29 @@ export function asaasAmountMatches(
   // Parcela: valor × nº de parcelas fecha o total a menos do
   // arredondamento de centavos entre parcelas.
   return Math.abs(value * installments - expectedCents) <= installments;
+}
+
+/** Decisão pura de estorno/chargeback (testável sem Asaas nem banco).
+ * Estorno parcial NÃO encerra o acesso: só estorno total (evento
+ * PAYMENT_REFUNDED ou valor estornado que cobre o esperado) e
+ * chargeback suspendem, conforme os termos. Sem prova de total,
+ * o acesso pago continua e o caso fica registrado para conferência. */
+export function asaasRefundDecision(
+  event: string,
+  payment: { status?: unknown; refundedValue?: unknown; refundValue?: unknown },
+  expectedCents: number
+): 'suspend-chargeback' | 'suspend-refunded' | 'keep-partial' {
+  if (event === 'PAYMENT_CHARGEBACK_REQUESTED') return 'suspend-chargeback';
+  if (event === 'PAYMENT_REFUNDED') return 'suspend-refunded';
+  const status = String(payment.status || '').toUpperCase();
+  if (status === 'REFUNDED' || status === 'CHARGEBACK_REQUESTED') {
+    return status === 'REFUNDED' ? 'suspend-refunded' : 'suspend-chargeback';
+  }
+  const refunded = [payment.refundedValue, payment.refundValue]
+    .find((v) => typeof v === 'number') as number | undefined;
+  if (refunded !== undefined && expectedCents > 0 &&
+      Math.round(refunded * 100) >= expectedCents - 1) return 'suspend-refunded';
+  return 'keep-partial';
 }
 
 async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
@@ -766,7 +790,7 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   const already = await activeEducaEnrollment(email);
   if (already) {
     return res.status(409).json({ ok: false,
-      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em pix@heniza.com.' });
+      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }
   if (!(await ensureAsaasWebhook())) {
     return res.status(503).json({ ok: false,
@@ -894,16 +918,33 @@ async function handleAsaasWebhook(req: VercelRequest, res: VercelResponse, body:
 
   if (event === 'PAYMENT_REFUNDED' || event === 'PAYMENT_PARTIALLY_REFUNDED' ||
       event === 'PAYMENT_CHARGEBACK_REQUESTED') {
+    // Estorno parcial não derruba o acesso inteiro: confere a cobrança
+    // de volta na API e só suspende em estorno total ou chargeback.
+    let decision = asaasRefundDecision(event, payment, expectedCents);
+    if (decision === 'keep-partial') {
+      const check = await asaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
+      if (check.ok && check.json) {
+        decision = asaasRefundDecision(event, check.json, expectedCents);
+      }
+    }
+    if (decision === 'keep-partial') {
+      await query(
+        `UPDATE heniza_educa_enrollments
+            SET reason = 'Estorno parcial no cartão: acesso mantido; conferir o valor estornado.'
+          WHERE id = $1 AND status = 'approved'`,
+        [enrollmentId]);
+      return res.status(200).json({ ok: true, decision: 'partial_refund_kept' });
+    }
     await query(
       `UPDATE heniza_educa_enrollments
           SET status = $2, expires_at = now(), decided_at = now(),
               decided_by = 'asaas-cartao', reason = $3
         WHERE id = $1 AND status IN ('approved', 'pending_review')`,
       [enrollmentId,
-       event === 'PAYMENT_CHARGEBACK_REQUESTED' ? 'chargeback' : 'refunded',
-       event === 'PAYMENT_CHARGEBACK_REQUESTED'
+       decision === 'suspend-chargeback' ? 'chargeback' : 'refunded',
+       decision === 'suspend-chargeback'
          ? 'Chargeback no cartão: acesso suspenso até decisão do banco.'
-         : 'Estorno no cartão: acesso encerrado.']);
+         : 'Estorno total no cartão: acesso encerrado.']);
     return res.status(200).json({ ok: true, decision: 'suspended' });
   }
 
@@ -925,7 +966,7 @@ export async function educaFinanceHandler(
   if (!(await ensureTable())) {
     return res.status(503).json({
       ok: false,
-      error: 'Liberação automática indisponível no momento. Envie o comprovante para pix@heniza.com que liberamos manualmente em até 1 dia útil.',
+      error: 'Liberação automática indisponível no momento. Envie o comprovante para contato@heniza.com que liberamos manualmente em até 1 dia útil.',
     });
   }
   const body = parseBody(req);
@@ -1168,7 +1209,7 @@ export async function educaFinanceHandler(
 
   // submit: comprador envia o comprovante.
   if (rateLimited(req, 'submit', 8)) {
-    return res.status(429).json({ ok: false, error: 'Muitos envios seguidos. Aguarde alguns minutos ou fale com pix@heniza.com.' });
+    return res.status(429).json({ ok: false, error: 'Muitos envios seguidos. Aguarde alguns minutos ou fale com contato@heniza.com.' });
   }
   const name = String(body.name || '').trim().slice(0, 120);
   const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
@@ -1194,10 +1235,10 @@ export async function educaFinanceHandler(
     const alreadyIntegral = await activeEducaEnrollment(email);
     if (alreadyIntegral) {
       return res.status(409).json({ ok: false,
-        error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em pix@heniza.com.' });
+        error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
     }
     if (!(await consumeScholarshipSeat(bolsa, email))) {
-      return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com pix@heniza.com.' });
+      return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com contato@heniza.com.' });
     }
     const id = newId();
     const inserted = await query(
@@ -1207,7 +1248,7 @@ export async function educaFinanceHandler(
        VALUES ($1,$2,$3,$4,'pending_review',0,$5,0,'Bolsa integral') RETURNING id`,
       [id, email, name, TURMA_COURSE_ID, bolsa.code]);
     if (!inserted?.rows[0]) {
-      return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou fale com pix@heniza.com.' });
+      return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou fale com contato@heniza.com.' });
     }
     await recordScholarshipUse(bolsa, id, name, email);
     const approved = await approveEnrollment(id, 'bolsa-integral', true);
@@ -1232,16 +1273,16 @@ export async function educaFinanceHandler(
   );
   if (dupReceipt?.rows[0]) {
     return res.status(409).json({ ok: false,
-      error: 'Este comprovante já foi enviado. Se o acesso não chegou, fale com pix@heniza.com.' });
+      error: 'Este comprovante já foi enviado. Se o acesso não chegou, fale com contato@heniza.com.' });
   }
   const already = await activeEducaEnrollment(email);
   if (already) {
     return res.status(409).json({ ok: false,
-      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em pix@heniza.com.' });
+      error: 'Este e-mail já tem acesso ativo à Turma Fundadora. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }
 
   if (bolsa && !(await consumeScholarshipSeat(bolsa, email))) {
-    return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com pix@heniza.com.' });
+    return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com contato@heniza.com.' });
   }
   const extracted = await extractReceipt(image, mimeType);
   const verdict: ReceiptVerdict = extracted
@@ -1260,11 +1301,11 @@ export async function educaFinanceHandler(
      bolsa?.code || null, expectedCents]
   );
   if (!inserted) {
-    return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou envie para pix@heniza.com.' });
+    return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou envie para contato@heniza.com.' });
   }
   if (!inserted.rows[0]) {
     return res.status(409).json({ ok: false,
-      error: 'Este pagamento já foi usado para liberar um acesso. Se foi você, confira seu e-mail ou fale com pix@heniza.com.' });
+      error: 'Este pagamento já foi usado para liberar um acesso. Se foi você, confira seu e-mail ou fale com contato@heniza.com.' });
   }
   if (bolsa) await recordScholarshipUse(bolsa, id, name, email);
 
