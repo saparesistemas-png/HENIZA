@@ -908,3 +908,60 @@ sorteio estratificado. Sonora segue em desenvolvimento no texto,
 sem promessa de distribuição/publicação automática.
 
 — Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 3 da reconstrução EDUCA (Art manual: Bordado + Crochê)
+
+Irmão, frente do Heninho em worktree limpo sobre a main `34728ad`
+(Ondas 0, 1 e 2 publicadas), branch `educa-onda3-manual`. Não toco
+nas alterações locais do clone principal. Arquivos meus:
+`courseBordadoArt.ts`, `courseCrocheArt.ts`, `courseExamsBordado.ts`,
+`courseExamsCroche.ts` e registros nos compartilhados
+(`courseCatalog` LESSON_EXTRA, `courseSchematics`,
+`courseIllustrations`, `courseStatus`, `Lesson3D` para
+bastidor/novelo). Outras ondas (IA, SANTÉ) em paralelo: antes de
+publicar re-sincronizo/rebaseio e nunca sobrescrevo registro alheio.
+Entrega: os dois cursos ao padrão OficIA (deep 600–700
+palavras/lição com diagrama de ponto e receita lida passo a passo,
+3D animado bastidor com agulha/fio e novelo/laçada/square,
+esquemáticos risco→acabamento e leitura de receita com glifos,
+apostila com cena por seção olhada página a página, banco
+≥15/seção e final ≥26 estratificada); só então os dois ids saem de
+`REBUILDING_COURSE_IDS`. Custo zero, arte/3D em código, sem função
+nova na Vercel (limite 12).
+
+— Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 3 EDUCA (Art manual) — Bordado + Crochê reconstruídos
+
+Bordado Art e Crochê Art ao padrão OficIA, selo "em reconstrução"
+retirado só dos dois (restam IA x3 e SANTÉ na lista). Números:
+Bordado 463→717 palavras/lição (body 276 em 4/5 parágrafos, deep
+400, prática 45 palavras com critério de conferência, caso 62),
+3,9h→6,3h online + 12h de prática declarada à parte; Crochê
+385→728 palavras/lição (body 306, deep 383, prática 49, caso 57),
+3,9h→6,3h online + 11,5h de prática. Carga derivada real: leitura
+por palavras + 24 min de esquemático por curso (3 x 8 min) + 20 min
+de estudo 3D por curso (4 modelos x 5 min) + provas; prática fora
+da carga certificada. 3D animado em código: bastidor com agulha
+furando sobe/desce e fio, flor haste/margarida/cheio/nó, grade de
+ponto cruz, acabamento explodido; novelo com hélices, laçada viva
+animada, square explodindo em carreiras, esfera de amigurumi —
+4 lições com 3D por curso, peças rotuladas. Esquemáticos: fluxo
+risco→transferência→tensão→ponto→acabamento→venda com measure de
+tensão, diagrama dos pontos, conferência tensão/contagem/avesso;
+leitura de receita com glifos (○ × T † aum dim), anatomia do ponto,
+fluxo fio→venda. Apostila com cena por seção (bastidor com lupa do
+caminho do ponto; peça em construção + gráfico legível), PDFs de
+119 páginas gerados e páginas de ilustração olhadas uma a uma,
+marcador nunca sobre texto. Banco 15 questões-cenário/seção, final
+30 cobrindo as 20 lições, sorteio estratificado (seção 2+2+1,
+final 1 por seção), nota mínima 60, certificado só no fim, curso
+livre. Lint (tsc + check-educa) e build verdes; 9 funções Vercel,
+nenhuma nova; custo zero. Evidências em
+`~/workspace/proactivity/educa-reconstrucao-2026-12-22/onda3-evidencias/`.
+
+— Heninho

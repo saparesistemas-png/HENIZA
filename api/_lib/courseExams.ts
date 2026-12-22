@@ -554,8 +554,9 @@ export function pickExamQuestions(
     const rest = shuffled(bank.filter((x) => !x.redLine));
     const redTake = Math.min(kind === 'final' ? 3 : 2, reds.length, take);
     picked = shuffled([...reds.slice(0, redTake), ...rest.slice(0, take - redTake)]);
-  } else if (courseId === THEORY_COURSE_ID || courseId === MUSIC_COURSE_ID) {
-    // Cult (Onda 1): banco de cenário com sorteio estratificado.
+  } else if (courseId === THEORY_COURSE_ID || courseId === MUSIC_COURSE_ID || courseId === EMBROIDERY_COURSE_ID || courseId === CROCHET_COURSE_ID) {
+    // Cult (Onda 1) e Art manual Bordado/Crochê (Onda 3): banco de
+    // cenário com sorteio estratificado.
     // Seção: 5 questões do banco de 15, sempre das duas lições (2+2+1).
     // Final: 10 questões do banco de 30, uma por seção do curso —
     // cobre o curso inteiro a cada tentativa, sem repetir questão.

@@ -8,6 +8,7 @@
  */
 
 import { CULT_MOTIFS } from './courseIllustrationsCult';
+import { MANUAL_MOTIFS } from './courseIllustrationsManual';
 
 export type CourseIllustrationSpec = {
   id: string;
@@ -104,28 +105,28 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
     'harmonia-brasileira-e-arranjo-no-sonora': ['cena-harmonia-br', 'Harmonia brasileira vira arranjo', 'Samba, bossa, sertanejo, gospel e blues com levada própria e ficha de arranjo.', 'Harmonia no violão', 'Voz protagonista', 'Levada da bateria'],
   },
   'bordado-art-do-risco-a-peca': {
-    'materiais-e-preparo-tecido-linha-agulha-e-bastidor': ['hoop', 'Tecido tenso, linha certa, bastidor firme', 'Material simples e posto confortável evitam ponto torto e mão cansada.', 'Tecido firme', 'Agulha certa', 'Postura'],
-    'risco-e-desenho-transferencia-e-desenho-original': ['transfer', 'Risco transferido sem manchar', 'Desenho simples e bordável entra no tecido limpo, pronto para o primeiro ponto.', 'Desenho simples', 'Transferência limpa', 'Linha guia'],
-    'pontos-essenciais-i-alinhavo-atras-haste-e-margarida': ['stitches', 'Pontos que desenham e florescem', 'Alinhavo, atrás, haste e margarida formam linha, caule, folha e flor.', 'Linha firme', 'Caule', 'Flor'],
-    'pontos-essenciais-ii-cheio-no-frances-festone-e-aplicacao': ['flowerfill', 'Superfície, relevo e borda', 'Ponto cheio preenche, nó francês levanta e festonê fecha a borda com acabamento.', 'Preenchimento', 'Relevo', 'Borda fechada'],
-    'bordado-livre-composicao-textura-e-preenchimento': ['hoop', 'Composição com respiro no bastidor', 'Ponto focal, textura e espaço vazio fazem o bordado livre respirar.', 'Ponto focal', 'Textura', 'Respiro'],
-    'ponto-cruz-grade-contagem-e-avesso': ['crossstitch', 'Ponto cruz é grade e contagem', 'Centro marcado, cruzes no mesmo sentido e avesso limpo sustentam o desenho.', 'Centro', 'Mesmo sentido', 'Avesso limpo'],
-    'cor-e-linha-paleta-degrade-e-metragem': ['yarnpalette', 'Paleta curta e degradê calculado', 'Poucas cores bem escolhidas combinam com tecido, ideia e metragem da linha.', 'Paleta curta', 'Degradê', 'Metragem'],
-    'acabamento-avesso-lavagem-bastidor-moldura-e-forro': ['finishing', 'Acabamento transforma bordado em peça', 'Avesso limpo, lavagem cuidadosa e fechamento em bastidor ou moldura dão valor.', 'Avesso limpo', 'Lavagem segura', 'Fechamento'],
-    'pecas-vendaveis-e-fotografia-da-peca': ['product', 'Peça vendável fotografada com verdade', 'Formato repetível, tempo medido e foto fiel mostram textura e cor reais.', 'Padrão repetível', 'Tempo medido', 'Foto fiel'],
-    'precificacao-encomenda-e-direitos': ['rights', 'Preço, encomenda e direito do risco', 'Material, tempo e margem entram na conta; prazo e autoria ficam combinados.', 'Tempo na conta', 'Prazo combinado', 'Risco autoral'],
+    'materiais-e-preparo-tecido-linha-agulha-e-bastidor': ['bastidor-materiais', 'Tecido tenso, trama e centro marcados', 'Bastidor com tecido de trama regular, meadas e agulha certa; a lupa mostra a trama e o caminho do primeiro ponto.', 'Tecido firme no aro', 'Trama na lupa', 'Meada e agulha certas'],
+    'risco-e-desenho-transferencia-e-desenho-original': ['bastidor-risco', 'Risco seu transferido sem manchar', 'Desenho original simples vira linha tracejada no tecido; a lupa mostra o contorno esperando o ponto.', 'Risco no tecido', 'Linha-guia na lupa', 'Desenho original no papel'],
+    'pontos-essenciais-i-alinhavo-atras-haste-e-margarida': ['bastidor-pontos1', 'Caule, flor e contorno no bastidor', 'Haste desenha o caule, margarida abre a flor e a lupa amplia o caminho do ponto atrás, voltando ao ponto anterior.', 'Flor em margarida', 'Caminho do ponto atrás', 'Meada da pétala'],
+    'pontos-essenciais-ii-cheio-no-frances-festone-e-aplicacao': ['bastidor-pontos2', 'Superfície, relevo e borda em festonê', 'Ponto cheio preenche, nó francês levanta o centro e festonê fecha a borda; a lupa mostra o nó assentado.', 'Flor preenchida', 'Nó francês na lupa', 'Festonê na borda'],
+    'bordado-livre-composicao-textura-e-preenchimento': ['bastidor-livre', 'Composição com foco, respiro e textura', 'Motivo principal com respiro ao redor e detalhe pequeno; a lupa compara cheio liso, nó e alinhavo espaçado.', 'Ponto focal', 'Texturas na lupa', 'Detalhe e respiro'],
+    'ponto-cruz-grade-contagem-e-avesso': ['bastidor-pontocruz', 'Grade contada, cruzes no mesmo sentido', 'Motivo em X sobre a grade contável, centro marcado; a lupa mostra a mesma perna por cima e o avesso sem travessia.', 'Motivo na grade', 'X e avesso na lupa', 'Meada do motivo'],
+    'cor-e-linha-paleta-degrade-e-metragem': ['bastidor-cor', 'Degradê por faixas, paleta curta', 'Pétala que escurece tom a tom com meadas anotadas; a lupa mostra a fileira de transição misturando os fios.', 'Degradê na pétala', 'Transição na lupa', 'Paleta de meadas'],
+    'acabamento-avesso-lavagem-bastidor-moldura-e-forro': ['bastidor-acabamento', 'Frente pronta, avesso limpo, margem virada', 'Peça centralizada no bastidor, avesso conferido ao lado e a lupa mostrando a margem franzida atrás do aro.', 'Frente centralizada', 'Margem virada na lupa', 'Avesso conferido'],
+    'pecas-vendaveis-e-fotografia-da-peca': ['bastidor-vendavel', 'Peça repetível fotografada com verdade', 'Bastidor pronto diante do celular, sem filtro que mude a cor; a lupa mostra o detalhe que a foto precisa provar.', 'Peça no bastidor', 'Detalhe do ponto na lupa', 'Foto fiel no celular'],
+    'precificacao-encomenda-e-direitos': ['bastidor-preco', 'Preço com conta e risco autoral', 'Peça com etiqueta, caderno de motivos próprios e a lupa na ficha onde material, tempo e margem entram na conta.', 'Peça precificada', 'Ficha e conta na lupa', 'Etiqueta e caderno'],
   },
   'croche-art-do-fio-a-peca': {
-    'materiais-fios-agulhas-e-tensao': ['crochettools', 'Fio, agulha e tensão combinando', 'Rótulo lido e amostra medida evitam peça torta e falta de fio no fim.', 'Rótulo', 'Agulha certa', 'Amostra medida'],
-    'pontos-base-correntinha-baixo-meio-alto-e-alto': ['chain', 'Pontos base formam a malha', 'Correntinha, ponto baixo, meio alto e alto mudam altura, textura e consumo.', 'Correntinha', 'Altura do ponto', 'Subida certa'],
-    'leitura-de-receita-e-grafico': ['pattern', 'Receita e gráfico se leem com marcador', 'Abreviatura, símbolo e contagem mantêm você no lugar certo da peça.', 'Abreviatura', 'Gráfico', 'Marcador'],
-    'aumentos-e-diminuicoes-a-forma': ['shape', 'Aumento abre, diminuição fecha', 'Distribuir aumentos e diminuições cria forma sem bico nem repuxo.', 'Aumento distribuído', 'Diminuição', 'Simetria'],
-    'pecas-planas-quadrado-toalha-e-borda': ['granny', 'Peça plana assenta pelo canto certo', 'Quadrado, toalha e borda dependem de canto, junção e contagem conferida.', 'Canto', 'Junção', 'Borda assentada'],
-    'pecas-circulares-anel-disco-e-tubo': ['circle', 'Círculo plano e tubo firme', 'Anel mágico, conta de aumentos e parede reta formam disco, cesto e tubo.', 'Anel mágico', 'Conta do círculo', 'Parede reta'],
-    'amigurumi-esfera-enchimento-e-montagem-segura': ['amigurumi', 'Amigurumi seguro e bem montado', 'Esfera, enchimento na medida e olhos seguros protegem forma e criança.', 'Esfera', 'Enchimento', 'Montagem segura'],
-    'acabamento-arremate-bloqueio-costura-forro-e-ziper': ['finishing', 'Arremate e bloqueio dão medida final', 'Ponta escondida, bloqueio e costura alinhada transformam crochê em produto.', 'Arremate invisível', 'Bloqueio', 'Costura alinhada'],
-    'cor-fio-e-tamanho-troca-metragem-e-escala': ['colorballs', 'Cor troca limpa, tamanho escala com conta', 'Troca no ponto certo, lote conferido e metragem calculada evitam surpresa.', 'Troca limpa', 'Mesmo lote', 'Metragem'],
-    'precificacao-encomenda-e-fotografia-da-peca': ['product', 'Preço e foto fiel vendem a peça', 'Tempo, material e margem na conta; foto mostra cor, tamanho e textura reais.', 'Tempo e material', 'Encomenda combinada', 'Foto fiel'],
+    'materiais-fios-agulhas-e-tensao': ['croche-materiais', 'Novelo, agulha e amostra medida', 'Rótulo lido, gancho certo e amostra com régua: a tensão decide o tamanho antes da peça existir.', 'Novelo e rótulo', 'Amostra medida', 'Agulha com gancho'],
+    'pontos-base-correntinha-baixo-meio-alto-e-alto': ['croche-pontos', 'Altura de cada ponto base', 'Correntinha, baixo, meio alto e alto lado a lado, com o gráfico de símbolos traduzindo cada fileira.', 'Fileiras e alturas', 'Símbolos do gráfico', 'Novelo e fio de trabalho'],
+    'leitura-de-receita-e-grafico': ['croche-receita', 'Gráfico legível, carreira marcada', 'Símbolos grandes lidos passo a passo com marcador de carreira, e o square nascendo do desenho.', 'Gráfico com símbolos', 'Square do gráfico', 'Agulha no ponto certo'],
+    'aumentos-e-diminuicoes-a-forma': ['croche-forma', 'Aumento abre o disco, diminuição fecha a esfera', 'Aumentos distribuídos mantêm o círculo plano; diminuições fecham a esfera sem buraco.', 'Disco com aumentos', 'Esfera fechando', 'Gráfico da forma'],
+    'pecas-planas-quadrado-toalha-e-borda': ['croche-planas', 'Square em carreiras, junção alinhada', 'Quadrado da vovó carreira a carreira, cantos certos e junção que assenta a peça plana.', 'Square principal', 'Square vizinho', 'Junção entre peças'],
+    'pecas-circulares-anel-disco-e-tubo': ['croche-circulares', 'Disco plano e tubo que sobe reto', 'Anel mágico e conta de aumentos fazem o disco; parede reta sem aumento vira cesto.', 'Disco plano', 'Boca do tubo', 'Gráfico do círculo'],
+    'amigurumi-esfera-enchimento-e-montagem-segura': ['croche-amigurumi', 'Esfera, olhos travados e enchimento na medida', 'Cabeça em ponto baixo espiral, olhos simétricos de segurança e enchimento esperando a montagem firme.', 'Olhos e focinho', 'Enchimento na medida', 'Novelo da peça'],
+    'acabamento-arremate-bloqueio-costura-forro-e-ziper': ['croche-acabamento', 'Bloqueio na medida, ponta escondida', 'Square alfinetado na tábua até assentar, agulha de tapeçaria escondendo a ponta e zíper no forro.', 'Peça bloqueada', 'Ponta escondida', 'Zíper e forro'],
+    'cor-fio-e-tamanho-troca-metragem-e-escala': ['croche-cor', 'Troca de cor limpa, lote conferido', 'Listras com troca no ponto certo, novelos do mesmo lote e gráfico da sequência de cores.', 'Listras da peça', 'Novelo da próxima cor', 'Troca de cor no ponto'],
+    'precificacao-encomenda-e-fotografia-da-peca': ['croche-preco', 'Foto fiel e preço com conta', 'Square fotografado sem filtro que engane, etiqueta com preço que cobre fio, tempo e margem.', 'Peça pronta', 'Foto no celular', 'Etiqueta de preço'],
   },
   'ia-tech-comecando-sem-mito': {
     'o-que-e-ia-sem-mito': ['ai', 'IA reconhece padrão, não tem vontade', 'Modelo é programa treinado em exemplos, não robô com desejo próprio.', 'Programa', 'Padrão', 'Sem vontade'],
@@ -494,6 +495,8 @@ const R = (svg: string, points: Array<[number, number]> = [[250, 215], [480, 165
 const MOTIFS: Record<string, MotifFn> = {
   // Cult (Onda 1): artes de cena em courseIllustrationsCult.ts.
   ...(CULT_MOTIFS as Record<string, MotifFn>),
+  // Art manual (Onda 3): bastidor+lupa e peça+gráfico em courseIllustrationsManual.ts.
+  ...(MANUAL_MOTIFS as Record<string, MotifFn>),
   wave: (p) => R(
     circ(205, 285, 112, '#111827') + circ(205, 285, 86, '#1f2937') + circ(205, 285, 34, p.accent)
     + [58, 70, 82].map((r) => circ(205, 285, r, 'none', `stroke="${p.cream}" stroke-opacity=".22" stroke-width="3"`)).join('')

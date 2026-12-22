@@ -178,6 +178,22 @@ function Glyph({ glyph, color, label }: { glyph: string; color: string; label: s
       return (<g {...s}><circle r="17" /><text y="7" textAnchor="middle" fontSize="19" fontWeight="900" fill={color} stroke="none">$</text></g>);
     case 'sun':
       return (<g {...s}><circle r="9" /><path d="M0-19v6M0 13v6M-19 0h6M13 0h6M-14-14l4 4M10 10l4 4M14-14l-4 4M-10 10l-4 4" /></g>);
+    case 'hook':
+      return (<g {...s}><path d="M-22 14L14-12" /><path d="M14-12c8-6 14-2 12 5-2 6-9 7-13 3" /></g>);
+    case 'chain':
+      return (<g {...s}><ellipse cx="-18" cy="4" rx="9" ry="6" transform="rotate(-30 -18 4)" /><ellipse cx="0" cy="-2" rx="9" ry="6" transform="rotate(-30 0 -2)" /><ellipse cx="18" cy="-8" rx="9" ry="6" transform="rotate(-30 18 -8)" /></g>);
+    case 'stitch-x':
+      return (<g {...s}><path d="M-14-14L14 14M14-14L-14 14" strokeWidth="6" /></g>);
+    case 'stitch-t':
+      return (<g {...s}><path d="M0-16v30M-15-16h30M-9 2h18" strokeWidth="5" /></g>);
+    case 'ring':
+      return (<g {...s}><circle r="16" /><circle r="9" strokeDasharray="4 4" /></g>);
+    case 'grid':
+      return (<g {...s}><rect x="-18" y="-18" width="36" height="36" rx="3" /><path d="M-6-18v36M6-18v36M-18-6h36M-18 6h36" /><path d="M-14-14l8 8M-6-14l-8 8" strokeWidth="4" /></g>);
+    case 'scissors':
+      return (<g {...s}><circle cx="-14" cy="13" r="6" /><circle cx="14" cy="13" r="6" /><path d="M-11 8L12-16M11 8L-12-16" /></g>);
+    case 'ruler':
+      return (<g {...s}><rect x="-26" y="-9" width="52" height="18" rx="3" /><path d="M-16-9v8M-6-9v11M4-9v8M14-9v11" /></g>);
     default:
       // Fallback digno: caixa com a inicial do nó — nunca desenho errado.
       return (<g {...s}><rect x="-22" y="-14" width="44" height="28" rx="5" />

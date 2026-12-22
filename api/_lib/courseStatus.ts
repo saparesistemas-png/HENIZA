@@ -18,8 +18,6 @@ export const REBUILDING_COURSE_IDS: ReadonlySet<string> = new Set([
   'ia-tech-comecando-sem-mito',
   'ia-tech-do-prompt-ao-projeto',
   'ia-tech-arquitetura-e-governanca',
-  'bordado-art-do-risco-a-peca',
-  'croche-art-do-fio-a-peca',
   'gestao-clinicas-estetica-sante-do-portao-ao-lixo',
 ]);
 
