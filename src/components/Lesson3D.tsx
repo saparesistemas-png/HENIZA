@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Pause, Play, RotateCcw, Scan, Split } from 'lucide-react';
 import { CULT_3D_MODELS } from './lesson3dCultModels';
 import { MANUAL_3D_MODELS } from './lesson3dManualModels';
+import { TECH_3D_MODELS } from './lesson3dTechModels';
 
 /**
  * Motor 3D didático da HENIZA EDUCA (Canvas 2D, sem biblioteca pesada,
@@ -98,6 +99,10 @@ export function registerLesson3DModel(model: Lesson3DModel): Lesson3DModel {
 CULT_3D_MODELS.forEach(registerLesson3DModel);
 // Modelos da Art manual (Onda 3): bastidor/novelo, laçada, square, amigurumi.
 MANUAL_3D_MODELS.forEach(registerLesson3DModel);
+
+// Modelos da Tech (Onda 4): rede neural, RAG/agente/API/custo e
+// arquitetura em camadas com raio-X.
+TECH_3D_MODELS.forEach(registerLesson3DModel);
 
 export const lesson3DModel = (key?: string | null): Lesson3DModel | null =>
   (key && REGISTRY.get(key)) || null;

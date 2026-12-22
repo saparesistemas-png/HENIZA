@@ -9,6 +9,7 @@
 
 import { CULT_MOTIFS } from './courseIllustrationsCult';
 import { MANUAL_MOTIFS } from './courseIllustrationsManual';
+import { TECH_MOTIFS } from './courseIllustrationsTech';
 
 export type CourseIllustrationSpec = {
   id: string;
@@ -129,40 +130,40 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
     'precificacao-encomenda-e-fotografia-da-peca': ['croche-preco', 'Foto fiel e preço com conta', 'Square fotografado sem filtro que engane, etiqueta com preço que cobre fio, tempo e margem.', 'Peça pronta', 'Foto no celular', 'Etiqueta de preço'],
   },
   'ia-tech-comecando-sem-mito': {
-    'o-que-e-ia-sem-mito': ['ai', 'IA reconhece padrão, não tem vontade', 'Modelo é programa treinado em exemplos, não robô com desejo próprio.', 'Programa', 'Padrão', 'Sem vontade'],
-    'como-os-modelos-aprendem': ['training', 'Aprender por exemplo tem limite', 'Dados de treino ensinam padrão; prever o próximo pedaço também produz erro confiante.', 'Exemplos', 'Padrão aprendido', 'Erro confiante'],
-    'prompts-que-funcionam': ['prompt', 'Pedido claro recebe resposta útil', 'Tarefa, contexto, formato e exemplo transformam conversa vaga em trabalho.', 'Tarefa', 'Contexto', 'Formato'],
-    'ia-no-trabalho-e-na-oficina': ['workai', 'IA ajuda no expediente, prova manda na oficina', 'Organizar e escrever são seguros; diagnóstico continua hipótese até o teste provar.', 'Organizar', 'Escrever rascunho', 'Provar antes'],
-    'texto-e-imagem': ['textimage', 'Texto e imagem com sua voz', 'Descrever bem e conferir detalhe evita entregar autoria e verdade à máquina.', 'Sua voz', 'Descrição clara', 'Detalhe conferido'],
-    'audio-e-video': ['audiovideo', 'Áudio e vídeo também precisam de verdade', 'Transcrição, legenda e roteiro ajudam; rosto e voz falsos exigem cuidado.', 'Transcrição', 'Legenda', 'Cuidado com falso'],
-    'dados-privacidade-e-lgpd': ['privacy', 'Nem tudo pode ser colado numa IA', 'Dado pessoal, segredo e documento de cliente pedem consentimento e minimização.', 'Dado pessoal', 'Consentimento', 'Minimizar'],
-    'erros-alucinacao-e-verificacao': ['verify', 'Alucinação é erro bonito', 'Separar fato, opinião e sugestão e conferir fonte antes de usar.', 'Fato', 'Fonte', 'Teste pequeno'],
-    'automacao-agentes-e-ferramentas-gratuitas': ['agent', 'Agente executa etapas, você aprova', 'Automação boa tem escopo, limite, custo visível e botão de parar.', 'Escopo', 'Aprovação humana', 'Limite de custo'],
-    'etica-direitos-e-projeto-final': ['ethics', 'Projeto final com ética e direito', 'Autoria, viés e transparência acompanham a entrega feita por você com IA.', 'Autoria', 'Viés vigiado', 'Transparência'],
+    'o-que-e-ia-sem-mito': ['tela-rede-padrao', 'IA reconhece padrão, não tem vontade', 'Modelo é programa treinado em exemplos, não robô com desejo próprio.', 'Programa', 'Padrão', 'Sem vontade'],
+    'como-os-modelos-aprendem': ['tela-treino-tokens', 'Aprender por exemplo tem limite', 'Dados de treino ensinam padrão; prever o próximo pedaço também produz erro confiante.', 'Exemplos', 'Padrão aprendido', 'Erro confiante'],
+    'prompts-que-funcionam': ['tela-prompt-estruturado', 'Pedido claro recebe resposta útil', 'Tarefa, contexto, formato e exemplo transformam conversa vaga em trabalho.', 'Tarefa', 'Contexto', 'Formato'],
+    'ia-no-trabalho-e-na-oficina': ['tela-oficina-rascunho', 'IA ajuda no expediente, prova manda na oficina', 'Organizar e escrever são seguros; diagnóstico continua hipótese até o teste provar.', 'Organizar', 'Escrever rascunho', 'Provar antes'],
+    'texto-e-imagem': ['tela-texto-imagem', 'Texto e imagem com sua voz', 'Descrever bem e conferir detalhe evita entregar autoria e verdade à máquina.', 'Sua voz', 'Descrição clara', 'Detalhe conferido'],
+    'audio-e-video': ['tela-audio-legenda', 'Áudio e vídeo também precisam de verdade', 'Transcrição, legenda e roteiro ajudam; rosto e voz falsos exigem cuidado.', 'Transcrição', 'Legenda', 'Cuidado com falso'],
+    'dados-privacidade-e-lgpd': ['tela-privacidade-dado', 'Nem tudo pode ser colado numa IA', 'Dado pessoal, segredo e documento de cliente pedem consentimento e minimização.', 'Dado pessoal', 'Consentimento', 'Minimizar'],
+    'erros-alucinacao-e-verificacao': ['tela-alucinacao-fonte', 'Alucinação é erro bonito', 'Separar fato, opinião e sugestão e conferir fonte antes de usar.', 'Fato', 'Fonte', 'Teste pequeno'],
+    'automacao-agentes-e-ferramentas-gratuitas': ['tela-agente-aprovacao', 'Agente executa etapas, você aprova', 'Automação boa tem escopo, limite, custo visível e botão de parar.', 'Escopo', 'Aprovação humana', 'Limite de custo'],
+    'etica-direitos-e-projeto-final': ['tela-projeto-etica', 'Projeto final com ética e direito', 'Autoria, viés e transparência acompanham a entrega feita por você com IA.', 'Autoria', 'Viés vigiado', 'Transparência'],
   },
   'ia-tech-do-prompt-ao-projeto': {
-    'prompts-avancados-instrucao-profissional': ['prompt', 'Prompt profissional tem estrutura', 'Papel, contexto, tarefa, formato e exemplos reduzem chute e retrabalho.', 'Papel e contexto', 'Tarefa e formato', 'Exemplos'],
-    'avaliacao-qualidade-com-regua': ['evaluation', 'Qualidade se mede com régua', 'Critério, rubrica e casos de teste mostram se a nova versão melhorou mesmo.', 'Critério', 'Casos de teste', 'Comparação honesta'],
-    'dados-a-materia-prima-da-resposta': ['data', 'Dado ruim produz resposta ruim', 'Limpeza, atualidade, consentimento e viés decidem a matéria-prima da IA.', 'Limpeza', 'Atualidade', 'Consentimento'],
-    'rag-e-bases-de-conhecimento': ['rag', 'RAG responde com fonte buscada', 'Documento vira pedaço indexado; busca semântica traz trecho para responder citando.', 'Pedaços', 'Busca semântica', 'Fonte citada'],
-    'agentes-e-ferramentas': ['agent', 'Agente planeja, age, observa e corrige', 'Ferramenta sem escopo vira risco; aprovação humana e parada fazem parte do desenho.', 'Plano', 'Ferramenta', 'Parada segura'],
-    'automacao-com-apis-sem-expor-segredo': ['api', 'API sem expor segredo', 'Requisição, JSON, autenticação, fila e repetição segura sustentam automação confiável.', 'Requisição', 'Segredo protegido', 'Erro tratado'],
-    'modelos-abertos-e-fechados': ['models', 'Aberto ou fechado é decisão de projeto', 'Controle, privacidade, custo, idioma e latência mudam a escolha por tarefa.', 'Controle', 'Custo', 'Idioma e latência'],
-    'custo-limites-e-gpu': ['gpu', 'A conta da IA aparece no token e na GPU', 'Cache, limite, VRAM e quantização evitam comprar errado e gastar sem ver.', 'Token', 'Cache', 'VRAM'],
-    'seguranca-lgpd-e-guardrails': ['guardrail', 'Guardrail protege entrada, saída e ação', 'LGPD, injeção de prompt e validação mantêm o sistema sob controle.', 'Finalidade', 'Filtro de entrada', 'Saída validada'],
-    'projeto-aplicado-escopo-teste-e-entrega': ['project', 'Projeto aplicado entrega e continua vivo', 'Escopo honesto, protótipo, teste, custo medido e manutenção fecham o ciclo.', 'Escopo', 'Teste', 'Manutenção'],
+    'prompts-avancados-instrucao-profissional': ['tela-prompt-profissional', 'Prompt profissional tem estrutura', 'Papel, contexto, tarefa, formato e exemplos reduzem chute e retrabalho.', 'Papel e contexto', 'Tarefa e formato', 'Exemplos'],
+    'avaliacao-qualidade-com-regua': ['tela-rubrica-notas', 'Qualidade se mede com régua', 'Critério, rubrica e casos de teste mostram se a nova versão melhorou mesmo.', 'Critério', 'Casos de teste', 'Comparação honesta'],
+    'dados-a-materia-prima-da-resposta': ['tela-dados-limpeza', 'Dado ruim produz resposta ruim', 'Limpeza, atualidade, consentimento e viés decidem a matéria-prima da IA.', 'Limpeza', 'Atualidade', 'Consentimento'],
+    'rag-e-bases-de-conhecimento': ['tela-rag-fonte', 'RAG responde com fonte buscada', 'Documento vira pedaço indexado; busca semântica traz trecho para responder citando.', 'Pedaços', 'Busca semântica', 'Fonte citada'],
+    'agentes-e-ferramentas': ['tela-agente-ferramentas', 'Agente planeja, age, observa e corrige', 'Ferramenta sem escopo vira risco; aprovação humana e parada fazem parte do desenho.', 'Plano', 'Ferramenta', 'Parada segura'],
+    'automacao-com-apis-sem-expor-segredo': ['tela-api-payload', 'API sem expor segredo', 'Requisição, JSON, autenticação, fila e repetição segura sustentam automação confiável.', 'Requisição', 'Segredo protegido', 'Erro tratado'],
+    'modelos-abertos-e-fechados': ['tela-modelos-comparacao', 'Aberto ou fechado é decisão de projeto', 'Controle, privacidade, custo, idioma e latência mudam a escolha por tarefa.', 'Controle', 'Custo', 'Idioma e latência'],
+    'custo-limites-e-gpu': ['tela-custo-tokens', 'A conta da IA aparece no token e na GPU', 'Cache, limite, VRAM e quantização evitam comprar errado e gastar sem ver.', 'Token', 'Cache', 'VRAM'],
+    'seguranca-lgpd-e-guardrails': ['tela-guardrail-filtro', 'Guardrail protege entrada, saída e ação', 'LGPD, injeção de prompt e validação mantêm o sistema sob controle.', 'Finalidade', 'Filtro de entrada', 'Saída validada'],
+    'projeto-aplicado-escopo-teste-e-entrega': ['tela-projeto-entrega', 'Projeto aplicado entrega e continua vivo', 'Escopo honesto, protótipo, teste, custo medido e manutenção fecham o ciclo.', 'Escopo', 'Teste', 'Manutenção'],
   },
   'ia-tech-arquitetura-e-governanca': {
-    'arquitetura-de-sistemas-de-ia': ['architecture', 'Sistema de IA é maior que o modelo', 'Camadas, contratos, estado, filas e idempotência sustentam uso real.', 'Camadas', 'Contratos', 'Filas e estado'],
-    'avaliacao-e-observabilidade': ['evals', 'Eval e observabilidade enxergam regressão', 'Conjunto de casos, traces, métricas e custo por tarefa mostram piora silenciosa.', 'Casos', 'Traces', 'Custo por tarefa'],
-    'fine-tuning-e-lora-nocoes-e-criterio': ['finetune', 'Ajustar modelo só quando compensa', 'LoRA muda comportamento; prompt, RAG ou regra muitas vezes resolvem antes.', 'Adapter', 'Critério', 'Alternativa simples'],
-    'rag-avancado': ['ragadv', 'RAG avançado busca, filtra e reranqueia', 'Metadados, busca híbrida e reranking entregam fonte melhor para responder.', 'Metadados', 'Busca híbrida', 'Reranking'],
-    'agentes-multi-etapa': ['multiagent', 'Agentes orquestrados com limite', 'Planejamento, ferramentas, estado e recuperação de falha precisam de fronteira clara.', 'Orquestrador', 'Estado', 'Recuperação'],
-    'guardrails-seguranca-e-red-team-defensivo': ['redteam', 'Guardrail e red team defensivo', 'Testar ataque autorizado revela buraco antes do usuário mal-intencionado.', 'Entrada filtrada', 'Ação limitada', 'Teste autorizado'],
-    'mlops-custo-e-gpu': ['mlops', 'MLOps versiona, implanta e volta atrás', 'Rollback, latência, GPU e custo fazem parte da arquitetura, não do improviso.', 'Versão', 'Rollback', 'Dimensionamento'],
-    'dados-sinteticos-e-direitos': ['synthetic', 'Dado sintético com proveniência', 'Utilidade, licença, privacidade e marcação clara evitam contaminar a base real.', 'Marcado sintético', 'Licença', 'Proveniência'],
-    'produto-de-ia': ['productai', 'Produto de IA precisa de confiança', 'Métrica de valor, experiência honesta, preço e suporte sustentam adoção.', 'Valor medido', 'Confiança', 'Suporte'],
-    'governanca-risco-e-projeto-final': ['governance', 'Governança transforma risco em responsabilidade', 'Risco mapeado, dono definido e projeto final arquitetural fecham a escada.', 'Risco', 'Responsável', 'Projeto final'],
+    'arquitetura-de-sistemas-de-ia': ['tela-arquitetura-camadas', 'Sistema de IA é maior que o modelo', 'Camadas, contratos, estado, filas e idempotência sustentam uso real.', 'Camadas', 'Contratos', 'Filas e estado'],
+    'avaliacao-e-observabilidade': ['tela-evals-trace', 'Eval e observabilidade enxergam regressão', 'Conjunto de casos, traces, métricas e custo por tarefa mostram piora silenciosa.', 'Casos', 'Traces', 'Custo por tarefa'],
+    'fine-tuning-e-lora-nocoes-e-criterio': ['tela-lora-adapter', 'Ajustar modelo só quando compensa', 'LoRA muda comportamento; prompt, RAG ou regra muitas vezes resolvem antes.', 'Adapter', 'Critério', 'Alternativa simples'],
+    'rag-avancado': ['tela-rag-avancado', 'RAG avançado busca, filtra e reranqueia', 'Metadados, busca híbrida e reranking entregam fonte melhor para responder.', 'Metadados', 'Busca híbrida', 'Reranking'],
+    'agentes-multi-etapa': ['tela-multiagente-estado', 'Agentes orquestrados com limite', 'Planejamento, ferramentas, estado e recuperação de falha precisam de fronteira clara.', 'Orquestrador', 'Estado', 'Recuperação'],
+    'guardrails-seguranca-e-red-team-defensivo': ['tela-redteam-defesa', 'Guardrail e red team defensivo', 'Testar ataque autorizado revela buraco antes do usuário mal-intencionado.', 'Entrada filtrada', 'Ação limitada', 'Teste autorizado'],
+    'mlops-custo-e-gpu': ['tela-mlops-versoes', 'MLOps versiona, implanta e volta atrás', 'Rollback, latência, GPU e custo fazem parte da arquitetura, não do improviso.', 'Versão', 'Rollback', 'Dimensionamento'],
+    'dados-sinteticos-e-direitos': ['tela-sintetico-proveniencia', 'Dado sintético com proveniência', 'Utilidade, licença, privacidade e marcação clara evitam contaminar a base real.', 'Marcado sintético', 'Licença', 'Proveniência'],
+    'produto-de-ia': ['tela-produto-confianca', 'Produto de IA precisa de confiança', 'Métrica de valor, experiência honesta, preço e suporte sustentam adoção.', 'Valor medido', 'Confiança', 'Suporte'],
+    'governanca-risco-e-projeto-final': ['tela-governanca-mapa', 'Governança transforma risco em responsabilidade', 'Risco mapeado, dono definido e projeto final arquitetural fecham a escada.', 'Risco', 'Responsável', 'Projeto final'],
   },
   'gestao-clinicas-estetica-sante-do-portao-ao-lixo': {
     'o-portao-chegada-acessibilidade-e-recepcao': ['clinicgate', 'Do portão à espera, sem barreira e sem exposição', 'Caminho sinalizado, acesso livre e recepção discreta abrem a jornada da clínica.', 'Acesso livre', 'Recepção discreta', 'Espera acolhedora'],
@@ -497,6 +498,8 @@ const MOTIFS: Record<string, MotifFn> = {
   ...(CULT_MOTIFS as Record<string, MotifFn>),
   // Art manual (Onda 3): bastidor+lupa e peça+gráfico em courseIllustrationsManual.ts.
   ...(MANUAL_MOTIFS as Record<string, MotifFn>),
+  // Tech IA (Onda 4): telas/fluxos com exemplo concreto.
+  ...(TECH_MOTIFS as Record<string, MotifFn>),
   wave: (p) => R(
     circ(205, 285, 112, '#111827') + circ(205, 285, 86, '#1f2937') + circ(205, 285, 34, p.accent)
     + [58, 70, 82].map((r) => circ(205, 285, r, 'none', `stroke="${p.cream}" stroke-opacity=".22" stroke-width="3"`)).join('')

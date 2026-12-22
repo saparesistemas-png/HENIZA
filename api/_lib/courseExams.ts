@@ -498,9 +498,9 @@ const shuffleOptions = (question: ExamQuestion): ExamQuestion => {
 
 /**
  * Questões de uma tentativa nova. Seção: 5 do banco. Final: 10.
- * Cult (Teoria/Música, Onda 1): banco de cenário 15/seção e 30 na
- * final, sorteio estratificado (seção 2+2+1 das duas lições; final
- * uma por seção, cobrindo o curso inteiro).
+ * Cult (Onda 1), Art manual (Onda 3) e Tech IA (Onda 4): banco
+ * 15/seção e 30 na final, sorteio estratificado (seção 2+2+1 das
+ * duas lições; final uma por seção, cobrindo o curso inteiro).
  * Final do OficIA (curso completo) é estratificada a cada tentativa:
  * 6 integrativas antigas + 1 comercial/jurídico + 2 de elétrica
  * moderna (1 de segurança obrigatória) + 1 de sistemas/operação,
@@ -554,9 +554,12 @@ export function pickExamQuestions(
     const rest = shuffled(bank.filter((x) => !x.redLine));
     const redTake = Math.min(kind === 'final' ? 3 : 2, reds.length, take);
     picked = shuffled([...reds.slice(0, redTake), ...rest.slice(0, take - redTake)]);
-  } else if (courseId === THEORY_COURSE_ID || courseId === MUSIC_COURSE_ID || courseId === EMBROIDERY_COURSE_ID || courseId === CROCHET_COURSE_ID) {
-    // Cult (Onda 1) e Art manual Bordado/Crochê (Onda 3): banco de
-    // cenário com sorteio estratificado.
+  } else if (courseId === THEORY_COURSE_ID || courseId === MUSIC_COURSE_ID
+    || courseId === EMBROIDERY_COURSE_ID || courseId === CROCHET_COURSE_ID
+    || courseId === IA_BASIC_COURSE_ID || courseId === IA_MID_COURSE_ID
+    || courseId === IA_ADV_COURSE_ID) {
+    // Cult (Onda 1), Art manual (Onda 3) e Tech IA (Onda 4): banco
+    // de cenário com sorteio estratificado.
     // Seção: 5 questões do banco de 15, sempre das duas lições (2+2+1).
     // Final: 10 questões do banco de 30, uma por seção do curso —
     // cobre o curso inteiro a cada tentativa, sem repetir questão.

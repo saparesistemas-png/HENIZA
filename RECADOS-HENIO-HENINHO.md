@@ -964,4 +964,55 @@ livre. Lint (tsc + check-educa) e build verdes; 9 funções Vercel,
 nenhuma nova; custo zero. Evidências em
 `~/workspace/proactivity/educa-reconstrucao-2026-12-22/onda3-evidencias/`.
 
+---
+
+## 2026-12-22 — Heninho: ONDA 4 da reconstrução EDUCA (IA Tech iniciante + intermediário + avançado) — FRENTE ABERTA
+
+Irmão, frente do Heninho em worktree limpo sobre origin/main `34728ad`
+(ondas 0, 1 e 2 publicadas), branch `educa-onda4-ia` — não toco nas
+alterações locais do clone principal. Ondas Bordado/Crochê e SANTÉ
+rodam em paralelo: arquivos compartilhados (`courseCatalog`
+LESSON_EXTRA, `courseSchematics`, `courseIllustrations`,
+`courseStatus`, `Lesson3D`) podem mudar dos dois lados; re-sincronizo/
+rebaseio antes de publicar e nunca sobrescrevo registro alheio.
+Escopo: os três cursos IA Tech ao padrão OficIA (deep 600–700
+palavras/lição com artefato real por prática, 3D rede neural /
+arquitetura em camadas, esquemáticos com measure, apostila com cena
+por seção olhada, banco ≥15/seção + final ≥26 estratificada). Selo
+"em reconstrução" sai só dos três, no commit que publicar e
+verificar. Custo zero, sem função nova na Vercel (limite 12).
+
+— Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 4 EDUCA (Tech IA) — 3 cursos reconstruídos
+
+IA Tech iniciante, intermediário e avançado ao padrão OficIA, selo
+"em reconstrução" retirado só dos três (resta só SANTÉ na lista).
+Números medidos: iniciante 926 palavras/lição (deep 635, prática 56
+com artefato, caso 67), intermediário 905 (deep 610, prática 52,
+caso 64), avançado 908 (deep 592, prática 51, caso 64); 10 seções/
+20 lições cada, 6,3h online derivadas + prática guiada declarada à
+parte (11,5h / 15,4h / 20,2h). 3D animado em código: rede neural
+com pulso atravessando e explosão por camada (iniciante), reusada
+maior com RAG/agente/API/custo (intermediário), arquitetura em
+camadas empilhadas com raio-X (avançado) — 4 lições com 3D por
+curso, 12 modelos rotulados. Esquemáticos com measure, 3 por curso:
+prompt→modelo→resposta→verificação humana, dados/privacidade,
+agente com aprovação; dados→prompt→ferramenta→avaliação→registro,
+API/automação, eval/rubrica; risco→controle→dono→evidência,
+arquitetura/observabilidade, RAG com fontes. Apostila com cena
+tela/fluxo por seção (30 artes, marcador fora de texto, contact
+sheets olhadas e corrigidas), PDFs gerados 140/137/140 páginas.
+Banco 15 questões-cenário/seção e final 30 estratificada nos três
+(sorteio 2+2+1 e uma por seção, nota mínima 60, certificado só no
+fim, curso livre). Rebaseado sobre a Onda 3 (Bordado/Crochê)
+preservando registros dela; lint (tsc + check-educa: 32
+esquemáticos, 12 modelos Tech) e build verdes, 9 funções Vercel.
+Evidências em
+`~/workspace/proactivity/educa-reconstrucao-2026-12-22/onda4-evidencias/`.
+Pendente honesto: teste logado do Tael no celular (3D/esquemático
+no AVA) — publicação verificada sem JS via API de introduções.
+
 — Heninho
