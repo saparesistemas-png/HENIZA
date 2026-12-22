@@ -1,16 +1,17 @@
 /**
  * Ilustrações didáticas originais da HENIZA EDUCA.
  *
- * Cada seção sem cena 3D própria recebe uma arte vetorial detalhada,
- * gerada em código (sem imagem de terceiro), com três pontos numerados
- * que ensinam o que olhar. A mesma arte aparece no AVA e é rasterizada
- * para entrar embutida na apostila em PDF.
+ * Cada seção recebe uma arte vetorial detalhada gerada em código (sem
+ * imagem de terceiro), amarrada por courseId + slug da seção, com três
+ * pontos numerados que ensinam o que olhar. A mesma arte aparece no
+ * AVA e é rasterizada para entrar embutida na apostila em PDF.
  */
 
 export type CourseIllustrationSpec = {
   id: string;
   courseId: string;
   sectionIndex: number;
+  sectionSlug: string;
   motif: string;
   title: string;
   caption: string;
@@ -20,157 +21,169 @@ export type CourseIllustrationSpec = {
 
 type Entry = [string, string, string, string, string, string];
 
-const ENTRIES: Record<string, Entry[]> = {
-  'diagnostico-automotivo-essencial': [
-    ['approval', 'Entrada registrada protege todo mundo', 'Placa, quilometragem, fotos e relato formam a prova de como o carro chegou.', 'Placa conferida', 'Foto do painel', 'Relato completo'],
-    ['verify', 'Do relato ao plano de teste', 'A triagem transforma sintoma e condição em testes ordenados, sem desmontar no escuro.', 'Sintoma', 'Condição', 'Teste que prova'],
-    ['ai', 'Alimentação, massa e queda de tensão', 'O circuito só se prova trabalhando: tensão que some no caminho aponta cabo, conector ou massa.', 'Bateria', 'Queda no caminho', 'Retorno pela massa'],
-    ['studio', 'Scanner orienta, medição decide', 'Código e parâmetro ao vivo indicam onde medir; nenhum código condena peça sozinho.', 'Código', 'Parâmetro ao vivo', 'Medição'],
-    ['brakeproof', 'Freio se diagnostica por sintoma e medida', 'Ruído, vibração e pedal contam caminhos diferentes antes de qualquer troca.', 'Sintoma', 'Espessura medida', 'Fluido e vazamento'],
-    ['brakeproof', 'Serviço de freio provado na entrega', 'Limpeza, torque, sangria e medição antiga × nova fecham o serviço com prova.', 'Medição antiga', 'Sangria correta', 'Pedal firme'],
-    ['suspensionproof', 'Ruído reproduzido, folga demonstrada', 'A condição do ruído e a demonstração da folga evitam trocar o conjunto inteiro.', 'Reproduzir ruído', 'Demonstrar folga', 'Comparar lados'],
-    ['suspensionproof', 'Troca, geometria e prova de rua', 'Depois da troca, alinhamento, volante centrado e teste registrado fazem parte do serviço.', 'Conjunto avaliado', 'Geometria conferida', 'Teste de rua'],
-    ['ai', 'Motor e câmbio: testar antes de abrir', 'Compressão, pressão, fluido e sincronismo separam noção essencial de condenação cara.', 'Compressão', 'Pressão e fluido', 'Limite do teste'],
-    ['verify', 'Suspeita só vira condenada com prova', 'Medição, foto ou teste descrito sustentam a troca; causa barata vem primeiro.', 'Causa barata', 'Prova registrada', 'Peça etiquetada'],
-    ['approval', 'Cliente aprova vendo a prova', 'Foto, medição, preço separado e destino da peça velha tiram a desconfiança da aprovação.', 'Prova anexada', 'Preço separado', 'Aprovação registrada'],
-    ['project', 'Execução por setores e destino certo', 'Cada setor aciona o próximo e a peça velha segue para devolução, crédito ou descarte correto.', 'Setor responsável', 'Peça rastreada', 'Destino correto'],
-    ['approval', 'Entrega explicada e caso fechado', 'Causa real, garantia e pós-venda registrados alimentam a memória da oficina.', 'Causa real', 'Garantia clara', 'Pós-venda'],
-    ['audiovideo', 'Vídeo mostra a prova, sem expor o cliente', 'Gancho, medição e resultado em poucos segundos, com consentimento e placa escondida.', 'Consentimento', 'Prova no quadro', 'Chamada clara'],
-    ['evaluation', 'Gestão com número revisado', 'Preço, caixa, estoque e retorno se leem juntos para a oficina não trabalhar no escuro.', 'Preço com margem', 'Fluxo de caixa', 'Retorno visível'],
-    ['approval', 'Garantia, agenda e negociação sem atrito', 'Prazo, garantia e preço combinados por escrito protegem cliente e oficina na hora do aperto.', 'Garantia escrita', 'Agenda realista', 'Negociação registrada'],
-    ['studio', 'Frota moderna: flex, rede e alta tensão', 'Injeção flex, rede de módulos e híbrido pedem leitura de parâmetro e regra de parada antes da mão.', 'Combustível conferido', 'Rede de módulos', 'Alta tensão: não tocar'],
-    ['project', 'Sistema inteiro, equipe e operação', 'Freio completo, motor, câmbio e equipe funcionam como sistema: setor, prova e entrega encadeados.', 'Sistema completo', 'Equipe por setor', 'Operação encadeada'],
-  ],
-  'musica-cult-da-ideia-ao-lancamento': [
-    ['wave', 'Ouvido, notas e pulso', 'Altura, duração e groove são a matéria-prima: primeiro escute, depois nomeie.', 'Nota e intervalo', 'Pulso firme', 'Groove no corpo'],
-    ['harmony', 'Acordes que conversam', 'O campo harmônico mostra quais acordes pertencem à casa e onde nasce a tensão.', 'Acorde da casa', 'Tensão', 'Resolução'],
-    ['melody', 'Motivo que fica na cabeça', 'Frase curta, pergunta e resposta e um clímax bem colocado fazem a melodia grudar.', 'Motivo curto', 'Pergunta e resposta', 'Clímax'],
-    ['lyric', 'Hook, métrica e imagem', 'Tema claro, refrão cantável e palavras que cabem na respiração sustentam a letra.', 'Tema', 'Hook cantável', 'Métrica natural'],
-    ['band', 'Banda tocando junta, não loop robótico', 'Cada instrumento tem função; dinâmica e respiração fazem o arranjo parecer humano.', 'Função de cada um', 'Dinâmica', 'Respiração'],
-    ['studio', 'Dirigir a produção com ficha clara', 'Gênero, andamento, estrutura e referência viram pedido que a ferramenta entende.', 'Ficha de produção', 'Pedido claro', 'Tomada escolhida'],
-    ['voice', 'Voz com intenção e dicção', 'Respiração, articulação e emoção colocam a palavra na frente do arranjo.', 'Respiração', 'Dicção clara', 'Intenção'],
-    ['mixer', 'Mix equilibra, master entrega', 'Panorama, equalização e loudness deixam a música pronta sem esmagar a dinâmica.', 'Equilíbrio', 'Espaço da voz', 'Loudness certo'],
-    ['rights', 'Autoria e distribuição sem promessa falsa', 'Crédito, registro e lançamento honesto protegem a obra e quem fez.', 'Autoria', 'Créditos', 'Lançamento honesto'],
-    ['career', 'Produto, preço e audiência', 'Encomenda com conta e constância de conteúdo transformam música em trabalho.', 'Produto claro', 'Preço com conta', 'Audiência fiel'],
-  ],
-  'pintura-art-do-olhar-a-obra': [
-    ['eye', 'Ver formas grandes antes do detalhe', 'Contorno, proporção e espaço negativo organizam o desenho antes da tinta.', 'Forma grande', 'Proporção', 'Espaço negativo'],
-    ['materials', 'Kit barato, segurança séria', 'Papel, tinta e pincel certos funcionam; solvente e pigmento pedem ventilação e descarte.', 'Kit essencial', 'Ventilação', 'Descarte seguro'],
-    ['colorwheel', 'Cor se mistura com intenção', 'Temperatura, complementares e paleta curta evitam lama e desperdício.', 'Temperatura', 'Complementar', 'Paleta curta'],
-    ['value', 'Valor tonal sustenta a pintura', 'Uma luz só cria sombra própria, sombra projetada e reflexo em escala legível.', 'Luz única', 'Escala de valor', 'Reflexo'],
-    ['composition', 'Composição guia o olho', 'Ponto focal, respiro e ritmo decidem onde o olhar entra e onde descansa.', 'Ponto focal', 'Respiro', 'Ritmo visual'],
-    ['brush', 'Pincelada é caligrafia da mão', 'Carga, pressão, ângulo e direção criam textura, borda viva e impasto.', 'Carga certa', 'Pressão', 'Direção'],
-    ['watercolor', 'Aquarela: água sob controle', 'Transparência, reserva do branco e camadas do claro ao escuro pedem planejamento.', 'Branco reservado', 'Água medida', 'Claro ao escuro'],
-    ['acrylic', 'Acrílica em camadas rápidas', 'Cobertura, correção por cima e suporte bem preparado tornam a obra possível.', 'Camada seca', 'Correção por cima', 'Suporte preparado'],
-    ['oil', 'Óleo com tempo e respeito ao solvente', 'Secagem lenta e gordo sobre magro pedem sessões, limpeza mínima e descarte seguro.', 'Gordo sobre magro', 'Sessões', 'Solvente mínimo'],
-    ['landscape', 'Paisagem e natureza-morta por massas', 'Céu, distância e primeiro plano se resolvem em massas antes do detalhe.', 'Massas grandes', 'Distância', 'Primeiro plano'],
-    ['portrait', 'Retrato por massas, com consentimento', 'Proporção geral e luz constroem semelhança sem transformar modelo em objeto.', 'Massas da cabeça', 'Luz na pele', 'Consentimento'],
-    ['frame', 'Obra pronta tem história e preço', 'Assinatura, ficha, fotografia fiel e direitos acompanham a pintura até a venda.', 'Assinatura', 'Foto fiel', 'Preço e direitos'],
-  ],
-  'fotografia-art-do-olhar-ao-portfolio': [
-    ['composition', 'Ver antes de disparar', 'Assunto, ponto de vista, linhas e respiro decidem a foto antes do clique.', 'Assunto claro', 'Ponto de vista', 'Respiro'],
-    ['light', 'Luz tem direção, qualidade e cor', 'Janela, sombra e rebatedor modelam o assunto sem gastar com equipamento.', 'Direção da luz', 'Sombra suave', 'Rebatedor'],
-    ['camera', 'Celular e câmera sob seu comando', 'Foco, exposição e arquivo se dominam na ferramenta que você já tem.', 'Foco travado', 'Exposição', 'Arquivo certo'],
-    ['exposure', 'Abertura, velocidade e ISO juntos', 'O triângulo da exposição controla luz, movimento e profundidade de campo.', 'Abertura', 'Velocidade', 'ISO'],
-    ['portrait', 'Retrato dirigido sem constranger', 'Conversa, pose simples e consentimento fazem a pessoa aparecer de verdade.', 'Direção leve', 'Olhar natural', 'Consentimento'],
-    ['street', 'Rua e documental com ética', 'Observar, esperar e montar série contam verdade sem explorar quem passa.', 'Observar', 'Esperar o momento', 'Série narrativa'],
-    ['product', 'Foto de produto que prova', 'Luz limpa, cor fiel e detalhe mostram estado da peça e textura do artesanato.', 'Luz limpa', 'Cor fiel', 'Detalhe provado'],
-    ['editing', 'Edição honesta e arquivo seguro', 'Corrigir sem enganar, organizar e fazer backup protegem cliente e fotógrafo.', 'Cor fiel', 'Backup', 'Sem engano'],
-    ['portfolio', 'Portfólio é seleção, não acúmulo', 'Cortar sem apego e ordenar a série mostra estilo e facilita a venda.', 'Seleção forte', 'Série ordenada', 'Apresentação leve'],
-    ['rights', 'Direito de imagem e preço com conta', 'Licença, contrato simples e entrega combinada evitam conflito depois da foto.', 'Licença clara', 'Contrato simples', 'Entrega combinada'],
-  ],
-  'teoria-musical-cult-do-som-ao-arranjo': [
-    ['wave', 'Som tem altura, timbre e duração', 'A nota nasce de vibração: frequência vira altura, forma da onda vira timbre.', 'Altura', 'Timbre', 'Duração'],
-    ['rhythm', 'Tempo desenhado em compassos', 'Pulso, subdivisão e síncope organizam onde cada som pisa.', 'Pulso', 'Subdivisão', 'Síncope'],
-    ['interval', 'Intervalo é distância que se canta', 'Segunda, terça, quinta e oitava têm cor própria e função no ouvido.', 'Distância', 'Qualidade', 'Inversão'],
-    ['scale', 'Escala é mapa de clima', 'Graus, armadura e modos mostram quais notas combinam e que humor nasce.', 'Graus', 'Armadura', 'Modo e clima'],
-    ['chord', 'Acorde nasce empilhando terças', 'Tríade, inversão e sétima formam o campo harmônico de cada tonalidade.', 'Tríade', 'Inversão', 'Campo harmônico'],
-    ['cadence', 'Harmonia anda por funções', 'Repouso, caminho e tensão conduzem a frase até a resolução.', 'Repouso', 'Tensão', 'Resolução'],
-    ['melody', 'Melodia respira em frases', 'Contorno, motivo, nota de passagem e clímax fazem a linha cantar.', 'Contorno', 'Motivo', 'Clímax'],
-    ['staff', 'Partitura essencial sem medo', 'Pauta, claves, figuras e cifra registram altura, tempo e harmonia.', 'Claves', 'Figuras', 'Cifra completa'],
-    ['ear', 'Ouvido se treina com método', 'Ditado curto, baixo reconhecido e progressão cantada criam memória musical.', 'Ditado curto', 'Baixo', 'Progressão'],
-    ['band', 'Harmonia brasileira vira arranjo', 'Samba, bossa, sertanejo, gospel e blues pedem levada e harmonia próprias.', 'Sotaque do gênero', 'Levada', 'Ficha de arranjo'],
-  ],
-  'bordado-art-do-risco-a-peca': [
-    ['hoop', 'Tecido tenso, linha certa, bastidor firme', 'Material simples e posto confortável evitam ponto torto e mão cansada.', 'Tecido firme', 'Agulha certa', 'Postura'],
-    ['transfer', 'Risco transferido sem manchar', 'Desenho simples e bordável entra no tecido limpo, pronto para o primeiro ponto.', 'Desenho simples', 'Transferência limpa', 'Linha guia'],
-    ['stitches', 'Pontos que desenham e florescem', 'Alinhavo, atrás, haste e margarida formam linha, caule, folha e flor.', 'Linha firme', 'Caule', 'Flor'],
-    ['flowerfill', 'Superfície, relevo e borda', 'Ponto cheio preenche, nó francês levanta e festonê fecha a borda com acabamento.', 'Preenchimento', 'Relevo', 'Borda fechada'],
-    ['hoop', 'Composição com respiro no bastidor', 'Ponto focal, textura e espaço vazio fazem o bordado livre respirar.', 'Ponto focal', 'Textura', 'Respiro'],
-    ['crossstitch', 'Ponto cruz é grade e contagem', 'Centro marcado, cruzes no mesmo sentido e avesso limpo sustentam o desenho.', 'Centro', 'Mesmo sentido', 'Avesso limpo'],
-    ['yarnpalette', 'Paleta curta e degradê calculado', 'Poucas cores bem escolhidas combinam com tecido, ideia e metragem da linha.', 'Paleta curta', 'Degradê', 'Metragem'],
-    ['finishing', 'Acabamento transforma bordado em peça', 'Avesso limpo, lavagem cuidadosa e fechamento em bastidor ou moldura dão valor.', 'Avesso limpo', 'Lavagem segura', 'Fechamento'],
-    ['product', 'Peça vendável fotografada com verdade', 'Formato repetível, tempo medido e foto fiel mostram textura e cor reais.', 'Padrão repetível', 'Tempo medido', 'Foto fiel'],
-    ['rights', 'Preço, encomenda e direito do risco', 'Material, tempo e margem entram na conta; prazo e autoria ficam combinados.', 'Tempo na conta', 'Prazo combinado', 'Risco autoral'],
-  ],
-  'croche-art-do-fio-a-peca': [
-    ['crochettools', 'Fio, agulha e tensão combinando', 'Rótulo lido e amostra medida evitam peça torta e falta de fio no fim.', 'Rótulo', 'Agulha certa', 'Amostra medida'],
-    ['chain', 'Pontos base formam a malha', 'Correntinha, ponto baixo, meio alto e alto mudam altura, textura e consumo.', 'Correntinha', 'Altura do ponto', 'Subida certa'],
-    ['pattern', 'Receita e gráfico se leem com marcador', 'Abreviatura, símbolo e contagem mantêm você no lugar certo da peça.', 'Abreviatura', 'Gráfico', 'Marcador'],
-    ['shape', 'Aumento abre, diminuição fecha', 'Distribuir aumentos e diminuições cria forma sem bico nem repuxo.', 'Aumento distribuído', 'Diminuição', 'Simetria'],
-    ['granny', 'Peça plana assenta pelo canto certo', 'Quadrado, toalha e borda dependem de canto, junção e contagem conferida.', 'Canto', 'Junção', 'Borda assentada'],
-    ['circle', 'Círculo plano e tubo firme', 'Anel mágico, conta de aumentos e parede reta formam disco, cesto e tubo.', 'Anel mágico', 'Conta do círculo', 'Parede reta'],
-    ['amigurumi', 'Amigurumi seguro e bem montado', 'Esfera, enchimento na medida e olhos seguros protegem forma e criança.', 'Esfera', 'Enchimento', 'Montagem segura'],
-    ['finishing', 'Arremate e bloqueio dão medida final', 'Ponta escondida, bloqueio e costura alinhada transformam crochê em produto.', 'Arremate invisível', 'Bloqueio', 'Costura alinhada'],
-    ['colorballs', 'Cor troca limpa, tamanho escala com conta', 'Troca no ponto certo, lote conferido e metragem calculada evitam surpresa.', 'Troca limpa', 'Mesmo lote', 'Metragem'],
-    ['product', 'Preço e foto fiel vendem a peça', 'Tempo, material e margem na conta; foto mostra cor, tamanho e textura reais.', 'Tempo e material', 'Encomenda combinada', 'Foto fiel'],
-  ],
-  'ia-tech-comecando-sem-mito': [
-    ['ai', 'IA reconhece padrão, não tem vontade', 'Modelo é programa treinado em exemplos, não robô com desejo próprio.', 'Programa', 'Padrão', 'Sem vontade'],
-    ['training', 'Aprender por exemplo tem limite', 'Dados de treino ensinam padrão; prever o próximo pedaço também produz erro confiante.', 'Exemplos', 'Padrão aprendido', 'Erro confiante'],
-    ['prompt', 'Pedido claro recebe resposta útil', 'Tarefa, contexto, formato e exemplo transformam conversa vaga em trabalho.', 'Tarefa', 'Contexto', 'Formato'],
-    ['workai', 'IA ajuda no expediente, prova manda na oficina', 'Organizar e escrever são seguros; diagnóstico continua hipótese até o teste provar.', 'Organizar', 'Escrever rascunho', 'Provar antes'],
-    ['textimage', 'Texto e imagem com sua voz', 'Descrever bem e conferir detalhe evita entregar autoria e verdade à máquina.', 'Sua voz', 'Descrição clara', 'Detalhe conferido'],
-    ['audiovideo', 'Áudio e vídeo também precisam de verdade', 'Transcrição, legenda e roteiro ajudam; rosto e voz falsos exigem cuidado.', 'Transcrição', 'Legenda', 'Cuidado com falso'],
-    ['privacy', 'Nem tudo pode ser colado numa IA', 'Dado pessoal, segredo e documento de cliente pedem consentimento e minimização.', 'Dado pessoal', 'Consentimento', 'Minimizar'],
-    ['verify', 'Alucinação é erro bonito', 'Separar fato, opinião e sugestão e conferir fonte antes de usar.', 'Fato', 'Fonte', 'Teste pequeno'],
-    ['agent', 'Agente executa etapas, você aprova', 'Automação boa tem escopo, limite, custo visível e botão de parar.', 'Escopo', 'Aprovação humana', 'Limite de custo'],
-    ['ethics', 'Projeto final com ética e direito', 'Autoria, viés e transparência acompanham a entrega feita por você com IA.', 'Autoria', 'Viés vigiado', 'Transparência'],
-  ],
-  'ia-tech-do-prompt-ao-projeto': [
-    ['prompt', 'Prompt profissional tem estrutura', 'Papel, contexto, tarefa, formato e exemplos reduzem chute e retrabalho.', 'Papel e contexto', 'Tarefa e formato', 'Exemplos'],
-    ['evaluation', 'Qualidade se mede com régua', 'Critério, rubrica e casos de teste mostram se a nova versão melhorou mesmo.', 'Critério', 'Casos de teste', 'Comparação honesta'],
-    ['data', 'Dado ruim produz resposta ruim', 'Limpeza, atualidade, consentimento e viés decidem a matéria-prima da IA.', 'Limpeza', 'Atualidade', 'Consentimento'],
-    ['rag', 'RAG responde com fonte buscada', 'Documento vira pedaço indexado; busca semântica traz trecho para responder citando.', 'Pedaços', 'Busca semântica', 'Fonte citada'],
-    ['agent', 'Agente planeja, age, observa e corrige', 'Ferramenta sem escopo vira risco; aprovação humana e parada fazem parte do desenho.', 'Plano', 'Ferramenta', 'Parada segura'],
-    ['api', 'API sem expor segredo', 'Requisição, JSON, autenticação, fila e repetição segura sustentam automação confiável.', 'Requisição', 'Segredo protegido', 'Erro tratado'],
-    ['models', 'Aberto ou fechado é decisão de projeto', 'Controle, privacidade, custo, idioma e latência mudam a escolha por tarefa.', 'Controle', 'Custo', 'Idioma e latência'],
-    ['gpu', 'A conta da IA aparece no token e na GPU', 'Cache, limite, VRAM e quantização evitam comprar errado e gastar sem ver.', 'Token', 'Cache', 'VRAM'],
-    ['guardrail', 'Guardrail protege entrada, saída e ação', 'LGPD, injeção de prompt e validação mantêm o sistema sob controle.', 'Finalidade', 'Filtro de entrada', 'Saída validada'],
-    ['project', 'Projeto aplicado entrega e continua vivo', 'Escopo honesto, protótipo, teste, custo medido e manutenção fecham o ciclo.', 'Escopo', 'Teste', 'Manutenção'],
-  ],
-  'ia-tech-arquitetura-e-governanca': [
-    ['architecture', 'Sistema de IA é maior que o modelo', 'Camadas, contratos, estado, filas e idempotência sustentam uso real.', 'Camadas', 'Contratos', 'Filas e estado'],
-    ['evals', 'Eval e observabilidade enxergam regressão', 'Conjunto de casos, traces, métricas e custo por tarefa mostram piora silenciosa.', 'Casos', 'Traces', 'Custo por tarefa'],
-    ['finetune', 'Ajustar modelo só quando compensa', 'LoRA muda comportamento; prompt, RAG ou regra muitas vezes resolvem antes.', 'Adapter', 'Critério', 'Alternativa simples'],
-    ['ragadv', 'RAG avançado busca, filtra e reranqueia', 'Metadados, busca híbrida e reranking entregam fonte melhor para responder.', 'Metadados', 'Busca híbrida', 'Reranking'],
-    ['multiagent', 'Agentes orquestrados com limite', 'Planejamento, ferramentas, estado e recuperação de falha precisam de fronteira clara.', 'Orquestrador', 'Estado', 'Recuperação'],
-    ['redteam', 'Guardrail e red team defensivo', 'Testar ataque autorizado revela buraco antes do usuário mal-intencionado.', 'Entrada filtrada', 'Ação limitada', 'Teste autorizado'],
-    ['mlops', 'MLOps versiona, implanta e volta atrás', 'Rollback, latência, GPU e custo fazem parte da arquitetura, não do improviso.', 'Versão', 'Rollback', 'Dimensionamento'],
-    ['synthetic', 'Dado sintético com proveniência', 'Utilidade, licença, privacidade e marcação clara evitam contaminar a base real.', 'Marcado sintético', 'Licença', 'Proveniência'],
-    ['productai', 'Produto de IA precisa de confiança', 'Métrica de valor, experiência honesta, preço e suporte sustentam adoção.', 'Valor medido', 'Confiança', 'Suporte'],
-    ['governance', 'Governança transforma risco em responsabilidade', 'Risco mapeado, dono definido e projeto final arquitetural fecham a escada.', 'Risco', 'Responsável', 'Projeto final'],
-  ],
-  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': [
-    ['clinicgate', 'Do portão à espera, sem barreira e sem exposição', 'Caminho sinalizado, acesso livre e recepção discreta abrem a jornada da clínica.', 'Acesso livre', 'Recepção discreta', 'Espera acolhedora'],
-    ['clinicagenda', 'Agenda com tempo real de limpeza e registro', 'Vaga que inclui preparo, troca e margem não atrasa nem atropela a segurança.', 'Tempo real', 'Limpeza na grade', 'Margem de imprevisto'],
-    ['clinictriage', 'Anamnese e consentimento antes de tocar', 'Perguntar, registrar e explicar risco e alternativa decidem se pode atender.', 'Anamnese completa', 'Sinal de alerta', 'Consentimento entendido'],
-    ['clinicrecord', 'Prontuário completo, foto protegida', 'Lote, parâmetro e evolução registrados; imagem clínica fora da rede social.', 'Registro na hora', 'Foto com autorização', 'Acesso controlado'],
-    ['clinicplan', 'Plano por etapas, sem promessa de resultado', 'Objetivo, custo, intervalo e critério de parada alinham expectativa com verdade.', 'Avaliação honesta', 'Etapas e custo', 'Reavaliação'],
-    ['clinicflow', 'Sala com fluxo limpo e sujo separados', 'Material limpo protegido, usado saindo sem cruzar e resíduo no lugar certo.', 'Área limpa', 'Caminho do usado', 'Resíduo identificado'],
-    ['clinicbio', 'Mãos higienizadas e EPI pelo risco', 'Barreira certa para cada tarefa, trocada a cada cliente sem passear pela clínica.', 'Higiene das mãos', 'EPI pelo risco', 'Descarte correto'],
-    ['clinicsterile', 'Do instrumental sujo ao pacote estéril provado', 'Limpeza, embalagem, indicador e registro fecham o ciclo sem atalho.', 'Limpeza primeiro', 'Indicador no pacote', 'Registro do ciclo'],
-    ['clinicstock', 'Estoque com validade, lote e rastreio', 'Receber conferindo, girar pelo vencimento e responder qual lote foi usado em quem.', 'Validade conferida', 'Giro do estoque', 'Lote rastreável'],
-    ['clinicdevice', 'Equipamento mantido, calibrado e com dono', 'Manual, manutenção preventiva e interdição de defeito protegem a dose certa.', 'Manual e inventário', 'Calibração em dia', 'Defeito interditado'],
-    ['clinicteam', 'Equipe dentro do escopo, responsabilidade presente', 'Quem pode fazer o quê, com formação conferida e supervisão de verdade.', 'Matriz de escopos', 'Responsável técnico', 'Competência observada'],
-    ['clinicmoney', 'Preço com conta aberta e contrato claro', 'Custo completo, margem sobre o preço e pacote com saldo registrado.', 'Custo completo', 'Margem certa', 'Contrato sem letra miúda'],
-    ['clinicmarketing', 'Marketing ético, antes-e-depois autorizado', 'Processo e limite divulgados sem promessa, imagem só com autorização específica.', 'Sem promessa', 'Imagem autorizada', 'Comparação honesta'],
-    ['clinicemergency', 'Intercorrência reconhecida cedo e conduzida', 'Interromper, proteger, acionar, registrar e acompanhar até resolver.', 'Parar e proteger', 'Emergência acionada', 'Registro e acompanhamento'],
-    ['clinicafter', 'Pós-atendimento que continua em casa', 'Orientação escrita, sinais de alerta e retorno programado pelo plano.', 'Orientação escrita', 'Sinal de alerta', 'Retorno e reavaliação'],
-    ['clinicwaste', 'Resíduo segregado do recipiente à coleta', 'Perfurocortante rígido, químico fora do ralo e coleta com comprovante: o lixo sério.', 'Segregar na origem', 'Recipiente rígido', 'Coleta comprovada'],
-    ['cliniclicense', 'Licença vigente conferida na fonte oficial', 'Mapa de licenças, calendário de renovação e fiscalização recebida sem pânico.', 'Mapa de licenças', 'Validade em dia', 'Fonte oficial'],
-    ['clinicindicators', 'Indicadores e auditoria fecham o ciclo', 'Segurança, agenda, retorno e caixa revisados; correção por risco, do portão ao lixo.', 'Painel revisado', 'Auditoria com evidência', 'Correção por risco'],
-  ],
+/**
+ * Ilustração por identidade (Onda 0): chave = courseId + slug do título
+ * real da seção. Sem fallback por módulo/índice e sem arte genérica:
+ * seção sem entrada falha alto (build: scripts/check-educa.ts; runtime:
+ * erro nomeando curso e seção) em vez de repetir arte errada.
+ * Para registrar: acrescente a entrada com o slug exato da seção e um
+ * motivo existente em MOTIFS (ou crie o motivo). Renomear seção no
+ * catálogo exige renomear a chave aqui — o check de build aponta.
+ */
+const ENTRIES: Record<string, Record<string, Entry>> = {
+  'diagnostico-automotivo-essencial': {
+    'recepcao-e-atendimento-entrada-que-protege': ['approval', 'Entrada registrada protege todo mundo', 'Placa, quilometragem, fotos e relato formam a prova de como o carro chegou.', 'Placa conferida', 'Foto do painel', 'Relato completo'],
+    'triagem-e-diagnostico-do-relato-ao-plano-de-teste': ['verify', 'Do relato ao plano de teste', 'A triagem transforma sintoma e condição em testes ordenados, sem desmontar no escuro.', 'Sintoma', 'Condição', 'Teste que prova'],
+    'eletrica-base-que-decide-diagnostico': ['circuit', 'Alimentação, massa e queda de tensão', 'O circuito só se prova trabalhando: tensão que some no caminho aponta cabo, conector ou massa.', 'Bateria', 'Queda no caminho', 'Retorno pela massa'],
+    'scanner-e-injecao-com-metodo': ['scanner', 'Scanner orienta, medição decide', 'Código e parâmetro ao vivo indicam onde medir; nenhum código condena peça sozinho.', 'Código', 'Parâmetro ao vivo', 'Medição'],
+    'freios-diagnostico-do-sistema': ['brakeproof', 'Freio se diagnostica por sintoma e medida', 'Ruído, vibração e pedal contam caminhos diferentes antes de qualquer troca.', 'Sintoma', 'Espessura medida', 'Fluido e vazamento'],
+    'freios-servico-bem-feito-e-prova': ['brakeproof', 'Serviço de freio provado na entrega', 'Limpeza, torque, sangria e medição antiga × nova fecham o serviço com prova.', 'Medição antiga', 'Sangria correta', 'Pedal firme'],
+    'suspensao-e-direcao-encontrar-o-defeito': ['suspensionproof', 'Ruído reproduzido, folga demonstrada', 'A condição do ruído e a demonstração da folga evitam trocar o conjunto inteiro.', 'Reproduzir ruído', 'Demonstrar folga', 'Comparar lados'],
+    'suspensao-e-direcao-troca-e-entrega': ['suspensionproof', 'Troca, geometria e prova de rua', 'Depois da troca, alinhamento, volante centrado e teste registrado fazem parte do serviço.', 'Conjunto avaliado', 'Geometria conferida', 'Teste de rua'],
+    'motor-e-cambio-nocoes-essenciais-sem-condenar-no-palpite': ['enginecheck', 'Motor e câmbio: testar antes de abrir', 'Compressão, pressão, fluido e sincronismo separam noção essencial de condenação cara.', 'Compressão', 'Pressão e fluido', 'Limite do teste'],
+    'prova-da-peca-condenar-so-com-prova': ['verify', 'Suspeita só vira condenada com prova', 'Medição, foto ou teste descrito sustentam a troca; causa barata vem primeiro.', 'Causa barata', 'Prova registrada', 'Peça etiquetada'],
+    'aprovacao-do-cliente-sem-desconfianca': ['approvalproof', 'Cliente aprova vendo a prova', 'Foto, medição, preço separado e destino da peça velha tiram a desconfiança da aprovação.', 'Prova anexada', 'Preço separado', 'Aprovação registrada'],
+    'execucao-e-logistica-reversa-servico-e-destino-da-peca-velha': ['project', 'Execução por setores e destino certo', 'Cada setor aciona o próximo e a peça velha segue para devolução, crédito ou descarte correto.', 'Setor responsável', 'Peça rastreada', 'Destino correto'],
+    'entrega-pos-venda-e-fechar-o-caso': ['handover', 'Entrega explicada e caso fechado', 'Causa real, garantia e pós-venda registrados alimentam a memória da oficina.', 'Causa real', 'Garantia clara', 'Pós-venda'],
+    'video-e-marketing-prova-que-vende': ['audiovideo', 'Vídeo mostra a prova, sem expor o cliente', 'Gancho, medição e resultado em poucos segundos, com consentimento e placa escondida.', 'Consentimento', 'Prova no quadro', 'Chamada clara'],
+    'administracao-financas-e-gestao-da-oficina': ['evaluation', 'Gestão com número revisado', 'Preço, caixa, estoque e retorno se leem juntos para a oficina não trabalhar no escuro.', 'Preço com margem', 'Fluxo de caixa', 'Retorno visível'],
+    'comercial-e-juridico-garantia-agenda-e-negociacao': ['warranty', 'Garantia, agenda e negociação sem atrito', 'Prazo, garantia e preço combinados por escrito protegem cliente e oficina na hora do aperto.', 'Garantia escrita', 'Agenda realista', 'Negociação registrada'],
+    'eletrica-moderna-e-injecao-flex-a-frota-de-hoje': ['flexcan', 'Frota moderna: flex, rede e alta tensão', 'Injeção flex, rede de módulos e híbrido pedem leitura de parâmetro e regra de parada antes da mão.', 'Combustível conferido', 'Rede de módulos', 'Alta tensão: não tocar'],
+    'sistemas-e-operacao-freio-completo-motor-cambio-e-equipe': ['project', 'Sistema inteiro, equipe e operação', 'Freio completo, motor, câmbio e equipe funcionam como sistema: setor, prova e entrega encadeados.', 'Sistema completo', 'Equipe por setor', 'Operação encadeada'],
+  },
+  'musica-cult-da-ideia-ao-lancamento': {
+    'fundamentos-ouvido-notas-e-ritmo': ['wave', 'Ouvido, notas e pulso', 'Altura, duração e groove são a matéria-prima: primeiro escute, depois nomeie.', 'Nota e intervalo', 'Pulso firme', 'Groove no corpo'],
+    'harmonia-acordes-que-conversam': ['harmony', 'Acordes que conversam', 'O campo harmônico mostra quais acordes pertencem à casa e onde nasce a tensão.', 'Acorde da casa', 'Tensão', 'Resolução'],
+    'melodia-e-forma-o-que-fica-na-cabeca': ['melody', 'Motivo que fica na cabeça', 'Frase curta, pergunta e resposta e um clímax bem colocado fazem a melodia grudar.', 'Motivo curto', 'Pergunta e resposta', 'Clímax'],
+    'letra-tema-hook-e-metrica': ['lyric', 'Hook, métrica e imagem', 'Tema claro, refrão cantável e palavras que cabem na respiração sustentam a letra.', 'Tema', 'Hook cantável', 'Métrica natural'],
+    'arranjo-humanizado-banda-nao-loop': ['band', 'Banda tocando junta, não loop robótico', 'Cada instrumento tem função; dinâmica e respiração fazem o arranjo parecer humano.', 'Função de cada um', 'Dinâmica', 'Respiração'],
+    'producao-no-sonora-dirigir-a-ferramenta': ['studio', 'Dirigir a produção com ficha clara', 'Gênero, andamento, estrutura e referência viram pedido que a ferramenta entende.', 'Ficha de produção', 'Pedido claro', 'Tomada escolhida'],
+    'voz-interpretacao-e-gravacao': ['voice', 'Voz com intenção e dicção', 'Respiração, articulação e emoção colocam a palavra na frente do arranjo.', 'Respiração', 'Dicção clara', 'Intenção'],
+    'mix-e-master-acabamento-profissional': ['mixer', 'Mix equilibra, master entrega', 'Panorama, equalização e loudness deixam a música pronta sem esmagar a dinâmica.', 'Equilíbrio', 'Espaço da voz', 'Loudness certo'],
+    'direitos-e-distribuicao-sem-promessa-falsa': ['rights', 'Autoria e distribuição sem promessa falsa', 'Crédito, registro e lançamento honesto protegem a obra e quem fez.', 'Autoria', 'Créditos', 'Lançamento honesto'],
+    'carreira-produto-preco-e-audiencia': ['career', 'Produto, preço e audiência', 'Encomenda com conta e constância de conteúdo transformam música em trabalho.', 'Produto claro', 'Preço com conta', 'Audiência fiel'],
+  },
+  'pintura-art-do-olhar-a-obra': {
+    'olhar-e-desenho-ver-antes-de-pintar': ['eye', 'Ver formas grandes antes do detalhe', 'Contorno, proporção e espaço negativo organizam o desenho antes da tinta.', 'Forma grande', 'Proporção', 'Espaço negativo'],
+    'materiais-baratos-e-seguranca-de-verdade': ['materials', 'Kit barato, segurança séria', 'Papel, tinta e pincel certos funcionam; solvente e pigmento pedem ventilação e descarte.', 'Kit essencial', 'Ventilação', 'Descarte seguro'],
+    'cor-teoria-e-mistura-sem-desperdicio': ['colorwheel', 'Cor se mistura com intenção', 'Temperatura, complementares e paleta curta evitam lama e desperdício.', 'Temperatura', 'Complementar', 'Paleta curta'],
+    'luz-sombra-e-valor-tonal': ['value', 'Valor tonal sustenta a pintura', 'Uma luz só cria sombra própria, sombra projetada e reflexo em escala legível.', 'Luz única', 'Escala de valor', 'Reflexo'],
+    'composicao-onde-o-olho-entra-e-descansa': ['composition', 'Composição guia o olho', 'Ponto focal, respiro e ritmo decidem onde o olhar entra e onde descansa.', 'Ponto focal', 'Respiro', 'Ritmo visual'],
+    'pincelada-e-textura-a-caligrafia-da-mao': ['brush', 'Pincelada é caligrafia da mão', 'Carga, pressão, ângulo e direção criam textura, borda viva e impasto.', 'Carga certa', 'Pressão', 'Direção'],
+    'aquarela-agua-transparencia-e-branco-reservado': ['watercolor', 'Aquarela: água sob controle', 'Transparência, reserva do branco e camadas do claro ao escuro pedem planejamento.', 'Branco reservado', 'Água medida', 'Claro ao escuro'],
+    'acrilica-camada-rapida-suporte-barato-obra-possivel': ['acrylic', 'Acrílica em camadas rápidas', 'Cobertura, correção por cima e suporte bem preparado tornam a obra possível.', 'Camada seca', 'Correção por cima', 'Suporte preparado'],
+    'oleo-nocoes-camadas-e-solvente-com-respeito': ['oil', 'Óleo com tempo e respeito ao solvente', 'Secagem lenta e gordo sobre magro pedem sessões, limpeza mínima e descarte seguro.', 'Gordo sobre magro', 'Sessões', 'Solvente mínimo'],
+    'paisagem-e-natureza-morta-a-academia-do-olhar': ['landscape', 'Paisagem e natureza-morta por massas', 'Céu, distância e primeiro plano se resolvem em massas antes do detalhe.', 'Massas grandes', 'Distância', 'Primeiro plano'],
+    'retrato-e-figura-tecnica-com-consentimento': ['portrait', 'Retrato por massas, com consentimento', 'Proporção geral e luz constroem semelhança sem transformar modelo em objeto.', 'Massas da cabeça', 'Luz na pele', 'Consentimento'],
+    'obra-pronta-assinatura-foto-preco-e-direitos': ['frame', 'Obra pronta tem história e preço', 'Assinatura, ficha, fotografia fiel e direitos acompanham a pintura até a venda.', 'Assinatura', 'Foto fiel', 'Preço e direitos'],
+  },
+  'fotografia-art-do-olhar-ao-portfolio': {
+    'olhar-e-composicao-ver-antes-de-disparar': ['composition', 'Ver antes de disparar', 'Assunto, ponto de vista, linhas e respiro decidem a foto antes do clique.', 'Assunto claro', 'Ponto de vista', 'Respiro'],
+    'luz-direcao-qualidade-e-cor': ['light', 'Luz tem direção, qualidade e cor', 'Janela, sombra e rebatedor modelam o assunto sem gastar com equipamento.', 'Direção da luz', 'Sombra suave', 'Rebatedor'],
+    'celular-e-camera-dominar-a-ferramenta': ['camera', 'Celular e câmera sob seu comando', 'Foco, exposição e arquivo se dominam na ferramenta que você já tem.', 'Foco travado', 'Exposição', 'Arquivo certo'],
+    'exposicao-e-foco-controle-fino': ['exposure', 'Abertura, velocidade e ISO juntos', 'O triângulo da exposição controla luz, movimento e profundidade de campo.', 'Abertura', 'Velocidade', 'ISO'],
+    'retrato-direcao-e-consentimento': ['portrait', 'Retrato dirigido sem constranger', 'Conversa, pose simples e consentimento fazem a pessoa aparecer de verdade.', 'Direção leve', 'Olhar natural', 'Consentimento'],
+    'rua-e-documental-verdade-com-etica': ['street', 'Rua e documental com ética', 'Observar, esperar e montar série contam verdade sem explorar quem passa.', 'Observar', 'Esperar o momento', 'Série narrativa'],
+    'produto-e-comercial-oficina-e-artesanato': ['product', 'Foto de produto que prova', 'Luz limpa, cor fiel e detalhe mostram estado da peça e textura do artesanato.', 'Luz limpa', 'Cor fiel', 'Detalhe provado'],
+    'edicao-honesta-cor-e-arquivo': ['editing', 'Edição honesta e arquivo seguro', 'Corrigir sem enganar, organizar e fazer backup protegem cliente e fotógrafo.', 'Cor fiel', 'Backup', 'Sem engano'],
+    'narrativa-e-portfolio-selecao-que-vende': ['portfolio', 'Portfólio é seleção, não acúmulo', 'Cortar sem apego e ordenar a série mostra estilo e facilita a venda.', 'Seleção forte', 'Série ordenada', 'Apresentação leve'],
+    'direitos-precificacao-e-venda': ['rights', 'Direito de imagem e preço com conta', 'Licença, contrato simples e entrega combinada evitam conflito depois da foto.', 'Licença clara', 'Contrato simples', 'Entrega combinada'],
+  },
+  'teoria-musical-cult-do-som-ao-arranjo': {
+    'som-e-notas-a-materia-da-musica': ['wave', 'Som tem altura, timbre e duração', 'A nota nasce de vibração: frequência vira altura, forma da onda vira timbre.', 'Altura', 'Timbre', 'Duração'],
+    'ritmo-e-compasso-o-tempo-desenhado': ['rhythm', 'Tempo desenhado em compassos', 'Pulso, subdivisão e síncope organizam onde cada som pisa.', 'Pulso', 'Subdivisão', 'Síncope'],
+    'intervalos-distancia-que-se-canta': ['interval', 'Intervalo é distância que se canta', 'Segunda, terça, quinta e oitava têm cor própria e função no ouvido.', 'Distância', 'Qualidade', 'Inversão'],
+    'escalas-mapas-de-clima': ['scale', 'Escala é mapa de clima', 'Graus, armadura e modos mostram quais notas combinam e que humor nasce.', 'Graus', 'Armadura', 'Modo e clima'],
+    'acordes-e-campo-harmonico': ['chord', 'Acorde nasce empilhando terças', 'Tríade, inversão e sétima formam o campo harmônico de cada tonalidade.', 'Tríade', 'Inversão', 'Campo harmônico'],
+    'cadencias-e-funcoes-a-harmonia-anda': ['cadence', 'Harmonia anda por funções', 'Repouso, caminho e tensão conduzem a frase até a resolução.', 'Repouso', 'Tensão', 'Resolução'],
+    'melodia-contorno-frase-e-motivo': ['melody', 'Melodia respira em frases', 'Contorno, motivo, nota de passagem e clímax fazem a linha cantar.', 'Contorno', 'Motivo', 'Clímax'],
+    'leitura-e-partitura-essencial': ['staff', 'Partitura essencial sem medo', 'Pauta, claves, figuras e cifra registram altura, tempo e harmonia.', 'Claves', 'Figuras', 'Cifra completa'],
+    'ouvido-ditado-e-reconhecimento': ['ear', 'Ouvido se treina com método', 'Ditado curto, baixo reconhecido e progressão cantada criam memória musical.', 'Ditado curto', 'Baixo', 'Progressão'],
+    'harmonia-brasileira-e-arranjo-no-sonora': ['band', 'Harmonia brasileira vira arranjo', 'Samba, bossa, sertanejo, gospel e blues pedem levada e harmonia próprias.', 'Sotaque do gênero', 'Levada', 'Ficha de arranjo'],
+  },
+  'bordado-art-do-risco-a-peca': {
+    'materiais-e-preparo-tecido-linha-agulha-e-bastidor': ['hoop', 'Tecido tenso, linha certa, bastidor firme', 'Material simples e posto confortável evitam ponto torto e mão cansada.', 'Tecido firme', 'Agulha certa', 'Postura'],
+    'risco-e-desenho-transferencia-e-desenho-original': ['transfer', 'Risco transferido sem manchar', 'Desenho simples e bordável entra no tecido limpo, pronto para o primeiro ponto.', 'Desenho simples', 'Transferência limpa', 'Linha guia'],
+    'pontos-essenciais-i-alinhavo-atras-haste-e-margarida': ['stitches', 'Pontos que desenham e florescem', 'Alinhavo, atrás, haste e margarida formam linha, caule, folha e flor.', 'Linha firme', 'Caule', 'Flor'],
+    'pontos-essenciais-ii-cheio-no-frances-festone-e-aplicacao': ['flowerfill', 'Superfície, relevo e borda', 'Ponto cheio preenche, nó francês levanta e festonê fecha a borda com acabamento.', 'Preenchimento', 'Relevo', 'Borda fechada'],
+    'bordado-livre-composicao-textura-e-preenchimento': ['hoop', 'Composição com respiro no bastidor', 'Ponto focal, textura e espaço vazio fazem o bordado livre respirar.', 'Ponto focal', 'Textura', 'Respiro'],
+    'ponto-cruz-grade-contagem-e-avesso': ['crossstitch', 'Ponto cruz é grade e contagem', 'Centro marcado, cruzes no mesmo sentido e avesso limpo sustentam o desenho.', 'Centro', 'Mesmo sentido', 'Avesso limpo'],
+    'cor-e-linha-paleta-degrade-e-metragem': ['yarnpalette', 'Paleta curta e degradê calculado', 'Poucas cores bem escolhidas combinam com tecido, ideia e metragem da linha.', 'Paleta curta', 'Degradê', 'Metragem'],
+    'acabamento-avesso-lavagem-bastidor-moldura-e-forro': ['finishing', 'Acabamento transforma bordado em peça', 'Avesso limpo, lavagem cuidadosa e fechamento em bastidor ou moldura dão valor.', 'Avesso limpo', 'Lavagem segura', 'Fechamento'],
+    'pecas-vendaveis-e-fotografia-da-peca': ['product', 'Peça vendável fotografada com verdade', 'Formato repetível, tempo medido e foto fiel mostram textura e cor reais.', 'Padrão repetível', 'Tempo medido', 'Foto fiel'],
+    'precificacao-encomenda-e-direitos': ['rights', 'Preço, encomenda e direito do risco', 'Material, tempo e margem entram na conta; prazo e autoria ficam combinados.', 'Tempo na conta', 'Prazo combinado', 'Risco autoral'],
+  },
+  'croche-art-do-fio-a-peca': {
+    'materiais-fios-agulhas-e-tensao': ['crochettools', 'Fio, agulha e tensão combinando', 'Rótulo lido e amostra medida evitam peça torta e falta de fio no fim.', 'Rótulo', 'Agulha certa', 'Amostra medida'],
+    'pontos-base-correntinha-baixo-meio-alto-e-alto': ['chain', 'Pontos base formam a malha', 'Correntinha, ponto baixo, meio alto e alto mudam altura, textura e consumo.', 'Correntinha', 'Altura do ponto', 'Subida certa'],
+    'leitura-de-receita-e-grafico': ['pattern', 'Receita e gráfico se leem com marcador', 'Abreviatura, símbolo e contagem mantêm você no lugar certo da peça.', 'Abreviatura', 'Gráfico', 'Marcador'],
+    'aumentos-e-diminuicoes-a-forma': ['shape', 'Aumento abre, diminuição fecha', 'Distribuir aumentos e diminuições cria forma sem bico nem repuxo.', 'Aumento distribuído', 'Diminuição', 'Simetria'],
+    'pecas-planas-quadrado-toalha-e-borda': ['granny', 'Peça plana assenta pelo canto certo', 'Quadrado, toalha e borda dependem de canto, junção e contagem conferida.', 'Canto', 'Junção', 'Borda assentada'],
+    'pecas-circulares-anel-disco-e-tubo': ['circle', 'Círculo plano e tubo firme', 'Anel mágico, conta de aumentos e parede reta formam disco, cesto e tubo.', 'Anel mágico', 'Conta do círculo', 'Parede reta'],
+    'amigurumi-esfera-enchimento-e-montagem-segura': ['amigurumi', 'Amigurumi seguro e bem montado', 'Esfera, enchimento na medida e olhos seguros protegem forma e criança.', 'Esfera', 'Enchimento', 'Montagem segura'],
+    'acabamento-arremate-bloqueio-costura-forro-e-ziper': ['finishing', 'Arremate e bloqueio dão medida final', 'Ponta escondida, bloqueio e costura alinhada transformam crochê em produto.', 'Arremate invisível', 'Bloqueio', 'Costura alinhada'],
+    'cor-fio-e-tamanho-troca-metragem-e-escala': ['colorballs', 'Cor troca limpa, tamanho escala com conta', 'Troca no ponto certo, lote conferido e metragem calculada evitam surpresa.', 'Troca limpa', 'Mesmo lote', 'Metragem'],
+    'precificacao-encomenda-e-fotografia-da-peca': ['product', 'Preço e foto fiel vendem a peça', 'Tempo, material e margem na conta; foto mostra cor, tamanho e textura reais.', 'Tempo e material', 'Encomenda combinada', 'Foto fiel'],
+  },
+  'ia-tech-comecando-sem-mito': {
+    'o-que-e-ia-sem-mito': ['ai', 'IA reconhece padrão, não tem vontade', 'Modelo é programa treinado em exemplos, não robô com desejo próprio.', 'Programa', 'Padrão', 'Sem vontade'],
+    'como-os-modelos-aprendem': ['training', 'Aprender por exemplo tem limite', 'Dados de treino ensinam padrão; prever o próximo pedaço também produz erro confiante.', 'Exemplos', 'Padrão aprendido', 'Erro confiante'],
+    'prompts-que-funcionam': ['prompt', 'Pedido claro recebe resposta útil', 'Tarefa, contexto, formato e exemplo transformam conversa vaga em trabalho.', 'Tarefa', 'Contexto', 'Formato'],
+    'ia-no-trabalho-e-na-oficina': ['workai', 'IA ajuda no expediente, prova manda na oficina', 'Organizar e escrever são seguros; diagnóstico continua hipótese até o teste provar.', 'Organizar', 'Escrever rascunho', 'Provar antes'],
+    'texto-e-imagem': ['textimage', 'Texto e imagem com sua voz', 'Descrever bem e conferir detalhe evita entregar autoria e verdade à máquina.', 'Sua voz', 'Descrição clara', 'Detalhe conferido'],
+    'audio-e-video': ['audiovideo', 'Áudio e vídeo também precisam de verdade', 'Transcrição, legenda e roteiro ajudam; rosto e voz falsos exigem cuidado.', 'Transcrição', 'Legenda', 'Cuidado com falso'],
+    'dados-privacidade-e-lgpd': ['privacy', 'Nem tudo pode ser colado numa IA', 'Dado pessoal, segredo e documento de cliente pedem consentimento e minimização.', 'Dado pessoal', 'Consentimento', 'Minimizar'],
+    'erros-alucinacao-e-verificacao': ['verify', 'Alucinação é erro bonito', 'Separar fato, opinião e sugestão e conferir fonte antes de usar.', 'Fato', 'Fonte', 'Teste pequeno'],
+    'automacao-agentes-e-ferramentas-gratuitas': ['agent', 'Agente executa etapas, você aprova', 'Automação boa tem escopo, limite, custo visível e botão de parar.', 'Escopo', 'Aprovação humana', 'Limite de custo'],
+    'etica-direitos-e-projeto-final': ['ethics', 'Projeto final com ética e direito', 'Autoria, viés e transparência acompanham a entrega feita por você com IA.', 'Autoria', 'Viés vigiado', 'Transparência'],
+  },
+  'ia-tech-do-prompt-ao-projeto': {
+    'prompts-avancados-instrucao-profissional': ['prompt', 'Prompt profissional tem estrutura', 'Papel, contexto, tarefa, formato e exemplos reduzem chute e retrabalho.', 'Papel e contexto', 'Tarefa e formato', 'Exemplos'],
+    'avaliacao-qualidade-com-regua': ['evaluation', 'Qualidade se mede com régua', 'Critério, rubrica e casos de teste mostram se a nova versão melhorou mesmo.', 'Critério', 'Casos de teste', 'Comparação honesta'],
+    'dados-a-materia-prima-da-resposta': ['data', 'Dado ruim produz resposta ruim', 'Limpeza, atualidade, consentimento e viés decidem a matéria-prima da IA.', 'Limpeza', 'Atualidade', 'Consentimento'],
+    'rag-e-bases-de-conhecimento': ['rag', 'RAG responde com fonte buscada', 'Documento vira pedaço indexado; busca semântica traz trecho para responder citando.', 'Pedaços', 'Busca semântica', 'Fonte citada'],
+    'agentes-e-ferramentas': ['agent', 'Agente planeja, age, observa e corrige', 'Ferramenta sem escopo vira risco; aprovação humana e parada fazem parte do desenho.', 'Plano', 'Ferramenta', 'Parada segura'],
+    'automacao-com-apis-sem-expor-segredo': ['api', 'API sem expor segredo', 'Requisição, JSON, autenticação, fila e repetição segura sustentam automação confiável.', 'Requisição', 'Segredo protegido', 'Erro tratado'],
+    'modelos-abertos-e-fechados': ['models', 'Aberto ou fechado é decisão de projeto', 'Controle, privacidade, custo, idioma e latência mudam a escolha por tarefa.', 'Controle', 'Custo', 'Idioma e latência'],
+    'custo-limites-e-gpu': ['gpu', 'A conta da IA aparece no token e na GPU', 'Cache, limite, VRAM e quantização evitam comprar errado e gastar sem ver.', 'Token', 'Cache', 'VRAM'],
+    'seguranca-lgpd-e-guardrails': ['guardrail', 'Guardrail protege entrada, saída e ação', 'LGPD, injeção de prompt e validação mantêm o sistema sob controle.', 'Finalidade', 'Filtro de entrada', 'Saída validada'],
+    'projeto-aplicado-escopo-teste-e-entrega': ['project', 'Projeto aplicado entrega e continua vivo', 'Escopo honesto, protótipo, teste, custo medido e manutenção fecham o ciclo.', 'Escopo', 'Teste', 'Manutenção'],
+  },
+  'ia-tech-arquitetura-e-governanca': {
+    'arquitetura-de-sistemas-de-ia': ['architecture', 'Sistema de IA é maior que o modelo', 'Camadas, contratos, estado, filas e idempotência sustentam uso real.', 'Camadas', 'Contratos', 'Filas e estado'],
+    'avaliacao-e-observabilidade': ['evals', 'Eval e observabilidade enxergam regressão', 'Conjunto de casos, traces, métricas e custo por tarefa mostram piora silenciosa.', 'Casos', 'Traces', 'Custo por tarefa'],
+    'fine-tuning-e-lora-nocoes-e-criterio': ['finetune', 'Ajustar modelo só quando compensa', 'LoRA muda comportamento; prompt, RAG ou regra muitas vezes resolvem antes.', 'Adapter', 'Critério', 'Alternativa simples'],
+    'rag-avancado': ['ragadv', 'RAG avançado busca, filtra e reranqueia', 'Metadados, busca híbrida e reranking entregam fonte melhor para responder.', 'Metadados', 'Busca híbrida', 'Reranking'],
+    'agentes-multi-etapa': ['multiagent', 'Agentes orquestrados com limite', 'Planejamento, ferramentas, estado e recuperação de falha precisam de fronteira clara.', 'Orquestrador', 'Estado', 'Recuperação'],
+    'guardrails-seguranca-e-red-team-defensivo': ['redteam', 'Guardrail e red team defensivo', 'Testar ataque autorizado revela buraco antes do usuário mal-intencionado.', 'Entrada filtrada', 'Ação limitada', 'Teste autorizado'],
+    'mlops-custo-e-gpu': ['mlops', 'MLOps versiona, implanta e volta atrás', 'Rollback, latência, GPU e custo fazem parte da arquitetura, não do improviso.', 'Versão', 'Rollback', 'Dimensionamento'],
+    'dados-sinteticos-e-direitos': ['synthetic', 'Dado sintético com proveniência', 'Utilidade, licença, privacidade e marcação clara evitam contaminar a base real.', 'Marcado sintético', 'Licença', 'Proveniência'],
+    'produto-de-ia': ['productai', 'Produto de IA precisa de confiança', 'Métrica de valor, experiência honesta, preço e suporte sustentam adoção.', 'Valor medido', 'Confiança', 'Suporte'],
+    'governanca-risco-e-projeto-final': ['governance', 'Governança transforma risco em responsabilidade', 'Risco mapeado, dono definido e projeto final arquitetural fecham a escada.', 'Risco', 'Responsável', 'Projeto final'],
+  },
+  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': {
+    'o-portao-chegada-acessibilidade-e-recepcao': ['clinicgate', 'Do portão à espera, sem barreira e sem exposição', 'Caminho sinalizado, acesso livre e recepção discreta abrem a jornada da clínica.', 'Acesso livre', 'Recepção discreta', 'Espera acolhedora'],
+    'agenda-o-coracao-operacional-da-clinica': ['clinicagenda', 'Agenda com tempo real de limpeza e registro', 'Vaga que inclui preparo, troca e margem não atrasa nem atropela a segurança.', 'Tempo real', 'Limpeza na grade', 'Margem de imprevisto'],
+    'triagem-anamnese-e-consentimento': ['clinictriage', 'Anamnese e consentimento antes de tocar', 'Perguntar, registrar e explicar risco e alternativa decidem se pode atender.', 'Anamnese completa', 'Sinal de alerta', 'Consentimento entendido'],
+    'prontuario-lgpd-e-fotos': ['clinicrecord', 'Prontuário completo, foto protegida', 'Lote, parâmetro e evolução registrados; imagem clínica fora da rede social.', 'Registro na hora', 'Foto com autorização', 'Acesso controlado'],
+    'avaliacao-e-plano-sem-promessa-de-resultado': ['clinicplan', 'Plano por etapas, sem promessa de resultado', 'Objetivo, custo, intervalo e critério de parada alinham expectativa com verdade.', 'Avaliação honesta', 'Etapas e custo', 'Reavaliação'],
+    'salas-e-fluxo-limpo-sujo': ['clinicflow', 'Sala com fluxo limpo e sujo separados', 'Material limpo protegido, usado saindo sem cruzar e resíduo no lugar certo.', 'Área limpa', 'Caminho do usado', 'Resíduo identificado'],
+    'biosseguranca-e-epi': ['clinicbio', 'Mãos higienizadas e EPI pelo risco', 'Barreira certa para cada tarefa, trocada a cada cliente sem passear pela clínica.', 'Higiene das mãos', 'EPI pelo risco', 'Descarte correto'],
+    'limpeza-desinfeccao-e-esterilizacao': ['clinicsterile', 'Do instrumental sujo ao pacote estéril provado', 'Limpeza, embalagem, indicador e registro fecham o ciclo sem atalho.', 'Limpeza primeiro', 'Indicador no pacote', 'Registro do ciclo'],
+    'estoque-validade-e-rastreabilidade': ['clinicstock', 'Estoque com validade, lote e rastreio', 'Receber conferindo, girar pelo vencimento e responder qual lote foi usado em quem.', 'Validade conferida', 'Giro do estoque', 'Lote rastreável'],
+    'equipamentos-manutencao-e-calibracao': ['clinicdevice', 'Equipamento mantido, calibrado e com dono', 'Manual, manutenção preventiva e interdição de defeito protegem a dose certa.', 'Manual e inventário', 'Calibração em dia', 'Defeito interditado'],
+    'equipe-escopos-e-responsabilidade-tecnica': ['clinicteam', 'Equipe dentro do escopo, responsabilidade presente', 'Quem pode fazer o quê, com formação conferida e supervisão de verdade.', 'Matriz de escopos', 'Responsável técnico', 'Competência observada'],
+    'precificacao-caixa-e-contratos': ['clinicmoney', 'Preço com conta aberta e contrato claro', 'Custo completo, margem sobre o preço e pacote com saldo registrado.', 'Custo completo', 'Margem certa', 'Contrato sem letra miúda'],
+    'marketing-etico-e-antes-e-depois': ['clinicmarketing', 'Marketing ético, antes-e-depois autorizado', 'Processo e limite divulgados sem promessa, imagem só com autorização específica.', 'Sem promessa', 'Imagem autorizada', 'Comparação honesta'],
+    'intercorrencias-emergencia-e-notificacao': ['clinicemergency', 'Intercorrência reconhecida cedo e conduzida', 'Interromper, proteger, acionar, registrar e acompanhar até resolver.', 'Parar e proteger', 'Emergência acionada', 'Registro e acompanhamento'],
+    'pos-atendimento-e-retorno': ['clinicafter', 'Pós-atendimento que continua em casa', 'Orientação escrita, sinais de alerta e retorno programado pelo plano.', 'Orientação escrita', 'Sinal de alerta', 'Retorno e reavaliação'],
+    'residuos-de-saude-do-recipiente-a-coleta': ['clinicwaste', 'Resíduo segregado do recipiente à coleta', 'Perfurocortante rígido, químico fora do ralo e coleta com comprovante: o lixo sério.', 'Segregar na origem', 'Recipiente rígido', 'Coleta comprovada'],
+    'licencas-vigilancia-e-normas': ['cliniclicense', 'Licença vigente conferida na fonte oficial', 'Mapa de licenças, calendário de renovação e fiscalização recebida sem pânico.', 'Mapa de licenças', 'Validade em dia', 'Fonte oficial'],
+    'indicadores-e-auditoria-interna': ['clinicindicators', 'Indicadores e auditoria fecham o ciclo', 'Segurança, agenda, retorno e caixa revisados; correção por risco, do portão ao lixo.', 'Painel revisado', 'Auditoria com evidência', 'Correção por risco'],
+    'financeiro-tributario-com-numero-anexo-preco-e-equilibrio': ['clinicfinance', 'Anexo, preço e ponto de equilíbrio', 'Regime tributário conferido na fonte, preço que cobre custo completo e equilíbrio que mostra quantos atendimentos pagam o mês.', 'Anexo conferido', 'Preço com custo completo', 'Equilíbrio do mês'],
+    'protocolos-de-vida-perfurocortante-intercorrencia-e-kit': ['clinicprotocol', 'Protocolo de vida: perfurocortante e kit pronto', 'Acidente com perfurocortante, intercorrência e kit de emergência têm passo escrito, dono e revisão — antes de acontecer.', 'Passo escrito', 'Kit conferido', 'Dono do protocolo'],
+    'quando-nao-vender-fontes-e-limites-do-curso': ['clinicnosell', 'Quando não vender também é gestão', 'Contraindicação, expectativa impossível e limite do curso pedem recusa honesta, fonte citada e encaminhamento certo.', 'Recusa honesta', 'Fonte citada', 'Limite respeitado'],
+  },
 };
 
 const FAMILY: Record<string, string> = {
@@ -184,27 +197,33 @@ const FAMILY: Record<string, string> = {
   'gestao-clinicas-estetica-sante-do-portao-ao-lixo': 'sante',
 };
 
+export const sectionSlug = (sectionTitle: string): string =>
+  sectionTitle.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
 export function illustrationForSection(
   courseId: string, sectionTitle: string, sectionIndex: number,
 ): CourseIllustrationSpec {
-  const entries = ENTRIES[courseId];
-  const entry = entries?.[sectionIndex] || entries?.[sectionIndex % entries.length];
-  const family = FAMILY[courseId] || (courseId.startsWith('ia-') ? 'ia' : 'educa');
-  if (entry) {
-    return {
-      id: `ilustracao-${courseId}-${sectionIndex + 1}`,
-      courseId, sectionIndex, motif: entry[0], title: entry[1], caption: entry[2],
-      points: [entry[3], entry[4], entry[5]], family,
-    };
+  const slug = sectionSlug(sectionTitle);
+  const entry = ENTRIES[courseId]?.[slug];
+  if (!entry) {
+    throw new Error(
+      `Ilustração não registrada para a seção "${sectionTitle}" (${courseId} · ${slug}). `
+      + 'Registre a entrada em courseIllustrations.ts — arte errada repetida não é opção.',
+    );
   }
+  const family = FAMILY[courseId] || (courseId.startsWith('ia-') ? 'ia' : 'educa');
   return {
-    id: `ilustracao-${courseId}-${sectionIndex + 1}`,
-    courseId, sectionIndex, motif: family === 'ia' ? 'ai' : 'eye',
-    title: sectionTitle,
-    caption: 'Observe os três pontos numerados e ligue cada um à prática desta seção.',
-    points: ['Observe', 'Pratique', 'Confira'], family,
+    id: `ilustracao-${courseId}-${slug}`,
+    courseId, sectionIndex, sectionSlug: slug, motif: entry[0], title: entry[1], caption: entry[2],
+    points: [entry[3], entry[4], entry[5]], family,
   };
 }
+
+/** Identidades registradas (para o check de build conferir cobertura). */
+export const illustrationSectionSlugs = (courseId: string): string[] =>
+  Object.keys(ENTRIES[courseId] || {});
+export const illustrationCourseIds = (): string[] => Object.keys(ENTRIES);
 
 type Palette = {
   bg1: string; bg2: string; accent: string; accent2: string;
@@ -1325,6 +1344,133 @@ const MOTIFS: Record<string, MotifFn> = {
     + magnifier(745, 225, 95, p)
     + checklist(680, 360, 205, p, ['auditar', 'corrigir']),
     [[355, 260], [745, 225], [695, 375]]),
+  circuit: (p) => R(
+    rr(105, 190, 190, 190, 22, '#17212b', `stroke="${p.cream}" stroke-opacity=".55" stroke-width="3"`)
+    + text(200, 255, '12,6V', 40, p.accent, 900) + text(200, 300, 'bateria', 22, p.cream, 800)
+    + rr(150, 150, 34, 42, 8, '#dc2626') + rr(218, 150, 34, 42, 8, '#334155')
+    + text(167, 140, '+', 30, '#f87171', 900) + text(235, 140, '−', 30, p.cream, 900)
+    + strokePath('M 295 210 L 470 210 L 470 150 L 640 150', '#f87171', 9)
+    + strokePath('M 295 350 L 470 350 L 470 410 L 640 410', p.accent, 9)
+    + circ(470, 210, 13, p.gold) + circ(470, 350, 13, p.gold)
+    + panel(640, 105, 235, 350, p, '#0b1220')
+    + text(757, 155, 'multímetro', 24, p.cream, 900)
+    + rr(672, 180, 170, 74, 14, '#052e16') + text(757, 228, '0,18V', 38, p.accent, 900)
+    + circ(757, 325, 52, '#1f2937', `stroke="${p.gold}" stroke-width="6"`)
+    + line(757, 325, 790, 292, p.gold, 7)
+    + text(757, 425, 'queda no caminho', 21, p.gold, 900)
+    + strokePath('M 640 410 L 560 410 M 545 396 L 575 410 L 545 424', p.accent, 7)
+    + text(480, 462, 'retorno pela massa', 21, p.accent, 800),
+    [[200, 260], [470, 210], [757, 220]]),
+  scanner: (p) => R(
+    panel(120, 85, 430, 360, p, '#0b1220')
+    + text(335, 140, 'SCANNER', 28, p.accent, 900)
+    + rr(155, 165, 360, 58, 14, '#7f1d1d') + text(335, 203, 'P0301 · cilindro 1', 27, '#fff', 900)
+    + waveform(160, 300, 350, 95, p, 26)
+    + text(335, 405, 'código orienta · medição decide', 21, p.gold, 900)
+    + strokePath('M 550 330 C 650 330 650 410 745 410', p.cream, 10)
+    + rr(720, 378, 130, 64, 16, '#17212b', `stroke="${p.accent}" stroke-width="4"`)
+    + text(785, 418, 'OBD', 28, p.accent, 900)
+    + magnifier(745, 205, 88, p)
+    + circ(745, 205, 30, p.gold) + text(745, 215, 'V', 30, p.ink, 900),
+    [[335, 195], [335, 300], [745, 205]]),
+  enginecheck: (p) => R(
+    panel(95, 110, 330, 320, p, '#0b1220')
+    + text(260, 165, 'COMPRESSÃO', 25, p.accent, 900)
+    + [0, 1, 2, 3].map((i) => rr(140 + i * 72, 330 - [150, 142, 60, 148][i], 48, [150, 142, 60, 148][i], 10,
+      i === 2 ? '#ef4444' : p.accent)).join('')
+    + line(125, 330, 400, 330, p.cream, 5, 'opacity=".6"')
+    + text(260, 385, 'cilindro diferente denuncia', 20, p.gold, 800)
+    + circ(590, 230, 105, '#17212b', `stroke="${p.gold}" stroke-width="8"`)
+    + text(590, 215, 'pressão', 24, p.cream, 900) + text(590, 262, 'de óleo', 24, p.cream, 900)
+    + line(590, 290, 650, 180, '#ef4444', 8) + circ(590, 290, 11, p.gold)
+    + documentArt(735, 120, 170, 240, p, 'FLUIDO')
+    + rr(735, 395, 175, 58, 29, p.accent) + text(822, 432, 'antes de abrir', 21, '#fff', 900),
+    [[260, 240], [590, 230], [820, 230]]),
+  approvalproof: (p) => R(
+    phone(345, 50, 285, 475, p)
+    + rr(378, 98, 220, 120, 18, '#12314a')
+    + circ(440, 140, 30, p.gold) + path('M 378 218 C 440 160 510 218 598 165 L 598 218 Z', p.accent, 'opacity=".85"')
+    + text(488, 245, 'foto da prova', 20, p.cream, 800)
+    + rr(378, 272, 220, 44, 12, p.cream) + text(488, 301, 'pastilha 2,1 mm', 21, p.ink, 900)
+    + rr(378, 330, 220, 44, 12, '#fef3c7') + text(488, 359, 'peça + mão de obra', 20, p.ink, 900)
+    + rr(378, 392, 220, 58, 29, p.accent) + text(488, 430, 'APROVAR', 27, '#fff', 900)
+    + checklist(105, 140, 205, p, ['prova', 'preço', 'destino'])
+    + circ(770, 215, 72, p.gold) + text(770, 238, '✓', 62, p.ink, 900)
+    + rr(680, 325, 185, 56, 28, p.cream) + text(772, 361, 'registrado', 23, p.ink, 900)
+    + text(772, 430, 'sem desconfiança', 21, p.accent, 900),
+    [[150, 210], [488, 300], [770, 215]]),
+  handover: (p) => R(
+    path('M 110 360 C 130 280 230 245 360 245 L 470 245 C 570 245 660 285 700 360 L 730 360 C 765 360 785 385 785 420 L 785 450 L 105 450 L 105 405 C 105 378 105 368 110 360 Z', p.accent, 'opacity=".9"')
+    + path('M 255 330 C 285 278 345 262 415 262 L 470 262 C 545 262 615 288 650 330 Z', '#0b1220')
+    + circ(240, 452, 52, '#111827') + circ(240, 452, 24, '#cbd5e1')
+    + circ(635, 452, 52, '#111827') + circ(635, 452, 24, '#cbd5e1')
+    + circ(480, 150, 52, 'none', `stroke="${p.gold}" stroke-width="13"`)
+    + line(520, 185, 610, 265, p.gold, 15) + line(575, 235, 615, 205, p.gold, 13)
+    + line(600, 258, 642, 228, p.gold, 13)
+    + checklist(700, 70, 205, p, ['teste', 'garantia', 'pós-venda'])
+    + rr(105, 95, 250, 62, 31, p.cream) + text(230, 135, 'chave entregue', 24, p.ink, 900),
+    [[230, 125], [480, 150], [740, 130]]),
+  warranty: (p) => R(
+    shield(270, 265, 1.35, p)
+    + text(270, 455, 'garantia escrita', 24, p.accent, 900)
+    + panel(500, 95, 330, 300, p, p.cream)
+    + rr(500, 95, 330, 58, 24, p.accent) + text(665, 133, 'AGENDA', 27, '#fff', 900)
+    + [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11].map((i) =>
+      rr(528 + (i % 4) * 74, 178 + Math.floor(i / 4) * 66, 56, 48, 10,
+        i === 5 ? p.gold : '#dbeafe')).join('')
+    + circ(665, 268, 24, '#dc2626') + text(665, 277, '✓', 26, '#fff', 900)
+    + documentArt(520, 415, 300, 95, p, 'PRAZO E PREÇO'),
+    [[270, 265], [665, 240], [650, 455]]),
+  flexcan: (p) => R(
+    rr(95, 130, 205, 330, 24, '#17212b', `stroke="${p.cream}" stroke-opacity=".55" stroke-width="3"`)
+    + rr(120, 160, 155, 92, 16, '#052e16') + text(197, 198, 'FLEX', 34, p.accent, 900)
+    + text(197, 232, 'etanol · gasolina', 19, p.cream, 800)
+    + rr(125, 285, 66, 105, 12, '#16a34a') + text(158, 345, 'E', 36, '#fff', 900)
+    + rr(205, 285, 66, 105, 12, '#f59e0b') + text(238, 345, 'G', 36, '#fff', 900)
+    + text(197, 432, 'combustível conferido', 16, p.gold, 800)
+    + network(565, 215, p, 0.62)
+    + text(565, 392, 'rede CAN dos módulos', 22, p.accent2, 900)
+    + strokePath('M 300 300 C 390 300 390 215 440 215', p.gold, 8, 'stroke-dasharray="12 9"')
+    + path('M 770 330 L 875 500 L 665 500 Z', '#f97316')
+    + path('M 782 385 L 758 445 L 782 445 L 762 488 L 800 428 L 776 428 L 798 385 Z', '#111827')
+    + rr(600, 85, 325, 60, 30, '#7c2d12') + text(762, 124, 'ALTA TENSÃO: NÃO TOCAR', 19, '#fff', 900)
+    + strokePath('M 700 145 C 720 220 745 260 770 320', '#f97316', 13),
+    [[118, 152], [565, 215], [720, 415]]),
+  clinicfinance: (p) => R(
+    panel(85, 90, 370, 380, p, p.cream)
+    + text(270, 145, 'ANEXO × PREÇO', 27, p.ink, 900)
+    + [['receita', 'R$'], ['insumo', 'R$'], ['imposto', 'R$'], ['equilíbrio', 'mês']].map(([a, b], i) =>
+      text(125, 205 + i * 62, a, 22, p.ink, 800, 'start')
+      + rr(125, 218 + i * 62, 215, 18, 9, i === 3 ? p.accent : '#bfe9df')
+      + text(415, 235 + i * 62, b, 23, p.ink, 900)).join('')
+    + panel(520, 90, 355, 250, p, '#0b2b4a') + chart(560, 125, 275, 150, p)
+    + text(697, 315, 'ponto de equilíbrio', 23, p.cream, 900)
+    + circ(610, 430, 52, p.gold) + text(610, 448, 'R$', 38, p.ink, 900)
+    + strokePath('M 700 430 L 850 430', p.accent, 10)
+    + path('M 850 430 L 818 410 L 818 450 Z', p.accent)
+    + text(775, 395, 'quantos pagam o mês', 20, p.accent, 800),
+    [[270, 260], [697, 200], [610, 430]]),
+  clinicprotocol: (p) => R(
+    rr(110, 190, 300, 240, 26, '#dc2626')
+    + rr(225, 140, 70, 52, 14, 'none', `stroke="${p.cream}" stroke-width="10"`)
+    + rr(235, 255, 50, 115, 10, '#fff') + rr(202, 288, 115, 50, 10, '#fff')
+    + text(260, 472, 'kit de emergência', 23, p.accent, 900)
+    + path('M 540 150 L 700 150 L 675 430 L 565 430 Z', '#f59e0b')
+    + rr(525, 118, 190, 36, 14, '#b45309')
+    + text(620, 300, 'PERFURO', 27, '#fff', 900) + text(620, 335, 'CORTANTE', 27, '#fff', 900)
+    + strokePath('M 470 105 L 560 180', p.cream, 9) + circ(462, 97, 15, p.gold)
+    + checklist(730, 120, 190, p, ['parar', 'lavar', 'notificar'])
+    + rr(720, 405, 200, 58, 29, p.accent) + text(820, 442, 'passo escrito', 22, '#fff', 900),
+    [[205, 225], [560, 215], [742, 138]]),
+  clinicnosell: (p) => R(
+    circ(285, 265, 135, '#dc2626')
+    + rr(180, 240, 210, 52, 26, '#fff')
+    + text(285, 455, 'não vender também é gestão', 23, p.accent, 900)
+    + documentArt(500, 85, 240, 320, p, 'FONTES')
+    + shield(815, 200, 0.85, p)
+    + rr(700, 350, 225, 66, 33, p.gold) + text(812, 392, 'limite respeitado', 22, p.ink, 900)
+    + strokePath('M 430 300 C 500 300 560 360 690 380', p.gold, 8, 'stroke-dasharray="12 9"'),
+    [[285, 265], [620, 240], [815, 200]]),
 };
 
 function wrapLabel(label: string): string[] {
@@ -1342,7 +1488,11 @@ function wrapLabel(label: string): string[] {
 export function illustrationSvg(spec: CourseIllustrationSpec): string {
   const p = PALETTES[spec.family] || PALETTES.educa;
   const uid = spec.id.replace(/[^a-z0-9]/gi, '');
-  const motif = (MOTIFS[spec.motif] || MOTIFS.eye)(p);
+  const motifFn = MOTIFS[spec.motif];
+  if (!motifFn) {
+    throw new Error(`Motivo de ilustração não registrado: "${spec.motif}" (${spec.courseId} · ${spec.sectionSlug}).`);
+  }
+  const motif = motifFn(p);
   const dots = Array.from({ length: 54 }, (_, i) => {
     const x = 36 + (i * 149) % 888;
     const y = 34 + (i * 83) % 430;

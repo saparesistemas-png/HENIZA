@@ -3,6 +3,7 @@ import { ArrowLeft, ArrowRight, Award, BookOpen, GraduationCap, Users } from 'lu
 import { DaughterLogo } from './HenizaBrand';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
 import { BrandModelLibrary } from './BrandModels';
+import { isCourseRebuilding, REBUILDING_LABEL } from '../../api/_lib/courseStatus';
 
 /**
  * HENIZA EDUCA — filha da Holding dedicada a formar pessoas.
@@ -31,25 +32,29 @@ const TRAILS = [
     door: 'Tech · Oficina e IA',
     color: '#00FF66',
     ready: true,
-    text: 'Quatro cursos livres: OficIA — da recepção à entrega (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte) e a escada de inteligência artificial IA Tech — começando sem mito (iniciante), do prompt ao projeto (intermediário) e arquitetura e governança (avançado), com prova final e certificado de conclusão.',
+    badge: 'OficIA no ar · IA em reconstrução',
+    text: 'OficIA — da recepção à entrega está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) está em reconstrução para o mesmo padrão — introdução gratuita aberta, sem promessa de padrão antes da hora.',
   },
   {
     door: 'Cult · Música e Teoria',
+    badge: 'em reconstrução',
     color: '#E879F9',
     ready: true,
-    text: 'Dois cursos livres: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.',
+    text: 'Dois cursos livres em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e didática aprofundada): Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.',
   },
   {
     door: 'Art · Pintura, Fotografia, Bordado e Crochê',
+    badge: 'em reconstrução',
     color: '#FB923C',
     ready: true,
-    text: 'Quatro cursos livres: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
+    text: 'Quatro cursos livres em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e didática aprofundada): Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
   },
   {
     door: 'SANTÉ · Gestão de clínicas de estética',
+    badge: 'em reconstrução',
     color: '#2DD4BF',
     ready: true,
-    text: 'Um curso livre: Gestão para Clínicas de Estética SANTÉ — do portão ao lixo (chegada e acessibilidade, agenda, triagem e anamnese, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, precificação, marketing ético, intercorrências, pós-atendimento, resíduos e PGRSS, licenças e indicadores), com prova final e certificado de conclusão. Não habilita procedimento nem substitui responsável técnico ou licença.',
+    text: 'Um curso livre em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e didática aprofundada): Gestão para Clínicas de Estética SANTÉ — do portão ao lixo (chegada e acessibilidade, agenda, triagem e anamnese, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, precificação, marketing ético, intercorrências, pós-atendimento, resíduos e PGRSS, licenças e indicadores), com prova final e certificado de conclusão. Não habilita procedimento nem substitui responsável técnico ou licença.',
   },
 ];
 
@@ -113,7 +118,9 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               <h2 className="text-xl font-black text-white font-display">Comece sem login</h2>
               <p className="mt-1 text-sm leading-relaxed text-slate-300">
                 Cada curso tem uma introdução gratuita com amostra real, carga honesta,
-                limites do curso e lista de espera por e-mail.
+                limites do curso e lista de espera por e-mail. Os cursos marcados
+                “em reconstrução” ainda não estão no padrão novo — a introdução é real,
+                a promessa é só a que já funciona.
               </p>
             </div>
             <a href="/introducoes" className="inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline">
@@ -130,6 +137,11 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
                 <span>
                   <span className="block text-[10px] font-black uppercase tracking-widest text-slate-500">{intro.trail}</span>
                   <span className="block text-sm font-black leading-snug text-white">{intro.title}</span>
+                  {isCourseRebuilding(intro.slug) && (
+                    <span className="mt-1 inline-block rounded-full border border-amber-400/60 bg-amber-400/10 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-amber-200">
+                      🏗️ {REBUILDING_LABEL}
+                    </span>
+                  )}
                 </span>
                 <ArrowRight className="h-4 w-4 shrink-0 text-[#FACC15]" />
               </a>
@@ -155,7 +167,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
                     className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest"
                     style={{ color: t.color, background: `${t.color}1a` }}
                   >
-                    {t.ready ? 'no ar' : 'em breve'}
+                    {t.badge || (t.ready ? 'no ar' : 'em breve')}
                   </span>
                 </div>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{t.text}</p>
@@ -199,8 +211,9 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             <BookOpen className="h-6 w-6 text-[#FACC15]" />
             <h3 className="mt-2 text-sm font-black text-white">Conhecimento que alimenta</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
-              Cada trilha organiza seus cursos, práticas e avaliações no mesmo padrão:
-              perspectiva por seção, prova final e certificado só no final.
+              O padrão da casa é perspectiva por seção, cena 3D e esquemático interativo,
+              apostila desenhada, prova final e certificado só no final. Curso que ainda
+              não chegou lá aparece marcado “em reconstrução”, sem maquiagem.
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">

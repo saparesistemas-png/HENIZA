@@ -34,8 +34,11 @@ export type { SectionIntro };
 
 export type CourseLesson = { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
+  /** Chave livre do modelo 3D registrado no front (Lesson3D). */
+  model3d?: string;
   readingMinutes?: number; practiceMinutes?: number;
-  schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number };
+  schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number;
+  model3dMinutes?: number };
 export type CourseModule = { title: string; intro?: SectionIntro; introMinutes?: number; lessons: CourseLesson[] };
 export type CoursePracticeArtifact = { id: string; title: string; task: string };
 export type FreeCourse = {
@@ -362,19 +365,27 @@ export const allCourseLessonIds = () => new Set([
 ]);
 
 /** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
-export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; scene: string }> = {
+/**
+ * Extras por lição: dificuldade/dica, cena fotográfica e/ou modelo 3D.
+ * `model3d` é chave livre do registro do motor 3D (src/components/Lesson3D.tsx):
+ * registrar o modelo lá e apontar a chave aqui basta para a seção ganhar
+ * 3D animado no AVA — sem código de tela novo. Modelo não registrado não
+ * aparece (regra: não mostrar função que não funciona).
+ */
+export type LessonExtra = { difficulty?: string; tip?: string; scene?: string; model3d?: string };
+export const LESSON_EXTRA: Record<string, LessonExtra> = {
   'curso:eletrica-1': { scene: 'motor', difficulty: 'Medir só na bateria e achar que está tudo bem; a queda mora no caminho.', tip: 'Ponta no borne, não no terminal solto: borne sujo também é resistência.' },
   'curso:eletrica-2': { scene: 'motor', difficulty: 'Conector que parece encaixado mas está com pino recuado.', tip: 'Puxe fio a fio com leveza: fio que sai denuncia o pino.' },
   'curso:eletrica-3': { scene: 'scanner', difficulty: 'Apagar o código antes de salvar freeze frame e condição.', tip: 'Foto da tela do scanner antes de qualquer apagamento.' },
   'curso:eletrica-4': { scene: 'scanner', difficulty: 'Condenar sensor sem conferir alimentação e massa dele.', tip: 'Sem 5V/12V e massa bons, nenhum sensor trabalha direito.' },
   'curso:eletrica-5': { scene: 'motor', difficulty: 'Pular o barato por pressa e orçar a peça cara.', tip: 'Checklist de causas baratas leva minutos e salva o orçamento.' },
   'curso:eletrica-6': { scene: 'motor', difficulty: 'Fechar caso sem registrar a causa real.', tip: 'Trinta segundos de registro viram lição para a rede inteira.' },
-  'curso:freios-1': { scene: 'freio', difficulty: 'Trocar pastilha sem medir disco e sem foto.', tip: 'Paquímetro na foto, ao lado da pastilha: prova visual imediata.' },
+  'curso:freios-1': { scene: 'freio', model3d: 'freio', difficulty: 'Trocar pastilha sem medir disco e sem foto.', tip: 'Paquímetro na foto, ao lado da pastilha: prova visual imediata.' },
   'curso:freios-2': { scene: 'freio', difficulty: 'Completar fluido sem descobrir por que baixou.', tip: 'Nível baixo é sintoma, não diagnóstico.' },
   'curso:freios-3': { scene: 'freio', difficulty: 'Cubo sujo e pino seco: freio volta fazendo ruído.', tip: 'Limpeza e lubrificação certa valem tanto quanto a peça nova.' },
   'curso:freios-4': { scene: 'freio', difficulty: 'Sangria fora da ordem do manual deixa ar escondido.', tip: 'Pedal firme se prova no teste, não na esperança.' },
   'curso:freios-5': { scene: 'freio', difficulty: 'Jogar a peça velha fora sem etiqueta nem destino.', tip: 'Etiqueta na hora da retirada, não no fim do dia.' },
-  'curso:susp-1': { scene: 'suspensao', difficulty: 'Procurar ruído sem reproduzir a condição dele.', tip: 'Cliente no banco do passageiro ajuda a confirmar o barulho.' },
+  'curso:susp-1': { scene: 'suspensao', model3d: 'suspensao', difficulty: 'Procurar ruído sem reproduzir a condição dele.', tip: 'Cliente no banco do passageiro ajuda a confirmar o barulho.' },
   'curso:susp-2': { scene: 'suspensao', difficulty: 'Condenar por folga que ninguém demonstrou.', tip: 'Vídeo curto da folga vale mais que dez minutos de explicação.' },
   'curso:susp-3': { scene: 'suspensao', difficulty: 'Trocar amortecedor e manter coxim/batente mortos.', tip: 'Conjunto se avalia inteiro, não peça isolada.' },
   'curso:susp-4': { scene: 'suspensao', difficulty: 'Condenar caixa de direção elétrica sem olhar alimentação.', tip: 'Código + alimentação + massa antes da caixa.' },
@@ -391,7 +402,7 @@ export const LESSON_EXTRA: Record<string, { difficulty: string; tip: string; sce
   'curso:recep-5': { scene: 'video', difficulty: 'Legenda com placa ou dado do cliente.', tip: 'Modelo, defeito e cidade vendem sem expor ninguém.' },
   'curso:triagem-1': { scene: 'triagem', difficulty: 'Desmontar antes de ter plano de teste.', tip: 'Sintoma, condição e teste que prova: escreva os três antes da chave.' },
   'curso:triagem-2': { scene: 'triagem', difficulty: 'Prometer prazo e preço sem triagem.', tip: 'Diagnóstico orçado e aprovado evita discussão depois.' },
-  'curso:motor-1': { scene: 'motor-interno', difficulty: 'Orçar retífica sem medir compressão.', tip: 'Compare cilindros entre si antes de abrir o motor.' },
+  'curso:motor-1': { scene: 'motor-interno', model3d: 'motor', difficulty: 'Orçar retífica sem medir compressão.', tip: 'Compare cilindros entre si antes de abrir o motor.' },
   'curso:motor-2': { scene: 'motor-interno', difficulty: 'Rodar com luz de óleo ou fervendo.', tip: 'Pressão de óleo se mede com manômetro, não pela luz.' },
   'curso:cambio-1': { scene: 'cambio', difficulty: 'Baixar a caixa sem separar embreagem de câmbio.', tip: 'Teste sob carga em marcha alta denuncia embreagem patinando.' },
   'curso:cambio-2': { scene: 'cambio', difficulty: 'Condenar automático sem olhar fluido e códigos.', tip: 'Fluido errado imita defeito interno: confira especificação no manual.' },
@@ -434,6 +445,7 @@ export const lessonReadingMinutes = (l: CourseLesson): number => {
 export const enrichCourse = (c: FreeCourse): FreeCourse => {
   const countedSchematics = new Set<string>();
   const countedScenes = new Set<string>();
+  const countedModels3d = new Set<string>();
   // Lição repetida (mesmo ID em duas seções) aparece uma vez só, na
   // primeira seção — duplicidade na lista foi relatada pelo aluno.
   const seenLessonIds = new Set<string>();
@@ -459,7 +471,7 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
         countedSchematics.add(sc.id);
         return sum + sc.minutes;
       }, 0);
-      const extra: { difficulty?: string; tip?: string; scene?: string } = LESSON_EXTRA[l.id] || {};
+      const extra: LessonExtra = LESSON_EXTRA[l.id] || {};
       // Cena ilustrada aparece uma vez por CURSO, na primeira seção
       // que a usa — repetir a mesma cena na seção seguinte (freio,
       // suspensão, bancada e motor apareciam duas vezes) fazia
@@ -467,9 +479,16 @@ export const enrichCourse = (c: FreeCourse): FreeCourse => {
       const scene = extra.scene && !countedScenes.has(extra.scene) ? extra.scene : undefined;
       if (scene) countedScenes.add(scene);
       const sceneMinutes = scene ? SCENE_STUDY_MINUTES : 0;
-      return { ...l, ...extra, scene, deep, schematics, schematicMinutes, sceneMinutes,
-        readingMinutes, practiceMinutes,
-        minutes: readingMinutes + practiceMinutes + schematicMinutes + sceneMinutes };
+      // Modelo 3D aparece uma vez por curso, como a cena. Quando a lição
+      // já tem cena fotográfica, o 3D é a vista alternativa do mesmo
+      // estudo (0 min a mais — carga do OficIA não muda em silêncio);
+      // sem cena, o estudo do modelo conta SCENE_STUDY_MINUTES.
+      const model3d = extra.model3d && !countedModels3d.has(extra.model3d) ? extra.model3d : undefined;
+      if (model3d) countedModels3d.add(model3d);
+      const model3dMinutes = model3d && !scene ? SCENE_STUDY_MINUTES : 0;
+      return { ...l, ...extra, scene, model3d, deep, schematics, schematicMinutes, sceneMinutes,
+        model3dMinutes, readingMinutes, practiceMinutes,
+        minutes: readingMinutes + practiceMinutes + schematicMinutes + sceneMinutes + model3dMinutes };
     }),
     };
   });

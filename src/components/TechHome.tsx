@@ -54,9 +54,14 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
           <GraduationCap className="h-4 w-4" /> HENIZA EDUCA · trilha Tech
         </p>
         <h2 className="mt-2 text-2xl font-black text-white">Cursos livres de inteligência artificial</h2>
+        <p className="mt-2 inline-block rounded-full border border-amber-400/60 bg-amber-400/10 px-3 py-1 text-[11px] font-black uppercase tracking-widest text-amber-200">
+          🏗️ Em reconstrução
+        </p>
         <p className="mt-2 text-sm leading-relaxed text-slate-400">
-          Uma escada completa, do primeiro uso à arquitetura: prática guiada, avaliação por seção
-          com nota mínima 60, prova final e certificado de conclusão só no final. Curso livre, sem diploma.
+          Uma escada do primeiro uso à arquitetura, <strong className="text-amber-200">em reconstrução</strong> para
+          o padrão HENIZA EDUCA (cena 3D, esquemático interativo, apostila desenhada e didática
+          aprofundada). Introdução gratuita aberta na EDUCA; quem já tem acesso mantém o curso no AVA.
+          Curso livre, sem diploma — sem promessa de padrão antes de ele estar no ar.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-3">
           {[

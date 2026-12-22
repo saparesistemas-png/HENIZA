@@ -361,13 +361,17 @@ export interface LessonDeep {
 export interface SchematicMeasure { where: string; expected: string; high: string; low: string; zero: string; next: string }
 export interface SchematicNode { id: string; label: string; x: number; y: number; glyph: string;
   fn: string; check: string; tip: string; measure?: SchematicMeasure }
-export interface CourseSchematic { id: string; kind: 'eletrico' | 'mecanico'; title: string; subtitle: string;
+export interface CourseSchematic { id: string; kind: string; title: string; subtitle: string;
   minutes: number; note: string; symbols: [string, string][];
+  /** Rótulos/cores de aresta próprios deste esquemático (kind livre). */
+  edgeKinds?: Record<string, { label: string; color: string }>;
   nodes: SchematicNode[]; edges: { from: string; to: string; kind: string; label?: string }[] }
 export interface FreeCourseLesson { id: string; title: string; minutes: number; body: string[]; checklist: string[];
   difficulty?: string; tip?: string; scene?: string; deep?: LessonDeep;
+  model3d?: string;
   readingMinutes?: number; practiceMinutes?: number;
-  schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number }
+  schematics?: CourseSchematic[]; schematicMinutes?: number; sceneMinutes?: number;
+  model3dMinutes?: number }
 export interface ExamAttempt { courseId: string; kind: 'section' | 'final'; sectionIndex: number;
   score: number; passed: boolean; createdAt: string; examVersion?: string | null }
 export interface ExamQuestionPublic { id: string; stem: string; options: string[] }

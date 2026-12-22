@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { listCourses, type FreeCourse } from './courseCatalog.js';
+import { isCourseRebuilding, REBUILDING_NOTE } from './courseStatus.js';
 import { isPostgresEnabled, query } from './pg.js';
 
 /**
@@ -111,6 +112,9 @@ export type CourseFreeIntro = {
   };
   notThisCourse: string[];
   reviewNote?: string;
+  /** Curso ainda não reconstruído ao padrão (Onda 0): selo honesto. */
+  rebuilding: boolean;
+  rebuildingNote?: string;
   statusLabel: string;
   waitlistLabel: string;
 };
@@ -124,6 +128,7 @@ export function courseFreeIntro(course: FreeCourse): CourseFreeIntro | null {
   const firstLesson = firstSection?.lessons[0];
   if (!firstSection || !firstLesson) return null;
   const isSante = course.id === 'gestao-clinicas-estetica-sante-do-portao-ao-lixo';
+  const rebuilding = isCourseRebuilding(course.id);
   return {
     id: course.id,
     slug: course.id,
@@ -153,11 +158,15 @@ export function courseFreeIntro(course: FreeCourse): CourseFreeIntro | null {
       'A introdução gratuita não emite certificado.',
     ],
     reviewNote: course.reviewNote,
-    statusLabel: isSante
-      ? 'Introdução gratuita · curso em revisão, sem venda'
+    rebuilding,
+    rebuildingNote: rebuilding ? REBUILDING_NOTE : undefined,
+    statusLabel: rebuilding
+      ? (isSante
+        ? 'Em reconstrução · introdução gratuita · curso em revisão, sem venda'
+        : 'Em reconstrução · introdução gratuita sem login')
       : 'Introdução gratuita · sem login',
-    waitlistLabel: isSante
-      ? 'Entrar na lista para saber quando a revisão real terminar'
+    waitlistLabel: rebuilding
+      ? 'Entrar na lista para saber quando a reconstrução terminar'
       : 'Entrar na lista da abertura comercial e das próximas aulas gratuitas',
   };
 }

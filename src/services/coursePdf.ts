@@ -286,10 +286,37 @@ class Page {
   /**
    * H tecnológico tridimensional: ramos conectivos com malha de rede,
    * nós brilhando, trilhas de circuito, anéis orbitais com dados e
-   * camadas de profundidade em gradiente neon. Na marca d'água tudo
-   * fica a 95% de transparência (GS05), atrás do conteúdo.
+   * camadas de profundidade em gradiente neon. Na marca d'água vira
+   * silhueta única a 95% de transparência real (GS05, uma passada),
+   * atrás do conteúdo — sem empilhar camadas que acumulam opacidade.
    */
   branchH(cx: number, cy: number, scale: number, gs = 'GS100', faint = false, watermark = false, spread = 1) {
+    if (watermark) {
+      // 95% de transparência DE VERDADE: silhueta única do H + ramos,
+      // uma passada só a GS05 (5% opaco). Sem camadas 3D, anéis, malha
+      // nem brilhos empilhados — era o empilhamento que virava mancha.
+      const Xw = (v: number) => cx + v * scale;
+      const Yw = (v: number) => cy + v * scale;
+      this.alpha('GS05');
+      const shapeW: Array<[number, number]> = [
+        [-0.46, -0.58], [-0.18, -0.58], [-0.18, -0.13], [0.18, -0.13], [0.18, -0.58],
+        [0.46, -0.58], [0.46, 0.58], [0.18, 0.58], [0.18, 0.13], [-0.18, 0.13],
+        [-0.18, 0.58], [-0.46, 0.58],
+      ];
+      this.polygon(shapeW.map(([x, y]) => [Xw(x), Yw(y)] as [number, number]), '0.1 0.55 0.3');
+      const branchesW: Array<[[number, number], [number, number]]> = [
+        [[-0.42, -0.42], [-1.2, -0.75]], [[-0.42, 0], [-1.25, 0.05]],
+        [[-0.42, 0.45], [-1.15, 0.78]], [[0.42, -0.42], [1.22, -0.7]],
+        [[0.42, 0], [1.28, -0.05]], [[0.42, 0.45], [1.18, 0.75]],
+        [[0, -0.12], [0.05, -1.05]], [[0, 0.12], [-0.05, 1.08]],
+      ];
+      for (const [[x1, y1], [x2, y2]] of branchesW) {
+        this.line(Xw(x1), Yw(y1), Xw(x2), Yw(y2), '0.1 0.55 0.3', Math.max(1, scale * 0.014));
+        this.circle(Xw(x2), Yw(y2), Math.max(2, scale * 0.03), '0.1 0.55 0.3');
+      }
+      this.alpha('GS100');
+      return;
+    }
     const neon = faint ? '0.25 0.8 0.45' : '0.12 1 0.45';
     const cyan = faint ? '0.3 0.75 0.85' : '0 0.9 1';
     const mint = faint ? '0.55 0.95 0.7' : '0.55 1 0.75';
@@ -552,7 +579,7 @@ export function buildApostilaPdf(
   artInput?: Uint8Array | Record<string, Uint8Array | PdfArt>,
 ): Uint8Array {
   const rawArtMap: Record<string, Uint8Array | PdfArt> = !artInput ? {}
-    : artInput instanceof Uint8Array ? { [sceneForCourse(course.id)]: artInput } : artInput;
+    : artInput instanceof Uint8Array ? { [sceneForCourse(course.id) || course.id]: artInput } : artInput;
   const artMap = new Map<string, PdfArt>();
   for (const [id, art] of Object.entries(rawArtMap)) {
     if (art instanceof Uint8Array) {

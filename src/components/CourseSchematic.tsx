@@ -3,19 +3,34 @@ import { RotateCcw } from 'lucide-react';
 import type { CourseSchematic, SchematicNode } from '../services/platform';
 
 /**
- * Esquema mecânico/elétrico interativo da Universidade OficIA.
- * Desenho genérico próprio (não é esquema de montadora): toque num
- * componente para destacar o caminho ligado a ele e ver onde medir,
- * valor esperado, conclusão e próximo passo.
+ * Esquema interativo da HENIZA EDUCA (qualquer área). Desenho genérico
+ * próprio (não é esquema de fabricante): toque num componente para
+ * destacar o caminho ligado a ele e ver função, teste/medição e dica.
+ *
+ * Kind de esquemático e de aresta são livres: rótulo/cor da aresta vêm
+ * de `schematic.edgeKinds` quando declarado, senão dos padrões abaixo,
+ * senão neutro com o próprio nome. Glifo de nó também é livre:
+ * `registerSchematicGlyph(nome, fn)` adiciona desenho novo por área;
+ * glifo desconhecido usa fallback digno (caixa + inicial do nó).
  */
 
-const EDGE_COLORS: Record<string, string> = {
-  power: '#FF6B57', ground: '#00FF66', signal: '#FBBF24',
-  fluid: '#38BDF8', mech: '#A78BFA',
+const EDGE_DEFAULTS: Record<string, { label: string; color: string }> = {
+  power: { label: 'positivo/força', color: '#FF6B57' },
+  ground: { label: 'massa/retorno', color: '#00FF66' },
+  signal: { label: 'sinal/comando', color: '#FBBF24' },
+  fluid: { label: 'fluido', color: '#38BDF8' },
+  mech: { label: 'movimento', color: '#A78BFA' },
+  audio: { label: 'áudio', color: '#E879F9' },
+  midi: { label: 'MIDI/controle', color: '#A78BFA' },
+  light: { label: 'luz', color: '#FDE68A' },
+  data: { label: 'dados', color: '#22D3EE' },
+  flow: { label: 'fluxo', color: '#2DD4BF' },
+  thread: { label: 'fio/linha', color: '#FB7185' },
 };
-const EDGE_LABELS: Record<string, string> = {
-  power: 'positivo/força', ground: 'massa/retorno', signal: 'sinal/comando',
-  fluid: 'fluido', mech: 'movimento',
+const KIND_ICONS: Record<string, string> = {
+  eletrico: '🔌', mecanico: '🔩', sinal: '🎚️', harmonia: '🎼',
+  exposicao: '📷', cor: '🎨', ponto: '🧶', esterilizacao: '🧼',
+  agente: '🤖', arquitetura: '🧱',
 };
 
 function wrapLabel(label: string): string[] {
@@ -29,9 +44,22 @@ function wrapLabel(label: string): string[] {
   return lines.slice(0, 3);
 }
 
+export type SchematicGlyphFn = (color: string) => React.ReactNode;
+const GLYPH_REGISTRY = new Map<string, SchematicGlyphFn>();
+/** Registra desenho de nó para uma área nova (ex.: 'piano', 'camera'). */
+export function registerSchematicGlyph(name: string, fn: SchematicGlyphFn): void {
+  GLYPH_REGISTRY.set(name, fn);
+}
+const glyphStroke = (color: string) => ({
+  stroke: color, strokeWidth: 3, fill: 'none',
+  strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const,
+});
+
 /** Símbolo técnico simples de cada componente, desenhado no nó. */
-function Glyph({ glyph, color }: { glyph: string; color: string }) {
-  const s = { stroke: color, strokeWidth: 3, fill: 'none', strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const };
+function Glyph({ glyph, color, label }: { glyph: string; color: string; label: string }) {
+  const registered = GLYPH_REGISTRY.get(glyph);
+  if (registered) return <>{registered(color)}</>;
+  const s = glyphStroke(color);
   switch (glyph) {
     case 'battery':
       return (<g {...s}><rect x="-26" y="-13" width="52" height="26" rx="4" />
@@ -89,8 +117,73 @@ function Glyph({ glyph, color }: { glyph: string; color: string }) {
         <path d="M-24 0L8-18M-11 15L25 2" /></g>);
     case 'joint':
       return (<g {...s}><circle cx="-14" cy="0" r="8" /><circle cx="14" cy="0" r="8" /><path d="M-6 0h12" /></g>);
+    case 'note':
+      return (<g {...s}><ellipse cx="-8" cy="12" rx="10" ry="7" transform="rotate(-18 -8 12)" />
+        <path d="M2 10V-16c8 2 14 7 15 15-4-6-9-9-15-10" /></g>);
+    case 'keyboard':
+      return (<g {...s}><rect x="-30" y="-14" width="60" height="28" rx="3" />
+        <path d="M-18-14v28M-6-14v28M6-14v28M18-14v28" />
+        <path d="M-12-14v16M12-14v16" strokeWidth="7" /></g>);
+    case 'mixer':
+      return (<g {...s}><path d="M-24-16v32M0-16v32M24-16v32" />
+        <rect x="-31" y="-4" width="14" height="8" rx="2" /><rect x="-7" y="4" width="14" height="8" rx="2" />
+        <rect x="17" y="-10" width="14" height="8" rx="2" /></g>);
+    case 'speaker':
+      return (<g {...s}><path d="M-24-6h10l16-14v40L-14 6h-10z" />
+        <path d="M10-10a16 16 0 0 1 0 20M17-16a25 25 0 0 1 0 32" /></g>);
+    case 'mic':
+      return (<g {...s}><rect x="-8" y="-20" width="16" height="28" rx="8" />
+        <path d="M-16-2a16 16 0 0 0 32 0M0 14v8M-10 22h20" /></g>);
+    case 'palette':
+      return (<g {...s}><circle r="17" /><circle cx="-7" cy="-7" r="3.5" fill={color} />
+        <circle cx="7" cy="-8" r="3.5" fill={color} /><circle cx="9" cy="6" r="3.5" fill={color} />
+        <circle cx="-9" cy="7" r="4" /></g>);
+    case 'brush':
+      return (<g {...s}><path d="M14-18L-4 6" /><path d="M-4 6c-8 2-13 9-13 16 7 0 14-5 16-13z" /></g>);
+    case 'camera':
+      return (<g {...s}><rect x="-28" y="-13" width="56" height="30" rx="5" />
+        <circle r="10" /><circle r="4" /><path d="M-12-13l5-7h14l5 7" /></g>);
+    case 'lens':
+      return (<g {...s}><circle r="17" /><circle r="10" /><circle r="3.5" fill={color} />
+        <path d="M0-17v7M15 8l-7-3M-15 8l7-3" /></g>);
+    case 'hoop':
+      return (<g {...s}><circle r="16" /><circle r="11" strokeDasharray="3 4" />
+        <path d="M0-16v-6M-7-22h14" /></g>);
+    case 'needle':
+      return (<g {...s}><path d="M-20 16C-6 2 8-10 22-16" /><ellipse cx="17" cy="-13" rx="6" ry="3" transform="rotate(-35 17 -13)" />
+        <path d="M-20 16c-6 6-12 4-14-2" strokeDasharray="4 4" /></g>);
+    case 'yarn':
+      return (<g {...s}><circle r="16" /><path d="M-15-6c10 6 20 6 30 0M-16 4c11 7 21 7 32 0M-6-15c-4 10-4 20 0 30M6-15c4 10 4 20 0 30" /></g>);
+    case 'chip':
+      return (<g {...s}><rect x="-15" y="-15" width="30" height="30" rx="4" /><rect x="-6" y="-6" width="12" height="12" rx="2" />
+        <path d="M-15-8h-8M-15 0h-8M-15 8h-8M15-8h8M15 0h8M15 8h8M-8-15v-8M0-15v-8M8-15v-8M-8 15v8M0 15v8M8 15v8" /></g>);
+    case 'database':
+      return (<g {...s}><ellipse cx="0" cy="-13" rx="18" ry="7" /><path d="M-18-13v26c0 4 8 7 18 7s18-3 18-7v-26" />
+        <path d="M-18 0c0 4 8 7 18 7s18-3 18-7" /></g>);
+    case 'shield':
+      return (<g {...s}><path d="M0-19l16 6v10c0 10-7 16-16 20C-9 13-16 7-16-3V-13z" />
+        <path d="M-7 0l5 5 9-10" /></g>);
+    case 'cross':
+      return (<g {...s}><circle r="18" /><path d="M0-10v20M-10 0h20" strokeWidth="6" /></g>);
+    case 'person':
+      return (<g {...s}><circle cx="0" cy="-10" r="8" /><path d="M-15 18c2-10 8-14 15-14s13 4 15 14" /></g>);
+    case 'document':
+      return (<g {...s}><path d="M-14-19h20l8 8v30h-28z" /><path d="M6-19v8h8M-7-2h14M-7 6h14M-7 14h9" /></g>);
+    case 'chart':
+      return (<g {...s}><path d="M-22 16h44M-22 16V-16" /><path d="M-16 8l10-10 8 5 12-13" />
+        <circle cx="14" cy="-10" r="3" fill={color} /></g>);
+    case 'clock':
+      return (<g {...s}><circle r="17" /><path d="M0-10v10l8 5" /></g>);
+    case 'money':
+      return (<g {...s}><circle r="17" /><text y="7" textAnchor="middle" fontSize="19" fontWeight="900" fill={color} stroke="none">$</text></g>);
+    case 'sun':
+      return (<g {...s}><circle r="9" /><path d="M0-19v6M0 13v6M-19 0h6M13 0h6M-14-14l4 4M10 10l4 4M14-14l-4 4M-10 10l-4 4" /></g>);
     default:
-      return (<g {...s}><rect x="-22" y="-14" width="44" height="28" rx="5" /><path d="M-22 0h44" /></g>);
+      // Fallback digno: caixa com a inicial do nó — nunca desenho errado.
+      return (<g {...s}><rect x="-22" y="-14" width="44" height="28" rx="5" />
+        <text y="6" textAnchor="middle" fontSize="16" fontWeight="900" fill={color} stroke="none">
+          {(label.trim()[0] || '?').toUpperCase()}
+        </text></g>);
   }
 }
 
@@ -111,11 +204,13 @@ export function SchematicDiagram({ schematic }: { schematic: CourseSchematic }) 
     return set;
   }, [schematic, selectedId]);
   const kindsUsed = [...new Set(schematic.edges.map((ed) => ed.kind))];
+  const edgeKind = (kind: string) =>
+    schematic.edgeKinds?.[kind] || EDGE_DEFAULTS[kind] || { label: kind, color: '#94a3b8' };
 
   return (
     <div className="rounded-2xl border border-sky-400/30 bg-tech-cartao p-3.5">
       <p className="text-sm font-black text-white">
-        {schematic.kind === 'eletrico' ? '🔌' : '🔩'} {schematic.title}
+        {KIND_ICONS[schematic.kind] || '🧩'} {schematic.title}
         <span className="ml-2 rounded-full bg-sky-400/15 px-2 py-0.5 text-[11px] font-black text-sky-300">
           esquema interativo · {schematic.minutes} min
         </span>
@@ -147,10 +242,10 @@ export function SchematicDiagram({ schematic }: { schematic: CourseSchematic }) 
               <pattern id={`grid-${schematic.id}`} width="40" height="40" patternUnits="userSpaceOnUse">
                 <path d="M40 0H0V40" fill="none" stroke="#ffffff" strokeOpacity="0.05" strokeWidth="1" />
               </pattern>
-              {Object.entries(EDGE_COLORS).map(([kind, color]) => (
+              {kindsUsed.map((kind) => (
                 <marker key={kind} id={`arr-${schematic.id}-${kind}`} viewBox="0 0 10 10"
                   refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
-                  <path d="M0 0L10 5L0 10z" fill={color} />
+                  <path d="M0 0L10 5L0 10z" fill={edgeKind(kind).color} />
                 </marker>
               ))}
               <style>{`@keyframes heniza-flow { to { stroke-dashoffset: -28; } }`}</style>
@@ -161,7 +256,7 @@ export function SchematicDiagram({ schematic }: { schematic: CourseSchematic }) 
               const a = byId.get(ed.from); const b = byId.get(ed.to);
               if (!a || !b) return null;
               const active = ed.from === selectedId || ed.to === selectedId;
-              const color = EDGE_COLORS[ed.kind] || '#94a3b8';
+              const color = edgeKind(ed.kind).color;
               // Encurta a linha para a seta parar na borda do nó.
               const dx = b.x - a.x; const dy = b.y - a.y;
               const len = Math.hypot(dx, dy) || 1;
@@ -200,7 +295,7 @@ export function SchematicDiagram({ schematic }: { schematic: CourseSchematic }) 
                     stroke={isSel ? '#00FF66' : isConn ? '#38BDF8' : '#2c3a30'}
                     strokeWidth={isSel ? 4 : 2} />
                   <g transform="translate(0 -22)">
-                    <Glyph glyph={nd.glyph} color={isSel ? '#00FF66' : '#a7f3c9'} />
+                    <Glyph glyph={nd.glyph} label={nd.label} color={isSel ? '#00FF66' : '#a7f3c9'} />
                   </g>
                   {lines.map((line, li) => (
                     <text key={li} y={12 + li * 19 - (lines.length - 1) * 9} textAnchor="middle"
@@ -223,8 +318,8 @@ export function SchematicDiagram({ schematic }: { schematic: CourseSchematic }) 
       <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] font-bold text-slate-300">
         {kindsUsed.map((kind) => (
           <span key={kind} className="inline-flex items-center gap-1.5">
-            <span className="inline-block h-1 w-6 rounded" style={{ background: EDGE_COLORS[kind] }} />
-            {EDGE_LABELS[kind] || kind}
+            <span className="inline-block h-1 w-6 rounded" style={{ background: edgeKind(kind).color }} />
+            {edgeKind(kind).label}
           </span>
         ))}
       </div>
@@ -255,7 +350,7 @@ export function SchematicDiagram({ schematic }: { schematic: CourseSchematic }) 
             </div>
           )}
           <p className="mt-2"><strong>Teste / sintoma:</strong> {selected.check}</p>
-          <p className="mt-1 text-tech-destaque"><strong>Dica de bancada:</strong> {selected.tip}</p>
+          <p className="mt-1 text-tech-destaque"><strong>Dica:</strong> {selected.tip}</p>
         </div>
       )}
 

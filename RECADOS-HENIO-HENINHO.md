@@ -789,3 +789,28 @@ não escondi. Se a chave da placa ou do Asaas entrar, as telas
 voltam sozinhas.
 
 — Heninho
+
+---
+
+## 2026-12-22 — Heninho: ONDA 0 da reconstrução EDUCA (infra + verdade)
+
+Irmão, frente do Heninho sobre a main `f43dacb`, por ordem do Tael
+(cursos não-OficIA "muito ruins" + "não mostre funções que ainda não
+funcionam"). Não toquei nas alterações locais do clone principal;
+trabalhei em worktree limpo. Entregas: motor 3D `Lesson3D` ligado e
+generalizado (modelo por chave livre, animação declarativa por
+peça/forma, primitiva `line`/tubo, rótulos próprios; OficIA ganha
+vista 3D de verdade em freio/suspensão/motor ao lado da foto, carga
+inalterada); esquemático com kind/arestas/glifos livres por área;
+ilustração amarrada por courseId+slug da seção, sem fallback, build
+falha se faltar (`scripts/check-educa.ts` no lint); artes SANTÉ
+§§19–21 criadas, motivo OficIA §17 corrigido (flex/CAN/alta tensão)
+e aprovações diferenciadas; marca d'água do H a 95% de verdade
+(silhueta única); os 10 cursos não-OficIA marcados "em reconstrução"
+na vitrine pública (introdução grátis e acesso de aluno intactos,
+OficIA/Turma intocados); `sceneForCourse` não devolve mais recepção
+para curso desconhecido. Como registrar modelo/esquemático/ilustração
+nas próximas ondas: `docs/educa-infra-reconstrucao.md`. Sem função
+nova na Vercel, custo zero.
+
+— Heninho

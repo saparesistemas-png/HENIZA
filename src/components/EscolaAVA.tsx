@@ -29,6 +29,8 @@ import {
 } from '../services/platform';
 import { ApostilaButton, CertificateActions, CourseIllustration, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { SchematicDiagram } from './CourseSchematic';
+import { Lesson3DPanel, lesson3DModel } from './Lesson3D';
+import { isCourseRebuilding, REBUILDING_LABEL, REBUILDING_NOTE } from '../../api/_lib/courseStatus';
 import { SanteFinanceSimulator, SantePracticePanel, SanteSourcesBox } from './SanteP0';
 import { fieldCls } from './WorkshopFormFields';
 import OficIAAssistant from './OficIAAssistant';
@@ -1190,9 +1192,15 @@ export default function EscolaAVA() {
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <h4 className="min-w-0 flex-1 font-black leading-snug text-white">{course.title}</h4>
                             {course.system && <span className="rounded-full border border-tech-destaque/40 px-2.5 py-1 text-[11px] font-black text-slate-200">{course.system}</span>}
+                            {isCourseRebuilding(course.id) && <span className="rounded-full border border-amber-400/60 bg-amber-400/10 px-2.5 py-1 text-[11px] font-black text-amber-200">🏗️ {REBUILDING_LABEL}</span>}
                             <span className="rounded-full bg-tech-destaque/15 px-2.5 py-1 text-[11px] font-black text-tech-destaque">{formatHours(course.hours)} de conteúdo online{course.recommendedPracticeHours ? ` + até ${formatHours(course.recommendedPracticeHours)} prática recomendada` : ''}</span>
                           </div>
                           {course.subtitle && <p className="mt-1 text-sm font-bold text-tech-destaque">{course.subtitle}</p>}
+                          {isCourseRebuilding(course.id) && (
+                            <p className="mt-2 rounded-xl border border-amber-400/40 bg-amber-400/10 p-3 text-xs leading-relaxed text-amber-100">
+                              🏗️ {REBUILDING_NOTE}
+                            </p>
+                          )}
                           <p className="mt-2 text-sm leading-relaxed text-slate-300">{course.objective}</p>
                           <p className="mt-1 text-xs text-slate-400">
                             Para: {course.audience} · Pré-requisito: {course.prerequisite} · {ids.length} aulas · carga online calculada do conteúdo e das avaliações, registrada no certificado após a prova final; prática guiada evidenciada à parte, autoavaliada e não supervisionada
@@ -1302,20 +1310,38 @@ export default function EscolaAVA() {
                                     </div>
                                   )}
                                   {(() => {
-                                    // Cena 3D é da seção e aparece uma vez só,
-                                    // no topo — não repetida em cada lição.
+                                    // Cena/modelo 3D é da seção e aparece uma vez só,
+                                    // no topo — não repetido em cada lição. Modelo 3D
+                                    // registrado (LESSON_EXTRA.model3d) pareia com a
+                                    // cena da mesma lição como vista alternativa; sem
+                                    // cena, o painel 3D entra avulso ao lado da
+                                    // ilustração. Chave sem registro não mostra nada.
                                     const sceneIds = [...new Set(mod.lessons
                                       .map((l) => l.scene).filter(Boolean) as string[])];
+                                    const modelByScene = new Map<string, string>();
+                                    const standaloneModels: string[] = [];
+                                    for (const l of mod.lessons) {
+                                      if (!l.model3d || !lesson3DModel(l.model3d)) continue;
+                                      if (l.scene && sceneIds.includes(l.scene)) modelByScene.set(l.scene, l.model3d);
+                                      else if (!standaloneModels.includes(l.model3d)) standaloneModels.push(l.model3d);
+                                    }
+                                    const hasVisual = sceneIds.length > 0 || standaloneModels.length > 0;
                                     return (
                                       <div className="mt-2 space-y-2">
                                         <p className="text-[11px] font-black uppercase tracking-wide text-slate-400">
-                                          Passo 1 · Veja a ilustração da seção{sceneIds.length ? ' e toque nos pontos' : ' e os pontos numerados'}. Passo 2 · Abra as lições abaixo, uma de cada vez.
+                                          Passo 1 · Veja {standaloneModels.length && !sceneIds.length ? 'o modelo 3D e a ilustração da seção' : 'a ilustração da seção'}{hasVisual ? ' e toque nos pontos' : ' e os pontos numerados'}. Passo 2 · Abra as lições abaixo, uma de cada vez.
                                         </p>
-                                        {sceneIds.length ? sceneIds.map((sceneId) => (
+                                        {sceneIds.map((sceneId) => (
                                           <div key={sceneId}>
-                                            <InteractiveDiagram sceneId={sceneId} />
+                                            <InteractiveDiagram sceneId={sceneId} model3dKey={modelByScene.get(sceneId)} />
                                           </div>
-                                        )) : (
+                                        ))}
+                                        {standaloneModels.map((modelKey) => (
+                                          <div key={modelKey}>
+                                            <Lesson3DPanel modelKey={modelKey} />
+                                          </div>
+                                        ))}
+                                        {!sceneIds.length && (
                                           <CourseIllustration
                                             courseId={course.id}
                                             sectionTitle={mod.title}
@@ -1336,7 +1362,7 @@ export default function EscolaAVA() {
                                             <span className="text-sm font-bold text-white">{done ? '✓ ' : locked ? '🔒 ' : ''}{lesson.title}</span>
                                             <span className="shrink-0 text-xs text-slate-400">
                                               {lesson.minutes} min{lesson.readingMinutes !== undefined && lesson.practiceMinutes !== undefined
-                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''}${lesson.sceneMinutes ? ` + cena 3D ${lesson.sceneMinutes}` : ''})` : ''}
+                                                ? ` (leitura ${lesson.readingMinutes} + prática ${lesson.practiceMinutes}${lesson.schematicMinutes ? ` + esquema ${lesson.schematicMinutes}` : ''}${lesson.sceneMinutes ? ` + cena ${lesson.sceneMinutes}` : ''}${lesson.model3dMinutes ? ` + modelo 3D ${lesson.model3dMinutes}` : ''})` : ''}
                                             </span>
                                           </button>
                                           {lOpen && (

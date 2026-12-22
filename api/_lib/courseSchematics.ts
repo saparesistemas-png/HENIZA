@@ -1,8 +1,22 @@
 /**
- * Esquemas mecânicos e elétricos interativos da Universidade OficIA.
- * Desenho genérico de aprendizado, feito pela HENIZA — NÃO é esquema
- * de montadora. Fio, cor, pino e valor exato se conferem no manual
- * do modelo. Valores citados são referências gerais de bancada.
+ * Esquemas interativos da HENIZA EDUCA (OficIA e, nas próximas ondas,
+ * Cult/Art/Tech/SANTÉ). Desenho genérico de aprendizado, feito pela
+ * HENIZA — NÃO é esquema de montadora/fabricante. Fio, cor, pino e
+ * valor exato se conferem no manual do modelo. Valores citados são
+ * referências gerais de bancada.
+ *
+ * Como registrar um esquemático novo (Onda 0 — infra generalizada):
+ *   1. Acrescente a entrada em COURSE_SCHEMATICS com `kind` livre
+ *      (ex.: 'sinal', 'harmonia', 'exposicao', 'esterilizacao'),
+ *      nós com `glyph` livre e arestas com `kind` livre.
+ *   2. Declare `edgeKinds` no próprio esquemático para rótulo/cor de
+ *      cada tipo de aresta (ex.: audio: { label: 'áudio', color: '#…' }).
+ *      Sem declaração, valem os padrões elétricos/mecânicos e, para
+ *      kind desconhecido, cor neutra + o próprio nome como rótulo.
+ *   3. Glifo novo: registre em CourseSchematic.tsx via
+ *      `registerSchematicGlyph('piano', fn)`; glifo desconhecido cai
+ *      num fallback digno (caixa com a inicial do nó), nunca quebra.
+ *   4. Ligue às lições em LESSON_SCHEMATICS (id da lição → ids).
  */
 
 export type SchematicMeasure = {
@@ -14,8 +28,13 @@ export type SchematicNode = {
 };
 export type SchematicEdge = { from: string; to: string; kind: string; label?: string };
 export type CourseSchematic = {
-  id: string; kind: 'eletrico' | 'mecanico'; title: string; subtitle: string;
+  id: string;
+  /** Área livre do esquemático: 'eletrico' | 'mecanico' | 'sinal' | … */
+  kind: string;
+  title: string; subtitle: string;
   minutes: number; note: string; symbols: [string, string][];
+  /** Rótulo/cor por tipo de aresta deste esquemático (kind livre). */
+  edgeKinds?: Record<string, { label: string; color: string }>;
   nodes: SchematicNode[]; edges: SchematicEdge[];
 };
 

@@ -5,6 +5,7 @@ import {
   type CourseCertificate, type ExamAttempt, type ExamQuestionPublic, type FreeCourse,
 } from '../services/platform';
 import { COURSE_SCENES, sceneForCourse } from './courseScenes';
+import { Lesson3DPanel, lesson3DModel, lesson3DModelForScene } from './Lesson3D';
 import { BrandModelLibrary, RealisticViewer, type SystemId } from './BrandModels';
 import { buildApostilaPdf, buildCertificatePdf, downloadPdf, type PdfArt } from '../services/coursePdf';
 import {
@@ -21,19 +22,54 @@ const SCENE_SYSTEM: Record<string, SystemId> = {
   freio: 'freio', suspensao: 'suspensao', motor: 'motor', 'motor-interno': 'motor', cambio: 'cambio-manual',
 };
 
-export function InteractiveDiagram({ courseId, sceneId }: { courseId?: string; sceneId?: string }) {
+export function InteractiveDiagram({ courseId, sceneId, model3dKey }: {
+  courseId?: string; sceneId?: string; model3dKey?: string;
+}) {
   const effectiveSceneId = sceneId || sceneForCourse(courseId || '');
-  const scene = COURSE_SCENES[effectiveSceneId];
+  const scene = effectiveSceneId ? COURSE_SCENES[effectiveSceneId] : undefined;
   const [selected, setSelected] = useState(0);
   const [showLiving, setShowLiving] = useState(false);
-  if (!scene) return null;
+  const [view, setView] = useState<'foto' | '3d'>('foto');
+  // Modelo 3D registrado para esta cena/lição vira vista alternativa
+  // de verdade (motor Lesson3D); sem registro, nenhum botão aparece.
+  const model = lesson3DModel(model3dKey) || lesson3DModelForScene(effectiveSceneId);
+  if (!scene) return model ? <Lesson3DPanel modelKey={model.key} /> : null;
   const part = scene.parts[selected];
-  const system = SCENE_SYSTEM[effectiveSceneId];
+  const system = SCENE_SYSTEM[effectiveSceneId as string];
+  if (model && view === '3d') {
+    return (
+      <div className="space-y-2">
+        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Vista da cena">
+          <button type="button" onClick={() => setView('foto')} aria-pressed={false}
+            className="min-h-[42px] rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">
+            Foto com pontos
+          </button>
+          <button type="button" onClick={() => setView('3d')} aria-pressed
+            className="min-h-[42px] rounded-lg bg-tech-destaque px-3 py-1.5 text-xs font-black text-tech-fundo">
+            🧊 Modelo 3D animado
+          </button>
+        </div>
+        <Lesson3DPanel modelKey={model.key} />
+      </div>
+    );
+  }
   return (
     <div className="space-y-3">
     <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
       <p className="text-sm font-black text-white">🔩 {scene.title}</p>
       <p className="text-xs text-slate-400">{scene.subtitle}</p>
+      {model && (
+        <div className="mt-2 flex flex-wrap gap-1.5" role="group" aria-label="Vista da cena">
+          <button type="button" onClick={() => setView('foto')} aria-pressed
+            className="min-h-[42px] rounded-lg bg-tech-destaque px-3 py-1.5 text-xs font-black text-tech-fundo">
+            Foto com pontos
+          </button>
+          <button type="button" onClick={() => setView('3d')} aria-pressed={false}
+            className="min-h-[42px] rounded-lg border border-tech-borda px-3 py-1.5 text-xs font-black text-slate-200">
+            🧊 Modelo 3D animado
+          </button>
+        </div>
+      )}
       <div className="mt-2">
         <RealisticViewer image={scene.image} title={scene.title}
           parts={scene.parts} selected={selected} onSelect={setSelected} />

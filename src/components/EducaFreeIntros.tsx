@@ -37,6 +37,8 @@ type FreeIntro = {
   };
   notThisCourse: string[];
   reviewNote?: string;
+  rebuilding?: boolean;
+  rebuildingNote?: string;
   statusLabel: string;
   waitlistLabel: string;
 };
@@ -173,6 +175,11 @@ function IntroCard({ intro }: { intro: FreeIntro }) {
         <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
           {intro.statusLabel}
         </span>
+        {intro.rebuilding && (
+          <span className="rounded-full border border-amber-400/60 bg-amber-400/10 px-2.5 py-1 text-[10px] font-black uppercase tracking-widest text-amber-200">
+            🏗️ Em reconstrução
+          </span>
+        )}
       </div>
       <h3 className="mt-3 text-lg font-black leading-snug text-white">{intro.title}</h3>
       <p className="mt-2 flex-1 text-sm leading-relaxed text-slate-300">{intro.objective}</p>
@@ -210,12 +217,22 @@ function IntroDetail({ intro }: { intro: FreeIntro }) {
           <span className="rounded-full bg-white/5 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-slate-300">
             {intro.statusLabel}
           </span>
+          {intro.rebuilding && (
+            <span className="rounded-full border border-amber-400/60 bg-amber-400/10 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-amber-200">
+              🏗️ Em reconstrução
+            </span>
+          )}
         </div>
         <h1 className="mt-4 text-3xl font-black leading-tight tracking-tight text-white font-display sm:text-5xl">
           {intro.title}
         </h1>
         {intro.subtitle && <p className="mt-2 text-sm font-bold text-slate-400">{intro.subtitle}</p>}
         <p className="mt-4 max-w-3xl text-base leading-relaxed text-slate-200">{intro.objective}</p>
+        {intro.rebuilding && intro.rebuildingNote && (
+          <p className="mt-4 rounded-2xl border border-amber-400/40 bg-amber-400/10 p-4 text-sm leading-relaxed text-amber-100">
+            🏗️ {intro.rebuildingNote}
+          </p>
+        )}
 
         <div className="mt-6 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-white/10 bg-black/25 p-4">

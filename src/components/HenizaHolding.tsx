@@ -394,8 +394,8 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
 
 
 /**
- * Cursos da HENIZA Art na EDUCA: pintura e fotografia, cursos
- * livres completos com prova final e certificado de conclusão.
+ * Cursos da HENIZA Art na EDUCA: pintura, fotografia, bordado e
+ * crochê, cursos livres em reconstrução (Onda 0) com prova final.
  * Catálogo de peças continua em desenvolvimento, sem peça inventada.
  */
 function ArtCourses({ color }: { color: string }) {
@@ -404,25 +404,25 @@ function ArtCourses({ color }: { color: string }) {
       title: 'Curso de pintura',
       name: 'Pintura Art — do olhar à obra',
       slug: 'pintura-art-do-olhar-a-obra',
-      text: 'Curso livre completo na HENIZA EDUCA: olhar e desenho, materiais baratos e segurança, cor, luz e valor, composição, pincelada, aquarela, acrílica, óleo, paisagem, natureza-morta, retrato, fotografia da obra, precificação, venda, exposição e direitos.',
+      text: 'Curso livre em reconstrução na HENIZA EDUCA: olhar e desenho, materiais baratos e segurança, cor, luz e valor, composição, pincelada, aquarela, acrílica, óleo, paisagem, natureza-morta, retrato, fotografia da obra, precificação, venda, exposição e direitos.',
     },
     {
       title: 'Curso de fotografia',
       name: 'Fotografia Art — do olhar ao portfólio',
       slug: 'fotografia-art-do-olhar-ao-portfolio',
-      text: 'Curso livre completo na HENIZA EDUCA: olhar e composição, luz, celular e câmera, exposição e foco, retrato, rua e documental, foto de produto para oficina e artesanato, edição honesta, cor, narrativa, portfólio, direitos de imagem, precificação e venda.',
+      text: 'Curso livre em reconstrução na HENIZA EDUCA: olhar e composição, luz, celular e câmera, exposição e foco, retrato, rua e documental, foto de produto para oficina e artesanato, edição honesta, cor, narrativa, portfólio, direitos de imagem, precificação e venda.',
     },
     {
       title: 'Curso de bordado',
       name: 'Bordado Art — do risco à peça',
       slug: 'bordado-art-do-risco-a-peca',
-      text: 'Curso livre completo na HENIZA EDUCA: materiais, risco e desenho, pontos essenciais, bordado livre, ponto cruz, cor e linha, acabamento, peças vendáveis, fotografia da peça, precificação, encomenda e direitos.',
+      text: 'Curso livre em reconstrução na HENIZA EDUCA: materiais, risco e desenho, pontos essenciais, bordado livre, ponto cruz, cor e linha, acabamento, peças vendáveis, fotografia da peça, precificação, encomenda e direitos.',
     },
     {
       title: 'Curso de crochê',
       name: 'Crochê Art — do fio à peça',
       slug: 'croche-art-do-fio-a-peca',
-      text: 'Curso livre completo na HENIZA EDUCA: materiais, fios e agulhas, correntinha e pontos base, leitura de receita e gráfico, aumentos e diminuições, peças planas e circulares, amigurumi, acabamento, precificação, encomenda e fotografia da peça.',
+      text: 'Curso livre em reconstrução na HENIZA EDUCA: materiais, fios e agulhas, correntinha e pontos base, leitura de receita e gráfico, aumentos e diminuições, peças planas e circulares, amigurumi, acabamento, precificação, encomenda e fotografia da peça.',
     },
   ];
   return (
@@ -439,9 +439,11 @@ function ArtCourses({ color }: { color: string }) {
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
             {c.name}: {c.text} Prova final e certificado de conclusão — curso livre, sem diploma.
+            Em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e
+            didática aprofundada); introdução gratuita aberta e acesso de aluno mantido.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Art • no ar
+            HENIZA EDUCA • trilha Art • 🏗️ em reconstrução
           </p>
           <a
             href={`https://educa.heniza.com/introducoes/${c.slug}`}
@@ -460,7 +462,7 @@ function ArtCourses({ color }: { color: string }) {
 
 /**
  * Curso da HENIZA SANTÉ na EDUCA: gestão de clínica de estética,
- * curso livre completo com prova final e certificado de conclusão.
+ * curso livre em reconstrução (Onda 0) com prova final.
  * Produto SANTÉ segue em desenvolvimento, sem invenção.
  */
 function SanteCourse({ color }: { color: string }) {
@@ -475,8 +477,8 @@ function SanteCourse({ color }: { color: string }) {
           Curso de gestão para clínicas de estética <span style={{ color }}>SANTÉ</span>
         </p>
         <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          Gestão para Clínicas de Estética SANTÉ — do portão ao lixo: curso livre completo
-          na HENIZA EDUCA, com chegada e acessibilidade, agenda, triagem e anamnese,
+          Gestão para Clínicas de Estética SANTÉ — do portão ao lixo: curso livre em
+          reconstrução na HENIZA EDUCA, com chegada e acessibilidade, agenda, triagem e anamnese,
           consentimento, prontuário e LGPD, avaliação sem promessa, salas e fluxo
           limpo-sujo, biossegurança, esterilização, estoque e rastreabilidade, equipamentos,
           equipe e escopos, precificação e contratos, marketing ético, intercorrências,
@@ -570,12 +572,12 @@ function CultCatalog({ color }: { color: string }) {
             Curso de música <span style={{ color }}>Cult</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Música Cult — da ideia ao lançamento: curso livre completo na HENIZA EDUCA,
+            Música Cult — da ideia ao lançamento: curso livre em reconstrução na HENIZA EDUCA,
             com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz,
             mix/master, direitos e carreira. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • no ar
+            HENIZA EDUCA • trilha Cult • 🏗️ em reconstrução
           </p>
           <a
             href="https://educa.heniza.com/introducoes/musica-cult-da-ideia-ao-lancamento"
@@ -595,13 +597,13 @@ function CultCatalog({ color }: { color: string }) {
             Curso de teoria musical <span style={{ color }}>Cult</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Teoria Musical Cult — do som ao arranjo: curso livre completo e separado
+            Teoria Musical Cult — do som ao arranjo: curso livre em reconstrução, separado
             do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos,
             escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia
             brasileira aplicada ao Sonora. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • no ar
+            HENIZA EDUCA • trilha Cult • 🏗️ em reconstrução
           </p>
           <a
             href="https://educa.heniza.com/introducoes/teoria-musical-cult-do-som-ao-arranjo"

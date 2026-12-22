@@ -196,9 +196,16 @@ export const COURSE_SCENES: Record<string, CourseScene> = {
 
 };
 
-export const sceneForCourse = (courseId: string): string =>
+/**
+ * Cena fotográfica padrão de um curso conhecido — ou null.
+ * Curso desconhecido NÃO ganha cena de recepção disfarçada (armadilha
+ * corrigida na Onda 0): quem chama decide o que mostrar sem cena
+ * (ilustração da seção / modelo 3D registrado), nunca arte errada.
+ */
+export const sceneForCourse = (courseId: string): string | null =>
   courseId.startsWith('eletrica') || courseId.startsWith('diagnostico') ? 'motor'
   : courseId.startsWith('freios') ? 'freio'
   : courseId.startsWith('suspensao') ? 'suspensao'
   : courseId.startsWith('prova') ? 'bancada'
-  : 'recepcao';
+  : courseId.startsWith('recepcao') ? 'recepcao'
+  : null;
