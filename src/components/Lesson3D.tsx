@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Maximize2, Pause, Play, RotateCcw, Scan, Split } from 'lucide-react';
+import { CULT_3D_MODELS } from './lesson3dCultModels';
 
 /**
  * Motor 3D didático da HENIZA EDUCA (Canvas 2D, sem biblioteca pesada,
@@ -91,6 +92,9 @@ export function registerLesson3DModel(model: Lesson3DModel): Lesson3DModel {
   REGISTRY.set(model.key, model);
   return model;
 }
+
+// Modelos da Cult (Onda 1): piano, mixer/palco, microfone, banda.
+CULT_3D_MODELS.forEach(registerLesson3DModel);
 
 export const lesson3DModel = (key?: string | null): Lesson3DModel | null =>
   (key && REGISTRY.get(key)) || null;

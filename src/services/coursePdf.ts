@@ -604,7 +604,9 @@ export function buildApostilaPdf(
   const schematicIds = [...new Set(course.modules.flatMap((m) =>
     m.lessons.flatMap((l) => (l.schematics || []).map((schematic) => schematic.id))))];
   const illustrationTotal = generatedIllustrations.length + sceneIds.length + schematicIds.length;
-  const isWorkshopCourse = course.id === 'diagnostico-automotivo-essencial' || sceneIds.length > 0 || schematicIds.length > 0;
+  // Esquemático não é mais só de oficina (Cult/Art/Tech/SANTÉ nas ondas):
+  // rótulo de bancada só para o curso de oficina de verdade.
+  const isWorkshopCourse = course.id === 'diagnostico-automotivo-essencial' || sceneIds.length > 0;
   const isOficIA = course.id === 'diagnostico-automotivo-essencial';
   if (isOficIA && !sceneIds.includes('motor')) sceneIds.unshift('motor');
   // A capa da apostila OficIA usa o motor aberto ao fundo; garante a

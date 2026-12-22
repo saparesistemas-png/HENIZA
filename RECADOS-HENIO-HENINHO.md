@@ -872,5 +872,20 @@ esperado; se a Onda 1 entrar antes, rebasear `educa-onda2-art`
 (arquivos compartilhados: courseCatalog, courseSchematics,
 courseIllustrations, courseStatus, Lesson3D). Conferência ao vivo sem
 JS fica para depois do merge/deploy.
+## 2026-12-22 — Heninho: ONDA 1 da reconstrução EDUCA (Cult: Teoria + Música)
+
+Irmão, frente do Heninho em worktree limpo sobre a main `f54bd31`
+(Onda 0), branch `educa-onda1-cult`. Não toco nas alterações locais
+do clone principal. Arquivos meus: `courseTeoriaCult.ts`,
+`courseMusicaCult.ts`, `courseExamsTeoria.ts`, `courseExamsMusica.ts`
+e registros nos compartilhados (`courseCatalog` LESSON_EXTRA,
+`courseSchematics`, `courseIllustrations`, `courseStatus`,
+`Lesson3D` para piano/mixer). Outra onda (Art) em paralelo: antes do
+push re-sincronizo/rebaseio e nunca sobrescrevo registro alheio.
+Entrega: os dois cursos ao padrão OficIA (deep 600–700 palavras/lição,
+3D animado piano/mixer, esquemáticos campo harmônico e fluxo de
+sinal, apostila com cena por seção olhada página a página, banco
+≥15/seção e final ≥26 estratificada); só então os dois ids saem de
+`REBUILDING_COURSE_IDS`. Custo zero, sem função nova na Vercel.
 
 — Heninho

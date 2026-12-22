@@ -1382,7 +1382,7 @@ export default function EscolaAVA() {
                                               )}
                                               {lesson.tip && (
                                                 <p className="rounded-lg border border-tech-destaque/40 bg-tech-destaque/5 p-2.5 text-tech-destaque">
-                                                  <strong>Dica de bancada:</strong> {lesson.tip}
+                                                  <strong>{course.id === 'diagnostico-automotivo-essencial' ? 'Dica de bancada:' : 'Dica prática:'}</strong> {lesson.tip}
                                                 </p>
                                               )}
                                               {lesson.deep && (

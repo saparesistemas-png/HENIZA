@@ -37,10 +37,10 @@ const TRAILS = [
   },
   {
     door: 'Cult · Música e Teoria',
-    badge: 'em reconstrução',
+    badge: 'no padrão HENIZA',
     color: '#E879F9',
     ready: true,
-    text: 'Dois cursos livres em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e didática aprofundada): Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.',
+    text: 'Dois cursos livres no padrão HENIZA (cena 3D animada, esquemático interativo, apostila desenhada seção a seção e didática aprofundada): Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes e campo harmônico, cadências, leitura, ditado de ouvido e harmonia brasileira) e Música Cult — da ideia ao lançamento (semente, melodia e harmonia, letra, forma, arranjo humanizado, voz, produção dirigida com ferramenta — Sonora em desenvolvimento, sem promessa de distribuição automática —, mix/master, direitos, lançamento honesto e carreira), com avaliação por seção, prova final e certificado de conclusão.',
   },
   {
     door: 'Art · Pintura, Fotografia, Bordado e Crochê',

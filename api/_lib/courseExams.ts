@@ -498,6 +498,9 @@ const shuffleOptions = (question: ExamQuestion): ExamQuestion => {
 
 /**
  * Questões de uma tentativa nova. Seção: 5 do banco. Final: 10.
+ * Cult (Teoria/Música, Onda 1): banco de cenário 15/seção e 30 na
+ * final, sorteio estratificado (seção 2+2+1 das duas lições; final
+ * uma por seção, cobrindo o curso inteiro).
  * Final do OficIA (curso completo) é estratificada a cada tentativa:
  * 6 integrativas antigas + 1 comercial/jurídico + 2 de elétrica
  * moderna (1 de segurança obrigatória) + 1 de sistemas/operação,
@@ -551,6 +554,27 @@ export function pickExamQuestions(
     const rest = shuffled(bank.filter((x) => !x.redLine));
     const redTake = Math.min(kind === 'final' ? 3 : 2, reds.length, take);
     picked = shuffled([...reds.slice(0, redTake), ...rest.slice(0, take - redTake)]);
+  } else if (courseId === THEORY_COURSE_ID || courseId === MUSIC_COURSE_ID) {
+    // Cult (Onda 1): banco de cenário com sorteio estratificado.
+    // Seção: 5 questões do banco de 15, sempre das duas lições (2+2+1).
+    // Final: 10 questões do banco de 30, uma por seção do curso —
+    // cobre o curso inteiro a cada tentativa, sem repetir questão.
+    if (kind === 'section') {
+      const byLesson = new Map<string, ExamQuestion[]>();
+      for (const q of bank) byLesson.set(q.lessonId, [...(byLesson.get(q.lessonId) || []), q]);
+      const groups = [...byLesson.values()].map((g) => shuffled(g));
+      const base = groups.flatMap((g) => g.slice(0, 2));
+      const rest = shuffled(groups.flatMap((g) => g.slice(2)));
+      picked = shuffled([...base, ...rest.slice(0, Math.max(0, 5 - base.length))]).slice(0, 5);
+    } else {
+      const bySection = new Map<number, ExamQuestion[]>();
+      for (const q of bank) {
+        const num = Number(q.lessonId.replace(/\D/g, '')) || 1;
+        const section = Math.floor((num - 1) / 2);
+        bySection.set(section, [...(bySection.get(section) || []), q]);
+      }
+      picked = shuffled([...bySection.values()].map((g) => shuffled(g)[0]).filter(Boolean));
+    }
   } else {
     const take = kind === 'final' ? Math.min(10, bank.length) : Math.min(5, bank.length);
     picked = shuffled(bank).slice(0, take);

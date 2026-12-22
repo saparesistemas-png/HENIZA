@@ -7,6 +7,8 @@
  * AVA e é rasterizada para entrar embutida na apostila em PDF.
  */
 
+import { CULT_MOTIFS } from './courseIllustrationsCult';
+
 export type CourseIllustrationSpec = {
   id: string;
   courseId: string;
@@ -52,16 +54,16 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
     'sistemas-e-operacao-freio-completo-motor-cambio-e-equipe': ['project', 'Sistema inteiro, equipe e operação', 'Freio completo, motor, câmbio e equipe funcionam como sistema: setor, prova e entrega encadeados.', 'Sistema completo', 'Equipe por setor', 'Operação encadeada'],
   },
   'musica-cult-da-ideia-ao-lancamento': {
-    'fundamentos-ouvido-notas-e-ritmo': ['wave', 'Ouvido, notas e pulso', 'Altura, duração e groove são a matéria-prima: primeiro escute, depois nomeie.', 'Nota e intervalo', 'Pulso firme', 'Groove no corpo'],
-    'harmonia-acordes-que-conversam': ['harmony', 'Acordes que conversam', 'O campo harmônico mostra quais acordes pertencem à casa e onde nasce a tensão.', 'Acorde da casa', 'Tensão', 'Resolução'],
-    'melodia-e-forma-o-que-fica-na-cabeca': ['melody', 'Motivo que fica na cabeça', 'Frase curta, pergunta e resposta e um clímax bem colocado fazem a melodia grudar.', 'Motivo curto', 'Pergunta e resposta', 'Clímax'],
-    'letra-tema-hook-e-metrica': ['lyric', 'Hook, métrica e imagem', 'Tema claro, refrão cantável e palavras que cabem na respiração sustentam a letra.', 'Tema', 'Hook cantável', 'Métrica natural'],
-    'arranjo-humanizado-banda-nao-loop': ['band', 'Banda tocando junta, não loop robótico', 'Cada instrumento tem função; dinâmica e respiração fazem o arranjo parecer humano.', 'Função de cada um', 'Dinâmica', 'Respiração'],
-    'producao-no-sonora-dirigir-a-ferramenta': ['studio', 'Dirigir a produção com ficha clara', 'Gênero, andamento, estrutura e referência viram pedido que a ferramenta entende.', 'Ficha de produção', 'Pedido claro', 'Tomada escolhida'],
-    'voz-interpretacao-e-gravacao': ['voice', 'Voz com intenção e dicção', 'Respiração, articulação e emoção colocam a palavra na frente do arranjo.', 'Respiração', 'Dicção clara', 'Intenção'],
-    'mix-e-master-acabamento-profissional': ['mixer', 'Mix equilibra, master entrega', 'Panorama, equalização e loudness deixam a música pronta sem esmagar a dinâmica.', 'Equilíbrio', 'Espaço da voz', 'Loudness certo'],
-    'direitos-e-distribuicao-sem-promessa-falsa': ['rights', 'Autoria e distribuição sem promessa falsa', 'Crédito, registro e lançamento honesto protegem a obra e quem fez.', 'Autoria', 'Créditos', 'Lançamento honesto'],
-    'carreira-produto-preco-e-audiencia': ['career', 'Produto, preço e audiência', 'Encomenda com conta e constância de conteúdo transformam música em trabalho.', 'Produto claro', 'Preço com conta', 'Audiência fiel'],
+    'da-ideia-a-semente-criar-sem-esperar-inspiracao': ['cena-ideia', 'A ideia se guarda cantando no celular', 'Semente gravada na hora, com caderno ao lado: criar começa registrando, não esperando inspiração.', 'Semente gravada', 'Motivo que volta', 'Caderno de ideias'],
+    'melodia-e-harmonia-da-cancao': ['cena-melodia-harmonia', 'Melodia e harmonia conversando no piano', 'Motivo curto sobre a família do tom: a harmonia sustenta a emoção que a melodia desenha.', 'Motivo curto', 'Acorde da casa', 'Baixo que conta'],
+    'letra-tema-hook-e-metrica': ['cena-letra', 'Hook escrito, letra que cabe na boca', 'Tema claro, refrão cantável e métrica conferida em voz alta antes de gravar.', 'Hook que gruda', 'Métrica natural', 'Revisão em voz alta'],
+    'forma-e-energia-verso-pre-refrao-refrao-e-ponte': ['cena-forma', 'Forma é arquitetura de energia', 'Verso contido, pré que levanta, refrão que entrega e ponte que contrasta.', 'Verso contido', 'Refrão que entrega', 'Ponte de contraste'],
+    'arranjo-humanizado-banda-nao-loop': ['cena-arranjo', 'Banda tocando junta, cada um com função', 'Base, harmonia, ritmo e cor em volta da voz: arranjo humano respira e varia.', 'Harmonia e cor', 'Ritmo e energia', 'Cama e textura'],
+    'voz-interpretacao-e-gravacao': ['cena-voz', 'Voz perto do microfone, sala tratada', 'Interpretação com intenção, pop filter e retorno no fone: a palavra na frente.', 'Intenção na voz', 'Pop filter', 'Distância certa'],
+    'producao-com-ferramenta-dirigir-nao-sortear': ['cena-producao', 'Dirigir a produção com ficha e tomada comparada', 'Ficha escrita, tomadas A/B e correção de uma variável por vez — sem promessa falsa.', 'Tomadas A/B', 'Escuta de referência', 'Ficha de produção'],
+    'mix-e-master-acabamento-profissional': ['cena-mix', 'Mix equilibra, master entrega', 'Faders, EQ e loudness conferidos em caixa, fone e celular, sem esmagar a dinâmica.', 'Caixa de referência', 'Equilíbrio da voz', 'Faders com função'],
+    'direitos-e-lancamento-sem-promessa-falsa': ['cena-direitos', 'Autoria assinada e crédito claro', 'Obra com dono, créditos completos e lançamento honesto pelos canais reais.', 'Obra registrada', 'Autoria clara', 'Assinatura e créditos'],
+    'carreira-produto-preco-e-audiencia': ['cena-carreira', 'Palco pequeno, audiência de verdade', 'Produto claro, preço com conta e constância: carreira se constrói lançamento a lançamento.', 'Artista no palco', 'Produto entregue', 'Audiência que volta'],
   },
   'pintura-art-do-olhar-a-obra': {
     'olhar-e-desenho-ver-antes-de-pintar': ['cena-desenho', 'Ver formas grandes antes do detalhe', 'Contorno, proporção e espaço negativo organizam o desenho antes da tinta.', 'Forma grande', 'Proporção', 'Espaço negativo'],
@@ -90,16 +92,16 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
     'direitos-precificacao-e-venda': ['visor-direitos', 'Direito de imagem e preço com conta', 'Licença, contrato simples e entrega combinada evitam conflito depois da foto.', 'Licença clara', 'Contrato simples', 'Entrega combinada'],
   },
   'teoria-musical-cult-do-som-ao-arranjo': {
-    'som-e-notas-a-materia-da-musica': ['wave', 'Som tem altura, timbre e duração', 'A nota nasce de vibração: frequência vira altura, forma da onda vira timbre.', 'Altura', 'Timbre', 'Duração'],
-    'ritmo-e-compasso-o-tempo-desenhado': ['rhythm', 'Tempo desenhado em compassos', 'Pulso, subdivisão e síncope organizam onde cada som pisa.', 'Pulso', 'Subdivisão', 'Síncope'],
-    'intervalos-distancia-que-se-canta': ['interval', 'Intervalo é distância que se canta', 'Segunda, terça, quinta e oitava têm cor própria e função no ouvido.', 'Distância', 'Qualidade', 'Inversão'],
-    'escalas-mapas-de-clima': ['scale', 'Escala é mapa de clima', 'Graus, armadura e modos mostram quais notas combinam e que humor nasce.', 'Graus', 'Armadura', 'Modo e clima'],
-    'acordes-e-campo-harmonico': ['chord', 'Acorde nasce empilhando terças', 'Tríade, inversão e sétima formam o campo harmônico de cada tonalidade.', 'Tríade', 'Inversão', 'Campo harmônico'],
-    'cadencias-e-funcoes-a-harmonia-anda': ['cadence', 'Harmonia anda por funções', 'Repouso, caminho e tensão conduzem a frase até a resolução.', 'Repouso', 'Tensão', 'Resolução'],
-    'melodia-contorno-frase-e-motivo': ['melody', 'Melodia respira em frases', 'Contorno, motivo, nota de passagem e clímax fazem a linha cantar.', 'Contorno', 'Motivo', 'Clímax'],
-    'leitura-e-partitura-essencial': ['staff', 'Partitura essencial sem medo', 'Pauta, claves, figuras e cifra registram altura, tempo e harmonia.', 'Claves', 'Figuras', 'Cifra completa'],
-    'ouvido-ditado-e-reconhecimento': ['ear', 'Ouvido se treina com método', 'Ditado curto, baixo reconhecido e progressão cantada criam memória musical.', 'Ditado curto', 'Baixo', 'Progressão'],
-    'harmonia-brasileira-e-arranjo-no-sonora': ['band', 'Harmonia brasileira vira arranjo', 'Samba, bossa, sertanejo, gospel e blues pedem levada e harmonia próprias.', 'Sotaque do gênero', 'Levada', 'Ficha de arranjo'],
+    'som-e-notas-a-materia-da-musica': ['cena-som', 'Ouvir o som como matéria', 'Altura, timbre, intensidade e duração separados pelo ouvido antes de qualquer símbolo.', 'Fonte do som', 'Ouvido atento', 'Nota que sobe'],
+    'ritmo-e-compasso-o-tempo-desenhado': ['cena-ritmo', 'O tempo desenhado no corpo', 'Pulso, compasso e subdivisão sentidos na roda de percussão antes de contar no papel.', 'Tempo forte', 'Subdivisão na mão', 'Metrônomo confere'],
+    'intervalos-distancia-que-se-canta': ['cena-intervalo', 'Intervalo é distância que se canta', 'Do dó ao sol e à oitava: a distância medida no piano e reconhecida pela voz.', 'Nota de partida', 'Distância cantada', 'Nota de chegada'],
+    'escalas-mapas-de-clima': ['cena-escala', 'Escala é escada de clima', 'Grau a grau, com os passos curtos no lugar certo, até pousar na oitava.', 'Tônica, o chão', 'Passos curtos', 'Oitava, a chegada'],
+    'acordes-e-campo-harmonico': ['cena-campo', 'A família de acordes do tom', 'Sete casas, três maiores em destaque: quem mora no tom não harmoniza no chute.', 'Grau I, a casa', 'Grau IV, o caminho', 'Grau V, a tensão'],
+    'cadencias-e-funcoes-a-harmonia-anda': ['cena-cadencia', 'A harmonia anda e chega em casa', 'Repouso, caminho e tensão conduzindo a frase até a porta da resolução.', 'Repouso', 'Tensão', 'Resolução'],
+    'melodia-contorno-frase-e-motivo': ['cena-melodia-teoria', 'Melodia respira em frases', 'Contorno, motivo, pergunta e resposta e um clímax guardado para o lugar certo.', 'Motivo que fixa', 'Clímax guardado', 'Frase que responde'],
+    'leitura-e-partitura-essencial': ['cena-leitura', 'Partitura e cifra são mapa', 'Pauta na estante e cifra no quadro: registrar a ideia e comunicar com a banda.', 'Nota na pauta', 'Cifra completa', 'Instrumento em uso'],
+    'ouvido-ditado-e-reconhecimento': ['cena-ditado', 'Ditado com método, camada a camada', 'Pulso, ritmo, graus e baixo ouvidos em camadas e conferidos cantando.', 'Fonte do trecho', 'Ouvido treinado', 'Escrita conferida'],
+    'harmonia-brasileira-e-arranjo-no-sonora': ['cena-harmonia-br', 'Harmonia brasileira vira arranjo', 'Samba, bossa, sertanejo, gospel e blues com levada própria e ficha de arranjo.', 'Harmonia no violão', 'Voz protagonista', 'Levada da bateria'],
   },
   'bordado-art-do-risco-a-peca': {
     'materiais-e-preparo-tecido-linha-agulha-e-bastidor': ['hoop', 'Tecido tenso, linha certa, bastidor firme', 'Material simples e posto confortável evitam ponto torto e mão cansada.', 'Tecido firme', 'Agulha certa', 'Postura'],
@@ -490,6 +492,8 @@ type MotifFn = (p: Palette) => MotifResult;
 const R = (svg: string, points: Array<[number, number]> = [[250, 215], [480, 165], [710, 245]]): MotifResult => ({ svg, points });
 
 const MOTIFS: Record<string, MotifFn> = {
+  // Cult (Onda 1): artes de cena em courseIllustrationsCult.ts.
+  ...(CULT_MOTIFS as Record<string, MotifFn>),
   wave: (p) => R(
     circ(205, 285, 112, '#111827') + circ(205, 285, 86, '#1f2937') + circ(205, 285, 34, p.accent)
     + [58, 70, 82].map((r) => circ(205, 285, r, 'none', `stroke="${p.cream}" stroke-opacity=".22" stroke-width="3"`)).join('')
