@@ -1057,3 +1057,10 @@ financeiro intactos.
 Tael aprovou automatizar a entrega da Hotmart. Frente: api/_lib/educaFinanceAgent.ts (webhook dentro da função existente, sem função nova) + testes. Produto 9380267, R$ 127. Hottok só em variável de ambiente da Vercel.
 Webhook pronto na mesma função do agente financeiro; falta o Tael
 colar HOTMART_HOTTOK na Vercel e cadastrar a URL no painel Hotmart.
+
+## 2026-12-22 — Heninho: redeploy para HOTMART_HOTTOK entrar
+
+Tael colou HOTMART_HOTTOK na Vercel (Production). Este commit só
+dispara o redeploy de produção para a variável entrar no runtime
+do webhook Hotmart (educa.heniza.com/api/educa-finance). Nenhuma
+mudança de código. Falta cadastrar a URL no painel Hotmart.
