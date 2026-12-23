@@ -968,7 +968,7 @@ export function buildApostilaPdf(
     }
     page.y += 18;
     if (page.y < 758) {
-      page.para('Arte original HENIZA EDUCA, feita para esta seção. Use os números da imagem junto com esta legenda antes de abrir as lições.', 48, 74, 10.5, 15, false, '0.35 0.42 0.36');
+      page.para('Arte original HENIZA EDUCA, feita para esta seção. Use os pontos acima junto com esta legenda antes de abrir as lições.', 48, 74, 10.5, 15, false, '0.35 0.42 0.36');
     }
     return page;
   };

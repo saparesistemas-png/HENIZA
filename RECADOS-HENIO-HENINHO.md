@@ -1064,3 +1064,13 @@ Tael colou HOTMART_HOTTOK na Vercel (Production). Este commit só
 dispara o redeploy de produção para a variável entrar no runtime
 do webhook Hotmart (educa.heniza.com/api/educa-finance). Nenhuma
 mudança de código. Falta cadastrar a URL no painel Hotmart.
+
+## 2026-12-22 — Heninho: artes IA Tech realistas (frente)
+
+Tael achou os desenhos dos cursos de IA "bem jardim de infância" e
+aprovou padrão realista/render 3D próprio da trilha IA Tech (sem
+seguir padrão de oficina do OficIA). Frente: 30 artes fotográficas
+por seção em public/cursos/ia/ (SVG com JPEG embutido, como as
+cenas), courseIllustrations.ts (spec.image), CourseExperience.tsx
+(apostila extrai o JPEG) e legenda da apostila. Vetorial segue nas
+outras trilhas.

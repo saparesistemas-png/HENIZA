@@ -21,6 +21,10 @@ export type CourseIllustrationSpec = {
   caption: string;
   points: [string, string, string];
   family: string;
+  /** Arte realista (foto/render 3D) em public/, quando a trilha tem
+   *  padrão fotográfico próprio — hoje a IA Tech, aprovada pelo Tael
+   *  em 2026-12-22. Sem image, vale a arte vetorial em código. */
+  image?: string;
 };
 
 type Entry = [string, string, string, string, string, string];
@@ -221,6 +225,9 @@ export function illustrationForSection(
     id: `ilustracao-${courseId}-${slug}`,
     courseId, sectionIndex, sectionSlug: slug, motif: entry[0], title: entry[1], caption: entry[2],
     points: [entry[3], entry[4], entry[5]], family,
+    // IA Tech tem identidade própria realista/render 3D (não segue o
+    // padrão de oficina do OficIA): arte fotográfica por seção.
+    ...(family === 'ia' ? { image: `/cursos/ia/${entry[0]}.svg` } : {}),
   };
 }
 
@@ -1893,5 +1900,6 @@ export function illustrationSvg(spec: CourseIllustrationSpec): string {
 }
 
 export function illustrationDataUri(spec: CourseIllustrationSpec): string {
+  if (spec.image) return spec.image;
   return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(illustrationSvg(spec))}`;
 }

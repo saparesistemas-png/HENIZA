@@ -294,7 +294,11 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
                 arts[id] = { bytes, width: 1280, height: 800 };
               }),
               ...generated.map(async (spec) => {
-                const bytes = await rasterizeSvg(illustrationSvg(spec), 960, 600, 0.82);
+                // Arte realista (IA Tech): SVG de public/ com JPEG
+                // embutido, extraído direto; vetorial: rasteriza.
+                const bytes = spec.image
+                  ? await loadSceneArt(spec.image)
+                  : await rasterizeSvg(illustrationSvg(spec), 960, 600, 0.82);
                 arts[spec.id] = { bytes, width: 960, height: 600 };
               }),
             ]);
