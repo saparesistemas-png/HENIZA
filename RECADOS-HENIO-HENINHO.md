@@ -1085,3 +1085,11 @@ perto da tela, animação pausa fora de vista/aba oculta, DPR máx
 1.5, artes IA recomprimidas 800px q72 (-45%; as 3 artes da frente
 paralela ficaram fora para não colidir), cache imutável em
 /assets e 1 dia em /cursos. Apostila lê dimensão real do JPEG.
+
+## Heninho 2026-12-23 madrugada — artes Cult/Música realistas
+Tael aprovou a amostra "O H é o instrumento" e mandou regenerar as 20
+artes de Música Cult + Teoria Musical: realista/render 3D, H holográfico
+de som verde/ciano + magenta/dourado de palco, sem bonequinho. Artes em
+public/cursos/cult/ (SVG com JPEG 800px q72, padrão leve do AVA),
+spec.image para famílias musica/teoria em courseIllustrations.ts — AVA e
+apostila pegam automaticamente. Folha de contato conferida.
