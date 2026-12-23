@@ -1093,3 +1093,15 @@ de som verde/ciano + magenta/dourado de palco, sem bonequinho. Artes em
 public/cursos/cult/ (SVG com JPEG 800px q72, padrão leve do AVA),
 spec.image para famílias musica/teoria em courseIllustrations.ts — AVA e
 apostila pegam automaticamente. Folha de contato conferida.
+
+## Heninho 2026-12-23 madrugada — laboratório de ouvido Cult
+Tael mandou aplicar as sugestões da proposta de identidade musical e
+se superar. Entrou o interativo-assinatura "o curso escuta você"
+(src/components/MusicEarLab.tsx + src/services/musicEar.ts, testes em
+scripts/test-music-ear.ts): cantar intervalo com detecção de altura
+no aparelho (Teoria seção 3, Música seção 6), mapa harmônico vivo
+(Teoria seção 5, Música seção 2), tirar de ouvido em fatias
+(Teoria seção 9) e aberturas "comece ouvindo" nas 20 seções
+(ouvir→ver→tocar→nomear). Monta só perto da tela; microfone só com
+toque do aluno; nenhum áudio sai do navegador. Não colide com as
+artes Cult (arquivos separados, rebase sobre o lote 1/4).

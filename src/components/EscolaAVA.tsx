@@ -29,6 +29,7 @@ import {
 } from '../services/platform';
 import { ApostilaButton, CertificateActions, CourseIllustration, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { SchematicDiagram } from './CourseSchematic';
+import { MusicSectionLab } from './MusicEarLab';
 import { Lesson3DPanel, lesson3DModel } from './Lesson3D';
 import { isCourseRebuilding, REBUILDING_LABEL, REBUILDING_NOTE } from '../../api/_lib/courseStatus';
 import { SanteFinanceSimulator, SantePracticePanel, SanteSourcesBox } from './SanteP0';
@@ -1375,6 +1376,7 @@ export default function EscolaAVA() {
                                       </div>
                                     );
                                   })()}
+                                  <MusicSectionLab courseId={course.id} sectionIndex={mi} />
                                   <div className="mt-2 space-y-2">
                                     {mod.lessons.map((lesson) => {
                                       const done = Boolean(progressByLesson.get(lesson.id)?.completedAt);
