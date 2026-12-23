@@ -2471,14 +2471,14 @@ export const LESSON_SCHEMATICS: Record<string, string[]> = {
   'curso:croche-9': ['anatomia-ponto-croche'],
   // Onda 4 Tech IA: fluxo, dados, pipeline, governança e arquitetura.
   'curso:ia-bas-5': ['fluxo-prompt-verificacao'],
-  'curso:ia-bas-7': ['dados-privacidade-ia'],
+  'curso:ia-bas-13': ['dados-privacidade-ia'],
   'curso:ia-bas-17': ['agente-com-aprovacao'],
   'curso:ia-int-9': ['pipeline-dados-ferramenta-avaliacao'],
   'curso:ia-int-11': ['api-automacao-segura'],
   'curso:ia-int-14': ['eval-rubrica-linha-vermelha'],
   'curso:ia-adv-19': ['risco-controle-dono-evidencia'],
-  'curso:ia-adv-16': ['arquitetura-observabilidade-rollback'],
-  'curso:ia-adv-5': ['rag-permissao-fontes-eval'],
+  'curso:ia-adv-4': ['arquitetura-observabilidade-rollback'],
+  'curso:ia-adv-8': ['rag-permissao-fontes-eval'],
 };
 
 export const schematicsForLesson = (lessonId: string): CourseSchematic[] =>
