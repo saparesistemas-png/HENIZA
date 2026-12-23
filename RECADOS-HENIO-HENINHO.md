@@ -1114,3 +1114,17 @@ soma dos lançamentos). EDUCA completa segue R$ 397, cheio
 recalculado R$ 760 → R$ 820. Tudo na tabela central
 api/_lib/educaPrices.ts — /cursos, home, introduções e agente
 financeiro leem dela; termos não citam preço por curso.
+
+## Heninho 2026-12-23 madrugada — família de instrumentos Cult
+Tael aprovou construir Violão, Cavaquinho, Piano e Viola Caipira
+(R$ 127 cada no Pix, cheio futuro R$ 247): 12 seções × 2 lições,
+deep, banco 15/seção, final estratificada de 12 (uma por seção),
+certificado só no fim, curso livre sem MEC, apostila com 48 artes
+realistas "O H é o instrumento" (public/cursos/cult/violao-*,
+cavaco-*, piano-*, viola-*), laboratórios vivos novos
+(StringLab/PianoLab/ViolaLab: mapa clicável, afinação que escuta
+corda a corda, acordes conferidos nota a nota, teclado tocável,
+mapa vivo de afinações da viola, ritmos tocáveis), introduções
+grátis e venda aberta. Combo Cult redefinido: 6 cursos por
+R$ 347 (cheio R$ 702); EDUCA completa 14 cursos por R$ 597
+(cheio R$ 1.328), sem SANTÉ. Nenhuma função serverless nova.

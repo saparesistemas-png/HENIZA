@@ -30,6 +30,9 @@ import {
 import { ApostilaButton, CertificateActions, CourseIllustration, ExamPanel, InteractiveDiagram } from './CourseExperience';
 import { SchematicDiagram } from './CourseSchematic';
 import { MusicSectionLab } from './MusicEarLab';
+import { StringSectionLab } from './StringLab';
+import { PianoSectionLab } from './PianoLab';
+import { ViolaSectionLab } from './ViolaLab';
 import { Lesson3DPanel, lesson3DModel } from './Lesson3D';
 import { isCourseRebuilding, REBUILDING_LABEL, REBUILDING_NOTE } from '../../api/_lib/courseStatus';
 import { SanteFinanceSimulator, SantePracticePanel, SanteSourcesBox } from './SanteP0';
@@ -56,7 +59,7 @@ const STEP_LABELS = ['Sintoma', 'Teste', 'Prova', 'Causa'];
  *  da trilha. Curso fora do mapa cai em "Outros cursos", nunca some. */
 const COURSE_TRAILS: { label: string; color: string; ids: string[] }[] = [
   { label: 'Tech · Oficina e IA', color: '#00FF66', ids: ['diagnostico-automotivo-essencial', 'ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto', 'ia-tech-arquitetura-e-governanca'] },
-  { label: 'Cult · Música e Teoria', color: '#E879F9', ids: ['musica-cult-da-ideia-ao-lancamento', 'teoria-musical-cult-do-som-ao-arranjo'] },
+  { label: 'Cult · Música, Teoria e instrumentos', color: '#E879F9', ids: ['musica-cult-da-ideia-ao-lancamento', 'teoria-musical-cult-do-som-ao-arranjo', 'violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'] },
   { label: 'Art · Pintura, Fotografia, Bordado e Crochê', color: '#FB923C', ids: ['pintura-art-do-olhar-a-obra', 'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca', 'croche-art-do-fio-a-peca'] },
   { label: 'SANTÉ · Gestão de clínicas de estética', color: '#2DD4BF', ids: ['gestao-clinicas-estetica-sante-do-portao-ao-lixo'] },
 ];
@@ -102,7 +105,8 @@ function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons
   const arte = ['curso:pintura-', 'curso:fotografia-', 'curso:bordado-', 'curso:croche-'].some((p) => lesson.id.startsWith(p));
   const sante = lesson.id.startsWith('curso:estetica-');
   const ia = lesson.id.startsWith('curso:ia-');
-  const aluno = musica || arte || ia || sante || lesson.id.startsWith('curso:teoria-');
+  const aluno = musica || arte || ia || sante || lesson.id.startsWith('curso:teoria-')
+    || ['curso:violao-', 'curso:cavaco-', 'curso:piano-', 'curso:viola-'].some((p) => lesson.id.startsWith(p));
   const head = 'text-xs font-black uppercase tracking-wide text-tech-destaque';
   return (
     <div className="space-y-4">
@@ -1377,6 +1381,9 @@ export default function EscolaAVA() {
                                     );
                                   })()}
                                   <MusicSectionLab courseId={course.id} sectionIndex={mi} />
+                                  <StringSectionLab courseId={course.id} sectionIndex={mi} />
+                                  <PianoSectionLab courseId={course.id} sectionIndex={mi} />
+                                  <ViolaSectionLab courseId={course.id} sectionIndex={mi} />
                                   <div className="mt-2 space-y-2">
                                     {mod.lessons.map((lesson) => {
                                       const done = Boolean(progressByLesson.get(lesson.id)?.completedAt);

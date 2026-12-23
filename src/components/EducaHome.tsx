@@ -21,6 +21,10 @@ const FREE_INTROS = [
   { trail: 'Tech', title: 'IA Tech — arquitetura e governança', slug: 'ia-tech-arquitetura-e-governanca' },
   { trail: 'Cult', title: 'Música Cult — da ideia ao lançamento', slug: 'musica-cult-da-ideia-ao-lancamento' },
   { trail: 'Cult', title: 'Teoria Musical Cult — do som ao arranjo', slug: 'teoria-musical-cult-do-som-ao-arranjo' },
+  { trail: 'Cult', title: 'Violão Cult — da madeira ao som', slug: 'violao-cult-da-madeira-ao-som' },
+  { trail: 'Cult', title: 'Cavaquinho Cult — da madeira à roda', slug: 'cavaquinho-cult-da-madeira-a-roda' },
+  { trail: 'Cult', title: 'Piano Cult — da madeira ao som', slug: 'piano-cult-da-madeira-ao-som' },
+  { trail: 'Cult', title: 'Viola Caipira Cult — da madeira ao som', slug: 'viola-caipira-cult-da-madeira-ao-som' },
   { trail: 'Art', title: 'Pintura Art — do olhar à obra', slug: 'pintura-art-do-olhar-a-obra' },
   { trail: 'Art', title: 'Fotografia Art — do olhar ao portfólio', slug: 'fotografia-art-do-olhar-ao-portfolio' },
   { trail: 'Art', title: 'Bordado Art — do risco à peça', slug: 'bordado-art-do-risco-a-peca' },
@@ -37,11 +41,11 @@ const TRAILS = [
     text: 'OficIA — da recepção à entrega está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) foi reconstruída para o mesmo padrão e está à venda no Pix, com introdução gratuita aberta.',
   },
   {
-    door: 'Cult · Música e Teoria',
+    door: 'Cult · Música, Teoria e instrumentos',
     badge: 'no padrão HENIZA',
     color: '#E879F9',
     ready: true,
-    text: 'Dois cursos livres no padrão HENIZA (cena 3D animada, esquemático interativo, apostila desenhada seção a seção e didática aprofundada): Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes e campo harmônico, cadências, leitura, ditado de ouvido e harmonia brasileira) e Música Cult — da ideia ao lançamento (semente, melodia e harmonia, letra, forma, arranjo humanizado, voz, produção dirigida com ferramenta — Sonora em desenvolvimento, sem promessa de distribuição automática —, mix/master, direitos, lançamento honesto e carreira), com avaliação por seção, prova final e certificado de conclusão.',
+    text: 'Seis cursos livres no padrão HENIZA: Música Cult — da ideia ao lançamento e Teoria Musical Cult — do som ao arranjo, com laboratório de ouvido que escuta você cantar; e a família de instrumentos da madeira ao som — Violão, Cavaquinho, Piano e Viola Caipira — que ensina madeira, peças, encordoamento e manutenção dentro do método de tocar, com mapa clicável, afinação que escuta corda a corda no aparelho, acordes conferidos e ritmos brasileiros tocáveis. Apostila com arte realista por seção, avaliação por seção, prova final e certificado de conclusão. Sonora segue em desenvolvimento, sem promessa de distribuição automática.',
   },
   {
     door: 'Art · Pintura, Fotografia, Bordado e Crochê',
@@ -97,7 +101,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               href="/introducoes"
               className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-[#FACC15]/60 px-6 py-3.5 text-sm font-black uppercase tracking-wider text-[#FACC15] transition hover:bg-[#FACC15]/10"
             >
-              <BookOpen className="h-5 w-5" /> Introduções gratuitas dos 11 cursos
+              <BookOpen className="h-5 w-5" /> Introduções gratuitas dos 15 cursos
             </a>
           </div>
           <div className="mt-3">

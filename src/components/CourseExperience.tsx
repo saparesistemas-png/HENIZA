@@ -159,7 +159,7 @@ export function ExamPanel({
       </div>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
         {kind === 'final'
-          ? '10 questões de todo o curso. Aprovando com 60 ou mais, o certificado HENIZA EDUCA é liberado para imprimir e compartilhar.'
+          ? `${ ['violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'].includes(course.id) ? 12 : 10 } questões de todo o curso, uma por seção. Aprovando com 60 ou mais, o certificado HENIZA EDUCA é liberado para imprimir e compartilhar.`
           : '5 questões sorteadas do banco desta seção. Com 60 ou mais você avança; abaixo disso, revise as lições indicadas — após duas reprovações, espera de 10 minutos.'}
       </p>
       {passed && !result && (

@@ -572,12 +572,12 @@ function CultCatalog({ color }: { color: string }) {
             Curso de música <span style={{ color }}>Cult</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Música Cult — da ideia ao lançamento: curso livre em reconstrução na HENIZA EDUCA,
+            Música Cult — da ideia ao lançamento: curso livre na HENIZA EDUCA, R$ 97 no Pix,
             com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz,
             mix/master, direitos e carreira. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • 🏗️ em reconstrução
+            HENIZA EDUCA • trilha Cult • à venda no Pix
           </p>
           <a
             href="https://educa.heniza.com/introducoes/musica-cult-da-ideia-ao-lancamento"
@@ -597,16 +597,108 @@ function CultCatalog({ color }: { color: string }) {
             Curso de teoria musical <span style={{ color }}>Cult</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Teoria Musical Cult — do som ao arranjo: curso livre em reconstrução, separado
+            Teoria Musical Cult — do som ao arranjo: curso livre, R$ 97 no Pix, separado
             do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos,
             escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia
             brasileira aplicada ao Sonora. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • 🏗️ em reconstrução
+            HENIZA EDUCA • trilha Cult • à venda no Pix
           </p>
           <a
             href="https://educa.heniza.com/introducoes/teoria-musical-cult-do-som-ao-arranjo"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Ver introdução gratuita — educa.heniza.com
+          </a>
+        </div>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Violão Cult — da madeira ao som
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Madeira, nylon ou aço, encordoamento, troca de cordas, afinação que escuta corda a corda, acordes sonoros e ritmos brasileiros. Prova final e certificado de conclusão.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Cult • à venda no Pix
+          </p>
+          <a
+            href="https://educa.heniza.com/introducoes/violao-cult-da-madeira-ao-som"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Ver introdução gratuita — educa.heniza.com
+          </a>
+        </div>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Cavaquinho Cult — da madeira à roda
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Afinação D-G-B-D que escuta, palhetada que não para, levadas de samba e pagode e harmonia por função. Prova final e certificado de conclusão.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Cult • à venda no Pix
+          </p>
+          <a
+            href="https://educa.heniza.com/introducoes/cavaquinho-cult-da-madeira-a-roda"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Ver introdução gratuita — educa.heniza.com
+          </a>
+        </div>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Piano Cult — da madeira ao som
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Anatomia, acústico ou digital com critério, teclado tocável que confere, duas mãos sem travar e ritmos brasileiros. Prova final e certificado de conclusão.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Cult • à venda no Pix
+          </p>
+          <a
+            href="https://educa.heniza.com/introducoes/piano-cult-da-madeira-ao-som"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+            style={{ backgroundColor: color }}
+          >
+            Ver introdução gratuita — educa.heniza.com
+          </a>
+        </div>
+        <div
+          className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+          style={{ borderColor: `${color}66` }}
+        >
+          <p className="text-base font-black text-white font-display">
+            Viola Caipira Cult — da madeira ao som
+          </p>
+          <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Todas as afinações num curso só com mapa vivo: cebolão, rio abaixo, boiadeira e afinação que escuta as dez cordas. Prova final e certificado de conclusão.
+          </p>
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+            HENIZA EDUCA • trilha Cult • à venda no Pix
+          </p>
+          <a
+            href="https://educa.heniza.com/introducoes/viola-caipira-cult-da-madeira-ao-som"
             target="_blank"
             rel="noopener noreferrer"
             className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"

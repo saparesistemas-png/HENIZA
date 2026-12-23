@@ -4,12 +4,18 @@
  * Preço de lançamento no Pix; preço cheio futuro é âncora verdadeira
  * (entra em vigor ao fim do lançamento). SANTÉ tem preço definido
  * mas NÃO está à venda até reconstrução + revisão terminarem.
- * Combo EDUCA completa: 10 cursos prontos (9 novos +
+ * Combo EDUCA completa: 14 cursos prontos (13 novos +
  * OficIA), sem SANTÉ — dito na tela.
  * 2026-12-23: Tael subiu Música e Teoria para R$ 97 (cheio
  * futuro R$ 197, padrão da trilha) e combo Cult para R$ 147
  * (cheio = soma dos lançamentos, R$ 194); EDUCA completa
  * segue R$ 397, cheio recalculado para R$ 820 (soma nova).
+ * 2026-12-23: família de instrumentos Cult aprovada pelo Tael —
+ * Violão, Cavaquinho, Piano e Viola Caipira a R$ 127 cada (cheio
+ * futuro R$ 247). Combo Cult redefinido com coerência: 6 cursos
+ * (Música + Teoria + 4 instrumentos) por R$ 347, cheio = soma dos
+ * lançamentos (R$ 702). EDUCA completa passa a 14 cursos por
+ * R$ 597, cheio = soma dos lançamentos (R$ 1.328).
  */
 
 export type EducaProduct = {
@@ -39,6 +45,14 @@ export const EDUCA_PRODUCTS: EducaProduct[] = [
     courseIds: ['musica-cult-da-ideia-ao-lancamento'], priceCents: 9700, fullPriceCents: 19700, sellable: true },
   { id: 'teoria-musical-cult-do-som-ao-arranjo', title: 'Teoria Musical Cult — do som ao arranjo', trail: 'Cult',
     courseIds: ['teoria-musical-cult-do-som-ao-arranjo'], priceCents: 9700, fullPriceCents: 19700, sellable: true },
+  { id: 'violao-cult-da-madeira-ao-som', title: 'Violão Cult — da madeira ao som', trail: 'Cult',
+    courseIds: ['violao-cult-da-madeira-ao-som'], priceCents: 12700, fullPriceCents: 24700, sellable: true },
+  { id: 'cavaquinho-cult-da-madeira-a-roda', title: 'Cavaquinho Cult — da madeira à roda', trail: 'Cult',
+    courseIds: ['cavaquinho-cult-da-madeira-a-roda'], priceCents: 12700, fullPriceCents: 24700, sellable: true },
+  { id: 'piano-cult-da-madeira-ao-som', title: 'Piano Cult — da madeira ao som', trail: 'Cult',
+    courseIds: ['piano-cult-da-madeira-ao-som'], priceCents: 12700, fullPriceCents: 24700, sellable: true },
+  { id: 'viola-caipira-cult-da-madeira-ao-som', title: 'Viola Caipira Cult — da madeira ao som', trail: 'Cult',
+    courseIds: ['viola-caipira-cult-da-madeira-ao-som'], priceCents: 12700, fullPriceCents: 24700, sellable: true },
   { id: 'pintura-art-do-olhar-a-obra', title: 'Pintura Art — do olhar à obra', trail: 'Art',
     courseIds: ['pintura-art-do-olhar-a-obra'], priceCents: 6700, fullPriceCents: 12700, sellable: true },
   { id: 'fotografia-art-do-olhar-ao-portfolio', title: 'Fotografia Art — do olhar ao portfólio', trail: 'Art',
@@ -56,21 +70,26 @@ export const EDUCA_PRODUCTS: EducaProduct[] = [
     courseIds: ['ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto',
       'ia-tech-arquitetura-e-governanca'],
     priceCents: 19700, fullPriceCents: 29100, sellable: true, combo: true },
-  { id: 'combo-trilha-cult', title: 'Combo Trilha Cult (Música + Teoria Musical)', trail: 'Cult',
-    courseIds: ['musica-cult-da-ideia-ao-lancamento', 'teoria-musical-cult-do-som-ao-arranjo'],
-    priceCents: 14700, fullPriceCents: 19400, sellable: true, combo: true },
+  { id: 'combo-trilha-cult', title: 'Combo Trilha Cult (6 cursos: Música, Teoria, Violão, Cavaquinho, Piano e Viola)', trail: 'Cult',
+    courseIds: ['musica-cult-da-ideia-ao-lancamento', 'teoria-musical-cult-do-som-ao-arranjo',
+      'violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda',
+      'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'],
+    priceCents: 34700, fullPriceCents: 70200, sellable: true, combo: true,
+    note: 'Música e Teoria mais a família de instrumentos da madeira ao som: violão, cavaquinho, piano e viola caipira, todos com laboratório que escuta.' },
   { id: 'combo-trilha-art', title: 'Combo Trilha Art (Pintura, Fotografia, Bordado e Crochê)', trail: 'Art',
     courseIds: ['pintura-art-do-olhar-a-obra', 'fotografia-art-do-olhar-ao-portfolio',
       'bordado-art-do-risco-a-peca', 'croche-art-do-fio-a-peca'],
     priceCents: 16700, fullPriceCents: 23800, sellable: true, combo: true },
-  { id: 'combo-educa-completa', title: 'EDUCA completa (10 cursos)', trail: 'EDUCA',
+  { id: 'combo-educa-completa', title: 'EDUCA completa (14 cursos)', trail: 'EDUCA',
     courseIds: [OFICIA_COURSE_ID, 'ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto',
       'ia-tech-arquitetura-e-governanca', 'musica-cult-da-ideia-ao-lancamento',
-      'teoria-musical-cult-do-som-ao-arranjo', 'pintura-art-do-olhar-a-obra',
+      'teoria-musical-cult-do-som-ao-arranjo', 'violao-cult-da-madeira-ao-som',
+      'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som',
+      'viola-caipira-cult-da-madeira-ao-som', 'pintura-art-do-olhar-a-obra',
       'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca',
       'croche-art-do-fio-a-peca'],
-    priceCents: 39700, fullPriceCents: 82000, sellable: true, combo: true,
-    note: 'Inclui o curso OficIA — da recepção à entrega e os 9 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
+    priceCents: 59700, fullPriceCents: 132800, sellable: true, combo: true,
+    note: 'Inclui o curso OficIA — da recepção à entrega e os 13 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
 ];
 
 export function findEducaProduct(id: string): EducaProduct | null {

@@ -18,6 +18,10 @@ import { IA_BASIC_DEEP } from './courseIAInicianteTech.js';
 import { IA_MID_DEEP } from './courseIAIntermediarioTech.js';
 import { IA_ADV_DEEP } from './courseIAAvancadoTech.js';
 import { ESTETICA_DEEP } from './courseEsteticaSante.js';
+import { VIOLAO_DEEP } from './courseViolaoCult.js';
+import { CAVAQUINHO_DEEP } from './courseCavaquinhoCult.js';
+import { PIANO_DEEP } from './coursePianoCult.js';
+import { VIOLA_DEEP } from './courseViolaCult.js';
 import { comercialDeep } from './courseComercial.js';
 import { modernaDeep } from './courseEletricaModerna.js';
 import { sistemasOperacaoDeep } from './courseSistemasOperacao.js';
@@ -52,6 +56,10 @@ const ALL: Record<string, LessonDeep> = {
   ...IA_MID_DEEP,
   ...IA_ADV_DEEP,
   ...ESTETICA_DEEP,
+  ...VIOLAO_DEEP,
+  ...CAVAQUINHO_DEEP,
+  ...PIANO_DEEP,
+  ...VIOLA_DEEP,
   ...comercialDeep,
   ...modernaDeep,
   ...sistemasOperacaoDeep,

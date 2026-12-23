@@ -29,6 +29,14 @@ import { IA_ADV_SECTION_EXAMS, IA_ADV_FINAL_EXAM } from './courseExamsIAAvancado
 import { IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
 import { ESTETICA_SECTION_EXAMS, ESTETICA_FINAL_EXAM } from './courseExamsEstetica.js';
 import { ESTETICA_COURSE_ID } from './courseEsteticaSante.js';
+import { VIOLAO_SECTION_EXAMS, VIOLAO_FINAL_EXAM } from './courseExamsViolao.js';
+import { VIOLAO_COURSE_ID } from './courseViolaoCult.js';
+import { CAVAQUINHO_SECTION_EXAMS, CAVAQUINHO_FINAL_EXAM } from './courseExamsCavaquinho.js';
+import { CAVAQUINHO_COURSE_ID } from './courseCavaquinhoCult.js';
+import { PIANO_SECTION_EXAMS, PIANO_FINAL_EXAM } from './courseExamsPiano.js';
+import { PIANO_COURSE_ID } from './coursePianoCult.js';
+import { VIOLA_SECTION_EXAMS, VIOLA_FINAL_EXAM } from './courseExamsViola.js';
+import { VIOLA_COURSE_ID } from './courseViolaCult.js';
 import { comercialExam } from './courseComercial.js';
 import { modernaExam } from './courseEletricaModerna.js';
 import { sistemasOperacaoExam } from './courseSistemasOperacao.js';
@@ -464,6 +472,18 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
   if (courseId === ESTETICA_COURSE_ID) {
     return kind === 'final' ? ESTETICA_FINAL_EXAM : (ESTETICA_SECTION_EXAMS[sectionIndex] || []);
   }
+  if (courseId === VIOLAO_COURSE_ID) {
+    return kind === 'final' ? VIOLAO_FINAL_EXAM : (VIOLAO_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === CAVAQUINHO_COURSE_ID) {
+    return kind === 'final' ? CAVAQUINHO_FINAL_EXAM : (CAVAQUINHO_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === PIANO_COURSE_ID) {
+    return kind === 'final' ? PIANO_FINAL_EXAM : (PIANO_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === VIOLA_COURSE_ID) {
+    return kind === 'final' ? VIOLA_FINAL_EXAM : (VIOLA_SECTION_EXAMS[sectionIndex] || []);
+  }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;
     const source = COMPLETE_SECTION_SOURCES[sectionIndex];
@@ -557,12 +577,15 @@ export function pickExamQuestions(
   } else if (courseId === THEORY_COURSE_ID || courseId === MUSIC_COURSE_ID
     || courseId === EMBROIDERY_COURSE_ID || courseId === CROCHET_COURSE_ID
     || courseId === IA_BASIC_COURSE_ID || courseId === IA_MID_COURSE_ID
-    || courseId === IA_ADV_COURSE_ID) {
+    || courseId === IA_ADV_COURSE_ID
+    || courseId === VIOLAO_COURSE_ID || courseId === CAVAQUINHO_COURSE_ID
+    || courseId === PIANO_COURSE_ID || courseId === VIOLA_COURSE_ID) {
     // Cult (Onda 1), Art manual (Onda 3) e Tech IA (Onda 4): banco
     // de cenário com sorteio estratificado.
     // Seção: 5 questões do banco de 15, sempre das duas lições (2+2+1).
-    // Final: 10 questões do banco de 30, uma por seção do curso —
-    // cobre o curso inteiro a cada tentativa, sem repetir questão.
+    // Final: uma questão por seção do banco de 30 (10 nos cursos de
+    // 10 seções; 12 nos instrumentos Cult) — cobre o curso inteiro
+    // a cada tentativa, sem repetir questão.
     if (kind === 'section') {
       const byLesson = new Map<string, ExamQuestion[]>();
       for (const q of bank) byLesson.set(q.lessonId, [...(byLesson.get(q.lessonId) || []), q]);

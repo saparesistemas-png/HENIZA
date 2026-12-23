@@ -23,11 +23,15 @@ const TRAIL_BY_COURSE: Record<string, { trail: FreeIntroTrail; order: number; co
   'ia-tech-arquitetura-e-governanca': { trail: 'Tech', order: 4, color: '#00FF66' },
   'musica-cult-da-ideia-ao-lancamento': { trail: 'Cult', order: 5, color: '#E879F9' },
   'teoria-musical-cult-do-som-ao-arranjo': { trail: 'Cult', order: 6, color: '#E879F9' },
-  'pintura-art-do-olhar-a-obra': { trail: 'Art', order: 7, color: '#FB923C' },
-  'fotografia-art-do-olhar-ao-portfolio': { trail: 'Art', order: 8, color: '#FB923C' },
-  'bordado-art-do-risco-a-peca': { trail: 'Art', order: 9, color: '#FB923C' },
-  'croche-art-do-fio-a-peca': { trail: 'Art', order: 10, color: '#FB923C' },
-  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': { trail: 'SANTÉ', order: 11, color: '#2DD4BF' },
+  'violao-cult-da-madeira-ao-som': { trail: 'Cult', order: 7, color: '#E879F9' },
+  'cavaquinho-cult-da-madeira-a-roda': { trail: 'Cult', order: 8, color: '#E879F9' },
+  'piano-cult-da-madeira-ao-som': { trail: 'Cult', order: 9, color: '#E879F9' },
+  'viola-caipira-cult-da-madeira-ao-som': { trail: 'Cult', order: 10, color: '#E879F9' },
+  'pintura-art-do-olhar-a-obra': { trail: 'Art', order: 11, color: '#FB923C' },
+  'fotografia-art-do-olhar-ao-portfolio': { trail: 'Art', order: 12, color: '#FB923C' },
+  'bordado-art-do-risco-a-peca': { trail: 'Art', order: 13, color: '#FB923C' },
+  'croche-art-do-fio-a-peca': { trail: 'Art', order: 14, color: '#FB923C' },
+  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': { trail: 'SANTÉ', order: 15, color: '#2DD4BF' },
 };
 
 const NOT_THIS_COURSE: Record<string, string[]> = {
@@ -60,6 +64,26 @@ const NOT_THIS_COURSE: Record<string, string[]> = {
     'Não é conservatório, diploma ou formação completa de músico.',
     'Não substitui cantar, tocar, ouvir e praticar com regularidade.',
     'Não transforma teoria decorada em arranjo sem aplicação no som.',
+  ],
+  'violao-cult-da-madeira-ao-som': [
+    'Não é conservatório, diploma ou promessa de tocar profissionalmente sem prática.',
+    'Não substitui luthier em regulagem, traste, braço empenado ou dano estrutural.',
+    'O laboratório confere afinação e acorde nota a nota no aparelho; não separa acorde cheio como um professor ouvindo.',
+  ],
+  'cavaquinho-cult-da-madeira-a-roda': [
+    'Não é conservatório, diploma ou promessa de entrar em roda profissional sem prática.',
+    'Não substitui luthier em regulagem, traste, braço empenado ou dano estrutural.',
+    'O laboratório confere afinação e acorde nota a nota no aparelho; palhetada se mede com metrônomo e gravação, não por mágica.',
+  ],
+  'piano-cult-da-madeira-ao-som': [
+    'Não é conservatório, diploma ou formação completa de pianista.',
+    'Não ensina a afinar ou regular piano acústico sozinho: isso é trabalho de técnico.',
+    'O microfone é monofônico: acorde cheio se confere nota a nota ou pelo teclado tocável na tela.',
+  ],
+  'viola-caipira-cult-da-madeira-ao-som': [
+    'Não é conservatório, diploma ou promessa de tocar moda profissionalmente sem prática.',
+    'Afinação tem variante regional: o curso nomeia o desenho par a par que adota em cada afinação.',
+    'Não substitui luthier em regulagem ou dano estrutural; o laboratório confere corda a corda no aparelho.',
   ],
   'pintura-art-do-olhar-a-obra': [
     'Não é diploma de artes nem promessa de venda ou exposição.',

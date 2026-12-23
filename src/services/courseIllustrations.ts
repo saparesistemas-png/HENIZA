@@ -192,6 +192,62 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
     'protocolos-de-vida-perfurocortante-intercorrencia-e-kit': ['clinicprotocol', 'Protocolo de vida: perfurocortante e kit pronto', 'Acidente com perfurocortante, intercorrência e kit de emergência têm passo escrito, dono e revisão — antes de acontecer.', 'Passo escrito', 'Kit conferido', 'Dono do protocolo'],
     'quando-nao-vender-fontes-e-limites-do-curso': ['clinicnosell', 'Quando não vender também é gestão', 'Contraindicação, expectativa impossível e limite do curso pedem recusa honesta, fonte citada e encaminhamento certo.', 'Recusa honesta', 'Fonte citada', 'Limite respeitado'],
   },
+  'violao-cult-da-madeira-ao-som': {
+    'a-madeira-que-canta': ['violao-01', 'O tampo é a voz do violão', 'Madeiras do tampo, fundo e laterais decidem projeção, brilho e resposta antes da primeira nota.', 'Tampo que vibra', 'Fundo e laterais', 'Maciço ou laminado'],
+    'anatomia-do-violao': ['violao-02', 'Da cabeça ao cavalete', 'Cada peça tem papel no som: conhecer o mapa evita regulagem errada e diagnóstico no palpite.', 'Escala e trastes', 'Boca e tampo', 'Cavalete e rastilho'],
+    'nylon-ou-aco': ['violao-03', 'Nylon e aço são dois violões', 'Estrutura, tensão e som diferentes: encordoar errado empena o instrumento.', 'Estrutura certa', 'Tensão certa', 'Som de cada um'],
+    'encordoamentos': ['violao-04', 'Material e calibre na mão', 'Nylon, carbono e aço mudam timbre, tensão e cansaço: escolha pelo violão e pelo repertório.', 'Material do jogo', 'Calibre e tensão', 'Escolha com critério'],
+    'trocar-as-cordas': ['violao-05', 'Trocar sem medo, uma por vez', 'Troca segura mantém a tensão do braço e assenta a corda nova sem desafinar a cada minuto.', 'Uma corda por vez', 'Assentar e afinar', 'Corda morta'],
+    'afinacao-viva': ['violao-06', 'Afinação que o curso escuta', 'Diapasão, harmônicos e laboratório corda a corda: ouvido relativo se treina ouvindo.', 'Diapasão e ouvido', 'Harmônicos', 'Corda a corda'],
+    'manutencao-e-guarda': ['violao-07', 'Guardar bem é tocar melhor', 'Limpeza, umidade e ação certa preservam o som; trastejo persistente é hora do luthier.', 'Umidade sob controle', 'Ação e trastejo', 'Hora do luthier'],
+    'postura-e-mao-que-nao-doi': ['violao-08', 'Postura que não dói', 'Apoio firme sem travar o corpo e mão perto do traste com a força certa.', 'Apoio do violão', 'Mão perto do traste', 'Força sem apertar'],
+    'primeiros-acordes-sonoros': ['violao-09', 'Acorde que soa inteiro', 'Em, Am, C, G e D ouvidos corda por corda e trocados sem parar o pulso.', 'Corda por corda', 'Troca sem parar', 'Pulso contínuo'],
+    'ritmos-brasileiros': ['violao-10', 'A mão direita brasileira', 'Samba, bossa, baião, xote, sertanejo e MPB sem endurecer o pulso.', 'Samba e bossa', 'Baião e xote', 'Levada que respira'],
+    'pestana-sem-trauma-e-dedilhado': ['violao-11', 'Pestana sem trauma', 'F e Bm com força progressiva e dedilhado de MPB com dedos independentes.', 'Pestana progressiva', 'Dedos independentes', 'Dedilhado que respira'],
+    'sua-primeira-musica-inteira-som-seu': ['violao-12', 'Sua primeira música inteira', 'Cifra, ouvido e gravação com critério fecham o curso tocando de verdade.', 'Cifra e ouvido', 'Gravação honesta', 'Próximo passo'],
+  },
+  'cavaquinho-cult-da-madeira-a-roda': {
+    'a-madeira-que-estala': ['cavaco-01', 'Madeira que corta a roda', 'Tampo de pinho ou cedro, fundo e laterais: o brilho que atravessa a roda nasce aqui.', 'Tampo brilhante', 'Fundo e laterais', 'Maciço ou laminado'],
+    'anatomia-do-cavaquinho': ['cavaco-02', 'Mapa do cavaquinho', 'Cabeça, escala, boca e cavalete — e por que cavaco não é ukulele nem banjo.', 'Tarraxas e pestana', 'Escala e trastes', 'Boca e cavalete'],
+    'afinacao-d-g-b-d': ['cavaco-03', 'Sol nas cordas soltas', 'D-G-B-D forma Sol maior aberto; a alternativa do choro muda o desenho com critério.', 'Ré-Sol-Si-Ré', 'Sol aberto', 'Alternativa do choro'],
+    'encordoamentos': ['cavaco-04', 'Aço certo para a roda', 'Calibre, tensão e revestimento decidem brilho, conforto e vida útil das cordas.', 'Calibre e tensão', 'Revestimento', 'Escolha pela roda'],
+    'trocar-as-cordas': ['cavaco-05', 'Trocar sem arrebentar', 'Troca segura sem marcar o instrumento e corda nova assentada antes da roda.', 'Troca segura', 'Assentar corda nova', 'Corda morta'],
+    'afinacao-viva-manutencao': ['cavaco-06', 'Afinar e cuidar do cavaco', 'Laboratório corda a corda, limpeza, umidade e a hora certa do luthier.', 'Afinar corda a corda', 'Limpeza e umidade', 'Ação e trastejo'],
+    'postura-palheta-e-pulso-solto': ['cavaco-07', 'Palheta curta, pulso solto', 'Postura sem travar ombro e movimento baixo-cima que nunca para.', 'Segurar sem travar', 'Palheta curta', 'Pulso contínuo'],
+    'primeiros-acordes-sonoros': ['cavaco-08', 'A primeira roda', 'G, Em, C e D7 soando inteiros e trocados sem parar a mão direita.', 'Sol aberto', 'Troca sem parar', 'Mão direita viva'],
+    'palhetada-que-nao-para': ['cavaco-09', 'Palhetada é percussão', 'Acento, abafado e antecipação no teleco-teco com pulso mensurável.', 'Acento certo', 'Abafado e antecipação', 'Metrônomo progressivo'],
+    'levadas-de-samba-e-pagode': ['cavaco-10', 'Levadas que sustentam a roda', 'Samba de roda, partido alto, pagode e samba-rock lidos na grade de semicolcheias.', 'Samba de roda', 'Partido alto', 'Grade de acentos'],
+    'harmonia-do-samba': ['cavaco-11', 'Harmonia por função', 'Campo harmônico, II-V-I e inversões no braço, transpondo sem decoreba de shape.', 'Campo harmônico', 'II-V-I na roda', 'Transpor com ouvido'],
+    'sua-primeira-roda-inteira': ['cavaco-12', 'Sua primeira roda inteira', 'Cifra, levada de ouvido e gravação com critério para entrar na roda de verdade.', 'Levada de ouvido', 'Entrar na roda', 'Próximos caminhos'],
+  },
+  'piano-cult-da-madeira-ao-som': {
+    'a-madeira-que-canta': ['piano-01', 'Tampo, quadro e cordas sob tensão', 'Madeira, feltro e metal trabalhando juntos: é daí que nasce o timbre do piano.', 'Tampo harmônico', 'Quadro de ferro', 'Cordas sob tensão'],
+    'anatomia-do-piano': ['piano-02', 'A máquina de tocar', 'Teclas, martelos, abafadores e pedais: o caminho completo do dedo ao som.', 'Martelos e abafadores', 'Pedais com função', 'Caminho do som'],
+    'acustico-digital-ou-teclado': ['piano-03', 'Acústico, digital ou teclado', '88 teclas, ação de martelo e custo total: critério de compra sem arrependimento.', 'Ação pesada', 'Espaço e som', 'Custo de verdade'],
+    'afinacao-e-manutencao': ['piano-04', 'Manutenção sem mito', 'Umidade, afinação periódica e o que nunca fazer sozinho no piano acústico.', 'Umidade sob controle', 'Quando afinar', 'Hora do técnico'],
+    'postura-e-toque': ['piano-05', 'Toque sem bater', 'Banqueta, pulso que respira e peso do braço para dinâmica de verdade.', 'Banqueta e distância', 'Pulso solto', 'Peso do braço'],
+    'o-teclado-inteiro': ['piano-06', 'O mapa das teclas pretas', 'Oitavas e grupos de duas e três pretas: encontrar qualquer nota sem olhar.', 'Grupos de pretas', 'Oitavas', 'Saltos sem olhar'],
+    'acordes-sonoros': ['piano-07', 'Tríades que soam', 'Acordes maiores e menores, inversões e mão esquerda por função.', 'Cor da tríade', 'Inversões suaves', 'Baixo por função'],
+    'pauta-sem-medo': ['piano-08', 'Pauta ouvindo primeiro', 'Clave de sol e de fá lidas pelo som antes do nome, sem pânico na vertical.', 'Clave de sol', 'Clave de fá', 'Leitura na vertical'],
+    'duas-maos-sem-travar': ['piano-09', 'Duas mãos sem travar', 'Separar, alternar, segurar-e-mover e juntar devagar com pulso firme.', 'Separar e alternar', 'Segurar-e-mover', 'Juntar devagar'],
+    'ritmos-brasileiros': ['piano-10', 'Brasil no piano', 'Samba, bossa, baião, xote e valsa com mão esquerda que dança.', 'Samba e bossa', 'Baião e xote', 'Valsa que gira'],
+    'harmonia-viva': ['piano-11', 'Harmonia viva no teclado', 'Campo harmônico, II-V-I e rearmonização simples com critério e ouvido.', 'Campo harmônico', 'II-V-I', 'Rearmonizar com ouvido'],
+    'primeira-musica-inteira': ['piano-12', 'Primeira música inteira', 'Repertório brasileiro do começo ao fim, gravado e avaliado com critério.', 'Música inteira', 'Gravação honesta', 'Apresentar sem medo'],
+  },
+  'viola-caipira-cult-da-madeira-ao-som': {
+    'a-madeira-que-canta': ['viola-01', 'A viola que chora e corta', 'História, madeiras, tampo e cinco pares: por que a viola tem essa voz.', 'Madeiras nobres', 'Tampo e caixa', 'Cinco pares'],
+    'anatomia-e-mapa-da-viola': ['viola-02', 'Mapa da viola caipira', 'Cabeça, tarraxas, escala, boca e cavalete — e os nomes tradicionais dos pares.', 'Dez tarraxas', 'Escala e trastes', 'Nomes dos pares'],
+    'as-afinacoes-do-brasil': ['viola-03', 'Todas as afinações num curso só', 'Cebolão, rio abaixo, boiadeira, natural e paraguaçu ouvidas e escolhidas com critério.', 'Cebolão Ré e Mi', 'Rio abaixo e boiadeira', 'Migrar sem zerar'],
+    'encordoamentos-e-tensao': ['viola-04', 'Tensão por afinação', 'Calibre certo para cada afinação: corda que estoura é escolha errada, não azar.', 'Calibre por afinação', 'Tensão e voz', 'Jogo certo'],
+    'trocar-as-dez-cordas': ['viola-05', 'Dez cordas sem medo', 'Troca par a par, assentamento paciente e par morto reconhecido pelo ouvido.', 'Par a par', 'Assentar dez cordas', 'Par morto'],
+    'afinacao-viva': ['viola-06', 'O curso escuta corda a corda', 'Afinação viva na afinação escolhida, manutenção, umidade e hora do luthier.', 'Uníssono e oitavado', 'Corda a corda', 'Guarda e umidade'],
+    'postura-mao-direita-e-dedeira': ['viola-07', 'Dedeira que faz o par cantar', 'Postura solta e ataque de dedeira ou unha que acorda os cinco pares.', 'Postura sem travar', 'Dedeira e unha', 'Ataque limpo'],
+    'primeiros-acordes-sonoros': ['viola-08', 'Função antes do shape', 'Acordes abertos entendidos por função em cada afinação, trocados sem parar.', 'Tônica aberta', 'Baixo que conta', 'Troca sem parar'],
+    'ritmos-da-viola': ['viola-09', 'Ritmos da moda', 'Guarânia, moda, pagode de viola e cururu sustentando a história cantada.', 'Guarânia e moda', 'Pagode de viola', 'Cururu de roda'],
+    'ponteado-que-conversa': ['viola-10', 'Ponteado que conversa', 'Contracanto, hammer-on e pull-off: a viola respondendo à voz.', 'Ponteio e resposta', 'Contracanto', 'Fraseado sem atropelar'],
+    'harmonia-da-moda': ['viola-11', 'Harmonia da moda', 'Mapa harmônico vivo no braço e transposição para a sua voz migrando de afinação.', 'Mapa vivo', 'Campo harmônico', 'Transpor pra voz'],
+    'primeira-moda-inteira': ['viola-12', 'Primeira moda inteira', 'Moda montada do começo ao fim, gravada e apresentada na roda com critério.', 'Moda inteira', 'Gravação honesta', 'Roda de verdade'],
+  },
 };
 
 const FAMILY: Record<string, string> = {
@@ -203,6 +259,10 @@ const FAMILY: Record<string, string> = {
   'bordado-art-do-risco-a-peca': 'bordado',
   'croche-art-do-fio-a-peca': 'croche',
   'gestao-clinicas-estetica-sante-do-portao-ao-lixo': 'sante',
+  'violao-cult-da-madeira-ao-som': 'violao',
+  'cavaquinho-cult-da-madeira-a-roda': 'cavaco',
+  'piano-cult-da-madeira-ao-som': 'piano',
+  'viola-caipira-cult-da-madeira-ao-som': 'viola',
 };
 
 export const sectionSlug = (sectionTitle: string): string =>
@@ -229,7 +289,8 @@ export function illustrationForSection(
     // (não seguem o padrão de oficina do OficIA): arte fotográfica por
     // seção. Cult = "O H é o instrumento" (aprovado pelo Tael 2026-12-22).
     ...(family === 'ia' ? { image: `/cursos/ia/${entry[0]}.svg` } : {}),
-    ...(family === 'musica' || family === 'teoria' ? { image: `/cursos/cult/${entry[0]}.svg` } : {}),
+    ...(['musica', 'teoria', 'violao', 'cavaco', 'piano', 'viola'].includes(family)
+      ? { image: `/cursos/cult/${entry[0]}.svg` } : {}),
   };
 }
 
@@ -252,6 +313,10 @@ const PALETTES: Record<string, Palette> = {
   bordado: { bg1: '#2a0f1d', bg2: '#4c1d35', accent: '#fb7185', accent2: '#34d399', gold: '#fde68a', cream: '#fff7f2', ink: '#35101f', panel: '#3b1729' },
   croche: { bg1: '#211006', bg2: '#47220f', accent: '#fb923c', accent2: '#2dd4bf', gold: '#fde68a', cream: '#fff8ec', ink: '#2b1608', panel: '#351b0d' },
   ia: { bg1: '#04140f', bg2: '#0b2b24', accent: '#00e065', accent2: '#00c2ff', gold: '#c4b5fd', cream: '#f2fff8', ink: '#04140f', panel: '#0a211b' },
+  violao: { bg1: '#140b04', bg2: '#2e1a08', accent: '#00e065', accent2: '#22d3ee', gold: '#ffc53d', cream: '#fff7e8', ink: '#140b04', panel: '#241204' },
+  cavaco: { bg1: '#1d0724', bg2: '#3b0f45', accent: '#f05bd6', accent2: '#00e065', gold: '#ffd166', cream: '#fff7ff', ink: '#24082e', panel: '#2b1038' },
+  piano: { bg1: '#0a0618', bg2: '#1c1038', accent: '#22d3ee', accent2: '#f05bd6', gold: '#ffd166', cream: '#f7f3ff', ink: '#120a2e', panel: '#170b38' },
+  viola: { bg1: '#170d03', bg2: '#33200a', accent: '#00e065', accent2: '#22d3ee', gold: '#ffb03a', cream: '#fff4e0', ink: '#170d03', panel: '#281806' },
   sante: { bg1: '#04211d', bg2: '#0a3d36', accent: '#2dd4bf', accent2: '#f472b6', gold: '#fde68a', cream: '#f0fdfa', ink: '#04211d', panel: '#08302a' },
   educa: { bg1: '#07130c', bg2: '#17301f', accent: '#00e065', accent2: '#ffd166', gold: '#ffd166', cream: '#f7fff8', ink: '#07130c', panel: '#0d2016' },
 };
@@ -1860,6 +1925,11 @@ function wrapLabel(label: string): string[] {
 }
 
 export function illustrationSvg(spec: CourseIllustrationSpec): string {
+  // Arte fotográfica realista: o SVG é só a moldura da foto real em
+  // public/ (validada arquivo a arquivo no check-educa).
+  if (spec.image) {
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="960" height="600" viewBox="0 0 960 600" role="img" aria-label="${esc(spec.title)}"><image href="${spec.image}" width="960" height="600" preserveAspectRatio="xMidYMid slice"/></svg>`;
+  }
   const p = PALETTES[spec.family] || PALETTES.educa;
   const uid = spec.id.replace(/[^a-z0-9]/gi, '');
   const motifFn = MOTIFS[spec.motif];

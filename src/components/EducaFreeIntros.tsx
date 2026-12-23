@@ -419,7 +419,7 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
           <section className="mx-auto mt-16 max-w-xl rounded-3xl border border-tech-borda bg-tech-cartao/70 p-6 text-center" role="status">
             <GraduationCap className="mx-auto h-8 w-8 text-[#FACC15]" />
             <h1 className="mt-3 text-xl font-black text-white">Carregando introduções gratuitas…</h1>
-            <p className="mt-2 text-sm text-slate-400">Buscando os 11 cursos da HENIZA EDUCA.</p>
+            <p className="mt-2 text-sm text-slate-400">Buscando os 15 cursos da HENIZA EDUCA.</p>
           </section>
         )}
 
@@ -441,7 +441,7 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
           <section className="mx-auto mt-16 max-w-xl rounded-3xl border border-tech-borda bg-tech-cartao/70 p-6 text-center">
             <h1 className="text-xl font-black text-white">Introdução não encontrada</h1>
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
-              Este link não corresponde a um dos 11 cursos atuais da HENIZA EDUCA.
+              Este link não corresponde a um dos 15 cursos atuais da HENIZA EDUCA.
             </p>
             <a
               href="/introducoes"
@@ -465,7 +465,7 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
                 Sem login · sem preço · sem venda nesta página
               </p>
               <h1 className="mt-3 text-4xl font-black leading-tight tracking-tight text-white font-display sm:text-5xl">
-                Introduções gratuitas dos 11 cursos
+                Introduções gratuitas dos 15 cursos
               </h1>
               <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-slate-300">
                 Veja o que cada curso ensina, leia uma amostra de verdade, confira a carga

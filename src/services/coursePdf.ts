@@ -608,6 +608,8 @@ export function buildApostilaPdf(
   // rótulo de bancada só para o curso de oficina de verdade.
   const isWorkshopCourse = course.id === 'diagnostico-automotivo-essencial' || sceneIds.length > 0;
   const isOficIA = course.id === 'diagnostico-automotivo-essencial';
+  // Instrumentos Cult têm 12 seções e a final sorteia uma por seção.
+  const finalQuestions = ['violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'].includes(course.id) ? 12 : 10;
   if (isOficIA && !sceneIds.includes('motor')) sceneIds.unshift('motor');
   // A capa da apostila OficIA usa o motor aberto ao fundo; garante a
   // arte mesmo se nenhuma lição trouxer essa cena.
@@ -867,7 +869,7 @@ export function buildApostilaPdf(
     toc.y += 8;
   });
   tocFlow(110);
-  toc.para('Avaliação final (15 min): 10 questões, nota mínima 60, libera o certificado HENIZA EDUCA imprimível e compartilhável.', 48, 72, 11, 16, true);
+  toc.para(`Avaliação final (15 min): ${finalQuestions} questões, nota mínima 60, libera o certificado HENIZA EDUCA imprimível e compartilhável.`, 48, 72, 11, 16, true);
   toc.y += 10;
   toc.para(`Para quem: ${course.audience}. Pré-requisito: ${course.prerequisite}.`, 48, 72, 11, 16);
   toc.para(`Ilustrações desta apostila: ${illustrationTotal} no total, pelo menos uma por seção${schematicIds.length ? `, incluindo ${schematicIds.length} esquemas técnicos com legenda` : ''}. Cada arte traz pontos numerados e legenda para estudar olhando.`, 48, 72, 11, 16, true);
@@ -1180,7 +1182,7 @@ export function buildApostilaPdf(
   }
   const end = new Page(); end.y = 90;
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
-  end.para('Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de 10 questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.', 48, 74, 12, 18);
+  end.para(`Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de ${finalQuestions} questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.`, 48, 74, 12, 18);
   end.y += 12;
   end.para('Curso livre de aperfeiçoamento profissional: certificado de conclusão online, não é diploma tecnico nem reconhecimento do MEC. Prática guiada evidenciada e autoavaliada, não supervisionada, não entra na carga certificada.', 48, 74, 11, 16, true);
   end.y += 18;

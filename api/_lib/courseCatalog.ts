@@ -21,11 +21,15 @@ import { IA_BASIC_COURSE, IA_BASIC_COURSE_ID } from './courseIAInicianteTech.js'
 import { IA_MID_COURSE, IA_MID_COURSE_ID } from './courseIAIntermediarioTech.js';
 import { IA_ADV_COURSE, IA_ADV_COURSE_ID } from './courseIAAvancadoTech.js';
 import { ESTETICA_COURSE, ESTETICA_COURSE_ID } from './courseEsteticaSante.js';
+import { VIOLAO_COURSE, VIOLAO_COURSE_ID } from './courseViolaoCult.js';
+import { CAVAQUINHO_COURSE, CAVAQUINHO_COURSE_ID } from './courseCavaquinhoCult.js';
+import { PIANO_COURSE, PIANO_COURSE_ID } from './coursePianoCult.js';
+import { VIOLA_COURSE, VIOLA_COURSE_ID } from './courseViolaCult.js';
 import { comercialLessons } from './courseComercial.js';
 import { modernaLessons } from './courseEletricaModerna.js';
 import { sistemasOperacaoLessons } from './courseSistemasOperacao.js';
 
-export { MUSIC_COURSE, MUSIC_COURSE_ID, PAINT_COURSE, PAINT_COURSE_ID, PHOTO_COURSE, PHOTO_COURSE_ID, THEORY_COURSE, THEORY_COURSE_ID, EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID, CROCHET_COURSE, CROCHET_COURSE_ID, IA_BASIC_COURSE, IA_BASIC_COURSE_ID, IA_MID_COURSE, IA_MID_COURSE_ID, IA_ADV_COURSE, IA_ADV_COURSE_ID, ESTETICA_COURSE, ESTETICA_COURSE_ID };
+export { MUSIC_COURSE, MUSIC_COURSE_ID, PAINT_COURSE, PAINT_COURSE_ID, PHOTO_COURSE, PHOTO_COURSE_ID, THEORY_COURSE, THEORY_COURSE_ID, EMBROIDERY_COURSE, EMBROIDERY_COURSE_ID, CROCHET_COURSE, CROCHET_COURSE_ID, IA_BASIC_COURSE, IA_BASIC_COURSE_ID, IA_MID_COURSE, IA_MID_COURSE_ID, IA_ADV_COURSE, IA_ADV_COURSE_ID, ESTETICA_COURSE, ESTETICA_COURSE_ID, VIOLAO_COURSE, VIOLAO_COURSE_ID , CAVAQUINHO_COURSE, CAVAQUINHO_COURSE_ID , PIANO_COURSE, PIANO_COURSE_ID , VIOLA_COURSE, VIOLA_COURSE_ID };
 
 export type { CourseSchematic };
 
@@ -48,7 +52,7 @@ export type CoursePracticeArtifact = { id: string; title: string; task: string }
  * id estável). Edição pela administradora via overrides no banco
  * (updateCourse) e novas versões publicadas no código.
  */
-export const COURSE_CONTENT_VERSION = '2026-12-22';
+export const COURSE_CONTENT_VERSION = '2026-12-23';
 
 export type FreeCourse = {
   id: string; title: string; subtitle?: string; system: string; objective: string; audience: string;
@@ -371,6 +375,10 @@ export const allCourseLessonIds = () => new Set([
   ...courseLessonIds(IA_MID_COURSE),
   ...courseLessonIds(IA_ADV_COURSE),
   ...courseLessonIds(ESTETICA_COURSE),
+  ...courseLessonIds(VIOLAO_COURSE),
+  ...courseLessonIds(CAVAQUINHO_COURSE),
+  ...courseLessonIds(PIANO_COURSE),
+  ...courseLessonIds(VIOLA_COURSE),
 ]);
 
 /** Dificuldade comum + dica de bancada + cena do diagrama interativo, por lição. */
@@ -770,12 +778,12 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
       ? { ...restOverride, title: overrideTitle } : restOverride;
     return enrichCourse({ ...base, ...cleanOverride, id: base.id, modules: base.modules });
   };
-  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE), build(IA_BASIC_COURSE), build(IA_MID_COURSE), build(IA_ADV_COURSE), build(ESTETICA_COURSE)];
+  const courses = [build(COMPLETE_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE), build(IA_BASIC_COURSE), build(IA_MID_COURSE), build(IA_ADV_COURSE), build(ESTETICA_COURSE), build(VIOLAO_COURSE), build(CAVAQUINHO_COURSE), build(PIANO_COURSE), build(VIOLA_COURSE)];
   return includeHidden ? courses : courses.filter((c) => c.published);
 }
 
 export async function updateCourse(courseId: string, patch: Partial<FreeCourse>): Promise<FreeCourse | null> {
-  if (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID].includes(courseId)) return null;
+  if (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID, VIOLAO_COURSE_ID, CAVAQUINHO_COURSE_ID, PIANO_COURSE_ID, VIOLA_COURSE_ID].includes(courseId)) return null;
   const clean: Partial<FreeCourse> = {};
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
@@ -817,7 +825,7 @@ export async function issueCertificates(
   // Certificado do curso completo só aparece com a prova final aprovada.
   // Certificados dos cursos independentes antigos são histórico válido:
   // continuam exibidos e verificáveis, sem apagar registro nenhum.
-  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID].includes(courseId))
+  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID, VIOLAO_COURSE_ID, CAVAQUINHO_COURSE_ID, PIANO_COURSE_ID, VIOLA_COURSE_ID].includes(courseId))
     || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   const fromRow = (p: any): CourseCertificate => ({
     code: p.code, email: email.toLowerCase(), name: p.name, courseId: p.course_id,

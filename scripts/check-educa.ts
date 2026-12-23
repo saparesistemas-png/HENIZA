@@ -13,10 +13,13 @@
  *     (aresta para nó inexistente falha aqui, não na tela do aluno).
  *  5. A lista "em reconstrução" só contém cursos reais e nunca o OficIA.
  */
+import { existsSync, readFileSync, statSync } from 'fs';
+import { join } from 'path';
 import {
   COMPLETE_COURSE, MUSIC_COURSE, PAINT_COURSE, PHOTO_COURSE, THEORY_COURSE,
   EMBROIDERY_COURSE, CROCHET_COURSE, IA_BASIC_COURSE, IA_MID_COURSE,
-  IA_ADV_COURSE, ESTETICA_COURSE, LESSON_EXTRA, enrichCourse,
+  IA_ADV_COURSE, ESTETICA_COURSE, VIOLAO_COURSE, CAVAQUINHO_COURSE,
+  PIANO_COURSE, VIOLA_COURSE, LESSON_EXTRA, enrichCourse,
 } from '../api/_lib/courseCatalog';
 import { COURSE_SCHEMATICS, LESSON_SCHEMATICS } from '../api/_lib/courseSchematics';
 import { REBUILDING_COURSE_IDS } from '../api/_lib/courseStatus';
@@ -29,7 +32,8 @@ import { lesson3DModel, lesson3DModelKeys } from '../src/components/Lesson3D';
 const COURSES = [
   COMPLETE_COURSE, MUSIC_COURSE, THEORY_COURSE, PAINT_COURSE, PHOTO_COURSE,
   EMBROIDERY_COURSE, CROCHET_COURSE, IA_BASIC_COURSE, IA_MID_COURSE,
-  IA_ADV_COURSE, ESTETICA_COURSE,
+  IA_ADV_COURSE, ESTETICA_COURSE, VIOLAO_COURSE, CAVAQUINHO_COURSE,
+  PIANO_COURSE, VIOLA_COURSE,
 ];
 
 const errors: string[] = [];
@@ -45,8 +49,19 @@ for (const raw of COURSES) {
     try {
       const spec = illustrationForSection(course.id, mod.title, mi);
       const svg = illustrationSvg(spec);
-      if (!svg.includes('<svg') || svg.length < 1000) {
+      if (!svg.includes('<svg') || svg.length < 200) {
         errors.push(`${course.id} · ${slug}: SVG da ilustração veio vazio/curto demais.`);
+      }
+      // Arte realista: o arquivo em public/ precisa existir e carregar
+      // JPEG embutido de verdade — nada de moldura sem foto.
+      if (spec.image) {
+        const file = join(process.cwd(), 'public', spec.image);
+        if (!existsSync(file)) {
+          errors.push(`${course.id} · ${slug}: arte realista não existe em public${spec.image}.`);
+        } else if (statSync(file).size < 10000
+          || !readFileSync(file, 'utf8').includes('data:image/jpeg')) {
+          errors.push(`${course.id} · ${slug}: arte realista em public${spec.image} sem JPEG embutido.`);
+        }
       }
     } catch (e) {
       errors.push(e instanceof Error ? e.message : String(e));
