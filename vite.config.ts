@@ -101,7 +101,7 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
   },
   introducoes: {
     title: 'Introduções gratuitas dos cursos | HENIZA EDUCA',
-    description: 'Conheça grátis, sem login, as introduções dos 11 cursos livres da HENIZA EDUCA: Tech, Cult, Art e SANTÉ.',
+    description: 'Conheça grátis, sem login, as introduções dos 15 cursos livres da HENIZA EDUCA: Tech, Cult, Art e SANTÉ.',
     url: 'https://educa.heniza.com/introducoes',
   },
   oficia: {
