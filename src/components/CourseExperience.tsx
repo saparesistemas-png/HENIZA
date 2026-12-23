@@ -246,6 +246,7 @@ export function CourseIllustration({
         src={illustrationDataUri(spec)}
         alt={`Ilustração da seção: ${spec.title}`}
         loading="lazy"
+        decoding="async"
         className="block aspect-[8/5] w-full object-cover"
       />
       <figcaption className="space-y-2 p-3.5">
@@ -299,7 +300,9 @@ export function ApostilaButton({ course }: { course: FreeCourse }) {
                 const bytes = spec.image
                   ? await loadSceneArt(spec.image)
                   : await rasterizeSvg(illustrationSvg(spec), 960, 600, 0.82);
-                arts[spec.id] = { bytes, width: 960, height: 600 };
+                arts[spec.id] = spec.image
+                  ? { bytes, ...jpegSize(bytes) }
+                  : { bytes, width: 960, height: 600 };
               }),
             ]);
             const expected = sceneIds.length + extraIds.length + generated.length;
@@ -354,6 +357,21 @@ async function fetchJpeg(src: string): Promise<Uint8Array> {
   const bytes = new Uint8Array(await response.arrayBuffer());
   assertJpeg(bytes, src);
   return bytes;
+}
+
+/** Dimensões reais do JPEG (marcador SOF) para o dicionário do PDF. */
+function jpegSize(bytes: Uint8Array): { width: number; height: number } {
+  let i = 2;
+  while (i + 9 < bytes.length) {
+    if (bytes[i] !== 0xff) break;
+    const marker = bytes[i + 1];
+    const len = (bytes[i + 2] << 8) + bytes[i + 3];
+    if (marker >= 0xc0 && marker <= 0xcf && marker !== 0xc4 && marker !== 0xc8 && marker !== 0xcc) {
+      return { height: (bytes[i + 5] << 8) + bytes[i + 6], width: (bytes[i + 7] << 8) + bytes[i + 8] };
+    }
+    i += 2 + len;
+  }
+  return { width: 800, height: 500 };
 }
 
 function assertJpeg(bytes: Uint8Array, label: string) {

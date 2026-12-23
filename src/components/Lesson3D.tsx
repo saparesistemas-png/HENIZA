@@ -590,6 +590,19 @@ export function Lesson3D({ modelKey, selected, onSelect }: {
   const sel = selected ?? internalSelected;
   const select = onSelect || setInternalSelected;
   const anchorsRef = useRef<{ x: number; y: number; pointIndex: number }[]>([]);
+  // Perf celular: o AVA monta todas as seções de uma vez; canvas fora
+  // da tela não pode seguir animando (era o travamento relatado).
+  const visibleRef = useRef(true);
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas || typeof IntersectionObserver === 'undefined') return;
+    const io = new IntersectionObserver(
+      (entries) => { visibleRef.current = entries.some((e) => e.isIntersecting); },
+      { rootMargin: '120px' },
+    );
+    io.observe(canvas);
+    return () => io.disconnect();
+  }, []);
 
   useEffect(() => {
     const xray = Boolean(model?.xrayDefault);
@@ -616,11 +629,18 @@ export function Lesson3D({ modelKey, selected, onSelect }: {
     if (!ctx) return;
     let raf = 0; let last = performance.now();
     const draw = (now: number) => {
+      if (!visibleRef.current || document.hidden) {
+        // Fora da tela/aba oculta: dorme e só confere de novo depois,
+        // sem redesenhar o modelo 60x por segundo à toa.
+        last = now;
+        raf = window.setTimeout(() => { raf = requestAnimationFrame(draw); }, 300);
+        return;
+      }
       const dt = Math.min(0.05, (now - last) / 1000); last = now;
       const s = state.current;
       if (s.anim) s.t += dt;
       if (s.spin) s.ry += dt * 0.7;
-      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       const W = canvas.clientWidth, H = canvas.clientHeight;
       if (canvas.width !== W * dpr) { canvas.width = W * dpr; canvas.height = H * dpr; }
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -706,7 +726,7 @@ export function Lesson3D({ modelKey, selected, onSelect }: {
       raf = requestAnimationFrame(draw);
     };
     raf = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(raf);
+    return () => { cancelAnimationFrame(raf); window.clearTimeout(raf); };
   }, [model, sel]);
 
   /* gestos: arrastar gira em qualquer direção, pinça dá zoom, toque escolhe ponto */
@@ -799,6 +819,22 @@ export function Lesson3D({ modelKey, selected, onSelect }: {
  * É o que o AVA renderiza para qualquer `model3d` registrado.
  */
 export function Lesson3DPanel({ modelKey }: { modelKey: string }) {
+  // Monta o canvas só quando o painel se aproxima da tela: o AVA
+  // renderiza todas as seções juntas e montar 4+ modelos 3D de uma
+  // vez travava o celular. Placeholder com altura próxima evita pulo.
+  const [near, setNear] = useState(false);
+  const holderRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (near) return;
+    const el = holderRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') { setNear(true); return; }
+    const io = new IntersectionObserver(
+      (entries) => { if (entries.some((e) => e.isIntersecting)) setNear(true); },
+      { rootMargin: '700px 0px' },
+    );
+    io.observe(el);
+    return () => io.disconnect();
+  }, [near]);
   const model = lesson3DModel(modelKey);
   const [selected, setSelected] = useState(0);
   const labels = useMemo(
@@ -809,8 +845,14 @@ export function Lesson3DPanel({ modelKey }: { modelKey: string }) {
   if (!model) return null;
   const part = labels[selected];
   return (
-    <div className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
-      <Lesson3D modelKey={modelKey} selected={selected} onSelect={setSelected} />
+    <div ref={holderRef} className="rounded-2xl border border-tech-destaque/30 bg-tech-cartao p-3 sm:p-3.5">
+      {near
+        ? <Lesson3D modelKey={modelKey} selected={selected} onSelect={setSelected} />
+        : (
+          <div className="flex h-[340px] items-center justify-center rounded-xl border border-tech-borda text-xs font-bold text-slate-400 sm:h-[420px]">
+            🧊 {model.title} — carregando ao rolar até aqui
+          </div>
+        )}
       <div className="mt-2 flex flex-wrap gap-1.5">
         {labels.map((label, i) => (
           <button key={label.name} type="button" onClick={() => setSelected(i)} aria-pressed={i === selected}

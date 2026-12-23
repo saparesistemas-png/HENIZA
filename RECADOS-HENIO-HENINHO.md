@@ -1074,3 +1074,14 @@ por seção em public/cursos/ia/ (SVG com JPEG embutido, como as
 cenas), courseIllustrations.ts (spec.image), CourseExperience.tsx
 (apostila extrai o JPEG) e legenda da apostila. Vetorial segue nas
 outras trilhas.
+
+## 2026-12-22 — Heninho: AVA travando no celular (perf)
+
+Tael relatou travamento no AVA do curso de IA. Causa: AVA monta
+todas as seções juntas e cada canvas 3D animava 60fps mesmo fora
+da tela (4 modelos no IA iniciante), DPR até 2, artes 960px
+(~130 KB cada) e cache max-age=0. Correção: painel 3D monta só
+perto da tela, animação pausa fora de vista/aba oculta, DPR máx
+1.5, artes IA recomprimidas 800px q72 (-45%; as 3 artes da frente
+paralela ficaram fora para não colidir), cache imutável em
+/assets e 1 dia em /cursos. Apostila lê dimensão real do JPEG.
