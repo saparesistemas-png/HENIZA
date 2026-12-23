@@ -1105,3 +1105,12 @@ no aparelho (Teoria seção 3, Música seção 6), mapa harmônico vivo
 (ouvir→ver→tocar→nomear). Monta só perto da tela; microfone só com
 toque do aluno; nenhum áudio sai do navegador. Não colide com as
 artes Cult (arquivos separados, rebase sobre o lote 1/4).
+
+## Heninho 2026-12-23 madrugada — preços Cult sobem de nível
+Tael aprovou (com autorização explícita após aviso de segurança):
+Música Cult e Teoria Musical R$ 67 → R$ 97 (cheio futuro
+R$ 127 → R$ 197), combo Cult R$ 97 → R$ 147 (cheio R$ 194 =
+soma dos lançamentos). EDUCA completa segue R$ 397, cheio
+recalculado R$ 760 → R$ 820. Tudo na tabela central
+api/_lib/educaPrices.ts — /cursos, home, introduções e agente
+financeiro leem dela; termos não citam preço por curso.
