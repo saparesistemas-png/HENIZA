@@ -1206,6 +1206,17 @@ export function buildApostilaPdf(
         ['Pressão dos pneus', 'Calibre os 4 e confira se há furo ou vazamento.'],
         ['Revisão', 'Manutenção vencida. Agende, não deixe acumular.'],
       ]],
+      ['Apêndice — Diagnóstico por barulho: suspensão e direção', 'Barulho aponta a suspeita; só a prova condena a peça. Som, suspeita e prova de cada uma das 9 peças.', [
+        ['Bieleta', 'Toc-toc seco em ondulação. Prova: folga na articulação com a roda suspensa.'],
+        ['Buchas da estabilizadora', 'Rangido / estalo seco. Prova: trinca e movimento da barra.'],
+        ['Pivô da bandeja', 'Cloc em manobra e buraco. Prova: folga com alavanca e estado da coifa.'],
+        ['Buchas da bandeja', 'Batida surda ao frear/arrancar. Prova: trinca e deslocamento com alavanca.'],
+        ['Bandeja (conjunto)', 'Batida e carro puxando. Prova: buchas e pivô medidos, não chute.'],
+        ['Terminal de direção', 'Toc ao virar, folga no volante. Prova: balançar a roda 3-9h e folga no terminal.'],
+        ['Barra axial', 'Toc dentro da coifa. Prova: folga axial com a coifa afastada.'],
+        ['Caixa de direção', 'Cloc ao esterçar, folga no centro. Prova: folga entrada/saída e vazamento.'],
+        ['Coxim do amortecedor', 'Estalo virando parado. Prova: rolamento travando, mola salta.'],
+      ]],
     ];
     for (const [title, intro, rows] of guias) {
       const p = new Page(); p.y = 64;
