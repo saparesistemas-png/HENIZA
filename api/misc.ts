@@ -43,6 +43,7 @@ import {
 import { ensureSupplierSeed } from './_lib/supplierStore.js';
 import { localizaHandler } from './_lib/localizaHandler.js';
 import { whatsappHandler } from './_lib/whatsappAssistant.js';
+import { anamneseHandler } from './_lib/anamnese.js';
 import { quoteHandler } from './_lib/quoteHandler.js';
 import { nhtsaHandler } from './_lib/nhtsaHandler.js';
 import { recHandler } from './_lib/recAgent.js';
@@ -978,6 +979,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'whatsapp') {
     return whatsappHandler(req, res);
+  }
+
+  if (r === 'anamnese') {
+    return anamneseHandler(req, res);
   }
 
   if (r === 'assistant') {

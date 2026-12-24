@@ -71,6 +71,10 @@
       "destination": "/api/misc?r=whatsapp"
     },
     {
+      "source": "/api/anamnese",
+      "destination": "/api/misc?r=anamnese"
+    },
+    {
       "source": "/api/assistant",
       "destination": "/api/misc?r=assistant"
     },
@@ -137,6 +141,24 @@
     {
       "source": "/api/(.*)",
       "destination": "/api/$1"
+    },
+    {
+      "source": "/anamnese",
+      "destination": "/anamnese.html"
+    },
+    {
+      "source": "/anamnese/",
+      "destination": "/anamnese.html"
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html"
     },
     {
       "source": "/(.*)",
