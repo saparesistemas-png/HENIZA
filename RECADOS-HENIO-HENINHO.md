@@ -1297,3 +1297,12 @@ verificação ao vivo. — Heninho
   "Outras informacoes importantes que gostaria de mencionar?" e
   logo refeito fiel ao cartao (circulo turquesa, silhueta, nome
   dourado). Frente Heninho: public/anamnese.html + api/_lib/anamnese.ts.
+- 24/12: fichas corporal e facial integradas a anamnesepo sem
+  duplicar: sexo/motivo da visita/parentesco, marcapasso, protese
+  corporal/implante, implante dentario, hormonal/anticoncepcional,
+  ciclo/periodo, filhos, intolerancia, lesao no corpo, tratamento
+  psicologico/psiquiatrico e medico, oncologico, gastrointestinal,
+  epilepsia (frequencia), dermatologico, estetico anterior, lentes,
+  sol/protetor, grupos alimentares, produtos faciais e avaliacao
+  corporal com medidas no registro de sessao da area da Renata
+  (coluna medidas em renata_anamnese_sessoes).

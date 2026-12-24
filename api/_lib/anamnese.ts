@@ -115,6 +115,7 @@ async function ensureSchema(): Promise<boolean> {
           resposta TEXT, intercorrencia TEXT, conduta TEXT,
           orientacoes TEXT, observacoes TEXT
         )`);
+      if (r) await query('ALTER TABLE renata_anamnese_sessoes ADD COLUMN IF NOT EXISTS medidas TEXT');
       return Boolean(r);
     })().catch(() => false);
   }
@@ -232,7 +233,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const id = clean(req.query?.id, 80);
       const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash FROM renata_anamnese WHERE id = $1', [id]);
       if (!r || !r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
-      const sess = await query('SELECT id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, created_at FROM renata_anamnese_sessoes WHERE ficha_id = $1 ORDER BY created_at ASC', [id]);
+      const sess = await query('SELECT id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, medidas, created_at FROM renata_anamnese_sessoes WHERE ficha_id = $1 ORDER BY created_at ASC', [id]);
       return res.status(200).json({ ok: true, ficha: { ...r.rows[0], sessoes: sess ? sess.rows : [] } });
     }
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -260,11 +261,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
     if (!existe || !existe.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
     const r = await query(
-      `INSERT INTO renata_anamnese_sessoes (id, ficha_id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      `INSERT INTO renata_anamnese_sessoes (id, ficha_id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, medidas)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13)`,
       [crypto.randomUUID(), fichaId, tipo, clean(body.dataSessao, 20), clean(body.diasPo, 60),
        clean(body.avaliacao, 600), clean(body.procedimento, 600), clean(body.resposta, 1500),
-       clean(body.intercorrencia, 1500), clean(body.conduta, 600), clean(body.orientacoes, 1500), clean(body.observacoes, 1500)],
+       clean(body.intercorrencia, 1500), clean(body.conduta, 600), clean(body.orientacoes, 1500), clean(body.observacoes, 1500), clean(body.medidas, 1500)],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar o registro agora. Tente de novo.' });
     return res.status(201).json({ ok: true, message: 'Registro salvo.' });
