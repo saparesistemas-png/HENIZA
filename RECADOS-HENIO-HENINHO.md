@@ -1286,3 +1286,14 @@ verificação ao vivo. — Heninho
 - 24/12: corte lateral de letra corrigido (overflow-x clip, safe-area,
   fieldset/grade min-width:0, legend e campos max-width:100%) —
   retrato e paisagem sem corte.
+- 24/12: ficha anamnesepo completada com a ficha antiga da Renata
+  (secoes 1-16): procedimentos associados/regioes/tecnologias,
+  liberacao do cirurgiao, habitos, tabela de medicamentos, pele/
+  cicatriz, dreno/cinta/curativo, intercorrencias, historico,
+  objetivo/procedimento proposto, foto autorizacao, termo completo
+  e registro de sessoes/intercorrencias na area da Renata (tabela
+  renata_anamnese_sessoes, avaliacao antes do atendimento).
+  Instagram corrigido p/ @estetica.renatafrenhan, campo final
+  "Outras informacoes importantes que gostaria de mencionar?" e
+  logo refeito fiel ao cartao (circulo turquesa, silhueta, nome
+  dourado). Frente Heninho: public/anamnese.html + api/_lib/anamnese.ts.

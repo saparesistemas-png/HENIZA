@@ -105,6 +105,16 @@ async function ensureSchema(): Promise<boolean> {
           signature TEXT NOT NULL,
           integrity_hash TEXT NOT NULL
         )`);
+      if (r) await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_sessoes (
+          id TEXT PRIMARY KEY,
+          ficha_id TEXT NOT NULL REFERENCES renata_anamnese(id) ON DELETE CASCADE,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          tipo TEXT NOT NULL DEFAULT 'sessao',
+          data_sessao TEXT, dias_po TEXT, avaliacao TEXT, procedimento TEXT,
+          resposta TEXT, intercorrencia TEXT, conduta TEXT,
+          orientacoes TEXT, observacoes TEXT
+        )`);
       return Boolean(r);
     })().catch(() => false);
   }
@@ -222,7 +232,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const id = clean(req.query?.id, 80);
       const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash FROM renata_anamnese WHERE id = $1', [id]);
       if (!r || !r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
-      return res.status(200).json({ ok: true, ficha: r.rows[0] });
+      const sess = await query('SELECT id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, created_at FROM renata_anamnese_sessoes WHERE ficha_id = $1 ORDER BY created_at ASC', [id]);
+      return res.status(200).json({ ok: true, ficha: { ...r.rows[0], sessoes: sess ? sess.rows : [] } });
     }
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const admin = await getAdmin();
@@ -238,6 +249,26 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
+  if (body.action === 'add-session') {
+    if (rateLimited(req, 30, 15 * 60 * 1000, 'sessao')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
+    const auth = await adminOk(req);
+    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da Renata.' });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const fichaId = clean(body.fichaId, 80);
+    const tipo = body.tipo === 'intercorrencia' ? 'intercorrencia' : 'sessao';
+    const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
+    if (!existe || !existe.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
+    const r = await query(
+      `INSERT INTO renata_anamnese_sessoes (id, ficha_id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [crypto.randomUUID(), fichaId, tipo, clean(body.dataSessao, 20), clean(body.diasPo, 60),
+       clean(body.avaliacao, 600), clean(body.procedimento, 600), clean(body.resposta, 1500),
+       clean(body.intercorrencia, 1500), clean(body.conduta, 600), clean(body.orientacoes, 1500), clean(body.observacoes, 1500)],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar o registro agora. Tente de novo.' });
+    return res.status(201).json({ ok: true, message: 'Registro salvo.' });
+  }
   if (rateLimited(req, 10, 15 * 60 * 1000, 'ficha')) return res.status(429).json({ ok: false, error: 'Muitas fichas seguidas deste aparelho. Aguarde alguns minutos e tente de novo.' });
   if (clean(body.website)) return res.status(400).json({ ok: false, error: 'Envio recusado.' }); // honeypot
 
@@ -254,7 +285,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
 
   const payload = cleanObj({
-    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude,
+    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos,
     posOperatorio: body.posOperatorio, consentimento: true, veracidade: true,
     assinadoEm: new Date().toISOString(),
   }) as Record<string, unknown>;
