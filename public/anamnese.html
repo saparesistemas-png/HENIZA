@@ -7,20 +7,23 @@
 <title>Ficha de Anamnese Pós-Operatório — Renata Frenhan</title>
 <meta name="description" content="Ficha de anamnese pós-operatório da esteticista Renata Frenhan. Preencha, assine e salve pelo celular.">
 <style>
-:root{--ink:#083344;--muted:#3d6b74;--rose:#0d9488;--rose2:#0f766e;--bg:#0e7c86;--card:#f0fdfa;--line:#99e5dd;--ok:#0f766e;--err:#b3261e;--cream:#ecfeff;--mint:#a5f3fc}
+:root{--ink:#083344;--muted:#1f4d57;--rose:#0d9488;--rose2:#0f766e;--bg:#0e7c86;--card:#f0fdfa;--line:#99e5dd;--ok:#0f766e;--err:#b3261e;--cream:#ecfeff;--mint:#a5f3fc}
 *{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(165deg,#0b5563 0%,#0e7c86 45%,#14b8a6 100%);background-attachment:fixed;color:var(--ink);line-height:1.45}
 .wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px}
 header{text-align:center;padding:18px 0 6px}h1{font-size:24px;margin:6px 0 2px;color:var(--cream)}
 .sub{color:var(--mint);margin:0 0 4px}.aviso{background:#e0f7f5;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;margin:14px 0}
 fieldset{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
 legend{font-weight:700;color:var(--rose2);padding:0 6px;font-size:17px}
-label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}label:first-of-type{margin-top:4px}
+label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px;line-height:1.35}
+.hint{font-size:13.5px;color:var(--muted);margin:2px 0 8px}
+.detalhe{display:none}.detalhe.aberto{display:block}
+:focus-visible{outline:3px solid #0f766e;outline-offset:2px}label:first-of-type{margin-top:4px}
 input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;padding:12px;border:1px solid #7fd1c8;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
 textarea{min-height:64px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.checks{grid-template-columns:1fr}}
 .checks label,.radio label{font-weight:400;display:flex;gap:9px;align-items:flex-start;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .checks input,.radio input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--rose)}
-.radio{display:flex;gap:8px}.radio label{flex:1;justify-content:center}
+.radio{display:flex;gap:8px;flex-wrap:wrap}.radio label{flex:1 1 120px;justify-content:center;text-align:center}
 input[type=range]{width:100%;accent-color:var(--rose);height:36px}.dorval{text-align:center;font-weight:700;color:var(--rose2);font-size:20px}
 #sig{width:100%;height:190px;border:2px dashed #14b8a6;border-radius:12px;background:#fff;touch-action:none;display:block}
 .btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;background:var(--rose);color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-top:18px}
@@ -98,7 +101,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 <option>Cruroplastia (coxas)</option><option>Cesárea / parto</option>
 <option>Outra cirurgia</option>
 </select>
-<label>Se outra, qual?</label><input type="text" name="cirurgiaOutra">
+<div class="detalhe" id="cirurgiaOutraBox"><label>Especifique a cirurgia *</label><input type="text" name="cirurgiaOutra" placeholder="Nome da cirurgia realizada"></div>
 <div class="grid">
 <div><label>Data da cirurgia</label><input type="date" name="cirurgiaData"></div>
 <div><label>Local / hospital / clínica</label><input type="text" name="cirurgiaLocal"></div>
@@ -107,32 +110,37 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 </div>
 <label>Teve alguma complicação na cirurgia ou depois dela?</label>
 <div class="radio"><label><input type="radio" name="complicacao" value="Não"> Não</label><label><input type="radio" name="complicacao" value="Sim"> Sim</label></div>
-<label>Se sim, descreva</label><textarea name="complicacaoDetalhe"></textarea>
+<div class="detalhe" id="complicacaoBox"><label>Especifique a complicação *</label><textarea name="complicacaoDetalhe" placeholder="O que aconteceu, quando e como foi tratado"></textarea></div>
 <label>Seu médico liberou a drenagem / o pós-operatório estético?</label>
 <div class="radio"><label><input type="radio" name="liberacao" value="Sim"> Sim</label><label><input type="radio" name="liberacao" value="Não"> Não</label><label><input type="radio" name="liberacao" value="Ainda não perguntei"> Ainda não perguntei</label></div>
 <label>Já fez sessões de drenagem pós-operatória? Quantas?</label><input type="text" name="sessoesAnteriores" placeholder="Ex.: Não / Sim, 3 sessões">
 </fieldset>
 
 <fieldset><legend>3. Sua saúde</legend>
-<label>Você tem alguma destas condições? Marque todas que tiver.</label>
+<label>Você tem alguma destas condições de saúde? Marque todas que tiver.</label>
+<p class="hint">Use os termos do seu diagnóstico médico. Se marcar alguma alteração, abre o campo para especificar.</p>
 <div class="checks" id="condicoes"></div>
-<label>Outras condições de saúde</label><textarea name="outrasCondicoes"></textarea>
+<div class="detalhe" id="condicoesBox"><label>Especifique as condições marcadas *</label><textarea name="condicoesDetalhe" placeholder="Ex.: diabetes mellitus tipo 2, controlada com metformina; hipotireoidismo em uso de levotiroxina"></textarea></div>
+<label>Outras condições de saúde (especifique)</label><textarea name="outrasCondicoes" placeholder="Diagnóstico, tratamento e se está controlado"></textarea>
 <label>Alergias (remédios, látex, cosméticos, alimentos…)</label><textarea name="alergias" placeholder="Se não tiver, escreva: nenhuma"></textarea>
 <label>Medicamentos que está tomando agora (nome e dose)</label><textarea name="medicamentos" placeholder="Inclua anticoagulante, antibiótico, analgésico…"></textarea>
-<div class="grid">
-<div><label>Pressão arterial costuma ser</label><select name="pressao"><option value="">Selecione…</option><option>Normal</option><option>Alta</option><option>Baixa</option><option>Não sei</option></select></div>
-<div><label>Tipo sanguíneo</label><input type="text" name="tipoSanguineo" placeholder="Ex.: O+"></div>
-</div>
+<label>Pressão arterial</label><select name="pressao" id="pressao"><option value="">Selecione…</option><option>Normotensão (pressão normal)</option><option>Hipertensão arterial</option><option>Hipotensão arterial</option><option>Não sei</option></select>
+<div class="detalhe" id="pressaoBox"><label>Especifique a pressão arterial</label><input type="text" name="pressaoDetalhe" placeholder="Ex.: 120 x 80 mmHg; em uso de losartana"></div>
 <label>Você fuma ou usa cigarro eletrônico?</label>
 <div class="radio"><label><input type="radio" name="fuma" value="Não"> Não</label><label><input type="radio" name="fuma" value="Sim"> Sim</label></div>
+<div class="detalhe" id="fumaBox"><label>Especifique o tabagismo</label><input type="text" name="fumaDetalhe" placeholder="Ex.: 10 cigarros/dia; cigarro eletrônico diariamente"></div>
 <label>Consome bebida alcoólica?</label>
 <div class="radio"><label><input type="radio" name="alcool" value="Não"> Não</label><label><input type="radio" name="alcool" value="Socialmente"> Socialmente</label><label><input type="radio" name="alcool" value="Frequentemente"> Frequentemente</label></div>
+<div class="detalhe" id="alcoolBox"><label>Especifique o consumo de álcool</label><input type="text" name="alcoolDetalhe" placeholder="Frequência e quantidade aproximada"></div>
 <label>Está grávida ou amamentando?</label>
 <div class="radio"><label><input type="radio" name="gravidez" value="Não"> Não</label><label><input type="radio" name="gravidez" value="Grávida"> Grávida</label><label><input type="radio" name="gravidez" value="Amamentando"> Amamentando</label></div>
-<label>Já teve trombose, embolia ou problema de coagulação?</label>
+<div class="detalhe" id="gravidezBox"><label>Especifique</label><input type="text" name="gravidezDetalhe" placeholder="Ex.: gestação de 12 semanas / amamentando bebê de 4 meses"></div>
+<label>Já teve trombose venosa profunda, tromboembolismo pulmonar ou distúrbio de coagulação?</label>
 <div class="radio"><label><input type="radio" name="trombose" value="Não"> Não</label><label><input type="radio" name="trombose" value="Sim"> Sim</label></div>
-<label>Tem tendência a queloide ou cicatriz grossa?</label>
+<div class="detalhe" id="tromboseBox"><label>Especifique o episódio / distúrbio *</label><textarea name="tromboseDetalhe" placeholder="Diagnóstico, ano, tratamento e uso atual de anticoagulante"></textarea></div>
+<label>Tem tendência a queloide ou a cicatrizes hipertróficas?</label>
 <div class="radio"><label><input type="radio" name="queloide" value="Não"> Não</label><label><input type="radio" name="queloide" value="Sim"> Sim</label><label><input type="radio" name="queloide" value="Não sei"> Não sei</label></div>
+<div class="detalhe" id="queloideBox"><label>Especifique a cicatrização</label><textarea name="cicatrizacaoDetalhe" placeholder="Em qual cirurgia/região formou queloide ou cicatriz hipertrófica e qual tratamento fez"></textarea></div>
 </fieldset>
 
 <fieldset><legend>4. Como você está agora</legend>
@@ -142,6 +150,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 <label>Onde dói mais?</label><input type="text" name="dorLocal">
 <label>Você está com algum destes sinais? Marque os que tiver.</label>
 <div class="checks" id="sinais"></div>
+<div class="detalhe" id="sinaisBox"><label>Especifique os sinais marcados *</label><textarea name="sinaisDetalhe" placeholder="Região, intensidade, desde quando e se está melhorando ou piorando"></textarea></div>
 <label>Está usando cinta / malha compressiva?</label>
 <div class="radio"><label><input type="radio" name="cinta" value="Sim, o dia todo"> Sim, o dia todo</label><label><input type="radio" name="cinta" value="Sim, parte do dia"> Parte do dia</label><label><input type="radio" name="cinta" value="Não"> Não</label></div>
 <label>Como estão os drenos, curativos e pontos?</label><textarea name="curativos" placeholder="Ex.: sem dreno, curativo trocado ontem, pontos retirados…"></textarea>
@@ -203,10 +212,27 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 <div id="printArea"></div>
 
 <script>
-const CONDICOES=["Diabetes","Hipertensão (pressão alta)","Problema no coração","Problema nos rins","Problema no fígado","Tireoide","Asma / problema respiratório","Varizes / má circulação","Anemia","Doença autoimune","Câncer (atual ou anterior)","Depressão / ansiedade","Epilepsia","Nenhuma destas"];
-const SINAIS=["Inchaço (edema)","Roxos / hematomas","Fibrose (áreas duras)","Seroma (líquido acumulado)","Vermelhidão","Febre","Secreção nos pontos","Dormência / formigamento","Nenhum destes"];
+const CONDICOES=["Diabetes mellitus","Hipertensão arterial sistêmica","Cardiopatia","Nefropatia / insuficiência renal","Hepatopatia","Distúrbio tireoidiano (hipo ou hipertireoidismo)","Asma / DPOC","Insuficiência venosa / varizes","Anemia","Distúrbio de coagulação / trombofilia","Doença autoimune","Neoplasia atual ou anterior","Imunossupressão","Transtorno depressivo / ansioso","Epilepsia","Endometriose / síndrome dos ovários policísticos","Nenhuma destas"];
+const SINAIS=["Edema (inchaço)","Equimose / hematoma","Fibrose","Seroma","Hiperemia (vermelhidão)","Hipertermia / febre","Secreção na incisão cirúrgica","Deiscência (abertura de pontos)","Parestesia (dormência / formigamento)","Nenhum destes"];
 function montarChecks(id,nome,itens){document.getElementById(id).innerHTML=itens.map(i=>`<label><input type="checkbox" name="${nome}" value="${i}"> ${i}</label>`).join('')}
 montarChecks('condicoes','condicoes',CONDICOES);montarChecks('sinais','sinais',SINAIS);
+// Campos "especificar": abrem só quando há alteração marcada
+function abrir(id,cond){document.getElementById(id).classList.toggle('aberto',!!cond)}
+function radioVal(n){const el=document.querySelector(`input[name="${n}"]:checked`);return el?el.value:''}
+function checksAlteracao(n,nenhum){return [...document.querySelectorAll(`input[name="${n}"]:checked`)].some(i=>i.value!==nenhum)}
+function atualizarDetalhes(){
+ abrir('cirurgiaOutraBox',document.querySelector('[name="cirurgiaTipo"]').value==='Outra cirurgia');
+ abrir('complicacaoBox',radioVal('complicacao')==='Sim');
+ abrir('condicoesBox',checksAlteracao('condicoes','Nenhuma destas'));
+ abrir('pressaoBox',['Hipertensão arterial','Hipotensão arterial'].includes(document.getElementById('pressao').value));
+ abrir('fumaBox',radioVal('fuma')==='Sim');
+ abrir('alcoolBox',['Socialmente','Frequentemente'].includes(radioVal('alcool')));
+ abrir('gravidezBox',['Grávida','Amamentando'].includes(radioVal('gravidez')));
+ abrir('tromboseBox',radioVal('trombose')==='Sim');
+ abrir('queloideBox',radioVal('queloide')==='Sim');
+ abrir('sinaisBox',checksAlteracao('sinais','Nenhum destes'));
+}
+document.getElementById('form').addEventListener('change',atualizarDetalhes);atualizarDetalhes();
 const dor=document.getElementById('dor');dor.addEventListener('input',()=>document.getElementById('dorval').textContent=dor.value);
 
 // Assinatura
@@ -226,6 +252,11 @@ document.getElementById('form').addEventListener('submit',async e=>{
  if(!fd.get('nome')||String(fd.get('nome')).trim().length<3)return erro('Informe seu nome completo.');
  if(String(fd.get('whatsapp')||'').replace(/\D/g,'').length<10)return erro('Informe seu WhatsApp com DDD.');
  if(!fd.get('cirurgiaTipo'))return erro('Selecione qual cirurgia você fez.');
+ if(fd.get('cirurgiaTipo')==='Outra cirurgia'&&!String(fd.get('cirurgiaOutra')||'').trim())return erro('Especifique qual cirurgia você fez.');
+ if(fd.get('complicacao')==='Sim'&&!String(fd.get('complicacaoDetalhe')||'').trim())return erro('Especifique a complicação da cirurgia.');
+ if(checksAlteracao('condicoes','Nenhuma destas')&&!String(fd.get('condicoesDetalhe')||'').trim())return erro('Especifique as condições de saúde marcadas.');
+ if(fd.get('trombose')==='Sim'&&!String(fd.get('tromboseDetalhe')||'').trim())return erro('Especifique o episódio de trombose / distúrbio de coagulação.');
+ if(checksAlteracao('sinais','Nenhum destes')&&!String(fd.get('sinaisDetalhe')||'').trim())return erro('Especifique os sinais do pós-operatório marcados.');
  if(!fd.get('veracidade'))return erro('Marque a declaração de veracidade.');
  if(!fd.get('consentimento'))return erro('Marque a autorização de uso dos dados (LGPD).');
  if(!assinou)return erro('Assine com o dedo no quadro de assinatura.');
@@ -234,8 +265,8 @@ document.getElementById('form').addEventListener('submit',async e=>{
   website:fd.get('website')||'',
   dados:coletar(fd,['nome','nascimento','cpf','whatsapp','email','peso','altura','endereco','emergenciaNome','emergenciaTel']),
   cirurgia:coletar(fd,['cirurgiaTipo','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','areas','complicacao','complicacaoDetalhe','liberacao','sessoesAnteriores']),
-  saude:{...coletar(fd,['outrasCondicoes','alergias','medicamentos','pressao','tipoSanguineo','fuma','alcool','gravidez','trombose','queloide']),condicoes:fd.getAll('condicoes')},
-  posOperatorio:{...coletar(fd,['dor','dorLocal','cinta','curativos','sono','observacoes']),sinais:fd.getAll('sinais')},
+  saude:{...coletar(fd,['condicoesDetalhe','outrasCondicoes','alergias','medicamentos','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes')},
+  posOperatorio:{...coletar(fd,['dor','dorLocal','sinaisDetalhe','cinta','curativos','sono','observacoes']),sinais:fd.getAll('sinais')},
   veracidade:true,consentimento:true,signature:cv.toDataURL('image/png')
  };
  try{
@@ -267,7 +298,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   btn.disabled=false;
  };
  $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;$('loginLegend').textContent='Fichas recebidas';mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver as fichas.')};
- const ROTULOS={nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',outrasCondicoes:'Outras condições',alergias:'Alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',tipoSanguineo:'Tipo sanguíneo',fuma:'Fuma',alcool:'Álcool',gravidez:'Grávida / amamentando',trombose:'Trombose / coagulação',queloide:'Queloide',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos',sono:'Sono e disposição',observacoes:'Observações'};
+ const ROTULOS={nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',condicoesDetalhe:'Especificação das condições',outrasCondicoes:'Outras condições',alergias:'Alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',pressaoDetalhe:'Especificação da pressão',tipoSanguineo:'Tipo sanguíneo (ficha antiga)',fuma:'Tabagismo',fumaDetalhe:'Especificação do tabagismo',alcool:'Álcool',alcoolDetalhe:'Especificação do álcool',gravidez:'Grávida / amamentando',gravidezDetalhe:'Especificação gestação/amamentação',trombose:'Trombose / coagulação',tromboseDetalhe:'Especificação trombose/coagulação',queloide:'Queloide / cicatrizes hipertróficas',cicatrizacaoDetalhe:'Especificação da cicatrização',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',sinaisDetalhe:'Especificação dos sinais',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos',sono:'Sono e disposição',observacoes:'Observações'};
  const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia'],['saude','3. Saúde'],['posOperatorio','4. Como está agora']];
  function seccaoHTML(payload){
   return SECOES.map(([chave,titulo])=>{
