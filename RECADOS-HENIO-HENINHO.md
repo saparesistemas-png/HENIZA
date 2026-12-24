@@ -1283,3 +1283,6 @@ verificação ao vivo. — Heninho
   esmeralda, detalhe formatado e botão Imprimir ficha A4 com
   assinatura e protocolo. Banco confirmado: renata_anamnese
   guarda payload, assinatura e hash de integridade.
+- 24/12: corte lateral de letra corrigido (overflow-x clip, safe-area,
+  fieldset/grade min-width:0, legend e campos max-width:100%) —
+  retrato e paisagem sem corte.
