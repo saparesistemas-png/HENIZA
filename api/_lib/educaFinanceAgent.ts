@@ -62,6 +62,27 @@ export function evaluateReceipt(x: ReceiptExtract, now = Date.now(), expectedCen
 }
 
 const sha256 = (s: string) => crypto.createHash('sha256').update(s).digest('hex');
+
+/** Ações conhecidas do agente financeiro. Desconhecida NÃO vira submit. */
+export const EDUCA_FINANCE_ACTIONS = new Set([
+  'submit', 'redeem', 'login', 'queue', 'approve', 'reject',
+  'bank-pair-activate', 'bank-pair-revoke', 'bank-pair-start', 'bank-confirm',
+  'scholarship-create', 'scholarship-cancel', 'scholarship-check',
+  'feedback-submit', 'feedback-resolve', 'card-config', 'card-checkout',
+]);
+export function isKnownEducaFinanceAction(action: string): boolean {
+  return EDUCA_FINANCE_ACTIONS.has(action);
+}
+
+/** Cartão aberto e ainda sem confirmação do Asaas (pode ter sido
+ * abandonado na página de pagamento): nunca entra na fila de aprovar
+ * nem nos candidatos da ponte Pix — só libera pelo webhook pago. */
+export const CARD_WAITING_REASON = 'Cartão Asaas aguardando confirmação';
+export function isCardWaiting(row: { status?: unknown; reason?: unknown }): boolean {
+  // Só o estado "aberto e sem confirmação". Cartão divergente na
+  // conferência muda o motivo e volta a ser caso de conferência.
+  return row.status === 'pending_review' && row.reason === CARD_WAITING_REASON;
+}
 const newId = () => crypto.randomUUID();
 
 function newAccessCode(): string {
@@ -206,6 +227,8 @@ async function ensureTable(): Promise<boolean> {
        created_at TIMESTAMPTZ NOT NULL DEFAULT now()
      )`
   );
+  await query(`CREATE UNIQUE INDEX IF NOT EXISTS heniza_educa_scholarship_uses_enrollment_idx
+                 ON heniza_educa_scholarship_uses (enrollment_id)`);
   tableReady = true;
   return true;
 }
@@ -317,6 +340,30 @@ async function sendAccessEmail(email: string, name: string, code: string, produc
   }
 }
 
+async function sendCardRefusedEmail(email: string, name: string): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return false;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.EDUCA_FROM_EMAIL || 'HENIZA EDUCA <educa@heniza.com>',
+        reply_to: 'contato@heniza.com',
+        to: [email],
+        subject: 'HENIZA EDUCA — pagamento no cartão não foi aprovado',
+        text:
+          `Olá, ${name}!\n\nO pagamento no cartão não foi aprovado pela operadora e nenhum acesso foi liberado por essa tentativa.\n\n` +
+          `Você pode tentar outro cartão ou pagar no Pix em https://educa.heniza.com/cursos — no Pix, o código de acesso libera assim que o comprovante é conferido.\n\n` +
+          `Se o banco mostrar cobrança mesmo assim, escreva para contato@heniza.com antes de pagar outra vez.\n\nHENIZA EDUCA`,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
+}
+
 const attempts = new Map<string, number[]>();
 function rateLimited(req: VercelRequest, bucket: string, max: number): boolean {
   const fwd = req.headers['x-forwarded-for'];
@@ -352,6 +399,18 @@ function studentToken(enrollment: EducaEnrollment) {
 }
 
 async function approveEnrollment(id: string, decidedBy: string, onlyPending = false) {
+  // Bolsa: a vaga só fecha AQUI, na aprovação de verdade (comprovante
+  // conferido, banco, cartão confirmado ou toque do Tael). Enviar
+  // comprovante e cair na fila não queima vaga de ninguém.
+  const settled = await settleScholarshipForEnrollment(id);
+  if (!settled.ok) {
+    const settleReason = settled.reason || 'Bolsa sem vaga; conferência manual do Tael.';
+    await query(
+      `UPDATE heniza_educa_enrollments SET reason = $2
+        WHERE id = $1 AND status = 'pending_review'`,
+      [id, settleReason]);
+    return null;
+  }
   const code = newAccessCode();
   const expires = new Date(Date.now() + ACCESS_MS).toISOString();
   const r = await query(
@@ -403,6 +462,8 @@ export function payerCompatible(payer: string, candidate: string): boolean {
 export type BankCandidate = {
   id: string; name: string; payerName: string; status: string; createdAt: number;
   expectedAmountCents?: number;
+  /** 'asaas'/'hotmart' = pagamento por outro canal: fora da ponte Pix. */
+  provider?: string;
 };
 
 export type BankMatch =
@@ -427,6 +488,7 @@ export function matchBankConfirmation(
     return { decision: 'no_match', reason: 'Notificação antiga (mais de 7 dias).' };
   }
   const compatible = candidates.filter((c) =>
+    c.provider !== 'asaas' && c.provider !== 'hotmart' &&
     (c.expectedAmountCents ?? TURMA_PRICE_CENTS) === input.amountCents &&
     (payerCompatible(input.payerName, c.name) || payerCompatible(input.payerName, c.payerName)) &&
     input.notifiedAt >= c.createdAt - BANK_WINDOW_BEFORE_MS &&
@@ -465,9 +527,12 @@ function fingerprintOf(publicKeyPem: string): string | null {
 async function bankCandidates(): Promise<BankCandidate[]> {
   const r = await query(
     `SELECT id, name, status, created_at, expected_amount_cents,
-            extracted->>'payerName' AS payer_name
+            extracted->>'payerName' AS payer_name,
+            extracted->>'provider' AS provider
        FROM heniza_educa_enrollments
       WHERE status IN ('pending_review', 'approved')
+        AND receipt_hash IS NOT NULL
+        AND COALESCE(extracted->>'provider', '') NOT IN ('asaas', 'hotmart')
         AND created_at > now() - interval '14 days'
       ORDER BY created_at DESC LIMIT 100`
   );
@@ -477,6 +542,7 @@ async function bankCandidates(): Promise<BankCandidate[]> {
     createdAt: new Date(String(row.created_at)).getTime(),
     expectedAmountCents: row.expected_amount_cents == null
       ? TURMA_PRICE_CENTS : Number(row.expected_amount_cents),
+    provider: String(row.provider || ''),
   }));
 }
 
@@ -652,26 +718,53 @@ function scholarshipProblem(b: Scholarship | null, email: string): string | null
   return null;
 }
 
-/** Fecha uma vaga atomicamente; false se esgotou/venceu/cancelou. */
-async function consumeScholarshipSeat(b: Scholarship, email: string): Promise<boolean> {
+/** Fecha a vaga da bolsa desta matrícula, uma única vez, na aprovação.
+ * Idempotente pelo registro de uso: reaprovar não consome de novo.
+ * Validade conferida contra a data da matrícula (quem pagou dentro da
+ * validade não perde a vaga porque a conferência demorou). */
+async function settleScholarshipForEnrollment(
+  enrollmentId: string
+): Promise<{ ok: boolean; reason?: string }> {
   const r = await query(
-    `UPDATE heniza_educa_scholarships SET seats_used = seats_used + 1
-      WHERE id = $1 AND status = 'active' AND valid_until > now()
-        AND seats_used < seats_total
-        AND (bound_email IS NULL OR bound_email = $2)
-      RETURNING id`, [b.id, email]);
-  return Boolean(r?.rows[0]);
-}
-
-async function recordScholarshipUse(
-  b: Scholarship, enrollmentId: string, name: string, email: string
-) {
-  await query(
+    `SELECT email, name, scholarship_code, created_at, status
+       FROM heniza_educa_enrollments WHERE id = $1 LIMIT 1`, [enrollmentId]);
+  const row = r?.rows[0] as Record<string, unknown> | undefined;
+  if (!row || !row.scholarship_code) return { ok: true };
+  // Só matrícula aguardando aprovação fecha vaga: recusada/estornada
+  // não consome, e reaprovada já tem o uso registrado.
+  if (row.status !== 'pending_review') return { ok: true };
+  const bolsa = await findScholarship(String(row.scholarship_code));
+  if (!bolsa) {
+    return { ok: false, reason: 'Bolsa desta matrícula não encontrada; conferência manual do Tael antes de liberar.' };
+  }
+  // O registro de uso é a trava (índice único por matrícula): duas
+  // aprovações ao mesmo tempo, só uma fecha a vaga.
+  const claimId = newId();
+  const claim = await query(
     `INSERT INTO heniza_educa_scholarship_uses
        (id, scholarship_id, enrollment_id, email, name, percent, amount_cents)
-     VALUES ($1,$2,$3,$4,$5,$6,$7)`,
-    [newId(), b.id, enrollmentId, email, name, b.percent,
-     scholarshipFinalCents(b.percent)]);
+     VALUES ($1,$2,$3,$4,$5,$6,$7)
+     ON CONFLICT (enrollment_id) DO NOTHING RETURNING id`,
+    [claimId, bolsa.id, enrollmentId, String(row.email), String(row.name),
+     bolsa.percent, scholarshipFinalCents(bolsa.percent)]);
+  if (!claim) {
+    return { ok: false, reason: 'Banco indisponível ao fechar a vaga da bolsa; nada liberado, tente de novo.' };
+  }
+  if (!claim.rows[0]) return { ok: true }; // já fechada antes
+  const createdMs = new Date(String(row.created_at)).getTime();
+  const r2 = await query(
+    `UPDATE heniza_educa_scholarships SET seats_used = seats_used + 1
+      WHERE id = $1 AND status = 'active' AND seats_used < seats_total
+        AND valid_until > $3
+        AND (bound_email IS NULL OR bound_email = $2)
+      RETURNING id`,
+    [bolsa.id, String(row.email),
+     Number.isFinite(createdMs) ? new Date(createdMs).toISOString() : new Date().toISOString()]);
+  if (!r2?.rows[0]) {
+    await query(`DELETE FROM heniza_educa_scholarship_uses WHERE id = $1`, [claimId]);
+    return { ok: false, reason: 'Pagamento conferido, mas as vagas desta bolsa acabaram (ou ela venceu/cancelou); conferência manual do Tael antes de liberar.' };
+  }
+  return { ok: true };
 }
 
 /* ---------------- Cartão de crédito via Asaas ----------------
@@ -854,7 +947,7 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
      VALUES ($1,$2,$3,$4,'pending_review',$5,$6::jsonb,$7,$8,$9,$10,$11) RETURNING id`,
     [id, email, name, product.courseIds[0], expectedCents,
      JSON.stringify({ provider: 'asaas', installments }),
-     'Cartão Asaas aguardando confirmação', bolsa?.code || null, expectedCents,
+     CARD_WAITING_REASON, bolsa?.code || null, expectedCents,
      product.courseIds.join(','), product.id]
   );
   if (!inserted?.rows[0]) {
@@ -1125,20 +1218,27 @@ async function handleAsaasWebhook(req: VercelRequest, res: VercelResponse, body:
         [enrollmentId, `Cartão Asaas divergente na conferência (status ${String(p.status || '?')}); conferência manual.`]);
       return res.status(200).json({ ok: true, decision: 'manual_review' });
     }
-    // Bolsa parcial: a vaga fecha na confirmação, não no clique.
-    if (row.scholarship_code) {
-      const bolsa = await findScholarship(String(row.scholarship_code));
-      if (bolsa && !(await consumeScholarshipSeat(bolsa, String(row.email)))) {
-        await query(`UPDATE heniza_educa_enrollments
-                        SET reason = 'Cartão pago, mas as vagas da bolsa acabaram; conferência manual do Tael.'
-                      WHERE id = $1 AND status = 'pending_review'`, [enrollmentId]);
-        return res.status(200).json({ ok: true, decision: 'manual_review' });
-      }
-      if (bolsa) await recordScholarshipUse(bolsa, enrollmentId, String(row.name), String(row.email));
-    }
+    // Bolsa parcial: a vaga fecha dentro da aprovação, não no clique
+    // nem antes dela; sem vaga, approveEnrollment segura na fila com
+    // o motivo escrito.
     const approved = await approveEnrollment(enrollmentId, 'asaas-cartao', true);
     if (!approved) return res.status(200).json({ ok: true, duplicate: true });
     return res.status(200).json({ ok: true, decision: 'released', emailed: approved.emailed });
+  }
+
+  if (event === 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED') {
+    // Cartão recusado: sai da fila, fica registrado e o comprador é
+    // avisado por e-mail para tentar outro meio — nada de silêncio.
+    const refused = await query(
+      `UPDATE heniza_educa_enrollments
+          SET status = 'rejected', decided_at = now(), decided_by = 'asaas-cartao',
+              reason = 'Cartão recusado na captura (Asaas). Nenhum acesso liberado; comprador avisado para pagar no Pix ou tentar outro cartão.'
+        WHERE id = $1 AND status = 'pending_review' RETURNING id`,
+      [enrollmentId]);
+    if (refused?.rows[0]) {
+      await sendCardRefusedEmail(String(row.email), String(row.name));
+    }
+    return res.status(200).json({ ok: true, decision: 'card_refused' });
   }
 
   if (event === 'PAYMENT_REFUNDED' || event === 'PAYMENT_PARTIALLY_REFUNDED' ||
@@ -1195,7 +1295,14 @@ export async function educaFinanceHandler(
     });
   }
   const body = parseBody(req);
-  const action = String(body.action || 'submit');
+  const action = String(body.action || '');
+  const isWebhook = String(body.event || '').startsWith('PAYMENT_')
+    || String(body.event || '').startsWith('PURCHASE_')
+    || Boolean(req.headers['x-hotmart-hottok']);
+  if (!isWebhook && !isKnownEducaFinanceAction(action)) {
+    return res.status(400).json({ ok: false,
+      error: 'Ação desconhecida. Nada foi registrado; confira a tela e tente de novo.' });
+  }
 
   if (action === 'queue' || action === 'approve' || action === 'reject' ||
       action === 'bank-pair-activate' || action === 'bank-pair-revoke' ||
@@ -1203,10 +1310,30 @@ export async function educaFinanceHandler(
       action === 'feedback-resolve') {
     if (!adminEmail) return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora confere comprovantes.' });
     if (action === 'queue') {
+      // Fila de verdade: pendente que precisa de conferência, do mais
+      // antigo para o mais novo, sem teto de 50 misturado com histórico
+      // (pendente antigo não some atrás de liberado recente). Cartão
+      // aberto sem confirmação vai separado, sem botão de aprovar.
+      const cols = `id, email, name, status, amount_cents, tx_id, reason, created_at, decided_at, decided_by, expires_at, product_id, expected_amount_cents`;
       const r = await query(
-        `SELECT id, email, name, status, amount_cents, tx_id, reason, created_at, decided_at, decided_by, expires_at, product_id, expected_amount_cents
-           FROM heniza_educa_enrollments ORDER BY created_at DESC LIMIT 50`
+        `SELECT ${cols} FROM heniza_educa_enrollments
+          WHERE status = 'pending_review' AND COALESCE(reason, '') <> $1
+          ORDER BY created_at ASC LIMIT 200`, [CARD_WAITING_REASON]
       );
+      const cardWaiting = await query(
+        `SELECT ${cols} FROM heniza_educa_enrollments
+          WHERE status = 'pending_review' AND reason = $1
+          ORDER BY created_at DESC LIMIT 50`, [CARD_WAITING_REASON]
+      );
+      const recent = await query(
+        `SELECT ${cols} FROM heniza_educa_enrollments
+          WHERE status <> 'pending_review'
+          ORDER BY created_at DESC LIMIT 50`
+      );
+      if (!r || !cardWaiting || !recent) {
+        return res.status(503).json({ ok: false,
+          error: 'Não consegui carregar a fila financeira agora (banco indisponível). Ela NÃO está vazia — tente de novo em instantes.' });
+      }
       const pairings = await query(
         `SELECT id, label, fingerprint, status, created_at, expires_at
            FROM heniza_educa_bank_pairings
@@ -1232,7 +1359,8 @@ export async function educaFinanceHandler(
         `SELECT id, course_id, kind, message, email, name, status, created_at
            FROM heniza_educa_feedback ORDER BY created_at DESC LIMIT 100`
       );
-      return res.status(200).json({ ok: true, enrollments: r?.rows || [],
+      return res.status(200).json({ ok: true, enrollments: r.rows,
+        cardWaiting: cardWaiting.rows, recent: recent.rows,
         bankPairings: pairings?.rows || [], bankConfirmations: confirmations?.rows || [],
         scholarships: scholarships?.rows || [], scholarshipUses: scholarshipUses?.rows || [],
         feedback: feedback?.rows || [] });
@@ -1338,8 +1466,16 @@ export async function educaFinanceHandler(
       if (!r?.rows[0]) return res.status(404).json({ ok: false, error: 'Matrícula não encontrada na fila.' });
       return res.status(200).json({ ok: true, message: 'Comprovante recusado. O comprador pode enviar outro ou falar com o suporte.' });
     }
+    const target = await query(
+      `SELECT status, reason FROM heniza_educa_enrollments WHERE id = $1 LIMIT 1`, [id]);
+    const targetRow = target?.rows[0] as Record<string, unknown> | undefined;
+    if (!targetRow) return res.status(404).json({ ok: false, error: 'Matrícula não encontrada.' });
+    if (isCardWaiting(targetRow)) {
+      return res.status(409).json({ ok: false,
+        error: 'Este é um cartão aberto ainda sem confirmação do Asaas — pode ter sido abandonado e NÃO foi pago. Não dá para aprovar à mão; ele libera sozinho se o pagamento confirmar, ou a pessoa paga no Pix.' });
+    }
     const approved = await approveEnrollment(id, adminEmail);
-    if (!approved) return res.status(404).json({ ok: false, error: 'Matrícula não encontrada.' });
+    if (!approved) return res.status(409).json({ ok: false, error: 'Não liberei: confira o motivo atualizado na fila (ex.: vaga de bolsa esgotada) antes de tentar de novo.' });
     return res.status(200).json({ ok: true, message: `Acesso liberado para ${approved.email}${approved.emailed ? ' e código enviado por e-mail' : ''}.` });
   }
 
@@ -1527,9 +1663,6 @@ export async function educaFinanceHandler(
       return res.status(409).json({ ok: false,
         error: 'Este e-mail já tem acesso ativo a este curso. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
     }
-    if (!(await consumeScholarshipSeat(bolsa, email))) {
-      return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com contato@heniza.com.' });
-    }
     const id = newId();
     const inserted = await query(
       `INSERT INTO heniza_educa_enrollments
@@ -1541,7 +1674,6 @@ export async function educaFinanceHandler(
     if (!inserted?.rows[0]) {
       return res.status(503).json({ ok: false, error: 'Não consegui registrar agora. Tente de novo ou fale com contato@heniza.com.' });
     }
-    await recordScholarshipUse(bolsa, id, name, email);
     const approved = await approveEnrollment(id, 'bolsa-integral', true);
     if (!approved) {
       return res.status(200).json({ ok: true, status: 'pending_review',
@@ -1572,9 +1704,9 @@ export async function educaFinanceHandler(
       error: 'Este e-mail já tem acesso ativo a tudo que este item libera. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }
 
-  if (bolsa && !(await consumeScholarshipSeat(bolsa, email))) {
-    return res.status(409).json({ ok: false, error: 'As vagas desta bolsa acabaram de ser usadas. Fale com contato@heniza.com.' });
-  }
+  // Bolsa parcial: vaga NÃO fecha no envio — só na aprovação do
+  // pagamento (approveEnrollment). Comprovante recusado ou abandonado
+  // não queima vaga.
   const extracted = await extractReceipt(image, mimeType);
   const verdict: ReceiptVerdict = extracted
     ? evaluateReceipt(extracted, Date.now(), expectedCents)
@@ -1599,8 +1731,6 @@ export async function educaFinanceHandler(
     return res.status(409).json({ ok: false,
       error: 'Este pagamento já foi usado para liberar um acesso. Se foi você, confira seu e-mail ou fale com contato@heniza.com.' });
   }
-  if (bolsa) await recordScholarshipUse(bolsa, id, name, email);
-
   if (!verdict.ok) {
     // Notificação bancária já registrada e compatível destrava a fila:
     // o banco confirmou o Pix, o comprovante só identifica o comprador.
@@ -1615,7 +1745,8 @@ export async function educaFinanceHandler(
     }
     return res.status(200).json({ ok: true, status: 'pending_review',
       message: 'Recebemos seu comprovante. Ele precisa de uma conferência rápida da HENIZA antes de liberar — ' +
-        'avisamos neste e-mail em até 1 dia útil. Motivo: ' + verdict.reasons.join(' ') });
+        'avisamos neste e-mail em até 1 dia útil. Motivo: ' + verdict.reasons.join(' ') +
+        (bolsa ? ' A vaga da sua bolsa fecha na aprovação do pagamento, não agora.' : '') });
   }
   const approved = await approveEnrollment(id, 'agente-financeiro');
   if (!approved) {

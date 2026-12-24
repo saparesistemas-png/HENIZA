@@ -159,8 +159,15 @@ export function ExamPanel({
       </div>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
         {kind === 'final'
-          ? `${ ['violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'].includes(course.id) ? 12 : 10 } questões de todo o curso, uma por seção. Aprovando com 60 ou mais, o certificado HENIZA EDUCA é liberado para imprimir e compartilhar.`
-          : '5 questões sorteadas do banco desta seção. Com 60 ou mais você avança; abaixo disso, revise as lições indicadas — após duas reprovações, espera de 10 minutos.'}
+          ? `${ ['violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'].includes(course.id)
+              ? '12 questões sorteadas, uma de cada uma das 12 seções do curso'
+              : course.id === 'diagnostico-automotivo-essencial'
+                ? '10 questões integrativas sorteadas do banco final, cobrindo método, elétrica moderna (com questão de segurança), comercial/jurídico e operação da oficina — não é uma por seção'
+                : course.id === 'pintura-art-do-olhar-a-obra'
+                  ? '10 questões sorteadas de 10 das 12 seções, rodando a cada tentativa'
+                  : '10 questões sorteadas do banco final, cobrindo o curso inteiro'
+            }. Aprovando com 60 ou mais, o certificado HENIZA EDUCA é liberado para imprimir e compartilhar. Abaixo disso, revise as lições indicadas — após duas reprovações seguidas, espera de 10 minutos.`
+          : '5 questões sorteadas do banco desta seção. Com 60 ou mais você avança; abaixo disso, revise as lições indicadas — após duas reprovações seguidas, espera de 10 minutos.'}
       </p>
       {passed && !result && (
         <p className="mt-2 flex items-center gap-1.5 text-sm font-bold text-tech-destaque">

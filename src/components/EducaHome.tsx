@@ -132,7 +132,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               <h2 className="text-xl font-black text-white font-display">Comece sem login</h2>
               <p className="mt-1 text-sm leading-relaxed text-slate-300">
                 Cada curso tem uma introdução gratuita com amostra real, carga honesta,
-                limites do curso e lista de espera por e-mail. Os cursos marcados
+                limites do curso e lista de novidades por e-mail. Os cursos marcados
                 “em reconstrução” ainda não estão no padrão novo — a introdução é real,
                 a promessa é só a que já funciona.
               </p>

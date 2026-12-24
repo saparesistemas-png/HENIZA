@@ -562,16 +562,24 @@ export const TRIAL_DAYS = 7;
 
 /** Estado do teste grátis derivado do período gravado no servidor. */
 export function trialInfo(
-  w: Pick<Workshop, 'trialStartedAt' | 'trialEndsAt'>,
+  w: Pick<Workshop, 'trialStartedAt' | 'trialEndsAt'> &
+    Partial<Pick<Workshop, 'status' | 'createdAt'>>,
   nowMs = Date.now()
 ): { isTrial: boolean; active: boolean; endsAt?: string; daysRemaining: number } {
-  if (!w.trialEndsAt) return { isTrial: false, active: false, daysRemaining: 0 };
-  const ends = Date.parse(w.trialEndsAt);
+  // Legado do convite: oficina criada em 'teste' antes de o período ser
+  // gravado também foi prometida com teste grátis de 7 dias — o período
+  // vale da criação, e os 2% não cobram dentro dele.
+  const legacyEndsAt = !w.trialEndsAt && w.status === 'teste' && w.createdAt
+    ? new Date(Date.parse(w.createdAt) + TRIAL_DAYS * 86400000).toISOString()
+    : undefined;
+  const endsAt = w.trialEndsAt || legacyEndsAt;
+  if (!endsAt) return { isTrial: false, active: false, daysRemaining: 0 };
+  const ends = Date.parse(endsAt);
   const active = Number.isFinite(ends) && ends > nowMs;
   return {
     isTrial: true,
     active,
-    endsAt: w.trialEndsAt,
+    endsAt,
     daysRemaining: active ? Math.max(1, Math.ceil((ends - nowMs) / 86400000)) : 0,
   };
 }
@@ -622,6 +630,11 @@ export async function createWorkshop(
       ]
     );
     if (r?.rows[0]) return publicWorkshop(workshopFromDb(r.rows[0] as Record<string, unknown>));
+  }
+  // Com Postgres configurado, oficina NÃO nasce em memória: sumiria no
+  // próximo deploy e o anti-abuso do teste grátis não a enxergaria.
+  if (isPostgresEnabled()) {
+    throw new Error('Banco indisponível: oficina não foi criada. Tente de novo em instantes.');
   }
   memWorkshops().push(workshop);
   return publicWorkshop(workshop);
@@ -974,7 +987,23 @@ export async function trialAlreadyUsed(input: {
   const doc = digits(input.document);
   const whats = digits(input.whatsapp);
   if (!email && doc.length < 11 && whats.length < 10) return false;
-  const all = await listWorkshopsWithCounts();
+  // Falha fechado: com Postgres configurado, a conferência lê o banco
+  // direto. Se o banco não responder, lança — quem chama recusa o
+  // cadastro em vez de liberar teste sem conferir (antes caía para a
+  // lista em memória, que não enxerga as outras oficinas).
+  let all: Workshop[];
+  if (isPostgresEnabled()) {
+    if (!(await ensurePlatformSchema())) {
+      throw new Error('Banco indisponível para conferir o teste grátis.');
+    }
+    const r = await query(
+      `SELECT * FROM heniza_workshops WHERE trial_started_at IS NOT NULL OR status = 'teste'`
+    );
+    if (!r) throw new Error('Banco indisponível para conferir o teste grátis.');
+    all = r.rows.map((row) => publicWorkshop(workshopFromDb(row as Record<string, unknown>)));
+  } else {
+    all = memWorkshops().map((w) => publicWorkshop(w));
+  }
   return all.some((w) => {
     if (!w.trialStartedAt && w.status !== 'teste') return false;
     if (email && (w.email || '').toLowerCase() === email) return true;

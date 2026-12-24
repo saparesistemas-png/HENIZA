@@ -431,7 +431,7 @@ export default function ReceptionPanel({ plate, vehicleLabel, odometerKm, onAppl
                   </a>
                 )}
                 <button type="button" className="px-4 py-3 rounded-xl border border-tech-borda text-slate-200 text-sm font-bold flex items-center gap-2"
-                  onClick={async () => { await navigator.clipboard.writeText(result.url).catch(() => {}); setCopied(true); setTimeout(() => setCopied(false), 2000); }}>
+                  onClick={async () => { try { await navigator.clipboard.writeText(result.url); setCopied(true); setSuccessToast('Link copiado.'); setTimeout(() => setCopied(false), 2000); } catch { setSuccessToast('Não consegui copiar. Segura o dedo no link para copiar na mão.'); } }}>
                   {copied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />} Copiar link
                 </button>
                 <button type="button" onClick={newReception} className="px-4 py-3 rounded-xl border border-tech-borda text-slate-200 text-sm font-bold">

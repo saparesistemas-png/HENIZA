@@ -224,7 +224,7 @@ export default function PartProofPanel({ parts, setParts, cheapChecks, setCheapC
                       </a>
                     ) : (
                       <button key={supplier.id} type="button"
-                        onClick={() => { void navigator.clipboard.writeText(quoteText(part)); setSuccessToast(`Mensagem de cotação copiada para ${supplier.name} (sem WhatsApp cadastrado).`); }}
+                        onClick={() => { void navigator.clipboard.writeText(quoteText(part)).then(() => setSuccessToast(`Mensagem de cotação copiada para ${supplier.name} (sem WhatsApp cadastrado).`)).catch(() => setSuccessToast('Não consegui copiar a cotação. Segura o dedo na mensagem para copiar na mão.')); }}
                         className="text-[11px] px-3 py-1.5 rounded-lg border border-tech-borda text-slate-300">
                         Copiar cotação · {supplier.name}
                       </button>

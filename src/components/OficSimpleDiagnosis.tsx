@@ -611,11 +611,12 @@ export default function OficSimpleDiagnosis({
                       method: 'POST', headers: authHeaders(),
                       body: JSON.stringify({ action: 'execution-ready', id: os.id }),
                     }).catch(() => null);
-                    if (res?.ok) {
+                    const json = res ? await res.json().catch(() => null) : null;
+                    if (res?.ok && json?.ok) {
                       setSuccessToast(`Carro ${os.plate} pronto. Foi para o Financeiro/Recepção.`);
                       if (selectedOs?.id === os.id) setSelectedOs(null);
                       void loadQueue();
-                    } else setSuccessToast('Não consegui marcar pronto agora.');
+                    } else setSuccessToast(json?.error || 'Não consegui marcar pronto agora.');
                   }}
                   className="mt-2 min-h-[52px] w-full rounded-2xl bg-emerald-500 px-4 py-3 text-sm font-black text-tech-fundo"
                 >

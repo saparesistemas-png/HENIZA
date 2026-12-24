@@ -1157,3 +1157,6 @@ lista de ações admin em api/misc.ts, então adminEmail ia sempre
 null e o servidor recusava 403 mesmo logado. Corrigido no roteador
 e no AVA (botão mostra "Marcando…", sucesso sai da fila com
 "Resolvida ✓", erro aparece ao lado do botão).
+
+## 2026-12-23 noite — Heninho: varredura 24 achados corrigida
+Tael autorizou corrigir tudo. Site (parceiro fingindo envio fora, header honesto, LoadBoundary, vídeos/modal com feedback), OficIA (RBAC entrega/retorno, prova sem match não condena, link cliente verdade única, trial convite sem 2%, anti-abuso fechado, baixa Pix anda OS, endpoints fantasma fora) e EDUCA (assistente aluno, fila financeira separada, bolsa, feedbacks, cartão 3x honesto, barulhos). Portal atualizado no sapare-hub. Não sobrescrever EscolaAVA sem conferir guias/barulhos 21 peças.

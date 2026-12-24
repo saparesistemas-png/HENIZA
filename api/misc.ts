@@ -252,11 +252,18 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
     }
     const w = workshopInput.value;
     // Anti-abuso básico: um teste por oficina/e-mail/documento/WhatsApp.
-    const used = await trialAlreadyUsed({
-      email: w.email || managerInput.manager.email,
-      document: w.document, whatsapp: w.whatsapp,
-    }).catch(() => false);
-    const usedManagerEmail = await trialAlreadyUsed({ email: managerInput.manager.email }).catch(() => false);
+    // Falha fechado: sem conseguir conferir no banco, não cadastra.
+    let used: boolean;
+    let usedManagerEmail: boolean;
+    try {
+      used = await trialAlreadyUsed({
+        email: w.email || managerInput.manager.email,
+        document: w.document, whatsapp: w.whatsapp,
+      });
+      usedManagerEmail = await trialAlreadyUsed({ email: managerInput.manager.email });
+    } catch {
+      return res.status(503).json({ ok: false, error: 'Cadastro do teste indisponível no momento. Tente de novo em alguns minutos ou fale com contato@heniza.com.' });
+    }
     if (used || usedManagerEmail) {
       return res.status(409).json({ ok: false, error: 'Esta oficina já usou o teste grátis de 7 dias. Entre com seu login ou fale com contato@heniza.com para continuar no modelo sem mensalidade.' });
     }
@@ -289,12 +296,19 @@ async function platformHandler(req: VercelRequest, res: VercelResponse) {
     if (!managerInput.manager) {
       return res.status(400).json({ ok: false, error: managerInput.error });
     }
+    // Convite promete o mesmo teste grátis de 7 dias da tela de
+    // cadastro: período gravado igual, 2% zerado durante o teste.
     const result = await createWorkshopWithManager({
       workshop: workshopInput.value as WorkshopInput,
       manager: managerInput.manager,
       status: 'teste',
       inviteCode: code,
+      trialDays: TRIAL_DAYS,
     });
+    if (result.status === 200 && result.body.workshop) {
+      const ws = result.body.workshop as { trialStartedAt?: string; trialEndsAt?: string };
+      result.body.trial = trialInfo(ws);
+    }
     return res.status(result.status).json(result.body);
   }
 
@@ -704,7 +718,9 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
-  const session = await requireAiSession(req, res, 40);
+  // Aluno pagante EDUCA vê o botão no AVA: papel dele entra aqui
+  // (matrícula ativa conferida no servidor), senão era 403 na cara.
+  const session = await requireAiSession(req, res, 40, { allowEducaStudent: true });
   if (!session) return;
   const body = parseBody(req);
   const rawQuestion = String(body.question || '').trim().slice(0, 600);
@@ -719,7 +735,9 @@ async function assistantHandler(req: VercelRequest, res: VercelResponse) {
   const viewSector = (ASSISTANT_SECTORS as readonly string[]).includes(String(body.viewSector || ''))
     ? String(body.viewSector)
     : normalizeRole(session.sector || session.role, session.isAdmin);
-  const role = session.platformAdmin ? 'plataforma (HENIZA administradora)' : normalizeRole(session.sector || session.role, session.isAdmin);
+  const role = session.platformAdmin ? 'plataforma (HENIZA administradora)'
+    : session.workshopId === 'educa-alunos' ? 'aluno EDUCA (curso livre)'
+    : normalizeRole(session.sector || session.role, session.isAdmin);
 
   const local = findAssistantAnswer(question);
   if (local) {
@@ -994,7 +1012,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // públicos (com limite de ritmo); fila/conferência só com sessão
     // platformAdmin válida, resolvida aqui e passada como e-mail.
     const body = parseBody(req);
-    const action = String(body.action || 'submit');
+    const action = String(body.action || '');
     let adminEmail: string | null = null;
     if (action === 'queue' || action === 'approve' || action === 'reject' ||
         action === 'bank-pair-activate' || action === 'bank-pair-revoke' ||
@@ -1445,14 +1463,8 @@ ${baseLines.map((l, i) => `${i + 1}. ${l}`).join('\n')}`;
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
 
-  if (r === 'budgets' || r === 'history' || r === 'stock') {
-    if (req.method !== 'POST') {
-      return res.status(405).json({ ok: false, error: 'Method not allowed' });
-    }
-    const session = await requireWorkshopSession(req, res);
-    if (!session) return;
-    return res.status(200).json({ ok: true });
-  }
-
+  // budgets/history/stock eram endpoints fantasma (ok:true sem gravar
+  // nada): removidos. Orçamento/histórico verdadeiros vivem na OS
+  // (/api/sectors); estoque não existe como função — não se promete.
   return res.status(404).json({ ok: false, error: 'Not found' });
 }

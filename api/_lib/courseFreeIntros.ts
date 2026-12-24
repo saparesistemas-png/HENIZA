@@ -189,7 +189,7 @@ export function courseFreeIntro(course: FreeCourse): CourseFreeIntro | null {
       : 'Introdução gratuita · curso completo à venda no Pix',
     waitlistLabel: isSante
       ? 'Entrar na lista para saber quando a reconstrução terminar'
-      : 'Entrar na lista das próximas aulas gratuitas',
+      : 'Entrar na lista de novidades e próximas aulas gratuitas',
   };
 }
 

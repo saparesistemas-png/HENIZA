@@ -31,9 +31,6 @@ async function start() {
   app.post('/api/diagnose', asExpress(diagnose));
   app.post('/api/gemini/diagnosis', asExpress(diagnose));
   app.post('/api/chat', asExpress(chat));
-  app.post('/api/budgets', useMisc('budgets'));
-  app.post('/api/stock', useMisc('stock'));
-  app.post('/api/history', useMisc('history'));
   app.get('/api/knowledge', asExpress(knowledge));
   app.post('/api/knowledge', asExpress(knowledge));
   app.patch('/api/knowledge', asExpress(knowledge));

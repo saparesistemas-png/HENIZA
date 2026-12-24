@@ -144,21 +144,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       });
     }
 
-    if (type === 'DIAGNOSIS_ENRICH' || type === 'diagnosis') {
-      return res.status(200).json({ ok: true, note: 'diagnosis accepted' });
-    }
-
-    if (
-      type === 'BUDGET_CONFIRM' ||
-      type === 'budget' ||
-      type === 'ERP_MANIFEST' ||
-      type === 'stock' ||
-      type === 'history'
-    ) {
-      return res.status(200).json({ ok: true });
-    }
-
-    return res.status(200).json({ ok: true, note: 'unknown type accepted' });
+    // Tipos sem gravação real (DIAGNOSIS_ENRICH, BUDGET_CONFIRM,
+    // ERP_MANIFEST, stock, history...) não fingem sucesso: o cliente
+    // fica sabendo que nada foi registrado no servidor.
+    return res.status(400).json({
+      ok: false,
+      error: `Tipo de sync não suportado: ${String(type || '(vazio)')}. Nada foi registrado.`,
+    });
   } catch (e: any) {
     return res.status(500).json({ ok: false, error: e?.message || 'sync error' });
   }

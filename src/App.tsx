@@ -12,7 +12,6 @@ import {
   ArrowLeft,
   Home,
   BookOpen,
-  Handshake,
   Lock,
   LogIn,
   LogOut,
@@ -30,7 +29,6 @@ import HenizaBrand, { HenizaEmblem, HenizaWordmark, HENIZA_DAUGHTERS } from './c
 import TechHome from './components/TechHome';
 import { HoldingHome, DaughterPage } from './components/HenizaHolding';
 import HenizaInstrucoes from './components/HenizaInstrucoes';
-import HenizaParceiro from './components/HenizaParceiro';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
@@ -42,6 +40,7 @@ const EducaCursos = React.lazy(() => import('./components/EducaCursos'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
+import { AppErrorBoundary, LoadingFallback } from './components/LoadBoundary';
 import { getPendingCount, logout as clearAuthSessions } from './authService';
 import { getOnlineUser, refreshOnlineSession } from './services/onlineSession';
 import { ModuleTab, MODULE_LABELS, MODULE_TITLES, modulePath, moduleTabFromPath } from './moduleRoutes';
@@ -105,40 +104,59 @@ export default function App() {
   const [inAva, setInAva] = useState(
     () =>
       typeof window !== 'undefined' &&
-      new URLSearchParams(window.location.search).has('certificado'),
+      (new URLSearchParams(window.location.search).has('certificado')
+        || new URLSearchParams(window.location.search).has('ava')),
   );
+  // AVA tem endereço próprio (?ava=1): refresh, voltar e favorito não
+  // perdem o caminho do aluno logado.
+  useEffect(() => {
+    const onPop = () => setInAva(
+      new URLSearchParams(window.location.search).has('certificado')
+      || new URLSearchParams(window.location.search).has('ava'));
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  const enterAva = () => {
+    const url = new URL(window.location.href);
+    url.searchParams.set('ava', '1');
+    window.history.pushState(null, '', url);
+    setInAva(true);
+  };
   if (typeof window !== 'undefined') {
     const host = window.location.hostname;
     const preview = new URLSearchParams(window.location.search).get('view');
     if (/^\/utilidade-publica(?:\/reforma-tributaria)?\/?$/.test(window.location.pathname.toLowerCase())) {
       return (
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingFallback />}>
           <UtilidadePublicaReforma />
         </Suspense>
       );
     }
     if (/^\/visitacao-oficia\/?$/.test(window.location.pathname.toLowerCase())) {
       return (
-        <Suspense fallback={null}>
+        <Suspense fallback={<LoadingFallback />}>
           <OficiaVisitacao />
         </Suspense>
       );
     }
     if (host.startsWith('escola.') || host.startsWith('universidade.')) {
-      window.location.replace(`https://educa.heniza.com/${window.location.search}`);
+      // Preserva caminho e query: universidade.heniza.com/cursos e o
+      // link de certificado chegam no mesmo lugar da EDUCA.
+      window.location.replace(
+        `https://educa.heniza.com${window.location.pathname}${window.location.search}`);
       return null;
     }
     if (host.startsWith('educa.') || preview === 'educa' || preview === 'universidade') {
       if (/^\/cursos\/?$/.test(window.location.pathname.toLowerCase())) {
         return (
-          <Suspense fallback={null}>
+          <Suspense fallback={<LoadingFallback />}>
             <EducaCursos />
           </Suspense>
         );
       }
       if (/^\/turma-fundadora\/?$/.test(window.location.pathname.toLowerCase())) {
         return (
-          <Suspense fallback={null}>
+          <Suspense fallback={<LoadingFallback />}>
             <EducaTurmaFundadora />
           </Suspense>
         );
@@ -146,12 +164,18 @@ export default function App() {
       const introMatch = window.location.pathname.toLowerCase().match(/^\/introducoes(?:\/([^/]+))?\/?$/);
       if (introMatch) {
         return (
-          <Suspense fallback={null}>
+          <Suspense fallback={<LoadingFallback />}>
             <EducaFreeIntros slug={introMatch[1] ? decodeURIComponent(introMatch[1]) : undefined} />
           </Suspense>
         );
       }
-      return inAva ? <Suspense fallback={null}><EscolaAVA /></Suspense> : <EducaHome onEnter={() => setInAva(true)} />;
+      return (
+        <AppErrorBoundary>
+          <Suspense fallback={<LoadingFallback />}>
+            {inAva ? <EscolaAVA /> : <EducaHome onEnter={enterAva} />}
+          </Suspense>
+        </AppErrorBoundary>
+      );
     }
   }
   return <AppMain />;
@@ -203,9 +227,11 @@ function AppMain() {
     }
   });
 
-  // Navigation: 'home' (opening with clear instructions & 3 buttons) | 'diagnostico' | 'instrucoes' | 'parceiro'
+  // Navigation: 'home' | 'diagnostico' | 'instrucoes'
+  // 'Seja um parceiro' saiu da tela (regra 2026-12-22): o formulário
+  // só gravava no aparelho e fingia envio. Cadastro real é o teste grátis.
   // Acesso direto a uma rota de módulo já nasce no workspace (atrás do login, se deslogado).
-  const [activeView, setActiveView] = useState<'home' | 'diagnostico' | 'instrucoes' | 'parceiro'>(
+  const [activeView, setActiveView] = useState<'home' | 'diagnostico' | 'instrucoes'>(
     startsInModule ? 'diagnostico' : 'home'
   );
   const [activeModule, setActiveModule] = useState<ModuleTab>(initialModuleTab ?? 'oficia');
@@ -397,7 +423,7 @@ function AppMain() {
     pushPath(modulePath(tab));
   };
 
-  const handleNavigate = (view: 'home' | 'diagnostico' | 'instrucoes' | 'parceiro') => {
+  const handleNavigate = (view: 'home' | 'diagnostico' | 'instrucoes') => {
     if (view === 'diagnostico' || view === 'instrucoes') {
       if (!authUser) {
         setPendingIntent({
@@ -491,7 +517,11 @@ function AppMain() {
   };
 
   // Network State
-  const [isOffline, setIsOffline] = useState<boolean>(false);
+  // Conexão real do aparelho (navigator.onLine + eventos), sem simulação:
+  // o selo Online/Offline do topo mostra o estado de verdade.
+  const [isOffline, setIsOffline] = useState<boolean>(
+    () => typeof navigator !== 'undefined' && !navigator.onLine,
+  );
   const [offlineQueue, setOfflineQueue] = useState<any[]>([]);
   const [successToast, setSuccessToast] = useState<string | null>(null);
 
@@ -538,11 +568,11 @@ function AppMain() {
   useEffect(() => {
     const handleOnline = () => {
       setIsOffline(false);
-      setSuccessToast("Conexão online reestabelecida.");
+      setSuccessToast("Conexão voltou.");
     };
     const handleOffline = () => {
       setIsOffline(true);
-      setSuccessToast("Modo offline ativado.");
+      setSuccessToast("Sem conexão agora. O que der para guardar fica neste aparelho.");
     };
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
@@ -552,12 +582,10 @@ function AppMain() {
     };
   }, []);
 
-  const toggleSimulatedNetwork = () => {
-    const nextState = !isOffline;
-    setIsOffline(nextState);
-    setSuccessToast(nextState ? "Modo Offline simulado ativado." : "Modo Online conectado.");
-  };
-
+  // Tech/OficIA são as superfícies da oficina; Holding, Cult, Art e
+  // SANTÉ são vitrines públicas — nelas, Entrar/Instalar dizem OficIA
+  // e apontam para oficia.heniza.com, sem cair no workspace daqui.
+  const isOficiaSurface = hostView === 'tech' || hostView === 'oficia';
   const inOficiaContext =
     activeView === 'diagnostico' || (hostView === 'oficia' && activeView === 'home');
   // Fase 1 — telas por setor: quem não é gestor cai direto na tela do
@@ -733,43 +761,53 @@ function AppMain() {
                   </button>
                 </div>
               </div>
-            ) : (
+            ) : isOficiaSurface ? (
               <button
                 onClick={() => {
                   setPendingIntent({ view: 'diagnostico', module: activeModule });
                   openAuthModal();
                 }}
                 className="text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 hover:bg-tech-destaque hover:text-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.15)] shrink-0"
+                title="Entrar na OficIA com o login da sua oficina"
               >
                 <LogIn className="w-3 h-3" />
-                <span>Entrar</span>
+                <span>Entrar<span className="hidden md:inline"> na OficIA</span></span>
               </button>
+            ) : (
+              <a
+                href="https://oficia.heniza.com"
+                className="text-[10px] font-mono font-bold text-tech-destaque bg-tech-destaque/15 hover:bg-tech-destaque hover:text-tech-fundo px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-destaque/40 transition flex items-center gap-1 cursor-pointer shadow-[0_0_10px_rgba(0,255,102,0.15)] shrink-0"
+                title="O login da oficina fica na OficIA (oficia.heniza.com)"
+              >
+                <LogIn className="w-3 h-3" />
+                <span>Entrar<span className="hidden md:inline"> na OficIA</span></span>
+              </a>
             )}
 
-            {/* Botão de Instalação Mobile (PWA) */}
-            {!cleanMode && (<button
+            {/* Atalho da OficIA no celular: só na Tech/OficIA, não nas vitrines */}
+            {!cleanMode && isOficiaSurface && (<button
               onClick={() => setIsInstallModalOpen(true)}
               className="hidden min-[480px]:flex text-[10px] font-mono font-bold text-slate-300 hover:text-tech-destaque bg-tech-fundo hover:bg-tech-cartao px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border border-tech-borda hover:border-tech-destaque/40 transition items-center gap-1 cursor-pointer shadow-sm shrink-0"
-              title="Instalar no Smartphone da Oficina (QR Code & Guia)"
+              title="Criar atalho da OficIA na tela inicial do celular (QR Code e guia)"
             >
               <Smartphone className="w-3.5 h-3.5 text-tech-destaque shrink-0" />
-              <span className="hidden sm:inline">Instalar</span>
-              <span className="hidden xl:inline">no Celular</span>
+              <span className="hidden sm:inline">Instalar OficIA</span>
+              <span className="hidden xl:inline">no celular</span>
             </button>)}
 
-            {/* Status Online/Offline */}
-            {!cleanMode && (<button 
-              onClick={toggleSimulatedNetwork} 
-              className={`hidden min-[480px]:flex text-[10px] font-black px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border transition items-center gap-1 cursor-pointer shrink-0 ${
-                isOffline 
-                  ? 'bg-tech-alerta/15 text-tech-alerta border-tech-alerta/35' 
+            {/* Estado real da conexão (selo, não botão: nada de simular) */}
+            {!cleanMode && (<span
+              role="status"
+              className={`hidden min-[480px]:flex text-[10px] font-black px-2 sm:px-2.5 py-1 sm:py-1.5 rounded-lg border items-center gap-1 shrink-0 ${
+                isOffline
+                  ? 'bg-tech-alerta/15 text-tech-alerta border-tech-alerta/35'
                   : 'bg-tech-sucesso/15 text-tech-sucesso border-tech-sucesso/35 shadow-[0_0_10px_rgba(0,255,102,0.15)]'
               }`}
-              title={isOffline ? "Modo Offline (Dados Locais)" : "Modo Online (Conectado)"}
+              title={isOffline ? 'Este aparelho está sem conexão agora' : 'Este aparelho está conectado'}
             >
-              {isOffline ? <WifiOff className="w-3 h-3" /> : <Wifi className="w-3 h-3 animate-pulse" />}
-              <span className="hidden sm:inline">{isOffline ? 'Offline' : 'Online'}</span>
-            </button>)}
+              {isOffline ? <WifiOff className="w-3 h-3" /> : <Wifi className="w-3 h-3" />}
+              <span className="hidden sm:inline">{isOffline ? 'Sem conexão' : 'Online'}</span>
+            </span>)}
 
             {/* Idiomas */}
             {!cleanMode && (<div className="flex items-center gap-0.5 sm:gap-1 text-[9px] sm:text-[10px] text-tech-secundario font-bold bg-tech-fundo p-0.5 sm:p-1 rounded-lg border border-tech-borda shrink-0">
@@ -808,7 +846,6 @@ function AppMain() {
                 <span className="font-bold text-tech-destaque font-mono text-[11px] uppercase truncate">
                   {activeView === 'diagnostico' && 'Diagnóstico Automotivo'}
                   {activeView === 'instrucoes' && 'Instruções de Uso'}
-                  {activeView === 'parceiro' && 'Seja um Parceiro'}
                 </span>
               </div>
 
@@ -972,7 +1009,7 @@ function AppMain() {
                 />
               )}
               {(fullInterface || currentScreen === 'oficina' || activeModule !== 'oficia') && (
-              <Suspense fallback={null}><OficIAWorkspace
+              <Suspense fallback={<LoadingFallback />}><OficIAWorkspace
                 activeTab={activeModule}
                 onTabChange={handleModuleChange}
                 lang={lang}
@@ -1039,12 +1076,6 @@ function AppMain() {
           )
         )}
 
-        {activeView === 'parceiro' && (
-          <HenizaParceiro 
-            onBack={() => goHome()} 
-            setSuccessToast={setSuccessToast} 
-          />
-        )}
       </main>
 
       {/* MODAL DE AUTENTICAÇÃO DO OFICIA */}

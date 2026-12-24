@@ -3,7 +3,7 @@ import { Wrench, BookOpen, Handshake, ArrowRight, Lock, CheckCircle2, Smartphone
 import { HENIZA_PUBLIC_PRODUCTS, ProductLogo } from './HenizaBrand';
 
 interface HenizaHomeProps {
-  onNavigate: (view: 'diagnostico' | 'instrucoes' | 'parceiro') => void;
+  onNavigate: (view: 'diagnostico' | 'instrucoes') => void;
   isLoggedIn?: boolean;
   onOpenInstallModal?: () => void;
 }

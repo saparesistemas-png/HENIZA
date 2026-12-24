@@ -30,6 +30,8 @@ export default function EducaCursos() {
   const [sending, setSending] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [cardEnabled, setCardEnabled] = useState(false);
+  const [installments, setInstallments] = useState(1);
+  const [copyMsg, setCopyMsg] = useState('');
   const [cardBusy, setCardBusy] = useState(false);
   const [cardMsg, setCardMsg] = useState('');
   const [fbCourse, setFbCourse] = useState('');
@@ -45,6 +47,8 @@ export default function EducaCursos() {
     if (curso && sellable.some((p) => p.id === curso)) setSelectedId(curso);
     if (params.get('cartao') === 'ok') {
       setResult({ ok: true, message: 'Pagamento no cartão recebido. O código de acesso chega no seu e-mail assim que o Asaas confirmar — não pague de novo no Pix.' });
+    } else if (params.get('cartao')) {
+      setResult({ ok: false, error: 'O pagamento no cartão não foi concluído e nenhum acesso foi liberado por essa tentativa. Você pode tentar outro cartão abaixo ou pagar no Pix. Se o banco mostrar cobrança mesmo assim, escreva para contato@heniza.com antes de pagar outra vez.' });
     }
     fetch('/api/educa-finance', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
@@ -54,8 +58,23 @@ export default function EducaCursos() {
   }, [sellable]);
 
   async function copyPix() {
-    try { await navigator.clipboard.writeText(PIX_KEY); setCopied(true); setTimeout(() => setCopied(false), 2500); }
-    catch { setCopied(false); }
+    try {
+      await navigator.clipboard.writeText(PIX_KEY);
+      setCopied(true); setCopyMsg('Chave Pix copiada ✓');
+      setTimeout(() => { setCopied(false); setCopyMsg(''); }, 3000);
+    } catch {
+      setCopied(false);
+      setCopyMsg(`Não consegui copiar automaticamente — copie à mão: ${PIX_KEY}`);
+    }
+  }
+
+  async function copyAccessCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopyMsg('Código de acesso copiado ✓ guarde até criar sua senha.');
+    } catch {
+      setCopyMsg('Não consegui copiar o código automaticamente — selecione o código na tela e copie à mão.');
+    }
   }
 
   async function submitReceipt(e: React.FormEvent) {
@@ -93,7 +112,7 @@ export default function EducaCursos() {
       const res = await fetch('/api/educa-finance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'card-checkout', productId: selected.id,
-          name: name.trim(), email: email.trim().toLowerCase(), installments: 1 }),
+          name: name.trim(), email: email.trim().toLowerCase(), installments }),
       });
       const json = await res.json().catch(() => null);
       if (json?.ok && json.invoiceUrl) { window.location.href = json.invoiceUrl; return; }
@@ -194,6 +213,7 @@ export default function EducaCursos() {
             className="mt-3 inline-flex min-h-[44px] items-center gap-2 rounded-xl border border-white/20 px-4 py-2 text-sm font-bold text-white hover:bg-white/10">
             <Copy className="h-4 w-4" /> {copied ? 'Chave copiada ✓' : `Copiar chave Pix ${PIX_KEY}`}
           </button>
+          {copyMsg && <p role="status" className="mt-2 text-sm font-bold text-[#00FF66]">{copyMsg}</p>}
           <form onSubmit={(e) => void submitReceipt(e)} className="mt-4 grid gap-3">
             <input className={inputCls} placeholder="Seu nome" value={name} onChange={(e) => setName(e.target.value)} required />
             <input className={inputCls} type="email" placeholder="E-mail do acesso (é nele que o código chega)" value={email} onChange={(e) => setEmail(e.target.value)} required />
@@ -208,11 +228,30 @@ export default function EducaCursos() {
             </button>
           </form>
           {cardEnabled && (
-            <div className="mt-3">
+            <div className="mt-3 rounded-2xl border border-white/10 bg-black/20 p-3">
+              <p className="text-xs font-black uppercase tracking-wide text-slate-400">
+                Ou pague no cartão de crédito — {formatBRL(selected.priceCents)}, mesmo preço do Pix
+              </p>
+              <div className="mt-2 flex flex-wrap gap-2">
+                {[1, 2, 3].map((n) => (
+                  <button key={n} type="button" onClick={() => setInstallments(n)}
+                    aria-pressed={installments === n}
+                    className={`min-h-[48px] rounded-xl border px-4 py-2 text-xs font-black uppercase tracking-wide transition ${
+                      installments === n
+                        ? 'border-[#FACC15] bg-[#FACC15]/15 text-[#FACC15]'
+                        : 'border-white/15 text-slate-300 hover:border-[#FACC15]/60'}`}>
+                    {n}x sem juros{n > 1 ? ` de ${formatBRL(Math.round(selected.priceCents / n))}` : ''}
+                  </button>
+                ))}
+              </div>
               <button type="button" onClick={() => void payByCard()} disabled={cardBusy}
-                className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-white/25 px-4 py-3 text-sm font-black text-white hover:bg-white/10 disabled:opacity-50">
-                {cardBusy ? 'Abrindo…' : `Pagar ${formatBRL(selected.priceCents)} no cartão (Asaas)`}
+                className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl border border-white/25 px-4 py-3 text-sm font-black text-white hover:bg-white/10 disabled:opacity-50">
+                {cardBusy ? 'Abrindo…' : `Pagar no cartão ${installments > 1 ? `em ${installments}x sem juros` : 'à vista'} (Asaas)`}
               </button>
+              <p className="mt-2 text-xs leading-relaxed text-slate-500">
+                Pagamento na página segura do Asaas; nenhum dado do cartão passa pela HENIZA.
+                Confirmado o pagamento, o código de acesso chega no seu e-mail.
+              </p>
               {cardMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{cardMsg}</p>}
             </div>
           )}
@@ -224,9 +263,15 @@ export default function EducaCursos() {
                 <span>{result.message || result.error}</span>
               </p>
               {result.accessCode && (
-                <p className="mt-2">Seu código de acesso: <strong className="text-lg tracking-widest">{result.accessCode}</strong>
-                  {result.emailed ? ' (também enviado ao seu e-mail)' : ''}. Entre em educa.heniza.com,
-                  toque em “Entrar com código de acesso”, crie sua senha e comece.</p>
+                <>
+                  <p className="mt-2">Seu código de acesso: <strong className="text-lg tracking-widest">{result.accessCode}</strong>
+                    {result.emailed ? ' (também enviado ao seu e-mail)' : ''}. Entre em educa.heniza.com,
+                    toque em “Entrar com código de acesso”, crie sua senha e comece.</p>
+                  <button type="button" onClick={() => void copyAccessCode(result.accessCode || '')}
+                    className="mt-2 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#FACC15]/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15]">
+                    <Copy className="h-4 w-4" /> Copiar código de acesso
+                  </button>
+                </>
               )}
             </div>
           )}

@@ -21,26 +21,41 @@ interface InstallMobileModalProps {
 }
 
 export default function InstallMobileModal({ isOpen, onClose }: InstallMobileModalProps) {
-  const [copied, setCopied] = useState(false);
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'copied' | 'error'>('idle');
   const [activeTab, setActiveTab] = useState<'android' | 'ios' | 'qr'>('android');
 
   if (!isOpen) return null;
 
-  // Real production shared URL for OficIA
-  const productionUrl = typeof window !== 'undefined' 
-    ? (window.location.origin.includes('ais-dev') 
-        ? window.location.origin.replace('ais-dev', 'ais-pre') 
-        : window.location.origin)
-    : 'https://ais-pre-oudaxghhekywrpfurtj32p-750074142373.us-east1.run.app';
+  // O atalho é da OficIA, então o link/QR apontam para a OficIA —
+  // não para a página onde o modal foi aberto.
+  const productionUrl = 'https://oficia.heniza.com';
 
   const qrCodeUrl = `https://api.qrserver.com/v1/create-qr-code/?size=260x260&margin=10&color=030712&bgcolor=00FF66&data=${encodeURIComponent(productionUrl)}`;
 
-  const handleCopyLink = () => {
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(productionUrl);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 3000);
+  const handleCopyLink = async () => {
+    if (copyState === 'copying') return;
+    setCopyState('copying');
+    try {
+      if (navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(productionUrl);
+      } else {
+        // Navegador sem Clipboard API: caminho antigo, conferindo o retorno.
+        const field = document.createElement('textarea');
+        field.value = productionUrl;
+        field.setAttribute('readonly', '');
+        field.style.position = 'fixed';
+        field.style.opacity = '0';
+        document.body.appendChild(field);
+        field.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(field);
+        if (!ok) throw new Error('copy recusado');
+      }
+      setCopyState('copied');
+    } catch {
+      setCopyState('error');
     }
+    setTimeout(() => setCopyState('idle'), 4000);
   };
 
   return (
@@ -64,11 +79,11 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
                   Como Instalar o OficIA no Smartphone
                 </h3>
                 <span className="text-[10px] font-mono font-bold bg-tech-destaque/20 text-tech-destaque border border-tech-destaque/40 px-2 py-0.5 rounded uppercase">
-                  PWA Nativo
+                  Atalho no celular
                 </span>
               </div>
               <p className="text-xs text-slate-400 font-mono mt-0.5">
-                Acesse como aplicativo direto na tela inicial sem precisar de lojas de apps.
+                Atalho na tela inicial, sem loja de apps. Precisa de internet para abrir e trabalhar.
               </p>
             </div>
           </div>
@@ -135,14 +150,19 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
 
             <div className="flex items-center gap-2 w-full sm:w-auto justify-end shrink-0">
               <button
-                onClick={handleCopyLink}
-                className="px-3 py-1.5 bg-tech-cartao hover:bg-slate-800 text-slate-200 hover:text-white border border-tech-borda rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 cursor-pointer"
+                onClick={() => void handleCopyLink()}
+                disabled={copyState === 'copying'}
+                className="px-3 py-1.5 bg-tech-cartao hover:bg-slate-800 text-slate-200 hover:text-white border border-tech-borda rounded-lg text-xs font-mono font-semibold transition flex items-center gap-1.5 cursor-pointer disabled:cursor-wait"
               >
-                {copied ? (
+                {copyState === 'copied' ? (
                   <>
                     <Check className="w-3.5 h-3.5 text-tech-destaque" />
                     <span className="text-tech-destaque">Copiado!</span>
                   </>
+                ) : copyState === 'error' ? (
+                  <span className="text-amber-300">Não copiou — tente de novo</span>
+                ) : copyState === 'copying' ? (
+                  <span>Copiando…</span>
                 ) : (
                   <>
                     <Copy className="w-3.5 h-3.5" />
@@ -162,6 +182,12 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
               </a>
             </div>
           </div>
+
+          {copyState === 'error' && (
+            <p role="alert" className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2.5 text-xs font-semibold text-amber-200">
+              Não deu para copiar automaticamente neste navegador. Toque e segure no link acima para copiar, ou digite oficia.heniza.com no celular.
+            </p>
+          )}
 
           {/* TAB 1: ANDROID */}
           {activeTab === 'android' && (
@@ -207,7 +233,7 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
                   <Sparkles className="w-4 h-4" /> Resultado no Celular:
                 </div>
                 <p>
-                  O ícone oficial do <strong>OficIA</strong> ficará na área de trabalho do smartphone. Ao clicar nele, o sistema abre em <strong>tela cheia (sem barra de URL do navegador)</strong>, funcionando com desempenho ultra rápido como um app nativo.
+                  O ícone da <strong>OficIA</strong> fica na tela inicial do smartphone e abre direto na OficIA, sem digitar o endereço. É um atalho para o site: <strong>precisa de internet</strong> para entrar e usar.
                 </p>
               </div>
             </div>
@@ -257,7 +283,7 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
                   <Sparkles className="w-4 h-4" /> Experiência no iOS:
                 </div>
                 <p>
-                  O ícone do OficIA aparecerá junto aos seus outros aplicativos. Ele aproveita a tela completa do iPhone com transições fluidas e acesso instantâneo.
+                  O ícone da OficIA aparece junto aos seus outros aplicativos e abre direto na OficIA, sem digitar o endereço. É um atalho para o site: <strong>precisa de internet</strong> para entrar e usar.
                 </p>
               </div>
             </div>
@@ -270,7 +296,7 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
                 Aponte a Câmera do Smartphone para o QR Code
               </h4>
               <p className="text-xs text-slate-400 font-mono max-w-md mx-auto">
-                Qualquer smartphone Android ou iPhone com leitor de QR Code na câmera abrirá o OficIA imediatamente.
+                Qualquer smartphone Android ou iPhone com leitor de QR Code na câmera abre a OficIA (oficia.heniza.com).
               </p>
 
               <div className="inline-block p-4 bg-white rounded-2xl shadow-[0_0_30px_rgba(0,255,102,0.25)] border-4 border-tech-destaque">
@@ -293,7 +319,7 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-2 border-t border-tech-borda text-[11px] font-mono text-slate-300">
             <div className="flex items-center gap-2 bg-tech-fundo/40 p-2.5 rounded-lg border border-tech-borda">
               <Wifi className="w-4 h-4 text-tech-destaque shrink-0" />
-              <span>Funciona Online & Offline na oficina</span>
+              <span>Precisa de internet para entrar e usar</span>
             </div>
             <div className="flex items-center gap-2 bg-tech-fundo/40 p-2.5 rounded-lg border border-tech-borda">
               <ShieldCheck className="w-4 h-4 text-tech-destaque shrink-0" />
@@ -301,7 +327,7 @@ export default function InstallMobileModal({ isOpen, onClose }: InstallMobileMod
             </div>
             <div className="flex items-center gap-2 bg-tech-fundo/40 p-2.5 rounded-lg border border-tech-borda">
               <Download className="w-4 h-4 text-tech-destaque shrink-0" />
-              <span>Sem custo de download ou lojas de apps</span>
+              <span>Sem download e sem loja de apps</span>
             </div>
           </div>
 

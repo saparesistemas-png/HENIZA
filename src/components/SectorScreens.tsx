@@ -953,7 +953,7 @@ export function FinanceiroScreen({ setSuccessToast }: Props) {
         <div className="space-y-2 rounded-xl border border-emerald-500/40 bg-emerald-500/10 p-3">
           <p className="break-all text-xs text-emerald-100">{clientLink}</p>
           <button type="button" className="min-h-[48px] w-full rounded-xl bg-emerald-500 px-4 py-2.5 text-sm font-black text-tech-fundo"
-            onClick={() => { void navigator.clipboard.writeText(clientLink); setSuccessToast('Link copiado.'); }}>
+            onClick={() => { void navigator.clipboard.writeText(clientLink).then(() => setSuccessToast('Link copiado.')).catch(() => setSuccessToast('Não consegui copiar. Segura o dedo no link para copiar na mão.')); }}>
             Copiar link do cliente
           </button>
         </div>

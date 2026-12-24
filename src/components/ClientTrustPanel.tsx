@@ -1,11 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Link2, RefreshCw, Copy, Check, ShieldCheck } from 'lucide-react';
+import { RefreshCw, ShieldCheck } from 'lucide-react';
 import {
-  createApprovalRequest,
   listLocalApprovals,
   refreshApproval,
   confirmPaymentReceipt,
-  whatsappClientLink,
   type ApprovalItem,
 } from '../services/rentalApproval';
 import { proofSummary, type CheapCheck, type PartProofItem } from '../services/partProof';
@@ -24,7 +22,6 @@ type Props = {
   setSuccessToast: (msg: string | null) => void;
 };
 
-const CFG_KEY = 'oficia_cliente_cfg_v1';
 const statusLabel: Record<string, string> = {
   pending: 'aguardando aprovação',
   approved: 'aprovado',
@@ -33,71 +30,14 @@ const statusLabel: Record<string, string> = {
 };
 
 export default function ClientTrustPanel(props: Props) {
-  const { plate, vehicleLabel, budgetTotal, setSuccessToast } = props;
+  const { plate, setSuccessToast } = props;
   const [open, setOpen] = useState(true);
-  const [loading, setLoading] = useState(false);
   const [items, setItems] = useState<Array<ApprovalItem & { url?: string }>>([]);
-  const [lastUrl, setLastUrl] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const [deadline, setDeadline] = useState('');
-
 
   const reload = () =>
     setItems(listLocalApprovals().filter((i) => i.kind === 'cliente' && (!plate || i.plate === plate.toUpperCase())));
 
   useEffect(reload, [plate]);
-
-
-  const create = async (parent?: ApprovalItem) => {
-    if (!plate || plate.length < 5) {
-      setSuccessToast('Informe a placa antes de gerar o link do cliente.');
-      return;
-    }
-    setLoading(true);
-    try {
-      const evidence = props.evidenceImage
-        ? [{ label: 'Foto do que foi encontrado', dataUrl: props.evidenceImage.startsWith('data:') ? props.evidenceImage : `data:image/jpeg;base64,${props.evidenceImage}` }]
-        : undefined;
-      const res = await createApprovalRequest({
-        plate,
-        chassis: props.chassis,
-        vehicleLabel,
-        problemName: props.problemName,
-        diagnosticNotes: props.diagnosticNotes,
-        budgetTotal,
-        budgetItems: props.budgetItems,
-        kind: 'cliente',
-        deadlineText: deadline.trim() || undefined,
-        evidence,
-        partsProof: props.partsProof,
-        cheapChecks: props.cheapChecks,
-        version: parent ? (parent.version || 1) + 1 : 1,
-        parentId: parent?.id,
-      });
-      if (!res.ok || !res.url) {
-        setSuccessToast(res.error || 'Não gerou o link (precisa estar online e logado).');
-        return;
-      }
-      setLastUrl(res.url);
-      reload();
-      setSuccessToast(parent ? 'Link novo gerado — a aprovação anterior continua registrada.' : 'Link do cliente gerado — manda no WhatsApp dele.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const copy = async (url: string) => {
-    try {
-      await navigator.clipboard.writeText(url);
-      setCopied(true);
-      setSuccessToast('Link copiado.');
-      setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setSuccessToast('Falha ao copiar.');
-    }
-  };
-
-  const inputCls = 'w-full rounded-lg bg-tech-fundo border border-tech-borda px-3 py-2 text-sm text-white';
 
   return (
     <section className="bg-tech-cartao rounded-2xl border border-emerald-500/30 overflow-hidden">
@@ -118,10 +58,6 @@ export default function ClientTrustPanel(props: Props) {
             Pix, recebedor, contatos e teto vêm do cadastro da oficina (gestor edita em Minha oficina).
             O link oficial nasce da OS na tela do Financeiro — aqui é só consulta do que já foi gerado.
           </p>
-          <label className="block text-xs text-slate-400 space-y-1">
-            <span>Prazo</span>
-            <input className={inputCls} value={deadline} placeholder="Ex.: pronto sexta" onChange={(e) => setDeadline(e.target.value)} />
-          </label>
           {props.partsProof && props.partsProof.length > 0 && (
             <p className="text-[11px] text-slate-400">
               Prova da peça no link: {proofSummary(props.partsProof).condemned} condenada(s) com prova
@@ -130,24 +66,6 @@ export default function ClientTrustPanel(props: Props) {
                 : ' · nenhuma no palpite'}.
             </p>
           )}
-          <button type="button" disabled={loading} onClick={() => void create()} className="w-full py-2.5 rounded-xl bg-emerald-500 text-tech-fundo text-xs font-black disabled:opacity-50">
-            {loading ? 'Gerando…' : 'Gerar pela OS no Financeiro'}
-          </button>
-
-          {lastUrl && (
-            <div className="rounded-xl border border-tech-borda bg-tech-fundo/50 p-3 space-y-2">
-              <p className="text-[10px] text-slate-500 break-all">{lastUrl}</p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={() => void copy(lastUrl)} className="text-[10px] px-2 py-1 rounded border border-tech-borda text-slate-300 flex items-center gap-1">
-                  {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />} Copiar link
-                </button>
-                <a href={whatsappClientLink(lastUrl, vehicleLabel, budgetTotal)} target="_blank" rel="noreferrer" className="text-[10px] px-2 py-1 rounded border border-emerald-500/30 text-emerald-200 flex items-center gap-1">
-                  <Link2 className="w-3 h-3" /> Mandar no WhatsApp
-                </a>
-              </div>
-            </div>
-          )}
-
           {items.length > 0 && (
             <ul className="space-y-2 max-h-56 overflow-y-auto">
               {items.slice(0, 8).map((it) => (
@@ -159,7 +77,7 @@ export default function ClientTrustPanel(props: Props) {
                       {it.paymentStatus === 'confirmed' && <span className="text-emerald-300"> · Pix confirmado ✓</span>}
                     </p>
                     <button type="button" title="Atualizar status" className="text-slate-400 hover:text-white"
-                      onClick={async () => { const row = await refreshApproval(it.id); reload(); if (row) setSuccessToast(`Status: ${statusLabel[row.status] || row.status}`); }}>
+                      onClick={async () => { const row = await refreshApproval(it.id); reload(); setSuccessToast(row ? `Status: ${statusLabel[row.status] || row.status}` : 'Não consegui atualizar o status agora (online/login).'); }}>
                       <RefreshCw className="w-3.5 h-3.5" />
                     </button>
                   </div>
@@ -167,19 +85,16 @@ export default function ClientTrustPanel(props: Props) {
                   <div className="flex flex-wrap gap-2">
                     {it.status === 'approved' && it.paymentStatus === 'awaiting_receipt' && (
                       <button type="button" className="text-[10px] px-2 py-1 rounded bg-emerald-500/20 border border-emerald-500/40 text-emerald-200 font-bold"
-                        onClick={async () => { const row = await confirmPaymentReceipt(it.id); reload(); setSuccessToast(row ? 'Recebimento confirmado — baixa feita.' : 'Não confirmou (online/login).'); }}>
+                        onClick={async () => { const r = await confirmPaymentReceipt(it.id, it.budgetTotal); reload(); setSuccessToast(r.item ? 'Recebimento confirmado — baixa feita na OS.' : (r.error || 'Não confirmou. A baixa não foi feita.')); }}>
                         Confirmar recebimento do Pix
                       </button>
                     )}
-                    <button type="button" className="text-[10px] px-2 py-1 rounded border border-tech-borda text-slate-300" onClick={() => void create(it)}>
-                      Serviço extra: gerar link novo
-                    </button>
                   </div>
                 </li>
               ))}
             </ul>
           )}
-          <p className="text-[10px] text-slate-500">A baixa do Pix é manual: o cliente manda o comprovante e você confirma aqui. Nada é cobrado sem ele aprovar no link.</p>
+          <p className="text-[10px] text-slate-500">A baixa do Pix é manual: o cliente manda o comprovante e você confirma aqui — a baixa anda a OS oficial no Financeiro. Link novo (serviço extra) nasce da OS na tela do Financeiro.</p>
         </div>
       )}
     </section>

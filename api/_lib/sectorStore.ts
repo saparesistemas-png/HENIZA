@@ -526,9 +526,17 @@ export async function moveOs(
   if (!os) return { error: 'Carro não encontrado no pátio.', status: 404 };
   const action = String(input.action || 'next');
   const financeAction = ['budget-save','client-approved','client-refused','waiting-part','part-arrived','payment-recorded'].includes(action);
-  const moneyAction = financeAction;
+  // Entrega dispara o ledger dos 2% e retorno estorna: dinheiro, falha
+  // fechado sem Postgres (strict) igual ao Financeiro.
+  const moneyAction = financeAction || ['deliver', 'return-recorded', 'next'].includes(action);
   if (financeAction && actor.sector !== 'gestor' && actor.sector !== 'orcamento') {
     return { error: 'Orçamento, aprovação do cliente e pagamento são do Financeiro (ou gestor).', status: 403 };
+  }
+  // Entrega/pós é da Recepção (tela Entrega) ou gestor — ninguém mais
+  // entrega carro nem registra retorno, porque isso mexe no ledger.
+  if (['deliver', 'return-recorded'].includes(action) &&
+      !['gestor', 'recepcao', 'entrega'].includes(actor.sector)) {
+    return { error: 'Entrega e retorno/garantia são da Recepção (ou gestor).', status: 403 };
   }
   if (action === 'execution-ready' && !['gestor','diagnostico','execucao'].includes(actor.sector)) {
     return { error: 'Marcar pronto é da Oficina (ou gestor).', status: 403 };
@@ -682,9 +690,12 @@ export async function moveOs(
       if (os.stage !== 'execucao') {
         return { error: `Execução só termina na etapa Execução (este carro está em ${STAGE_LABELS[os.stage]}). Orçamento e aprovação vêm antes.`, status: 400 };
       }
-      const unpaid = os.budget && os.budget.status !== 'pago' && budgetTotal(os.budget) > 0;
+      // Pix confirmado pelo link antes do fim da execução já é pagamento:
+      // não volta para Pagamento cobrar de novo.
+      const paidInFull = Boolean(os.budget?.payment && os.budget.payment.amount + 0.01 >= budgetTotal(os.budget));
+      const unpaid = os.budget && os.budget.status !== 'pago' && !paidInFull && budgetTotal(os.budget) > 0;
       if (os.budget) {
-        os.budget.status = unpaid ? 'pronto_pagamento' : os.budget.status;
+        os.budget.status = unpaid ? 'pronto_pagamento' : paidInFull ? 'pago' : os.budget.status;
         os.budget.updatedBy = actor.name; os.budget.updatedAt = now();
       }
       os.stage = unpaid ? 'pagamento' : 'entrega';
@@ -718,9 +729,21 @@ export async function moveOs(
     }
     if (!os.budget?.items?.length) return { error: 'Monte o orçamento antes de registrar a prova da peça.', status: 400 };
     const desc = clean(input.description, 200).toLowerCase();
-    const item = os.budget.items.find((i) => i.kind === 'peca' && i.description.toLowerCase() === desc)
-      || os.budget.items.find((i) => i.kind === 'peca');
-    if (!item) return { error: 'Nenhuma peça no orçamento para provar.', status: 400 };
+    if (!desc) {
+      return { error: 'Diga de qual peça é a prova. Sem identificar a peça, nada é condenado.', status: 400 };
+    }
+    const item = os.budget.items.find((i) => i.kind === 'peca' && i.description.toLowerCase() === desc);
+    if (!item) {
+      // Nunca condena outra peça no lugar: prova sem peça correspondente
+      // falha visível e nenhuma peça muda de estado.
+      const pecas = os.budget.items.filter((i) => i.kind === 'peca').map((i) => i.description);
+      return {
+        error: pecas.length
+          ? `Peça "${clean(input.description, 200)}" não está no orçamento como peça (tem: ${pecas.join('; ')}). Prova não registrada e nenhuma peça foi condenada.`
+          : 'Nenhuma peça no orçamento para provar. Prova não registrada.',
+        status: 400,
+      };
+    }
     const kind = (['medicao','foto','teste'].includes(String(input.kind)) ? input.kind : 'teste') as PartProofEntry['kind'];
     const photo = typeof input.photo === 'string' && /^data:image\/(jpeg|png|webp);base64,/.test(input.photo) && input.photo.length < 750_000
       ? input.photo : undefined;
@@ -829,8 +852,13 @@ export async function applyClientDecisionToOs(
   const wid = requireWorkshopId(workshopId);
   const os = await getOsFlow(wid, clean(osId, 80));
   if (!os?.budget) return null;
-  if (os.budget.clientDecision) return os; // já decidido: idempotente
   const approved = decision === 'approved';
+  if (os.budget.clientDecision) {
+    // Idempotente só se for a MESMA decisão. Decisão diferente na OS é
+    // divergência: devolve null para quem chama mostrar o erro, nunca
+    // finge que o link e a OS concordam.
+    return os.budget.clientDecision.decision === (approved ? 'aprovado' : 'recusado') ? os : null;
+  }
   os.budget.clientDecision = {
     decision: approved ? 'aprovado' : 'recusado', by: clean(by, 120) || os.customer || 'cliente',
     channel: 'link do cliente', at: now(), recordedBy: 'link do cliente',
@@ -862,9 +890,14 @@ export async function applyPixConfirmedToOs(
   const os = await getOsFlow(wid, clean(osId, 80));
   if (!os?.budget) return null;
   if (amount + 0.01 < budgetTotal(os.budget)) return null;
+  // Baixa repetida (retry depois de erro) não duplica histórico.
+  if (os.budget.payment && os.budget.payment.amount + 0.01 >= budgetTotal(os.budget)
+      && os.budget.status === 'pago') return os;
   os.budget.payment = { method: 'Pix', amount, at: now(), recordedBy: 'Financeiro (baixa do link)' };
   if (os.stage === 'pagamento') {
     os.budget.status = 'pago'; os.stage = 'entrega'; os.status = 'na_fila';
+  } else if (os.stage === 'entrega' || os.stage === 'entregue') {
+    os.budget.status = 'pago';
   }
   os.budget.updatedBy = 'Financeiro'; os.budget.updatedAt = now();
   os.history.push({ at: now(), by: 'Financeiro', sector: 'orcamento',

@@ -207,13 +207,26 @@ export default function EducaTurmaFundadora() {
     }
   }
 
+  const [copyMsg, setCopyMsg] = useState('');
+
   async function copyPixKey() {
     try {
       await navigator.clipboard.writeText(PIX_KEY);
       setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
+      setCopyMsg('Chave Pix copiada ✓');
+      window.setTimeout(() => { setCopied(false); setCopyMsg(''); }, 3000);
     } catch {
       setCopied(false);
+      setCopyMsg(`Não consegui copiar automaticamente — copie à mão: ${PIX_KEY}`);
+    }
+  }
+
+  async function copyAccessCode(code: string) {
+    try {
+      await navigator.clipboard.writeText(code);
+      setCopyMsg('Código de acesso copiado ✓ guarde até criar sua senha.');
+    } catch {
+      setCopyMsg('Não consegui copiar o código automaticamente — selecione o código na tela e copie à mão.');
     }
   }
 
@@ -356,9 +369,10 @@ export default function EducaTurmaFundadora() {
                 onClick={copyPixKey}
                 className="inline-flex min-h-[44px] items-center gap-1.5 rounded-xl border border-[#FACC15]/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15] transition hover:bg-[#FACC15]/10"
               >
-                <Copy className="h-3.5 w-3.5" /> {copied ? 'Copiada' : 'Copiar chave'}
+                <Copy className="h-3.5 w-3.5" /> {copied ? 'Copiada ✓' : 'Copiar chave'}
               </button>
             </div>
+            {copyMsg && <p role="status" className="mt-2 text-sm font-bold text-[#00FF66]">{copyMsg}</p>}
             <p className="mt-2 text-sm leading-relaxed text-slate-300">
               Valor: <strong className="text-white">{finalLabel}</strong>{bolsa && !integral ? ' (com bolsa aplicada)' : ''} · Recebedor: <strong className="text-white">{RECEIVER}</strong>.
               Confira o nome do recebedor no seu banco antes de confirmar o Pix.
@@ -461,6 +475,11 @@ export default function EducaTurmaFundadora() {
                     <>
                       <p className="mt-2">Seu código de acesso:</p>
                       <p className="mt-1 break-all text-2xl font-black tracking-widest text-white">{result.accessCode}</p>
+                      <button type="button" onClick={() => void copyAccessCode(result.accessCode || '')}
+                        className="mt-2 inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-[#FACC15]/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15]">
+                        <Copy className="h-4 w-4" /> Copiar código de acesso
+                      </button>
+                      {copyMsg && <p role="status" className="mt-2 text-sm font-bold text-[#00FF66]">{copyMsg}</p>}
                       <p className="mt-2 text-slate-300">
                         {result.emailed ? 'Também enviamos para seu e-mail. ' : ''}
                         Entre em <a className="font-black text-[#FACC15] hover:underline" href="/">educa.heniza.com</a>,

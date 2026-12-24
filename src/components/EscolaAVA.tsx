@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   AlertTriangle,
   BookOpen,
@@ -289,11 +289,24 @@ function tocarBarulho(tipo: string) {
 function BancoBarulhos() {
   const [tocando, setTocando] = useState<string | null>(null);
   const [aberto, setAberto] = useState<string | null>(null);
+  const timerRef = useRef<number | null>(null);
+  const parar = useCallback(() => {
+    if (timerRef.current) window.clearTimeout(timerRef.current);
+    timerRef.current = null;
+    pararBarulho();
+    setTocando(null);
+  }, []);
+  // Sair da tela/fechar o curso para o som: nada tocando órfão.
+  useEffect(() => parar, [parar]);
   const tocar = (id: string, tipo: string) => {
-    if (tocando === id) { pararBarulho(); setTocando(null); return; }
+    if (tocando === id) { parar(); return; }
+    if (timerRef.current) window.clearTimeout(timerRef.current);
     tocarBarulho(tipo);
     setTocando(id);
-    window.setTimeout(() => setTocando((atual) => (atual === id ? null : atual)), 2800);
+    timerRef.current = window.setTimeout(() => {
+      pararBarulho();
+      setTocando((atual) => (atual === id ? null : atual));
+    }, 2800);
   };
   return (
     <div className="mt-4 rounded-xl border border-tech-borda bg-black/30 p-3">
@@ -310,11 +323,11 @@ function BancoBarulhos() {
                 type="button"
                 onClick={() => tocar(b.id, b.tipo)}
                 aria-label={`Ouvir som ilustrativo de ${b.peca}`}
-                className="shrink-0 rounded-full bg-tech-destaque px-3 py-1.5 text-xs font-black text-black"
+                className="inline-flex min-h-[48px] min-w-[104px] shrink-0 items-center justify-center rounded-full bg-tech-destaque px-4 py-3 text-sm font-black text-black"
               >
                 {tocando === b.id ? '⏸ Parar' : '▶ Ouvir'}
               </button>
-              <button type="button" onClick={() => setAberto(aberto === b.id ? null : b.id)} className="min-w-0 flex-1 text-left">
+              <button type="button" onClick={() => setAberto(aberto === b.id ? null : b.id)} className="min-h-[48px] min-w-0 flex-1 text-left">
                 <span className="block truncate text-xs font-black text-white">{b.peca}</span>
                 <span className="block truncate text-[11px] text-slate-400">{b.som}</span>
               </button>
@@ -604,6 +617,13 @@ export default function EscolaAVA() {
   const [accessCode, setAccessCode] = useState('');
   const [showCodeForm, setShowCodeForm] = useState(false);
   const [financeQueue, setFinanceQueue] = useState<Array<Record<string, unknown>>>([]);
+  const [cardWaiting, setCardWaiting] = useState<Array<Record<string, unknown>>>([]);
+  const [financeRecent, setFinanceRecent] = useState<Array<Record<string, unknown>>>([]);
+  const [financeError, setFinanceError] = useState('');
+  const [financeLoaded, setFinanceLoaded] = useState(false);
+  const [copyMsg, setCopyMsg] = useState('');
+  const [courseAdminBusy, setCourseAdminBusy] = useState('');
+  const [courseAdminMsg, setCourseAdminMsg] = useState<Record<string, string>>({});
   const [bankPairings, setBankPairings] = useState<Array<Record<string, unknown>>>([]);
   const [bankConfirmations, setBankConfirmations] = useState<Array<Record<string, unknown>>>([]);
   const [financeMsg, setFinanceMsg] = useState('');
@@ -795,18 +815,39 @@ export default function EscolaAVA() {
         body: JSON.stringify({ action: 'queue' }),
       });
       const json = await res.json().catch(() => null);
-      if (json?.ok && Array.isArray(json.enrollments)) setFinanceQueue(json.enrollments);
-      if (json?.ok && Array.isArray(json.bankPairings)) setBankPairings(json.bankPairings);
-      if (json?.ok && Array.isArray(json.bankConfirmations)) setBankConfirmations(json.bankConfirmations);
-      if (json?.ok && Array.isArray(json.scholarships)) setScholarships(json.scholarships);
-      if (json?.ok && Array.isArray(json.scholarshipUses)) setScholarshipUses(json.scholarshipUses);
-      if (json?.ok && Array.isArray(json.feedback)) setCourseFeedback(json.feedback);
-    } catch { /* fila é apoio admin; falha não trava o AVA */ }
+      if (!res.ok || !json?.ok) {
+        setFinanceError(json?.error ||
+          `Não consegui carregar a fila financeira (erro ${res.status}). Ela NÃO está vazia — toque em Tentar de novo.`);
+        return;
+      }
+      setFinanceError('');
+      setFinanceLoaded(true);
+      if (Array.isArray(json.enrollments)) setFinanceQueue(json.enrollments);
+      if (Array.isArray(json.cardWaiting)) setCardWaiting(json.cardWaiting);
+      if (Array.isArray(json.recent)) setFinanceRecent(json.recent);
+      if (Array.isArray(json.bankPairings)) setBankPairings(json.bankPairings);
+      if (Array.isArray(json.bankConfirmations)) setBankConfirmations(json.bankConfirmations);
+      if (Array.isArray(json.scholarships)) setScholarships(json.scholarships);
+      if (Array.isArray(json.scholarshipUses)) setScholarshipUses(json.scholarshipUses);
+      if (Array.isArray(json.feedback)) setCourseFeedback(json.feedback);
+    } catch {
+      setFinanceError('Servidor indisponível ao carregar a fila financeira. Ela NÃO está vazia — confira a internet e toque em Tentar de novo.');
+    }
   }, []);
+
+  const copyText = async (text: string, label: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopyMsg(`${label} copiado ✓`);
+    } catch {
+      setCopyMsg(`Não consegui copiar ${label.toLowerCase()} automaticamente — selecione o texto na tela e copie à mão.`);
+    }
+    window.setTimeout(() => setCopyMsg(''), 4000);
+  };
 
   const decideFinance = async (id: string, action: 'approve' | 'reject' | 'bank-pair-activate' | 'bank-pair-revoke' | 'scholarship-cancel' | 'feedback-resolve') => {
     if (!token || financeBusy) return;
-    setFinanceBusy(action);
+    setFinanceBusy(`${action}:${id}`);
     setFinanceMsg(action === 'bank-pair-activate' ? 'Ativando a ponte…' : 'Registrando…');
     try {
       const res = await fetch('/api/educa-finance', {
@@ -1152,7 +1193,14 @@ export default function EscolaAVA() {
                     Visita é contagem por dia e página, sem rastrear pessoa, e começou
                     a contar na publicação deste painel.
                   </p>
-                  {panelError && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{panelError}</p>}
+                  {panelError && (
+                    <p role="alert" className="mt-2 text-sm font-bold text-[#FACC15]">
+                      {panelError}{' '}
+                      <button type="button" disabled={!token}
+                        onClick={() => { if (token) void loadPanel(token); }}
+                        className="min-h-[44px] underline">Tentar de novo</button>
+                    </p>
+                  )}
                   {!panel && !panelError && <p className="mt-2 text-sm text-slate-300">Carregando números…</p>}
                   {panel && (
                     <>
@@ -1212,6 +1260,17 @@ export default function EscolaAVA() {
                     código e envia para o e-mail do comprador.
                   </p>
                   {financeMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
+                  {financeError && (
+                    <p role="alert" className="mt-2 rounded-xl border border-red-500/50 bg-red-950/50 px-3 py-2 text-sm font-bold text-red-100">
+                      {financeError}{' '}
+                      <button type="button" disabled={!token}
+                        onClick={() => { if (token) void loadFinanceQueue(token); }}
+                        className="min-h-[44px] underline">Tentar de novo</button>
+                    </p>
+                  )}
+                  {!financeLoaded && !financeError && (
+                    <p role="status" className="mt-2 text-sm text-slate-300">Carregando a fila financeira…</p>
+                  )}
                   <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
                     <p className="text-sm font-black text-white">Sugestões e reclamações dos cursos</p>
                     {feedbackDone && <p role="status" className="mt-1 text-sm font-bold text-[#00FF66]">{feedbackDone}</p>}
@@ -1259,7 +1318,7 @@ export default function EscolaAVA() {
                           {x.status === 'pending' && (
                             <button type="button" disabled={!!financeBusy} onClick={() => void decideFinance(String(x.id), 'bank-pair-activate')}
                               className="min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black disabled:opacity-50">
-                              {financeBusy === 'bank-pair-activate' ? 'Ativando…' : 'Conferi a impressão — ativar ponte'}
+                              {financeBusy.startsWith('bank-pair-activate') ? 'Ativando…' : 'Conferi a impressão — ativar ponte'}
                             </button>
                           )}
                           <button type="button" disabled={!!financeBusy} onClick={() => void decideFinance(String(x.id), 'bank-pair-revoke')}
@@ -1340,16 +1399,17 @@ export default function EscolaAVA() {
                         <p className="mt-1 break-all text-xs">{bolsaCreated.link}</p>
                         <div className="mt-2 flex flex-wrap gap-2">
                           <button type="button"
-                            onClick={() => void navigator.clipboard?.writeText(bolsaCreated.code)}
+                            onClick={() => void copyText(bolsaCreated.code, 'Código da bolsa')}
                             className="min-h-[44px] rounded-xl border border-[#FACC15]/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15]">
                             Copiar código
                           </button>
                           <button type="button"
-                            onClick={() => void navigator.clipboard?.writeText(bolsaCreated.link)}
+                            onClick={() => void copyText(bolsaCreated.link, 'Link da bolsa')}
                             className="min-h-[44px] rounded-xl border border-[#FACC15]/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-[#FACC15]">
                             Copiar link
                           </button>
                         </div>
+                        {copyMsg && <p role="status" className="mt-2 text-sm font-bold text-[#00FF66]">{copyMsg}</p>}
                       </div>
                     )}
                     {scholarships.length > 0 && (
@@ -1374,7 +1434,7 @@ export default function EscolaAVA() {
                                 <button type="button" disabled={!!financeBusy}
                                   onClick={() => void decideFinance(String(x.id), 'scholarship-cancel')}
                                   className="mt-2 min-h-[44px] rounded-xl border border-red-400/60 px-3 py-2 text-xs font-black uppercase tracking-wide text-red-300 disabled:opacity-50">
-                                  Cancelar bolsa
+                                  {financeBusy === `scholarship-cancel:${String(x.id)}` ? 'Cancelando…' : 'Cancelar bolsa'}
                                 </button>
                               )}
                             </div>
@@ -1397,10 +1457,11 @@ export default function EscolaAVA() {
                     )}
                   </div>
                   <div className="mt-3 space-y-2">
-                    {financeQueue.filter((x) => x.status === 'pending_review').length === 0 && (
+                    <p className="text-sm font-black text-white">Comprovantes aguardando conferência ({financeQueue.length})</p>
+                    {financeLoaded && financeQueue.length === 0 && (
                       <p className="text-sm text-slate-400">Nenhum comprovante aguardando conferência.</p>
                     )}
-                    {financeQueue.filter((x) => x.status === 'pending_review').map((x) => (
+                    {financeQueue.map((x) => (
                       <div key={String(x.id)} className="rounded-xl border border-white/10 bg-black/30 p-3 text-sm text-slate-200">
                         <p className="font-black text-white">{String(x.name)} · {String(x.email)}</p>
                         <p className="mt-1 text-xs leading-relaxed text-slate-300">
@@ -1410,23 +1471,44 @@ export default function EscolaAVA() {
                           {x.reason ? ` · Motivo: ${String(x.reason)}` : ''}
                         </p>
                         <div className="mt-2 flex flex-wrap gap-2">
-                          <button type="button" onClick={() => void decideFinance(String(x.id), 'approve')}
-                            className="min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black">
-                            Aprovar e liberar
+                          <button type="button" disabled={!!financeBusy}
+                            onClick={() => void decideFinance(String(x.id), 'approve')}
+                            className="min-h-[48px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black disabled:opacity-50">
+                            {financeBusy === `approve:${String(x.id)}` ? 'Liberando…' : 'Aprovar e liberar'}
                           </button>
-                          <button type="button" onClick={() => void decideFinance(String(x.id), 'reject')}
-                            className="min-h-[44px] rounded-xl border border-red-400/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-300">
-                            Recusar
+                          <button type="button" disabled={!!financeBusy}
+                            onClick={() => void decideFinance(String(x.id), 'reject')}
+                            className="min-h-[48px] rounded-xl border border-red-400/60 px-4 py-2 text-xs font-black uppercase tracking-wide text-red-300 disabled:opacity-50">
+                            {financeBusy === `reject:${String(x.id)}` ? 'Recusando…' : 'Recusar'}
                           </button>
                         </div>
                       </div>
                     ))}
                   </div>
-                  {financeQueue.some((x) => x.status === 'approved') && (
+                  {cardWaiting.length > 0 && (
+                    <div className="mt-4 space-y-2">
+                      <p className="text-sm font-black text-white">Cartão aberto, aguardando confirmação do Asaas ({cardWaiting.length})</p>
+                      <p className="text-xs leading-relaxed text-slate-400">
+                        Sem botão de aprovar de propósito: cartão aberto pode ter sido abandonado e não foi pago.
+                        Se pagar, o Asaas confirma e libera sozinho; se recusar, sai daqui e o comprador é avisado.
+                      </p>
+                      {cardWaiting.map((x) => (
+                        <div key={String(x.id)} className="rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-slate-300">
+                          <p className="font-bold text-slate-100">{String(x.name)} · {String(x.email)}</p>
+                          <p className="mt-1 text-xs">
+                            {x.expected_amount_cents != null ? `Esperado: R$ ${(Number(x.expected_amount_cents) / 100).toFixed(2).replace('.', ',')} · ` : ''}
+                            aberto em {new Date(String(x.created_at)).toLocaleString('pt-BR')} · aguardando o Asaas
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  {financeRecent.length > 0 && (
                     <p className="mt-3 text-xs text-slate-400">
-                      Acessos liberados: {financeQueue.filter((x) => x.status === 'approved').length} ·
-                      aguardando: {financeQueue.filter((x) => x.status === 'pending_review').length} ·
-                      recusados: {financeQueue.filter((x) => x.status === 'rejected').length}
+                      Últimos 50 decididos: liberados {financeRecent.filter((x) => x.status === 'approved').length} ·
+                      recusados {financeRecent.filter((x) => x.status === 'rejected').length} ·
+                      outros {financeRecent.filter((x) => x.status !== 'approved' && x.status !== 'rejected').length}
+                      {' '}· aguardando conferência: {financeQueue.length} · cartão aguardando: {cardWaiting.length}
                     </p>
                   )}
                 </div>
@@ -1529,27 +1611,52 @@ export default function EscolaAVA() {
                             </button>
                             <ApostilaButton course={course} />
                             {student?.platformAdmin && (
-                              <button type="button" onClick={async () => {
-                                  if (!token) return;
-                                  const r = await adminUpdateCourse(token, course.id, { published: !course.published });
-                                  if (r.ok && Array.isArray(r.data.courses)) setCourses(r.data.courses as FreeCourse[]);
+                              <button type="button" disabled={!!courseAdminBusy} onClick={async () => {
+                                  if (!token || courseAdminBusy) return;
+                                  setCourseAdminBusy(`publish:${course.id}`);
+                                  setCourseAdminMsg((m) => ({ ...m, [course.id]: course.published ? 'Ocultando…' : 'Publicando…' }));
+                                  try {
+                                    const r = await adminUpdateCourse(token, course.id, { published: !course.published });
+                                    if (r.ok && Array.isArray(r.data.courses)) {
+                                      setCourses(r.data.courses as FreeCourse[]);
+                                      setCourseAdminMsg((m) => ({ ...m, [course.id]: course.published ? 'Curso ocultado ✓' : 'Curso publicado ✓' }));
+                                    } else {
+                                      setCourseAdminMsg((m) => ({ ...m, [course.id]: `Não consegui ${course.published ? 'ocultar' : 'publicar'}: ${r.error || 'erro do servidor'}. Nada mudou — tente de novo.` }));
+                                    }
+                                  } catch {
+                                    setCourseAdminMsg((m) => ({ ...m, [course.id]: 'Servidor indisponível. Nada mudou — confira a internet e tente de novo.' }));
+                                  } finally { setCourseAdminBusy(''); }
                                 }}
-                                className="inline-flex min-h-[44px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200">
-                                {course.published ? 'Ocultar (admin)' : 'Publicar (admin)'}
+                                className="inline-flex min-h-[48px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200 disabled:opacity-50">
+                                {courseAdminBusy === `publish:${course.id}` ? 'Salvando…' : course.published ? 'Ocultar (admin)' : 'Publicar (admin)'}
                               </button>
                             )}
                             {student?.platformAdmin && (
-                              <button type="button" onClick={async () => {
-                                  if (!token) return;
+                              <button type="button" disabled={!!courseAdminBusy} onClick={async () => {
+                                  if (!token || courseAdminBusy) return;
                                   const title = window.prompt('Título do curso', course.title); if (!title) return;
                                   // Carga online certificada é calculada do conteúdo/avaliações; prática recomendada fica à parte. Não editável.
                                   const objective = window.prompt('Descrição/objetivo', course.objective) || course.objective;
-                                  const r = await adminUpdateCourse(token, course.id, { title, objective });
-                                  if (r.ok && Array.isArray(r.data.courses)) setCourses(r.data.courses as FreeCourse[]);
+                                  setCourseAdminBusy(`edit:${course.id}`);
+                                  setCourseAdminMsg((m) => ({ ...m, [course.id]: 'Salvando edição…' }));
+                                  try {
+                                    const r = await adminUpdateCourse(token, course.id, { title, objective });
+                                    if (r.ok && Array.isArray(r.data.courses)) {
+                                      setCourses(r.data.courses as FreeCourse[]);
+                                      setCourseAdminMsg((m) => ({ ...m, [course.id]: 'Edição salva ✓' }));
+                                    } else {
+                                      setCourseAdminMsg((m) => ({ ...m, [course.id]: `Não consegui salvar: ${r.error || 'erro do servidor'}. Nada mudou — tente de novo.` }));
+                                    }
+                                  } catch {
+                                    setCourseAdminMsg((m) => ({ ...m, [course.id]: 'Servidor indisponível. Nada mudou — confira a internet e tente de novo.' }));
+                                  } finally { setCourseAdminBusy(''); }
                                 }}
-                                className="inline-flex min-h-[44px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200">
-                                Editar (admin)
+                                className="inline-flex min-h-[48px] items-center rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black text-slate-200 disabled:opacity-50">
+                                {courseAdminBusy === `edit:${course.id}` ? 'Salvando…' : 'Editar (admin)'}
                               </button>
+                            )}
+                            {student?.platformAdmin && courseAdminMsg[course.id] && (
+                              <p role="status" className="w-full text-sm font-bold text-[#FACC15]">{courseAdminMsg[course.id]}</p>
                             )}
                           </div>
                           {open && token && (

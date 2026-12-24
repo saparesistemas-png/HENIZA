@@ -153,7 +153,7 @@ function WaitlistForm({ intro }: { intro: FreeIntro }) {
         <ArrowRight className="h-4 w-4" />
       </button>
       <p className="mt-3 text-xs leading-relaxed text-slate-500">
-        Sem spam de venda antes da abertura. Você pode pedir a remoção do e-mail quando quiser.
+        Sem spam: só aviso deste curso e das próximas aulas gratuitas. Você pode pedir a remoção do e-mail quando quiser.
       </p>
     </form>
   );
@@ -469,8 +469,9 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
               </h1>
               <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-slate-300">
                 Veja o que cada curso ensina, leia uma amostra de verdade, confira a carga
-                honesta e entenda o que ele não é. Depois, entre na lista para ser avisado da
-                abertura comercial e das próximas aulas gratuitas.
+                honesta e entenda o que ele não é. Os cursos completos já estão à venda no Pix
+                (SANTÉ ainda em reconstrução); entre na lista para ser avisado de novidades
+                e das próximas aulas gratuitas.
               </p>
             </section>
 

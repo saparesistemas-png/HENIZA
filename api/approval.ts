@@ -179,7 +179,7 @@ function htmlPage(row: ApprovalRequest, base: string): string {
         : `<p class="muted">Valor: <b class="green">${brl(payable)}</b>${cascoConfirmed > 0 ? ` (total ${brl(total)} menos crédito confirmado do casco ${brl(cascoConfirmed)})` : ''}<br/>Chave Pix:</p>
            ${row.pixReceiver ? `<p class="muted">Recebedor: <b>${escapeHtml(row.pixReceiver)}</b> — confere o nome no seu banco antes de confirmar.</p>` : ''}
            <div class="key" id="pixkey">${escapeHtml(row.pixKey)}</div>
-           <button type="button" class="ok" onclick="navigator.clipboard.writeText(document.getElementById('pixkey').innerText).then(()=>this.innerText='Chave copiada ✓')">Copiar chave Pix</button>
+           <button type="button" class="ok" onclick="navigator.clipboard.writeText(document.getElementById('pixkey').innerText).then(()=>this.innerText='Chave copiada ✓').catch(()=>this.innerText='Não copiou — segura o dedo na chave para copiar')">Copiar chave Pix</button>
            ${waDigits ? `<a class="btn whats" href="https://wa.me/${waDigits}?text=${receiptText}" target="_blank" rel="noreferrer">Enviar comprovante no WhatsApp</a>` : ''}
            ${row.contactEmail ? `<a class="btn ghost" href="mailto:${escapeHtml(row.contactEmail)}?subject=${encodeURIComponent('Comprovante Pix — ' + row.vehicleLabel)}">Enviar comprovante por e-mail</a>` : ''}
            <p class="muted">Status: <b>aguardando comprovante</b>. Confirmamos assim que o comprovante chegar — a baixa é feita pela oficina, não é automática.</p>`}
@@ -254,6 +254,33 @@ function invalidPage(message: string): string {
 </div></body></html>`;
 }
 
+/**
+ * Verdade única link × OS: a decisão só é mostrada como registrada se a
+ * OS oficial andou junto. Retorna true quando não há OS ligada (link de
+ * locadora) ou quando a OS confirmou a mesma decisão.
+ */
+async function syncDecisionToOs(row: ApprovalRequest): Promise<boolean> {
+  if (!row.osId || (row.status !== 'approved' && row.status !== 'rejected')) return true;
+  const os = await applyClientDecisionToOs(
+    row.workshopId, row.osId, row.status, row.decidedBy || 'cliente', row.decisionNote, row.createdAt
+  ).catch(() => null);
+  return Boolean(os);
+}
+
+function syncErrorPage(token: string, action: string): string {
+  return `<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/><meta name="robots" content="noindex,nofollow"/><title>Link do cliente — OficIA</title></head>
+<body style="font-family:system-ui,sans-serif;background:#060907;color:#e8f5ec;margin:0;padding:24px">
+<div style="max-width:520px;margin:40px auto;background:#0C130F;border:1px solid #5b2121;border-radius:16px;padding:24px">
+<h1 style="font-size:19px">Não conseguimos registrar agora</h1>
+<p style="color:#9db3a4;line-height:1.6">Sua decisão <b>não</b> foi confirmada na ordem de serviço da oficina — não considere o serviço aprovado ainda e não pague nada por este link até confirmar.</p>
+<p style="color:#9db3a4;line-height:1.6">Toca em tentar de novo. Se continuar, avisa a oficina pelo WhatsApp que te enviou este link.</p>
+<form method="POST" action="/api/approval">
+<input type="hidden" name="token" value="${escapeHtml(token)}"/>
+<button name="action" value="${escapeHtml(action)}" type="submit" style="display:block;width:100%;padding:14px;border:0;border-radius:12px;font-weight:900;cursor:pointer;background:#00FF66;color:#04140a;font-size:15px">Tentar de novo</button>
+</form>
+</div></body></html>`;
+}
+
 export default async function handler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
@@ -278,12 +305,19 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(invalidPage('O link pode ter vencido ou sido copiado incompleto.'));
       }
+      // Verdade única: se o link já foi decidido mas a OS não andou
+      // (falha antiga), tenta andar agora; se não andar, a página avisa
+      // em vez de mostrar "aprovado" como se estivesse tudo certo.
+      const osSynced = await syncDecisionToOs(found);
       // Link público continua; mostra o nome atual da oficina dona.
       const owner = await getWorkshop(found.workshopId).catch(() => null);
       const row = owner ? { ...found, workshop: owner.name } : found;
-      res.status(200).setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.status(osSynced ? 200 : 503).setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('X-Robots-Tag', 'noindex, nofollow');
       res.setHeader('Cache-Control', 'no-store');
+      if (!osSynced) {
+        return res.send(syncErrorPage(token, found.status === 'rejected' ? 'reject' : 'approve'));
+      }
       return res.send(htmlPage(row, base));
     }
 
@@ -333,10 +367,14 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         res.status(404).setHeader('Content-Type', 'text/html; charset=utf-8');
         return res.send(invalidPage('Não encontramos este pedido.'));
       }
-      await syncReverseOnDecision(row);
-      if (row.osId && (row.status === 'approved' || row.status === 'rejected')) {
-        await applyClientDecisionToOs(row.workshopId, row.osId, row.status, row.decidedBy || 'cliente', row.decisionNote, row.createdAt).catch(() => null);
+      // A OS oficial anda junto ou o cliente vê o erro — nunca uma
+      // página de "aprovado" com a OS parada na etapa anterior.
+      if (!(await syncDecisionToOs(row))) {
+        res.status(503).setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'no-store');
+        return res.send(syncErrorPage(String(body.token), String(body.action)));
       }
+      await syncReverseOnDecision(row);
       try {
         await publishFeedEvent({
           type: 'approval',
@@ -373,10 +411,20 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const amount = body.amount != null ? Number(body.amount) : undefined;
         const row = await confirmPayment(String(body.id || ''), session.workshopId, amount);
         if (!row) return res.status(404).json({ ok: false, error: 'not found' });
-        if (row.osId && amount != null) {
-          const os = await applyPixConfirmedToOs(session.workshopId, row.osId, amount).catch(() => null);
+        if (row.osId) {
+          // Baixa do link anda a OS oficial ou falha visível — nunca
+          // "Pix confirmado" com a OS ainda aguardando pagamento.
+          const os = amount != null
+            ? await applyPixConfirmedToOs(session.workshopId, row.osId, amount).catch(() => null)
+            : null;
+          if (!os) {
+            return res.status(503).json({
+              ok: false,
+              error: 'A baixa não andou a OS (valor menor que o total da OS ou banco indisponível). Confira o valor recebido e tente de novo — a entrega não foi liberada por esta baixa.',
+            });
+          }
           // Ledger dos 2%: se a OS já estava entregue, a cobrança nasce agora.
-          if (os) await syncFeeForOs(os);
+          await syncFeeForOs(os);
         }
         return res.status(200).json({ ok: true, item: { ...row, token: '' } });
       } catch (e) {
@@ -467,7 +515,18 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
         const status = e instanceof MoneyStoreUnavailable ? 503 : 500;
         return res.status(status).json({ ok: false, error: e instanceof Error ? e.message : 'Não gerou o link.' });
       }
-      if (osId) await attachApprovalToOs(session.workshopId, osId, row.id).catch(() => null);
+      if (osId) {
+        const attached = await attachApprovalToOs(session.workshopId, osId, row.id).catch(() => null);
+        if (!attached) {
+          // Link sem OS ligada é verdade paralela: revoga e avisa,
+          // em vez de entregar um link que decide sem andar a OS.
+          await revokeApproval(row.id, session.workshopId).catch(() => false);
+          return res.status(503).json({
+            ok: false,
+            error: 'O link não ligou na OS e foi cancelado. Tente gerar de novo — nada foi enviado ao cliente.',
+          });
+        }
+      }
       const url = `${base}/api/approval?token=${row.token}`;
       try {
         await publishFeedEvent({
@@ -487,10 +546,13 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       const decision = body.decision === 'approved' ? 'approved' : 'rejected';
       const row = await decide(String(body.token), decision, body.note, body.decidedBy);
       if (!row) return res.status(404).json({ ok: false, error: 'not found' });
-      await syncReverseOnDecision(row);
-      if (row.osId && (row.status === 'approved' || row.status === 'rejected')) {
-        await applyClientDecisionToOs(row.workshopId, row.osId, row.status, row.decidedBy || 'cliente', row.decisionNote, row.createdAt).catch(() => null);
+      if (!(await syncDecisionToOs(row))) {
+        return res.status(503).json({
+          ok: false,
+          error: 'Decisão não confirmada na OS da oficina. Tente de novo ou avise a oficina — não considere aprovado ainda.',
+        });
       }
+      await syncReverseOnDecision(row);
       return res.status(200).json({ ok: true, item: { ...row, token: '' } });
     }
 

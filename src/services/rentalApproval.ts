@@ -114,20 +114,29 @@ export function whatsappApprovalLink(url: string, plate: string, total?: number)
   return `https://wa.me/?text=${encodeURIComponent(text)}`;
 }
 
-export async function confirmPaymentReceipt(id: string): Promise<ApprovalItem | null> {
+export async function confirmPaymentReceipt(
+  id: string,
+  amount?: number
+): Promise<{ item?: ApprovalItem; error?: string }> {
   try {
     const res = await fetch('/api/approval', {
       method: 'POST',
       headers: authHeaders(),
-      body: JSON.stringify({ action: 'confirm-payment', id }),
+      // Valor conferido vai junto: sem ele o servidor recusa a baixa
+      // e a OS oficial não anda (era o defeito do painel antigo).
+      body: JSON.stringify({ action: 'confirm-payment', id, amount }),
     });
-    const json = await res.json();
-    if (!json?.ok || !json.item) return null;
+    const json = await res.json().catch(() => null);
+    if (!res.ok || !json?.ok || !json.item) {
+      return { error: json?.error || 'Não confirmou agora (online/login). A baixa não foi feita.' };
+    }
     const local = loadLocal();
     const idx = local.findIndex((x) => x.id === id);
     if (idx >= 0) { local[idx] = { ...local[idx], ...json.item }; saveLocal(local); }
-    return json.item;
-  } catch { return null; }
+    return { item: json.item };
+  } catch {
+    return { error: 'Sem conexão para confirmar. A baixa não foi feita.' };
+  }
 }
 
 export function whatsappClientLink(url: string, vehicleLabel: string, total?: number): string {

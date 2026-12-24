@@ -216,6 +216,8 @@ export default function ServiceFlowPanel({
     if (!flow) return;
     navigator.clipboard.writeText(JSON.stringify(exportCasePayload(flow), null, 2)).then(() => {
       setSuccessToast('Manifesto da OS copiado (ERP).');
+    }).catch(() => {
+      setSuccessToast('Não consegui copiar o manifesto da OS.');
     });
   };
 

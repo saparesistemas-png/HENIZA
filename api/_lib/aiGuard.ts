@@ -12,9 +12,10 @@ const hits = new Map<string, number[]>();
 export async function requireAiSession(
   req: VercelRequest,
   res: VercelResponse,
-  maxPerWindow: number
+  maxPerWindow: number,
+  opts: { allowSuspended?: boolean; allowEducaStudent?: boolean } = {}
 ): Promise<SessionContext | null> {
-  const session = await requireWorkshopSession(req, res);
+  const session = await requireWorkshopSession(req, res, opts);
   if (!session) return null;
   const fwd = req.headers['x-forwarded-for'];
   const ip = (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || 'unknown';

@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
-import { ArrowRight, BarChart3, BookOpen, ChevronDown, Cpu, GraduationCap, Handshake, Network, Play, Smartphone, Wrench } from 'lucide-react';
+import { AlertTriangle, ArrowRight, BarChart3, BookOpen, ChevronDown, Cpu, GraduationCap, Loader2, Network, Play, RotateCw, Smartphone, Wrench } from 'lucide-react';
 import type { ModuleTab } from '../moduleRoutes';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
 
 type Props = {
   isLoggedIn?: boolean;
   onEnterProduct: (tab: ModuleTab) => void;
-  onNavigate: (view: 'instrucoes' | 'parceiro') => void;
+  onNavigate: (view: 'instrucoes') => void;
   onOpenInstallModal?: () => void;
 };
 
@@ -18,16 +18,25 @@ type Props = {
  * espaço para outros ecossistemas no futuro.
  */
 export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigate, onOpenInstallModal }: Props) {
-  const [playing, setPlaying] = useState(false);
   const [ecossistemaAberto, setEcossistemaAberto] = useState(false);
   const [mecanicaAberta, setMecanicaAberta] = useState(false);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  const [videoState, setVideoState] = useState<'idle' | 'loading' | 'ready' | 'error'>('idle');
   const playVideo = async () => {
-    setPlaying(true);
-    if (videoUrl) return;
-    const { OFICIA_VIDEO_BASE64 } = await import('./oficiaVideoData');
-    const bytes = Uint8Array.from(atob(OFICIA_VIDEO_BASE64), (c) => c.charCodeAt(0));
-    setVideoUrl(URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })));
+    if (videoState === 'loading') return;
+    if (videoUrl) {
+      setVideoState('ready');
+      return;
+    }
+    setVideoState('loading');
+    try {
+      const { OFICIA_VIDEO_BASE64 } = await import('./oficiaVideoData');
+      const bytes = Uint8Array.from(atob(OFICIA_VIDEO_BASE64), (c) => c.charCodeAt(0));
+      setVideoUrl(URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' })));
+      setVideoState('ready');
+    } catch {
+      setVideoState('error');
+    }
   };
 
   return (
@@ -223,13 +232,36 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
               </div>
             </div>
             <div className="relative min-h-[200px] border-t border-tech-borda sm:border-l sm:border-t-0">
-              {playing && videoUrl ? (
-                <video src={videoUrl} controls autoPlay playsInline className="absolute inset-0 h-full w-full object-cover" />
+              {videoState === 'ready' && videoUrl ? (
+                <video
+                  src={videoUrl}
+                  controls
+                  autoPlay
+                  playsInline
+                  onError={() => setVideoState('error')}
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : videoState === 'error' ? (
+                <div role="alert" className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-gradient-to-br from-tech-fundo via-[#241a0a] to-tech-fundo px-6 text-center">
+                  <AlertTriangle className="h-8 w-8 text-amber-300" aria-hidden="true" />
+                  <p className="text-sm font-bold text-white">O vídeo não carregou</p>
+                  <p className="text-xs leading-relaxed text-slate-400">
+                    Confira a conexão e tente de novo.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => void playVideo()}
+                    className="inline-flex min-h-[48px] items-center gap-2 rounded-xl bg-tech-destaque px-5 py-2.5 text-xs font-black uppercase tracking-wider text-tech-fundo transition hover:bg-tech-destaque/90"
+                  >
+                    <RotateCw className="h-4 w-4" aria-hidden="true" /> Tentar de novo
+                  </button>
+                </div>
               ) : (
                 <button
                   type="button"
                   onClick={() => void playVideo()}
-                  className="group absolute inset-0 block w-full"
+                  disabled={videoState === 'loading'}
+                  className="group absolute inset-0 block w-full disabled:cursor-wait"
                   aria-label="Assistir ao vídeo institucional da OficIA"
                 >
                   <span className="flex h-full w-full flex-col items-center justify-center bg-gradient-to-br from-tech-fundo via-[#0a2417] to-tech-fundo px-6 text-center">
@@ -240,11 +272,15 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                   </span>
                   <span className="absolute inset-0 flex items-center justify-center">
                     <span className="flex h-16 w-16 items-center justify-center rounded-full bg-tech-destaque text-tech-fundo shadow-[0_0_30px_rgba(0,255,102,0.45)] transition group-hover:scale-105">
-                      <Play className="ml-1 h-7 w-7" fill="currentColor" />
+                      {videoState === 'loading' ? (
+                        <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
+                      ) : (
+                        <Play className="ml-1 h-7 w-7" fill="currentColor" />
+                      )}
                     </span>
                   </span>
-                  <span className="absolute bottom-3 left-0 right-0 text-center text-xs font-bold text-white/90">
-                    Conheça a OficIA em 18 segundos
+                  <span role="status" className="absolute bottom-3 left-0 right-0 text-center text-xs font-bold text-white/90">
+                    {videoState === 'loading' ? 'Carregando o vídeo…' : 'Conheça a OficIA em 18 segundos'}
                   </span>
                 </button>
               )}
@@ -468,13 +504,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
 
       {/* Caminhos secundários, sem poluir */}
       <div className="mt-8 flex flex-col items-center justify-center gap-2 sm:flex-row">
-        <button
-          type="button"
-          onClick={() => onNavigate('parceiro')}
-          className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-amber-400/40 px-4 py-2.5 text-xs font-black uppercase tracking-wider text-amber-300 transition hover:bg-amber-500/10 sm:w-auto"
-        >
-          <Handshake className="h-4 w-4" /> Seja um parceiro
-        </button>
+        {/* 'Seja um parceiro' saiu (regra 2026-12-22): formulário fingia envio. */}
         <button
           type="button"
           onClick={() => onNavigate('instrucoes')}
@@ -488,7 +518,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
             onClick={onOpenInstallModal}
             className="inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-tech-borda px-4 py-2.5 text-xs font-black uppercase tracking-wider text-slate-300 transition hover:border-tech-destaque/40 hover:text-white sm:w-auto"
           >
-            <Smartphone className="h-4 w-4 text-tech-destaque" /> Instalar no celular
+            <Smartphone className="h-4 w-4 text-tech-destaque" /> Instalar a OficIA no celular
           </button>
         )}
       </div>
