@@ -33,7 +33,7 @@ import { MusicSectionLab } from './MusicEarLab';
 import { StringSectionLab } from './StringLab';
 import { PianoSectionLab } from './PianoLab';
 import { ViolaSectionLab } from './ViolaLab';
-import { Lesson3DPanel, lesson3DModel } from './Lesson3D';
+import { Lesson3DPanel, lesson3DModel, lesson3DModelForScene } from './Lesson3D';
 import { isCourseRebuilding, REBUILDING_LABEL, REBUILDING_NOTE } from '../../api/_lib/courseStatus';
 import { SanteFinanceSimulator, SantePracticePanel, SanteSourcesBox } from './SanteP0';
 import { fieldCls } from './WorkshopFormFields';
@@ -1736,7 +1736,10 @@ export default function EscolaAVA() {
                                     const standaloneModels: string[] = [];
                                     for (const l of mod.lessons) {
                                       if (!l.model3d || !lesson3DModel(l.model3d)) continue;
-                                      if (l.scene && sceneIds.includes(l.scene)) modelByScene.set(l.scene, l.model3d);
+                                      // Cena que já tem modelo próprio não é trocada por outro:
+                                      // o modelo diferente entra avulso (ex.: direção).
+                                      const daCena = lesson3DModelForScene(l.scene);
+                                      if (l.scene && sceneIds.includes(l.scene) && (!daCena || daCena.key === l.model3d)) modelByScene.set(l.scene, l.model3d);
                                       else if (!standaloneModels.includes(l.model3d)) standaloneModels.push(l.model3d);
                                     }
                                     const hasVisual = sceneIds.length > 0 || standaloneModels.length > 0;

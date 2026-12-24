@@ -405,7 +405,7 @@ export const LESSON_EXTRA: Record<string, LessonExtra> = {
   'curso:susp-1': { scene: 'suspensao', model3d: 'suspensao', difficulty: 'Procurar ruído sem reproduzir a condição dele.', tip: 'Cliente no banco do passageiro ajuda a confirmar o barulho.' },
   'curso:susp-2': { scene: 'suspensao', difficulty: 'Condenar por folga que ninguém demonstrou.', tip: 'Vídeo curto da folga vale mais que dez minutos de explicação.' },
   'curso:susp-3': { scene: 'suspensao', difficulty: 'Trocar amortecedor e manter coxim/batente mortos.', tip: 'Conjunto se avalia inteiro, não peça isolada.' },
-  'curso:susp-4': { scene: 'suspensao', difficulty: 'Condenar caixa de direção elétrica sem olhar alimentação.', tip: 'Código + alimentação + massa antes da caixa.' },
+  'curso:susp-4': { scene: 'suspensao', model3d: 'direcao', difficulty: 'Condenar caixa de direção elétrica sem olhar alimentação.', tip: 'Código + alimentação + massa antes da caixa.' },
   'curso:susp-5': { scene: 'suspensao', difficulty: 'Entregar sem geometria e volante torto.', tip: 'Antes/depois impresso ou fotografado fecha a entrega.' },
   'curso:prova-1': { scene: 'bancada', difficulty: 'Orçar peça suspeita como se fosse condenada.', tip: 'Suspeita se escreve suspeita: honestidade aprova.' },
   'curso:prova-2': { scene: 'bancada', difficulty: 'Pular causa barata e perder a confiança no retorno.', tip: 'Descarte registrado aparece para o cliente.' },
