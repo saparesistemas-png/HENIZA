@@ -67,6 +67,10 @@
       "destination": "/api/misc?r=platform"
     },
     {
+      "source": "/api/whatsapp",
+      "destination": "/api/misc?r=whatsapp"
+    },
+    {
       "source": "/api/assistant",
       "destination": "/api/misc?r=assistant"
     },

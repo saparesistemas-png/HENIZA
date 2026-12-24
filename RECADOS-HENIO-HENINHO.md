@@ -1160,3 +1160,7 @@ e no AVA (botão mostra "Marcando…", sucesso sai da fila com
 
 ## 2026-12-23 noite — Heninho: varredura 24 achados corrigida
 Tael autorizou corrigir tudo. Site (parceiro fingindo envio fora, header honesto, LoadBoundary, vídeos/modal com feedback), OficIA (RBAC entrega/retorno, prova sem match não condena, link cliente verdade única, trial convite sem 2%, anti-abuso fechado, baixa Pix anda OS, endpoints fantasma fora) e EDUCA (assistente aluno, fila financeira separada, bolsa, feedbacks, cartão 3x honesto, barulhos). Portal atualizado no sapare-hub. Não sobrescrever EscolaAVA sem conferir guias/barulhos 21 peças.
+
+
+## Heninho 23/12 noite — Assistente HENIZA no WhatsApp
+- Webhook novo `/api/whatsapp` fundido no misc (sem função nova): nasce desligado sem WHATSAPP_WEBHOOK_SECRET; envio Evolution só com EVOLUTION_* na Vercel. Anti-loop fromMe/grupo, rate limit, curado preço/link + Gemini grátis fallback. Guia em workspace do Tael (assistente-whatsapp-2026-12-23). Não mexer sem falar.
