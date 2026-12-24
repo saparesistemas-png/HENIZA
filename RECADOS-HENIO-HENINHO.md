@@ -1164,3 +1164,6 @@ Tael autorizou corrigir tudo. Site (parceiro fingindo envio fora, header honesto
 
 ## Heninho 23/12 noite — Assistente HENIZA no WhatsApp
 - Webhook novo `/api/whatsapp` fundido no misc (sem função nova): nasce desligado sem WHATSAPP_WEBHOOK_SECRET; envio Evolution só com EVOLUTION_* na Vercel. Anti-loop fromMe/grupo, rate limit, curado preço/link + Gemini grátis fallback. Guia em workspace do Tael (assistente-whatsapp-2026-12-23). Não mexer sem falar.
+
+## Heninho 24/12 madrugada — cursos EDUCA por trilha
+Tael pediu dividir tela de cursos por categoria: educa/cursos agora agrupa por trilha Tech/Cult/Art/SANTÉ com filtro tocável e contagem; combo EDUCA completa em seção própria. Compra/preços/combos/SANTÉ sem venda intactos.

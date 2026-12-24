@@ -40,6 +40,9 @@ export default function EducaCursos() {
   const [fbEmail, setFbEmail] = useState('');
   const [fbBusy, setFbBusy] = useState(false);
   const [fbResult, setFbResult] = useState<Result | null>(null);
+  const [trailFilter, setTrailFilter] = useState<string>('Todas');
+  const trails = ['Tech', 'Cult', 'Art', 'SANTÉ'];
+  const trailCount = (t: string) => EDUCA_PRODUCTS.filter((p) => p.trail === t && !p.combo).length;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -162,8 +165,30 @@ export default function EducaCursos() {
           </a>
         </section>
 
-        <section aria-label="Cursos e combos" className="mt-10 grid gap-3 sm:grid-cols-2">
-          {EDUCA_PRODUCTS.map((p) => (
+        <nav aria-label="Filtrar por trilha" className="mt-8 flex flex-wrap justify-center gap-2">
+          {['Todas', ...trails].map((t) => (
+            <button key={t} type="button" onClick={() => setTrailFilter(t)} aria-pressed={trailFilter === t}
+              className={`min-h-[48px] rounded-full border px-5 py-2.5 text-sm font-black transition ${
+                trailFilter === t ? 'border-[#FACC15] bg-[#FACC15] text-black'
+                  : 'border-white/20 text-slate-200 hover:border-[#FACC15]/60'}`}>
+              {t}{t !== 'Todas' ? ` · ${trailCount(t)} curso${trailCount(t) === 1 ? '' : 's'}` : ''}
+            </button>
+          ))}
+        </nav>
+
+        {(trailFilter === 'Todas' ? [...trails, 'EDUCA'] : [trailFilter]).map((trail) => {
+          const items = EDUCA_PRODUCTS.filter((p) => p.trail === trail);
+          if (!items.length) return null;
+          return (
+            <section key={trail} aria-label={`Trilha ${trail}`} className="mt-10">
+              <h2 className="text-2xl font-black text-white font-display">
+                {trail === 'EDUCA' ? 'EDUCA completa' : `Trilha ${trail}`}{' '}
+                <span className="text-sm font-bold text-slate-400">
+                  {trail === 'EDUCA' ? '· todos os cursos num combo' : `· ${trailCount(trail)} curso${trailCount(trail) === 1 ? '' : 's'}`}
+                </span>
+              </h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          {items.map((p) => (
             <article key={p.id} className={`rounded-3xl border p-5 ${selected.id === p.id && p.sellable
               ? 'border-[#00FF66]/70 bg-[#00FF66]/5' : 'border-white/10 bg-tech-cartao/80'}`}>
               <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
@@ -197,7 +222,10 @@ export default function EducaCursos() {
               )}
             </article>
           ))}
-        </section>
+              </div>
+            </section>
+          );
+        })}
 
         <section id="comprar" aria-label="Comprar" className="mt-10 rounded-3xl border border-[#00FF66]/40 bg-[#00FF66]/5 p-5">
           <h2 className="text-xl font-black text-white font-display">Comprar: {selected.title}</h2>
