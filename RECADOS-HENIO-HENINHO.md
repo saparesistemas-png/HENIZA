@@ -1306,3 +1306,7 @@ verificação ao vivo. — Heninho
   sol/protetor, grupos alimentares, produtos faciais e avaliacao
   corporal com medidas no registro de sessao da area da Renata
   (coluna medidas em renata_anamnese_sessoes).
+- 24/12: logo anamnesepo trocado pelo recorte real da foto do
+  cartao da Renata (sem redesenhar, imagem embutida base64 no
+  public/anamnese.html). "Qual cirurgia voce fez?" mantem opcao
+  Outra cirurgia com campo livre obrigatorio ao marcar.
