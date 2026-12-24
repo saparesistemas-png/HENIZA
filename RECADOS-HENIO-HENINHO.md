@@ -1135,3 +1135,10 @@ Tael aprovou subtítulo no curso OficIA sem renomear o título:
 venda, catálogo/AVA (subtitle), introdução, /cursos (note), home
 EDUCA e meta/OG. Certificado emitido não muda (título/horas
 congelados); categoria da apostila cita complementar.
+
+## Heninho 2026-12-23 noite — guias rápidos no curso OficIA
+Tael pediu incluir os guias sensores do motor e luzes do painel no
+curso: entraram como "Guias rápidos de bancada" no AVA (só curso
+OficIA, artes realistas em public/cursos/guias/*.svg, fora da carga
+horária/avaliações) e apêndice de texto na apostila. Horas, prova e
+certificado congelado intactos.

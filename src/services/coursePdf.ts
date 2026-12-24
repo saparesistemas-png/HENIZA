@@ -1180,6 +1180,47 @@ export function buildApostilaPdf(
     }
     pages.push(c);
   }
+  if (isOficIA) {
+    // Apêndice de referência (fora da carga horária e das avaliações):
+    // guias rápidos de bancada pedidos pelo Tael em 2026-12-23.
+    const guias: [string, string, [string, string][]][] = [
+      ['Apêndice — Sensores do motor e suas falhas', 'Sintoma típico e medição que prova antes de condenar. Código de falha aponta o caminho do teste; não condena a peça.', [
+        ['O2 Sonda lambda', 'Consumo alto, mistura errada. Medir: oscilação ~0,1-0,9 V no scanner.'],
+        ['MAP Pressão do coletor', 'Lenta irregular, perda de força. Medir: vácuo + tensão variando.'],
+        ['CKP Rotação do virabrequim', 'Não pega, morre quente. Medir: sinal/osciloscópio, não só resistência.'],
+        ['ECT Temperatura do motor', 'Partida difícil, ventoinha louca. Medir: resistência x temperatura real.'],
+        ['MAF Fluxo de ar', 'Engasgo, perda de potência. Medir: g/s no scanner + conector.'],
+        ['KS Detonação', 'Grilo, avanço cortado. Conferir: torque, combustível, sinal.'],
+        ['TPS Posição da borboleta', 'Falha ao acelerar. Medir: varredura sem buracos.'],
+        ['Pressão do óleo', 'Luz acesa no painel. Provar: manômetro antes de condenar.'],
+        ['VSS Velocidade', 'Velocímetro/câmbio errando. Medir: pulsos do sinal.'],
+      ]],
+      ['Apêndice — Luzes do painel e o que fazer', 'Vermelha = pare. Amarela = atenção. Oriente o cliente com este guia na entrega.', [
+        ['Injeção/motor', 'Piscando: reduza e pare. Fixa: escaneie logo, não ignore.'],
+        ['ABS', 'Freio comum funciona, sem ABS. Cuidado e oficina.'],
+        ['Bateria/carga', 'Alternador não carrega. Desligue acessórios, oficina já.'],
+        ['Pressão do óleo', 'PARE e desligue. Confira o nível. Não rode assim.'],
+        ['Temperatura', 'Superaqueceu: pare, desligue, não abra a tampa quente.'],
+        ['Airbag', 'Pode não abrir na batida. Oficina o quanto antes.'],
+        ['Direção assistida', 'Volante pesado. Reduza a velocidade e procure oficina.'],
+        ['Pressão dos pneus', 'Calibre os 4 e confira se há furo ou vazamento.'],
+        ['Revisão', 'Manutenção vencida. Agende, não deixe acumular.'],
+      ]],
+    ];
+    for (const [title, intro, rows] of guias) {
+      const p = new Page(); p.y = 64;
+      p.rect(0, 0, 595, 10, GOLD_DIM);
+      p.text(title, 48, p.y, 18, true); p.y += 28;
+      p.para(intro, 48, 74, 11, 15, false, '0.4 0.45 0.4'); p.y += 14;
+      for (const [a, b] of rows) {
+        p.para(a, 48, 74, 11.5, 15, true, '0 0.45 0.2');
+        p.para(b, 48, 74, 11, 15); p.y += 8;
+      }
+      p.y += 6;
+      p.para('Arte realista deste guia no AVA, em Guias rápidos de bancada dentro do curso.', 48, 74, 10.5, 14, true, '0 0.45 0.2');
+      pages.push(p);
+    }
+  }
   const end = new Page(); end.y = 90;
   end.text('Avaliação final e certificado', 48, end.y, 20, true); end.y += 36;
   end.para(`Concluídas as aulas e aprovadas todas as seções (nota mínima 60 em cada), a prova final de ${finalQuestions} questões libera, com nota mínima 60, o certificado HENIZA EDUCA imprimível e compartilhável, com código verificável em educa.heniza.com.`, 48, 74, 12, 18);

@@ -97,6 +97,84 @@ function clearAvaSession() {
 export const formatHours = (h: number) =>
   `${String(Math.round(h * 10) / 10).replace('.', ',').replace(',0', '')}h`;
 
+/** Guias rápidos de bancada do curso OficIA (material de referência vivo,
+ * fora da carga horária e das avaliações): sensores do motor e luzes do
+ * painel, com as artes realistas HENIZA. Pedido do Tael em 2026-12-23. */
+const GUIAS_OFICIA: { title: string; img: string; alt: string; rows: [string, string, string][] }[] = [
+  {
+    title: 'Sensores do motor e suas falhas',
+    img: '/cursos/guias/sensores-motor.svg',
+    alt: 'Guia HENIZA dos 9 sensores do motor com foto realista, sintoma e medição de cada um',
+    rows: [
+      ['O2 · Sonda lambda', 'Consumo alto, mistura errada', 'Medir: oscilação ~0,1–0,9 V no scanner'],
+      ['MAP · Pressão do coletor', 'Lenta irregular, perda de força', 'Medir: vácuo + tensão variando'],
+      ['CKP · Rotação do virabrequim', 'Não pega, morre quente', 'Medir: sinal/osciloscópio, não só resistência'],
+      ['ECT · Temperatura do motor', 'Partida difícil, ventoinha louca', 'Medir: resistência × temperatura real'],
+      ['MAF · Fluxo de ar', 'Engasgo, perda de potência', 'Medir: g/s no scanner + conector'],
+      ['KS · Detonação', 'Grilo, avanço cortado', 'Conferir: torque, combustível, sinal'],
+      ['TPS · Posição da borboleta', 'Falha ao acelerar', 'Medir: varredura sem buracos'],
+      ['ÓLEO · Pressão do óleo', 'Luz acesa no painel', 'Provar: manômetro antes de condenar'],
+      ['VSS · Velocidade', 'Velocímetro/câmbio errando', 'Medir: pulsos do sinal'],
+    ],
+  },
+  {
+    title: 'Luz da injeção: o sensor avisa, a ECU decide',
+    img: '/cursos/guias/diagrama-ecu.svg',
+    alt: 'Diagrama HENIZA: sensores realistas mandam sinal para a ECU, que acende a luz da injeção',
+    rows: [
+      ['Código de falha', 'Aponta o caminho do teste', 'Não condena a peça: meça antes de trocar'],
+    ],
+  },
+  {
+    title: 'Luzes do painel e o que fazer',
+    img: '/cursos/guias/luzes-painel.svg',
+    alt: 'Guia HENIZA das luzes do painel com o que fazer em cada uma',
+    rows: [
+      ['INJ · Injeção/motor', 'Piscando: reduza e pare', 'Fixa: escaneie logo, não ignore'],
+      ['ABS', 'Freio comum funciona, sem ABS', 'Cuidado e oficina'],
+      ['BAT · Bateria/carga', 'Alternador não carrega', 'Desligue acessórios, oficina já'],
+      ['ÓLEO · Pressão do óleo', 'PARE e desligue', 'Confira o nível. Não rode assim'],
+      ['TEMP · Temperatura', 'Superaqueceu: pare e desligue', 'Não abra a tampa quente'],
+      ['AIR · Airbag', 'Pode não abrir na batida', 'Oficina o quanto antes'],
+      ['DIR · Direção assistida', 'Volante pesado', 'Reduza a velocidade e procure oficina'],
+      ['PNEU · Pressão dos pneus', 'Calibre os 4', 'Confira se há furo ou vazamento'],
+      ['REV · Revisão', 'Manutenção vencida', 'Agende — não deixe acumular'],
+    ],
+  },
+];
+
+function GuiasRapidosOficia() {
+  return (
+    <div className="rounded-xl border border-tech-borda bg-tech-cartao/60 p-3.5">
+      <p className="text-sm font-black text-white">📌 Guias rápidos de bancada</p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+        Material de referência para consultar no serviço — não entra na carga horária nem nas avaliações.
+        Vermelha = pare. Amarela = atenção. Prova antes de condenar peça.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {GUIAS_OFICIA.map((g) => (
+          <details key={g.title} className="overflow-hidden rounded-xl border border-tech-borda bg-black/30">
+            <summary className="cursor-pointer list-none">
+              <img src={g.img} alt={g.alt} loading="lazy" className="aspect-[4/5] w-full object-cover object-top" />
+              <span className="block px-3 py-2 text-xs font-black text-tech-destaque">{g.title} · tocar para abrir</span>
+            </summary>
+            <div className="space-y-2 px-3 pb-3">
+              {g.rows.map(([a, b, c]) => (
+                <p key={a} className="text-xs leading-relaxed text-slate-200">
+                  <strong className="text-white">{a}</strong> — {b}. <span className="text-tech-destaque">{c}</span>
+                </p>
+              ))}
+              <a href={g.img} target="_blank" rel="noreferrer" className="inline-block text-xs font-black text-tech-destaque underline">
+                Abrir arte em tamanho cheio
+              </a>
+            </div>
+          </details>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 /** Conteúdo aprofundado da lição: quadros curtos de bancada. */
 function DeepLesson({ lesson }: { lesson: FreeCourse['modules'][number]['lessons'][number] }) {
   const d = lesson.deep;
@@ -1299,6 +1377,7 @@ export default function EscolaAVA() {
                                   <p className="mt-1"><strong>Elevador:</strong> confira capacidade, pontos de apoio do modelo, travas engatadas e área livre antes de subir; nunca trabalhe sob carro só no macaco.</p>
                                 </div>
                               )}
+                              {course.id === 'diagnostico-automotivo-essencial' && <GuiasRapidosOficia />}
                               {course.id === 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' && (
                                 <>
                                   <SanteSourcesBox course={course} />
