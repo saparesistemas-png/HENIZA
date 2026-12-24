@@ -611,6 +611,9 @@ export default function EscolaAVA() {
   const [scholarships, setScholarships] = useState<Array<Record<string, unknown>>>([]);
   const [scholarshipUses, setScholarshipUses] = useState<Array<Record<string, unknown>>>([]);
   const [courseFeedback, setCourseFeedback] = useState<Array<Record<string, unknown>>>([]);
+  const [feedbackBusyId, setFeedbackBusyId] = useState('');
+  const [feedbackMsg, setFeedbackMsg] = useState<Record<string, string>>({});
+  const [feedbackDone, setFeedbackDone] = useState('');
   const [bolsaPercent, setBolsaPercent] = useState(100);
   const [bolsaSeats, setBolsaSeats] = useState('1');
   const [bolsaDays, setBolsaDays] = useState('7');
@@ -819,6 +822,36 @@ export default function EscolaAVA() {
       setFinanceMsg('Servidor indisponível agora. Confira a internet e toque de novo; nada foi ativado neste toque.');
     } finally {
       setFinanceBusy('');
+    }
+  };
+
+  // Marcar sugestão/reclamação resolvida: resposta visível ao lado do
+  // botão tocado (processando → sucesso sai da lista / erro com motivo),
+  // nunca só numa mensagem longe do toque.
+  const resolveFeedback = async (id: string) => {
+    if (!token || feedbackBusyId) return;
+    setFeedbackBusyId(id);
+    setFeedbackMsg((m) => ({ ...m, [id]: 'Marcando como resolvida…' }));
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: 'feedback-resolve', id }),
+      });
+      const json = await res.json().catch(() => null);
+      if (json?.ok) {
+        setCourseFeedback((list) => list.map((x) =>
+          String(x.id) === id ? { ...x, status: 'resolved' } : x));
+        setFeedbackDone('Resolvida ✓ saiu da fila.');
+        await loadFinanceQueue(token);
+      } else {
+        setFeedbackMsg((m) => ({ ...m, [id]: json?.error ||
+          `Não consegui marcar (erro ${res.status}). Confira a internet e toque de novo; se repetir, avise o Heninho.` }));
+      }
+    } catch {
+      setFeedbackMsg((m) => ({ ...m, [id]: 'Servidor indisponível agora. Confira a internet e toque de novo; nada foi marcado neste toque.' }));
+    } finally {
+      setFeedbackBusyId('');
     }
   };
 
@@ -1181,6 +1214,7 @@ export default function EscolaAVA() {
                   {financeMsg && <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
                   <div className="mt-3 rounded-xl border border-white/10 bg-black/30 p-3">
                     <p className="text-sm font-black text-white">Sugestões e reclamações dos cursos</p>
+                    {feedbackDone && <p role="status" className="mt-1 text-sm font-bold text-[#00FF66]">{feedbackDone}</p>}
                     {courseFeedback.filter((x) => x.status === 'open').length === 0 && (
                       <p className="mt-1 text-xs text-slate-300">Nenhuma mensagem aberta. O canal fica em educa.heniza.com/cursos.</p>
                     )}
@@ -1194,11 +1228,14 @@ export default function EscolaAVA() {
                           {x.email ? String(x.email) : 'sem e-mail'}
                           {x.created_at ? ` · ${new Date(String(x.created_at)).toLocaleDateString('pt-BR')}` : ''}
                         </p>
-                        <button type="button" disabled={!!financeBusy}
-                          onClick={() => void decideFinance(String(x.id), 'feedback-resolve')}
+                        <button type="button" disabled={!!feedbackBusyId}
+                          onClick={() => void resolveFeedback(String(x.id))}
                           className="mt-2 min-h-[44px] rounded-xl bg-[#00FF66] px-4 py-2 text-xs font-black uppercase tracking-wide text-black disabled:opacity-50">
-                          Marcar resolvida
+                          {feedbackBusyId === String(x.id) ? 'Marcando…' : 'Marcar resolvida'}
                         </button>
+                        {feedbackMsg[String(x.id)] && (
+                          <p role="status" className="mt-2 text-sm font-bold text-[#FACC15]">{feedbackMsg[String(x.id)]}</p>
+                        )}
                       </div>
                     ))}
                   </div>

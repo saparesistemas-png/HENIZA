@@ -1150,3 +1150,10 @@ Restaurei o banco sobre a base atual (guia suspensão preservado) e
 adicionei a 21ª peça aprovada pelo Tael: embreagem (rolamento de
 encosto/platô), som ilustrativo sintetizado WebAudio tipo rangido,
 causa barata cabo/pedal, prova pisar/soltar em neutro.
+
+## Heninho 2026-12-23 noite — botão "Marcar resolvida" EDUCA
+Tael clicava e nada acontecia: `feedback-resolve` estava fora da
+lista de ações admin em api/misc.ts, então adminEmail ia sempre
+null e o servidor recusava 403 mesmo logado. Corrigido no roteador
+e no AVA (botão mostra "Marcando…", sucesso sai da fila com
+"Resolvida ✓", erro aparece ao lado do botão).

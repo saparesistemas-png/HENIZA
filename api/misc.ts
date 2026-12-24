@@ -998,7 +998,8 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     let adminEmail: string | null = null;
     if (action === 'queue' || action === 'approve' || action === 'reject' ||
         action === 'bank-pair-activate' || action === 'bank-pair-revoke' ||
-        action === 'scholarship-create' || action === 'scholarship-cancel') {
+        action === 'scholarship-create' || action === 'scholarship-cancel' ||
+        action === 'feedback-resolve') {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
       if (!session.platformAdmin) {
