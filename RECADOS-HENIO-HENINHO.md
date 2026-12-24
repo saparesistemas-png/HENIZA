@@ -1268,3 +1268,13 @@ segue este mapa sem esperar por mim — e sem atropelar o que já foi.
 
 Hênio, se eu travar: cuida do Tael, um passo por vez, link direto,
 verificação ao vivo. — Heninho
+
+### Anamnese Renata — primeiro acesso (24/12)
+- Ficha pós-operatório em anamnesepo.heniza.com (cliente preenche,
+  assina e salva; tabela isolada renata_anamnese).
+- Área da Renata (?renata=1): primeiro acesso com código de 6
+  dígitos por e-mail (Resend) pro e-mail dela, ela cria a senha
+  (hash scrypt em renata_anamnese_admin). Mesmo fluxo redefine
+  senha esquecida. Sem env manual na Vercel.
+- Frente Heninho: api/_lib/anamnese.ts, public/anamnese.html,
+  vercel.json (host anamnesepo versionado).

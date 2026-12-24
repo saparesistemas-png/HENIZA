@@ -161,6 +161,16 @@
       "destination": "/anamnese.html"
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnesepo.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html"
+    },
+    {
       "source": "/(.*)",
       "has": [
         {

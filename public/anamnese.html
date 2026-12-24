@@ -15,7 +15,7 @@ header{text-align:center;padding:18px 0 6px}header .flor{font-size:34px}h1{font-
 fieldset{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
 legend{font-weight:700;color:var(--rose2);padding:0 6px;font-size:17px}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}label:first-of-type{margin-top:4px}
-input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],select,textarea{width:100%;padding:12px;border:1px solid #d8bcc7;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;padding:12px;border:1px solid #d8bcc7;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
 textarea{min-height:64px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.checks{grid-template-columns:1fr}}
 .checks label,.radio label{font-weight:400;display:flex;gap:9px;align-items:flex-start;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
@@ -31,6 +31,7 @@ input[type=range]{width:100%;accent-color:var(--rose);height:36px}.dorval{text-a
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px}.consent input{width:22px;height:22px;flex:none;accent-color:var(--rose)}
 footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
 .hp{position:absolute;left:-9999px;opacity:0}
+.linkbtn{background:none;border:0;color:var(--rose2);text-decoration:underline;font-size:15px;cursor:pointer;padding:10px 4px}
 .ficha{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff;cursor:pointer;text-align:left;width:100%;font-size:15px;color:var(--ink)}
 pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px}
 #detalhe img{max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
@@ -142,10 +143,23 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 </div>
 
 <div id="admin" hidden>
-<div class="aviso"><strong>Área da Renata.</strong> Digite sua senha para ver as fichas salvas. As fichas contêm dados de saúde — não compartilhe esta senha.</div>
-<fieldset><legend>Fichas recebidas</legend>
+<div class="aviso"><strong>Área da Renata.</strong> As fichas contêm dados de saúde — não compartilhe sua senha.</div>
+
+<fieldset id="primeiro" hidden><legend>Primeiro acesso — crie sua senha</legend>
+<p style="font-size:15px;margin-top:4px">Toque no botão abaixo: enviamos um <strong>código de 6 dígitos</strong> para o seu e-mail <strong id="emailMasked">cadastrado</strong>. Digite o código, crie sua senha e pronto — depois é só entrar com a senha.</p>
+<button class="btn" id="pedirCodigo" type="button">Enviar código para meu e-mail</button>
+<div class="msg" id="cmsg" role="status"></div>
+<label>Código que chegou no e-mail</label><input type="text" id="codigo" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">
+<label>Crie sua senha (mínimo 8 caracteres)</label><input type="password" id="novaSenha" autocomplete="new-password">
+<label>Repita a senha</label><input type="password" id="novaSenha2" autocomplete="new-password">
+<button class="btn" id="criarSenha" type="button">Criar minha senha e entrar</button>
+<div class="msg" id="smsg" role="status"></div>
+</fieldset>
+
+<fieldset id="loginBox" hidden><legend>Fichas recebidas</legend>
 <label>Senha</label><input type="password" id="senha" autocomplete="current-password">
 <button class="btn" id="entrar" type="button">Ver fichas</button>
+<button class="linkbtn" id="esqueci" type="button">Esqueci minha senha</button>
 <div class="msg" id="amsg" role="status"></div>
 <div id="lista"></div>
 <div id="detalhe"></div>
@@ -205,24 +219,68 @@ document.getElementById('form').addEventListener('submit',async e=>{
 // Área da Renata: /anamnese?renata=1 ou #renata
 if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'){
  document.getElementById('app').hidden=true;document.getElementById('admin').hidden=false;
- const amsg=document.getElementById('amsg');
- document.getElementById('entrar').onclick=async()=>{
-  const senha=document.getElementById('senha').value;amsg.className='msg';
-  try{
-   const r=await fetch('/api/anamnese?action=list',{headers:{'x-anamnese-password':senha}});
-   const d=await r.json().catch(()=>({}));
-   if(!r.ok||!d.ok)throw new Error(d.error||'Erro ao carregar.');
-   const lista=document.getElementById('lista');
-   lista.innerHTML=d.fichas.length?d.fichas.map(f=>`<button class="ficha" data-id="${f.id}"><strong>${f.nome}</strong><br>${f.protocol} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${f.whatsapp}</button>`).join(''):'<p>Nenhuma ficha recebida ainda.</p>';
-   lista.querySelectorAll('.ficha').forEach(b=>b.onclick=async()=>{
-    const rr=await fetch('/api/anamnese?action=detail&id='+encodeURIComponent(b.dataset.id),{headers:{'x-anamnese-password':senha}});
-    const dd=await rr.json().catch(()=>({}));if(!rr.ok||!dd.ok)return alert(dd.error||'Erro.');
+ const $=id=>document.getElementById(id);
+ const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ function mostrar(el,tipo,texto){el.className='msg '+(tipo||'');el.textContent=texto||'';if(texto)el.scrollIntoView({behavior:'smooth',block:'center'})}
+ async function api(path,opts){const r=await fetch(path,opts);const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Erro inesperado. Tente de novo.');return d}
+ let senhaAtual='';
+ async function carregarFichas(senha){
+  const d=await api('/api/anamnese?action=list',{headers:{'x-anamnese-password':senha}});
+  senhaAtual=senha;
+  $('lista').innerHTML=d.fichas.length?d.fichas.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong><br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha recebida ainda.</p>';
+  $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=async()=>{
+   try{
+    const dd=await api('/api/anamnese?action=detail&id='+encodeURIComponent(b.dataset.id),{headers:{'x-anamnese-password':senhaAtual}});
     const f=dd.ficha;
-    document.getElementById('detalhe').innerHTML=`<h3>${f.nome} — ${f.protocol}</h3><pre>${JSON.stringify(f.payload,null,2).replace(/</g,'&lt;')}</pre><p><strong>Assinatura:</strong></p><img alt="Assinatura da cliente" src="${f.signature}">`;
-    document.getElementById('detalhe').scrollIntoView({behavior:'smooth'});
-   });
-  }catch(err){amsg.className='msg err';amsg.textContent='⚠️ '+err.message}
+    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><pre>${esc(JSON.stringify(f.payload,null,2))}</pre><p><strong>Assinatura:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}">`;
+    $('detalhe').scrollIntoView({behavior:'smooth'});
+   }catch(err){mostrar($('amsg'),'err','⚠️ '+err.message)}
+  });
+ }
+ function mostrarLogin(){$('primeiro').hidden=true;$('loginBox').hidden=false}
+ function mostrarPrimeiro(reset){
+  $('loginBox').hidden=true;$('primeiro').hidden=false;
+  $('primeiro').querySelector('legend').textContent=reset?'Redefinir senha':'Primeiro acesso — crie sua senha';
+ }
+ (async()=>{
+  try{
+   const d=await api('/api/anamnese?action=status');
+   if(d.emailMasked)$('emailMasked').textContent=d.emailMasked;
+   if(d.adminConfigured)mostrarLogin();else mostrarPrimeiro(false);
+  }catch(err){mostrarPrimeiro(false);mostrar($('cmsg'),'err','⚠️ '+err.message)}
+ })();
+ $('pedirCodigo').onclick=async()=>{
+  const btn=$('pedirCodigo');btn.disabled=true;btn.textContent='Enviando código…';mostrar($('cmsg'),'','');
+  try{
+   const d=await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request-code'})});
+   if(d.emailMasked)$('emailMasked').textContent=d.emailMasked;
+   mostrar($('cmsg'),'ok','✅ '+(d.message||'Código enviado. Confira seu e-mail (e o spam).'));
+   $('codigo').focus();
+  }catch(err){mostrar($('cmsg'),'err','⚠️ '+err.message)}
+  btn.disabled=false;btn.textContent='Enviar código para meu e-mail';
  };
+ $('criarSenha').onclick=async()=>{
+  const btn=$('criarSenha');const codigo=$('codigo').value.trim(),s1=$('novaSenha').value,s2=$('novaSenha2').value;
+  if(!/^\d{6}$/.test(codigo))return mostrar($('smsg'),'err','⚠️ Digite o código de 6 dígitos do e-mail.');
+  if(s1.length<8)return mostrar($('smsg'),'err','⚠️ A senha precisa de pelo menos 8 caracteres.');
+  if(s1!==s2)return mostrar($('smsg'),'err','⚠️ As senhas não conferem. Digite a mesma senha nos dois campos.');
+  btn.disabled=true;btn.textContent='Criando senha…';mostrar($('smsg'),'','');
+  try{
+   await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'set-password',code:codigo,password:s1})});
+   mostrarLogin();$('senha').value=s1;
+   mostrar($('amsg'),'ok','✅ Senha criada! Suas fichas:');
+   await carregarFichas(s1);
+  }catch(err){mostrar($('smsg'),'err','⚠️ '+err.message)}
+  btn.disabled=false;btn.textContent='Criar minha senha e entrar';
+ };
+ $('entrar').onclick=async()=>{
+  const btn=$('entrar');btn.disabled=true;btn.textContent='Carregando fichas…';mostrar($('amsg'),'','');
+  try{await carregarFichas($('senha').value)}
+  catch(err){mostrar($('amsg'),'err','⚠️ '+err.message)}
+  btn.disabled=false;btn.textContent='Ver fichas';
+ };
+ $('senha').addEventListener('keydown',e=>{if(e.key==='Enter')$('entrar').click()});
+ $('esqueci').onclick=()=>{mostrarPrimeiro(true);mostrar($('cmsg'),'ok','Toque em "Enviar código para meu e-mail" e crie uma senha nova.')};
 }
 </script>
 </body>

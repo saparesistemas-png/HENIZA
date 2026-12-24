@@ -2,22 +2,79 @@
  * Ficha de anamnese pós-operatório — Esteticista Renata Frenhan.
  * Projeto à parte dentro da função misc (limite Hobby): tabela isolada
  * renata_anamnese no Postgres existente. Dados de saúde: nunca listados
- * publicamente; leitura só com ANAMNESE_ADMIN_PASSWORD (env na Vercel).
- * Sem banco ou sem senha de admin, falha fechado.
+ * publicamente; leitura só com a senha da Renata. Primeiro acesso: código
+ * de 6 dígitos por e-mail (Resend) para o e-mail dela, ela cria a senha
+ * (hash scrypt em renata_anamnese_admin, nunca texto puro). O mesmo código
+ * serve para redefinir a senha se esquecer. ANAMNESE_ADMIN_PASSWORD (env)
+ * segue aceita como reserva. Sem banco, falha fechado.
  */
 import crypto from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPostgresEnabled, query } from './pg.js';
 
 const attempts = new Map<string, number[]>();
-function rateLimited(req: VercelRequest, max: number, windowMs: number): boolean {
+function rateLimited(req: VercelRequest, max: number, windowMs: number, bucket = 'geral'): boolean {
   const fwd = req.headers['x-forwarded-for'];
   const ip = (Array.isArray(fwd) ? fwd[0] : fwd || '').split(',')[0].trim() || 'unknown';
+  const key = bucket + '|' + ip;
   const now = Date.now();
-  const list = (attempts.get(ip) || []).filter((t) => now - t < windowMs);
+  const list = (attempts.get(key) || []).filter((t) => now - t < windowMs);
   list.push(now);
-  attempts.set(ip, list);
+  attempts.set(key, list);
   return list.length > max;
+}
+
+const RENATA_EMAIL = (process.env.ANAMNESE_ADMIN_EMAIL || 'renatafrenhan@hotmail.com').trim().toLowerCase();
+function emailMasked(): string {
+  const [user, domain] = RENATA_EMAIL.split('@');
+  return (user ? user.slice(0, 2) + '***' : '***') + '@' + (domain || '');
+}
+function hashPassword(password: string): string {
+  const salt = crypto.randomBytes(16).toString('hex');
+  return `scrypt:${salt}:${crypto.scryptSync(password, salt, 64).toString('hex')}`;
+}
+function verifyPassword(password: string, stored: string): boolean {
+  const [kind, salt, hash] = String(stored || '').split(':');
+  if (kind !== 'scrypt' || !salt || !hash) return false;
+  const candidate = crypto.scryptSync(password, salt, 64);
+  const expected = Buffer.from(hash, 'hex');
+  return candidate.length === expected.length && crypto.timingSafeEqual(candidate, expected);
+}
+function codeHash(code: string): string {
+  return crypto.createHash('sha256').update(RENATA_EMAIL + ':' + code).digest('hex');
+}
+type AdminRow = {
+  email: string; password_hash: string | null; code_hash: string | null;
+  code_expires_at: string | null; code_attempts: number; code_sent_at: string | null;
+};
+async function getAdmin(): Promise<AdminRow | null | undefined> {
+  // undefined = banco indisponível; null = ainda sem registro (primeiro acesso)
+  const r = await query('SELECT email, password_hash, code_hash, code_expires_at, code_attempts, code_sent_at FROM renata_anamnese_admin WHERE id = 1');
+  if (!r) return undefined;
+  return (r.rows[0] as AdminRow) || null;
+}
+async function sendCodeEmail(code: string): Promise<boolean> {
+  const key = process.env.RESEND_API_KEY;
+  if (!key) return false;
+  try {
+    const res = await fetch('https://api.resend.com/emails', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        from: process.env.ANAMNESE_FROM_EMAIL || 'Anamnese Pós-Operatório <contato@heniza.com>',
+        reply_to: 'contato@heniza.com',
+        to: [RENATA_EMAIL],
+        subject: 'Seu código de acesso — Ficha de Anamnese Pós-Operatório',
+        text:
+          `Olá, Renata!\n\nSeu código para criar (ou redefinir) a senha da sua área de fichas é: ${code}\n\n` +
+          `Ele vale por 10 minutos. Digite o código na tela https://anamnesepo.heniza.com/?renata=1 e crie sua senha.\n\n` +
+          `Se você não pediu este código, ignore este e-mail — ninguém entra sem ele.\n\nHENIZA`,
+      }),
+    });
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 let schemaPromise: Promise<boolean> | null = null;
@@ -25,6 +82,18 @@ async function ensureSchema(): Promise<boolean> {
   if (!isPostgresEnabled()) return false;
   if (!schemaPromise) {
     schemaPromise = (async () => {
+      await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_admin (
+          id INT PRIMARY KEY CHECK (id = 1),
+          email TEXT NOT NULL,
+          password_hash TEXT,
+          code_hash TEXT,
+          code_expires_at TIMESTAMPTZ,
+          code_attempts INT NOT NULL DEFAULT 0,
+          code_sent_at TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
       const r = await query(`
         CREATE TABLE IF NOT EXISTS renata_anamnese (
           id TEXT PRIMARY KEY,
@@ -60,14 +129,76 @@ function cleanObj(raw: unknown, depth = 0): unknown {
   return undefined;
 }
 
-function adminOk(req: VercelRequest): 'ok' | 'unset' | 'bad' {
-  const expected = process.env.ANAMNESE_ADMIN_PASSWORD || '';
-  if (!expected) return 'unset';
+async function adminOk(req: VercelRequest): Promise<'ok' | 'unset' | 'bad' | 'db'> {
   const given = String(req.headers['x-anamnese-password'] || '');
-  const a = Buffer.from(given);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length) return 'bad';
-  return crypto.timingSafeEqual(a, b) ? 'ok' : 'bad';
+  const expected = process.env.ANAMNESE_ADMIN_PASSWORD || '';
+  if (expected && given) {
+    const a = Buffer.from(given);
+    const b = Buffer.from(expected);
+    if (a.length === b.length && crypto.timingSafeEqual(a, b)) return 'ok';
+  }
+  if (!(await ensureSchema())) return 'db';
+  const admin = await getAdmin();
+  if (admin === undefined) return 'db';
+  if (!admin?.password_hash) return expected ? 'bad' : 'unset';
+  return given && verifyPassword(given, admin.password_hash) ? 'ok' : 'bad';
+}
+
+async function authHandler(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  const action = clean(body.action, 30);
+  if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
+
+  if (action === 'request-code') {
+    if (rateLimited(req, 5, 15 * 60 * 1000, 'codigo')) return res.status(429).json({ ok: false, error: 'Muitos códigos pedidos. Aguarde alguns minutos e tente de novo.' });
+    const admin = await getAdmin();
+    if (admin === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (admin?.code_sent_at && Date.now() - new Date(admin.code_sent_at).getTime() < 60_000) {
+      return res.status(429).json({ ok: false, error: 'Código já enviado há pouco. Confira seu e-mail (e o spam) ou aguarde 1 minuto para pedir outro.' });
+    }
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+    const r = await query(
+      `INSERT INTO renata_anamnese_admin (id, email, code_hash, code_expires_at, code_attempts, code_sent_at)
+       VALUES (1, $1, $2, now() + interval '10 minutes', 0, now())
+       ON CONFLICT (id) DO UPDATE SET email = $1, code_hash = $2,
+         code_expires_at = now() + interval '10 minutes', code_attempts = 0,
+         code_sent_at = now(), updated_at = now()`,
+      [RENATA_EMAIL, codeHash(code)],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o código agora. Tente de novo.' });
+    if (!(await sendCodeEmail(code))) {
+      return res.status(503).json({ ok: false, error: 'Não foi possível enviar o e-mail com o código agora. Tente de novo em alguns minutos.' });
+    }
+    return res.status(200).json({ ok: true, emailMasked: emailMasked(), message: `Código enviado para ${emailMasked()}. Vale por 10 minutos.` });
+  }
+
+  if (action === 'set-password') {
+    if (rateLimited(req, 10, 15 * 60 * 1000, 'senha')) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
+    const code = clean(body.code, 10);
+    const password = String(body.password || '');
+    if (!/^\d{6}$/.test(code)) return res.status(400).json({ ok: false, error: 'Digite o código de 6 dígitos que chegou no seu e-mail.' });
+    if (password.length < 8) return res.status(400).json({ ok: false, error: 'Crie uma senha com pelo menos 8 caracteres.' });
+    if (password.length > 200) return res.status(400).json({ ok: false, error: 'Senha longa demais.' });
+    const admin = await getAdmin();
+    if (admin === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (!admin?.code_hash || !admin.code_expires_at) return res.status(400).json({ ok: false, error: 'Nenhum código ativo. Toque em enviar código primeiro.' });
+    if (new Date(admin.code_expires_at).getTime() < Date.now()) return res.status(400).json({ ok: false, error: 'O código venceu (10 minutos). Peça um código novo.' });
+    if (admin.code_attempts >= 5) return res.status(429).json({ ok: false, error: 'Muitas tentativas com este código. Peça um código novo.' });
+    const given = Buffer.from(codeHash(code));
+    const stored = Buffer.from(admin.code_hash);
+    if (given.length !== stored.length || !crypto.timingSafeEqual(given, stored)) {
+      await query('UPDATE renata_anamnese_admin SET code_attempts = code_attempts + 1, updated_at = now() WHERE id = 1');
+      return res.status(401).json({ ok: false, error: 'Código incorreto. Confira o e-mail e tente de novo.' });
+    }
+    const r = await query(
+      `UPDATE renata_anamnese_admin SET password_hash = $1, code_hash = NULL,
+         code_expires_at = NULL, code_attempts = 0, updated_at = now() WHERE id = 1`,
+      [hashPassword(password)],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar a senha agora. Tente de novo.' });
+    return res.status(200).json({ ok: true, message: 'Senha criada! Agora é só entrar com ela.' });
+  }
+
+  return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
 }
 
 export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
@@ -78,8 +209,9 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const action = String(req.query?.action || '');
     if (action === 'list' || action === 'detail') {
       if (rateLimited(req, 30, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
-      const auth = adminOk(req);
-      if (auth === 'unset') return res.status(503).json({ ok: false, error: 'Área da Renata ainda sem senha definida. Defina ANAMNESE_ADMIN_PASSWORD na Vercel.' });
+      const auth = await adminOk(req);
+      if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      if (auth === 'unset') return res.status(503).json({ ok: false, error: 'Primeiro acesso: peça o código por e-mail e crie sua senha nesta tela.' });
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (action === 'list') {
@@ -92,13 +224,21 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (!r || !r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
       return res.status(200).json({ ok: true, ficha: r.rows[0] });
     }
-    return res.status(200).json({ ok: true, adminConfigured: Boolean(process.env.ANAMNESE_ADMIN_PASSWORD) });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const admin = await getAdmin();
+    if (admin === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    return res.status(200).json({
+      ok: true,
+      adminConfigured: Boolean(admin?.password_hash || process.env.ANAMNESE_ADMIN_PASSWORD),
+      emailMasked: emailMasked(),
+    });
   }
 
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Método não permitido.' });
-  if (rateLimited(req, 10, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Muitas fichas seguidas deste aparelho. Aguarde alguns minutos e tente de novo.' });
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
+  if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
+  if (rateLimited(req, 10, 15 * 60 * 1000, 'ficha')) return res.status(429).json({ ok: false, error: 'Muitas fichas seguidas deste aparelho. Aguarde alguns minutos e tente de novo.' });
   if (clean(body.website)) return res.status(400).json({ ok: false, error: 'Envio recusado.' }); // honeypot
 
   const dados = (body.dados || {}) as Record<string, unknown>;
