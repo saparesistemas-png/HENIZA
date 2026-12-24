@@ -15,7 +15,18 @@ body{margin:0;width:100%;font-family:system-ui,-apple-system,"Segoe UI",Roboto,s
 header{text-align:center;padding:18px 4px 6px;max-width:100%}h1{font-size:24px;margin:6px 0 2px;color:var(--cream);overflow-wrap:break-word}
 .sub{color:var(--mint);margin:0 0 4px;overflow-wrap:break-word}.aviso{background:#e0f7f5;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;margin:14px 0;max-width:100%;overflow-wrap:break-word}
 fieldset{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0;min-width:0;max-width:100%}
-legend{font-weight:700;color:var(--rose2);padding:0 6px;font-size:17px;max-width:calc(100% - 12px);white-space:normal;overflow-wrap:break-word}
+legend{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+fieldset{position:relative}
+.section-title{font-size:18px;line-height:1.35;font-weight:800;color:var(--rose2);margin:2px 0 12px;padding:0 0 8px;border-bottom:2px solid #f0d9a8;overflow-wrap:break-word}
+.brand{display:flex;flex-direction:column;align-items:center;gap:2px}
+.brand-logo{width:92px;height:92px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#116b78,#083344 72%);border:2px solid #d9b36c;box-shadow:0 0 0 4px rgba(217,179,108,.25),0 10px 24px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center}
+.brand-name{font-family:'Segoe Script','Brush Script MT',cursive;font-size:34px;line-height:1.15;color:#f3d9a4;margin:6px 0 0}
+.brand-tag{letter-spacing:.32em;text-transform:uppercase;font-size:11px;color:var(--mint);margin:2px 0 0;text-indent:.32em}
+.servicos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 2px;padding:0;list-style:none}
+.servicos li{font-size:12.5px;color:#ecfeff;border:1px solid rgba(217,179,108,.65);border-radius:999px;padding:4px 10px;background:rgba(8,51,68,.28)}
+footer .contatos{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:center;margin:0 0 8px}
+footer a{color:#f3d9a4;text-decoration:none;font-weight:600;overflow-wrap:anywhere}
+footer a:focus-visible{outline:3px solid #f3d9a4;outline-offset:2px}
 label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px;line-height:1.35;max-width:100%;overflow-wrap:break-word}
 .hint{font-size:13.5px;color:var(--muted);margin:2px 0 8px;max-width:100%;overflow-wrap:break-word}
 .detalhe{display:none}.detalhe.aberto{display:block}
@@ -67,8 +78,13 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <body>
 <div class="wrap">
 <header>
+<div class="brand" aria-label="Renata Frenhan — Estética e Bem Estar">
+<div class="brand-logo" aria-hidden="true"><svg width="58" height="78" viewBox="0 0 58 78" fill="none" stroke="#7dd3d8" stroke-width="2.4" stroke-linecap="round"><path d="M30 6c5 1 8 5 7 10-1 4-4 6-4 10 0 5 5 8 6 14 1 8-5 13-5 21 0 6 3 9 2 13"/><path d="M30 6c-4 3-4 8-1 11 2 2 1 6-2 9-4 5-3 11 1 16 5 6 4 14-1 21" stroke="#d9b36c"/></svg></div>
+<p class="brand-name">Renata Frenhan</p>
+<p class="brand-tag">Estética e Bem Estar</p>
+<ul class="servicos"><li>Estética facial</li><li>Estética corporal</li><li>Pré e pós-operatório</li><li>Estética paliativa</li></ul>
+</div>
 <h1>Ficha de Anamnese Pós-Operatório</h1>
-<p class="sub">Esteticista <strong>Renata Frenhan</strong></p>
 </header>
 
 <div id="app">
@@ -76,7 +92,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <form id="form" novalidate>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
-<fieldset><legend>1. Seus dados</legend>
+<fieldset><legend>1. Seus dados</legend><h2 class="section-title">1. Seus dados</h2>
 <label>Nome completo *</label><input type="text" name="nome" autocomplete="name" required>
 <div class="grid">
 <div><label>Data de nascimento</label><input type="date" name="nascimento"></div>
@@ -93,7 +109,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </div>
 </fieldset>
 
-<fieldset><legend>2. Sua cirurgia</legend>
+<fieldset><legend>2. Sua cirurgia</legend><h2 class="section-title">2. Sua cirurgia</h2>
 <label>Qual cirurgia você fez? *</label>
 <select name="cirurgiaTipo" required>
 <option value="">Selecione…</option>
@@ -119,7 +135,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <label>Já fez sessões de drenagem pós-operatória? Quantas?</label><input type="text" name="sessoesAnteriores" placeholder="Ex.: Não / Sim, 3 sessões">
 </fieldset>
 
-<fieldset><legend>3. Sua saúde</legend>
+<fieldset><legend>3. Sua saúde</legend><h2 class="section-title">3. Sua saúde</h2>
 <label>Você tem alguma destas condições de saúde? Marque todas que tiver.</label>
 <p class="hint">Use os termos do seu diagnóstico médico. Se marcar alguma alteração, abre o campo para especificar.</p>
 <div class="checks" id="condicoes"></div>
@@ -146,7 +162,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="detalhe" id="queloideBox"><label>Especifique a cicatrização</label><textarea name="cicatrizacaoDetalhe" placeholder="Em qual cirurgia/região formou queloide ou cicatriz hipertrófica e qual tratamento fez"></textarea></div>
 </fieldset>
 
-<fieldset><legend>4. Como você está agora</legend>
+<fieldset><legend>4. Como você está agora</legend><h2 class="section-title">4. Como você está agora</h2>
 <label>Nível de dor hoje (0 = sem dor, 10 = dor máxima)</label>
 <div class="dorval" id="dorval">0</div>
 <input type="range" name="dor" min="0" max="10" step="1" value="0" id="dor">
@@ -161,7 +177,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <label>Algo mais que a Renata precise saber antes de te atender?</label><textarea name="observacoes"></textarea>
 </fieldset>
 
-<fieldset><legend>5. Consentimento e assinatura</legend>
+<fieldset><legend>5. Consentimento e assinatura</legend><h2 class="section-title">5. Consentimento e assinatura</h2>
 <p style="font-size:14px;color:var(--muted)">A drenagem linfática pós-operatória é um cuidado complementar e não substitui o acompanhamento do seu médico. Em caso de febre, dor forte, vermelhidão que aumenta, secreção ou abertura de pontos, procure seu cirurgião imediatamente.</p>
 <label class="consent"><input type="checkbox" name="veracidade"> Declaro que as informações desta ficha são verdadeiras e completas, e me comprometo a avisar a Renata sobre qualquer mudança no meu quadro de saúde. *</label>
 <label class="consent"><input type="checkbox" name="consentimento"> Autorizo a esteticista Renata Frenhan a guardar e usar meus dados desta ficha somente para o meu atendimento, conforme a LGPD (Lei nº 13.709/2018). Posso pedir a exclusão dos meus dados a qualquer momento. *</label>
@@ -177,7 +193,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div id="admin" hidden>
 <div class="aviso"><strong>Área da Renata.</strong> As fichas contêm dados de saúde — não compartilhe sua senha.</div>
 
-<fieldset id="primeiro" hidden><legend>Primeiro acesso — crie sua senha</legend>
+<fieldset id="primeiro" hidden><legend>Primeiro acesso — crie sua senha</legend><h2 class="section-title" id="primeiroTitle">Primeiro acesso — crie sua senha</h2>
 <p style="font-size:15px;margin-top:4px">Toque no botão abaixo: enviamos um <strong>código de 6 dígitos</strong> para o seu e-mail <strong id="emailMasked">cadastrado</strong>. Digite o código, crie sua senha e pronto — depois é só entrar com a senha.</p>
 <button class="btn" id="pedirCodigo" type="button">Enviar código para meu e-mail</button>
 <div class="msg" id="cmsg" role="status"></div>
@@ -188,7 +204,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="msg" id="smsg" role="status"></div>
 </fieldset>
 
-<fieldset id="loginBox" hidden><legend id="loginLegend">Fichas recebidas</legend>
+<fieldset id="loginBox" hidden><legend id="loginLegend">Fichas recebidas</legend><h2 class="section-title" id="loginTitle">Fichas recebidas</h2>
 <div id="loginControls">
 <label>Senha</label><input type="password" id="senha" autocomplete="current-password">
 <button class="btn" id="entrar" type="button">Entrar e ver fichas</button>
@@ -210,7 +226,14 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </fieldset>
 </div>
 
-<footer>Ficha sigilosa · Renata Frenhan · Em emergência, procure seu médico ou o pronto-socorro.</footer>
+<footer>
+<nav class="contatos" aria-label="Contatos da Renata Frenhan">
+<a href="https://instagram.com/estetica_renatafrenhan" target="_blank" rel="noopener">Instagram @estetica_renatafrenhan</a>
+<a href="https://www.facebook.com/search/top?q=Esteticista%20Renata%20Frenhan" target="_blank" rel="noopener">Facebook: Esteticista Renata Frenhan</a>
+<a href="https://wa.me/5512996689801" target="_blank" rel="noopener">WhatsApp (12) 99668-9801</a>
+<a href="mailto:esteticista.renatafrenhan@gmail.com">esteticista.renatafrenhan@gmail.com</a>
+</nav>
+Ficha sigilosa · Renata Frenhan — Estética e Bem Estar · Em emergência, procure seu médico ou o pronto-socorro.</footer>
 </div>
 <div id="printArea"></div>
 
@@ -300,7 +323,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   catch(e){const ta=document.createElement('textarea');ta.value=LINK_CLIENTE;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();mostrar($('pmsg'),'ok','✅ Link copiado: '+LINK_CLIENTE)}
   btn.disabled=false;
  };
- $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;$('loginLegend').textContent='Fichas recebidas';mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver as fichas.')};
+ $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;$('loginLegend').textContent='Fichas recebidas';$('loginTitle').textContent='Fichas recebidas';mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver as fichas.')};
  const ROTULOS={nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',condicoesDetalhe:'Especificação das condições',outrasCondicoes:'Outras condições',alergias:'Alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',pressaoDetalhe:'Especificação da pressão',tipoSanguineo:'Tipo sanguíneo (ficha antiga)',fuma:'Tabagismo',fumaDetalhe:'Especificação do tabagismo',alcool:'Álcool',alcoolDetalhe:'Especificação do álcool',gravidez:'Grávida / amamentando',gravidezDetalhe:'Especificação gestação/amamentação',trombose:'Trombose / coagulação',tromboseDetalhe:'Especificação trombose/coagulação',queloide:'Queloide / cicatrizes hipertróficas',cicatrizacaoDetalhe:'Especificação da cicatrização',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',sinaisDetalhe:'Especificação dos sinais',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos',sono:'Sono e disposição',observacoes:'Observações'};
  const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia'],['saude','3. Saúde'],['posOperatorio','4. Como está agora']];
  function seccaoHTML(payload){
@@ -314,7 +337,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
  async function carregarFichas(senha){
   const d=await api('/api/anamnese?action=list',{headers:{'x-anamnese-password':senha}});
   senhaAtual=senha;
-  $('loginControls').hidden=true;$('painel').hidden=false;$('loginLegend').textContent='Área da Renata — fichas salvas';
+  $('loginControls').hidden=true;$('painel').hidden=false;$('loginLegend').textContent='Área da Renata — fichas salvas';$('loginTitle').textContent='Área da Renata — fichas salvas';
   mostrar($('amsg'),'ok','✅ Entrada confirmada. '+d.fichas.length+' ficha(s) salva(s) no banco.');
   $('lista').innerHTML=d.fichas.length?d.fichas.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong><br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha recebida ainda.</p>';
   $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=async()=>{
@@ -323,7 +346,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
     const f=dd.ficha;
     const quando=new Date(f.created_at).toLocaleString('pt-BR');
     $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><p>Salva em ${esc(quando)} · WhatsApp: ${esc(f.whatsapp)}</p><div id="detalheCorpo">${seccaoHTML(f.payload)}</div><p><strong>Assinatura da cliente:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}"><button class="btn" id="imprimir" type="button">🖨 Imprimir ficha (A4)</button><div class="msg" id="imsg" role="status"></div>`;
-    document.getElementById('printArea').innerHTML=`<h1>Ficha de Anamnese Pós-Operatório</h1><div class="cab">Esteticista Renata Frenhan<br>Protocolo <strong>${esc(f.protocol)}</strong> · Salva em ${esc(quando)}</div>${seccaoHTML(f.payload)}<h2>5. Consentimento e assinatura</h2><p>Declaração de veracidade e autorização de uso dos dados (LGPD) aceitas no preenchimento eletrônico.</p><div class="assin"><img alt="Assinatura da cliente" src="${esc(f.signature)}"><div class="linha">${esc(f.nome)} — assinatura da cliente</div></div><div class="rod">Ficha sigilosa · Renata Frenhan · Protocolo ${esc(f.protocol)}</div>`;
+    document.getElementById('printArea').innerHTML=`<h1>Ficha de Anamnese Pós-Operatório</h1><div class="cab">Renata Frenhan — Estética e Bem Estar<br>WhatsApp (12) 99668-9801 · @estetica_renatafrenhan<br>Protocolo <strong>${esc(f.protocol)}</strong> · Salva em ${esc(quando)}</div>${seccaoHTML(f.payload)}<h2>5. Consentimento e assinatura</h2><p>Declaração de veracidade e autorização de uso dos dados (LGPD) aceitas no preenchimento eletrônico.</p><div class="assin"><img alt="Assinatura da cliente" src="${esc(f.signature)}"><div class="linha">${esc(f.nome)} — assinatura da cliente</div></div><div class="rod">Ficha sigilosa · Renata Frenhan · Protocolo ${esc(f.protocol)}</div>`;
     $('imprimir').onclick=()=>{mostrar($('imsg'),'ok','Abrindo a impressão… escolha a impressora ou "Salvar como PDF".');setTimeout(()=>window.print(),150)};
     $('detalhe').scrollIntoView({behavior:'smooth'});
    }catch(err){mostrar($('amsg'),'err','⚠️ '+err.message)}
@@ -332,7 +355,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
  function mostrarLogin(){$('primeiro').hidden=true;$('loginBox').hidden=false}
  function mostrarPrimeiro(reset){
   $('loginBox').hidden=true;$('primeiro').hidden=false;
-  $('primeiro').querySelector('legend').textContent=reset?'Redefinir senha':'Primeiro acesso — crie sua senha';
+  const t=reset?'Redefinir senha':'Primeiro acesso — crie sua senha';$('primeiro').querySelector('legend').textContent=t;$('primeiroTitle').textContent=t;
  }
  (async()=>{
   try{
