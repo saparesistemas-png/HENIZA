@@ -1142,3 +1142,11 @@ curso: entraram como "Guias rápidos de bancada" no AVA (só curso
 OficIA, artes realistas em public/cursos/guias/*.svg, fora da carga
 horária/avaliações) e apêndice de texto na apostila. Horas, prova e
 certificado congelado intactos.
+
+## Heninho 2026-12-23 noite — Banco de Barulhos restaurado + embreagem 21ª
+Atenção colisão: o commit 4b66577 (guia suspensão/direção) sobrescreveu
+o EscolaAVA.tsx e derrubou o Banco de Barulhos (657c206) do AVA.
+Restaurei o banco sobre a base atual (guia suspensão preservado) e
+adicionei a 21ª peça aprovada pelo Tael: embreagem (rolamento de
+encosto/platô), som ilustrativo sintetizado WebAudio tipo rangido,
+causa barata cabo/pedal, prova pisar/soltar em neutro.

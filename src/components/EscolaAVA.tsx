@@ -187,6 +187,152 @@ function GuiasRapidosOficia() {
           </details>
         ))}
       </div>
+      <BancoBarulhos />
+    </div>
+  );
+}
+
+/** Banco de Barulhos HENIZA: 21 peças, som ilustrativo sintetizado no
+ * navegador (ilustração didática, NÃO é gravação real) + quando aparece,
+ * causa barata primeiro e prova antes de condenar. Pedido do Tael 2026-12-23. */
+const BARULHOS: { id: string; peca: string; som: string; quando: string; barata: string; prova: string; urgencia: string; tipo: string }[] = [
+  { id: "rolamento-roda", peca: "Rolamento de roda", som: "Ronco/zumbido contínuo que sobe com a velocidade", quando: "Andando reto; muda em curva (piora no lado carregado)", barata: "Pneu escalonado, pedra/escudo do freio", prova: "Curva leve p/ cada lado; roda no ar girar e ouvir/sentir aspereza; comparar lados", urgencia: "Alta se ronco forte/folga", tipo: "ronco" },
+  { id: "correia-acessorios", peca: "Correia de acessórios", som: "Chiado agudo/guicho", quando: "Partida a frio, ao ligar ar, farol ou esterçar até o batente", barata: "Correia ressecada/vitrificada, sujeira, desalinhamento", prova: "Névoa de água: se cala segundos é borracha-polia; inspeção trincas/brilho", urgencia: "Média", tipo: "chiado" },
+  { id: "tensor-polias", peca: "Tensor e polias", som: "Grilo ritmado, batuque ou zumbido constante", quando: "Marcha lenta/acelerada; tensor oscila, rolamento é constante", barata: "Tensor fraco, rolamento de rolete seco", prova: "Estetoscópio mecânico; sem correia girar cada polia na mão (motor desligado)", urgencia: "Média/alta", tipo: "grilo" },
+  { id: "bomba-agua", peca: "Bomba d'água", som: "Zumbido/ronco metálico, às vezes chiado", quando: "Segue rotação do motor; pode vazar", barata: "Correia/tensor confundem; vazamento pequeno", prova: "Marcas de fluido sob polia, folga no eixo, estetoscópio; nível do reservatório", urgencia: "Alta (superaquecimento)", tipo: "zumbido" },
+  { id: "homocinetica", peca: "Junta homocinética fixa", som: "Tec-tec/clec-clec ritmado", quando: "Curva fechada acelerando, manobra; some reto", barata: "Coifa rasgada sem graxa é causa-raiz comum", prova: "Círculo fechado/reverse com volante no batente, cada lado; inspecionar coifa", urgencia: "Média/alta", tipo: "tectec" },
+  { id: "pivo-bandeja", peca: "Pivô / bandeja", som: "Batida seca/estalo forte", quando: "Buraco, lombada, manobra, frenagem", barata: "Bucha de bandeja, terminal de direção", prova: "Roda no ar: folga 12-6h pivô/rolamento, 9-3h direção; alavanca com cuidado", urgencia: "Alta (segurança)", tipo: "batida" },
+  { id: "amortecedor", peca: "Amortecedor/coxim", som: "Pancada surda, fim de curso", quando: "Depressão/desnível; coxim bate em cima", barata: "Batente esfarelado, coxim, mola", prova: "Empurrar canto e soltar: oscilar >1 vez condena; vazamento no corpo", urgencia: "Média", tipo: "pancada" },
+  { id: "bieleta-buchas", peca: "Bieleta / buchas estabilizadora", som: "Toc-toc rápido, rangido cama velha", quando: "Paralelepípedo 20-40km/h, lombada", barata: "Bucha ressecada (mais barata que bieleta)", prova: "Sacudir bieleta, inspeção coifas/buchas; isolar um lado", urgencia: "Média", tipo: "toctoc" },
+  { id: "freio-pastilha", peca: "Pastilha (indicador desgaste)", som: "Chiado fino e constante ao frear leve", quando: "Só freando", barata: "Ferrugem superficial após chuva (some), sujeira", prova: "Medir espessura da pastilha; olhar indicador; disco riscado", urgencia: "Agendar logo", tipo: "chiadofino" },
+  { id: "freio-metal", peca: "Freio metal-metal", som: "Raspagem/groaning metálico", quando: "Freando, piora", barata: "Pedra presa, escudo empenado", prova: "Inspeção visual pastilha/disco imediata; não rodar", urgencia: "Pare / urgente", tipo: "raspagem" },
+  { id: "bronzina-motor", peca: "Bronzina biela/mancal", som: "Batida grave surda no ritmo da rotação", quando: "Sob carga, quente, luz óleo pode acender", barata: "Acessório batendo imita; óleo baixo", prova: "Pressão de óleo com manômetro; retirar correia acessórios isola; não acelerar", urgencia: "Pare / urgente", tipo: "batidagrave" },
+  { id: "tucho", peca: "Tucho/comando válvulas", som: "Tique-taque rápido de cima", quando: "Frio, some quente; segue rotação", barata: "Óleo baixo/velho, injetor, vazamento escapamento", prova: "Nível/viscosidade óleo, estetoscópio na tampa, pressão óleo", urgencia: "Média", tipo: "tiquetaque" },
+  { id: "escapamento", peca: "Escapamento/coletor", som: "Puf-puf/tic, ronco, chocalho defletor", quando: "Acelerando, frio; chocalho em lenta", barata: "Defletor solto, coxim escapamento", prova: "Inspeção junta/flexível, fumaça/fuligem, apertar defletor", urgencia: "Baixa/média", tipo: "puf" },
+  { id: "alternador", peca: "Alternador (rolamento/polia roda-livre)", som: "Zumbido/uivo, chiado partida, chocalho ao desligar", quando: "Segue rotação; cresce com carga elétrica", barata: "Correia/tensor", prova: "Ligar farol/desembaçador: se cresce, alternador; medir carga 13,8-14,4V aprox.", urgencia: "Média/alta", tipo: "uivo" },
+  { id: "motor-partida", peca: "Motor de partida/bateria", som: "Cliques rápidos ou um clique sem girar", quando: "Ao virar chave", barata: "Bateria fraca, terminal oxidado (mais barato)", prova: "Tensão bateria, limpar terminais, teste queda tensão", urgencia: "Média", tipo: "clique" },
+  { id: "cambio", peca: "Câmbio", som: "Ronco/uivo numa marcha, raspagem ao engatar", quando: "Numa marcha específica ou ao trocar", barata: "Óleo câmbio baixo/velho, embreagem", prova: "Nível/estado óleo, comparar marchas, ponto morto rolando", urgencia: "Média/alta", tipo: "uivo" },
+  { id: "diferencial", peca: "Diferencial", som: "Uivo que sobe com velocidade, muda acelerar/desacelerar", quando: "Estrada, carga vs alívio", barata: "Pneu/rolamento roda confundem", prova: "Óleo diferencial, folga pinhão, teste carga/alívio", urgencia: "Média/alta", tipo: "uivo" },
+  { id: "corrente-comando", peca: "Corrente de comando", som: "Matraca/chocalho na frente", quando: "Partida a frio, lenta", barata: "Tensor hidráulico, óleo baixo", prova: "Óleo/pressão, estetoscópio tampa frontal, histórico km", urgencia: "Alta", tipo: "matraca" },
+  { id: "direcao-hidraulica", peca: "Direção hidráulica", som: "Gemido/uivo ao esterçar", quando: "Volante virando, pior no batente", barata: "Fluido baixo (causa barata), correia", prova: "Nível/cor fluido, vazamentos, não segurar no batente", urgencia: "Média", tipo: "gemido" },
+  { id: "coxim-motor", peca: "Coxim motor/câmbio", som: "Tranco único ao arrancar/parar/trocar", quando: "Arrancada, ré, troca de marcha", barata: "Folga semieixo, escapamento batendo", prova: "Inspeção borracha rachada, motor balança excessivo ao acelerar freado", urgencia: "Média", tipo: "tranco" },
+  { id: "embreagem", peca: "Embreagem (rolamento de encosto / platô)", som: "Rangido/chiado ao pisar no pedal; ronco que aparece ou some ao pisar", quando: "Pedal acionado, marcha lenta ou troca de marcha", barata: "Cabo de embreagem seco/desregulado, pedal e garfo sem lubrificação", prova: "Pisar e soltar em neutro ouvindo a mudança; conferir curso do pedal e cabo antes de abrir câmbio", urgencia: "Média", tipo: "rangido" },
+];
+
+let barulhoCtx: AudioContext | null = null;
+let barulhoNodes: AudioNode[] = [];
+function pararBarulho() {
+  barulhoNodes.forEach((n) => { try { (n as OscillatorNode).stop?.(); } catch { /* já parou */ } try { n.disconnect(); } catch { /* ok */ } });
+  barulhoNodes = [];
+}
+function tocarBarulho(tipo: string) {
+  pararBarulho();
+  const AC = window.AudioContext || (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext;
+  if (!AC) return;
+  barulhoCtx = barulhoCtx || new AC();
+  const ctx = barulhoCtx;
+  void ctx.resume();
+  const t0 = ctx.currentTime + 0.03;
+  const master = ctx.createGain(); master.gain.value = 0.5; master.connect(ctx.destination);
+  barulhoNodes.push(master);
+  const noiseBuf = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate);
+  const ch = noiseBuf.getChannelData(0);
+  for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+  const noise = (dur: number, type: BiquadFilterType, freq: number, q: number, gain: number, at = 0, freqEnd?: number) => {
+    const src = ctx.createBufferSource(); src.buffer = noiseBuf; src.loop = true;
+    const f = ctx.createBiquadFilter(); f.type = type; f.frequency.setValueAtTime(freq, t0 + at); f.Q.value = q;
+    if (freqEnd) f.frequency.exponentialRampToValueAtTime(freqEnd, t0 + at + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0 + at);
+    g.gain.linearRampToValueAtTime(gain, t0 + at + 0.05);
+    g.gain.setValueAtTime(gain, t0 + at + Math.max(0.06, dur - 0.12));
+    g.gain.linearRampToValueAtTime(0, t0 + at + dur);
+    src.connect(f); f.connect(g); g.connect(master);
+    src.start(t0 + at); src.stop(t0 + at + dur + 0.05);
+    barulhoNodes.push(src, f, g);
+  };
+  const tone = (dur: number, f0: number, f1: number, gain: number, type: OscillatorType = 'sine', at = 0) => {
+    const o = ctx.createOscillator(); o.type = type;
+    o.frequency.setValueAtTime(f0, t0 + at);
+    o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t0 + at + dur);
+    const g = ctx.createGain(); g.gain.setValueAtTime(0, t0 + at);
+    g.gain.linearRampToValueAtTime(gain, t0 + at + 0.04);
+    g.gain.setValueAtTime(gain, t0 + at + Math.max(0.05, dur - 0.1));
+    g.gain.linearRampToValueAtTime(0, t0 + at + dur);
+    o.connect(g); g.connect(master); o.start(t0 + at); o.stop(t0 + at + dur + 0.05);
+    barulhoNodes.push(o, g);
+  };
+  const pulsos = (n: number, intervalo: number, fn: (at: number) => void) => { for (let i = 0; i < n; i++) fn(i * intervalo); };
+  switch (tipo) {
+    case 'ronco': noise(2.4, 'lowpass', 220, 2, 0.5, 0, 420); tone(2.4, 90, 170, 0.22, 'sawtooth'); break;
+    case 'chiado': tone(2.2, 2600, 3400, 0.1); noise(2.2, 'bandpass', 4200, 6, 0.16); break;
+    case 'chiadofino': tone(2.4, 5200, 5000, 0.07); noise(2.4, 'bandpass', 6000, 8, 0.08); break;
+    case 'grilo': pulsos(14, 0.16, (at) => tone(0.09, 3800, 4200, 0.12, 'sine', at)); break;
+    case 'zumbido': tone(2.4, 320, 480, 0.16, 'sawtooth'); noise(2.4, 'bandpass', 900, 3, 0.14); break;
+    case 'uivo': tone(2.6, 500, 1100, 0.14, 'sine'); tone(2.6, 1000, 2200, 0.05, 'sine'); break;
+    case 'gemido': tone(2.4, 300, 620, 0.15, 'sawtooth'); noise(2.4, 'bandpass', 700, 4, 0.1); break;
+    case 'tectec': pulsos(10, 0.24, (at) => { noise(0.05, 'highpass', 1800, 1, 0.4, at); tone(0.06, 700, 300, 0.18, 'square', at); }); break;
+    case 'toctoc': pulsos(12, 0.2, (at) => { tone(0.09, 240, 120, 0.3, 'sine', at); noise(0.04, 'lowpass', 700, 1, 0.25, at); }); break;
+    case 'tiquetaque': pulsos(20, 0.12, (at) => noise(0.03, 'highpass', 2600, 1, 0.3, at)); break;
+    case 'matraca': pulsos(26, 0.09, (at) => noise(0.04, 'bandpass', 1500, 2, 0.32, at)); break;
+    case 'clique': pulsos(9, 0.16, (at) => noise(0.03, 'highpass', 2200, 1, 0.4, at)); break;
+    case 'batida': pulsos(4, 0.65, (at) => { tone(0.22, 150, 60, 0.5, 'sine', at); noise(0.08, 'lowpass', 500, 1, 0.4, at); }); break;
+    case 'pancada': pulsos(3, 0.85, (at) => { tone(0.35, 110, 45, 0.55, 'sine', at); noise(0.15, 'lowpass', 350, 1, 0.35, at); }); break;
+    case 'tranco': tone(0.4, 130, 50, 0.55, 'sine'); noise(0.12, 'lowpass', 450, 1, 0.4); tone(0.3, 100, 45, 0.4, 'sine', 1.1); break;
+    case 'batidagrave': pulsos(9, 0.28, (at) => tone(0.18, 95, 55, 0.5, 'sine', at)); break;
+    case 'raspagem': noise(2.4, 'bandpass', 1100, 1.2, 0.4, 0, 700); tone(2.4, 420, 300, 0.06, 'sawtooth'); break;
+    case 'puf': pulsos(8, 0.3, (at) => noise(0.14, 'lowpass', 600, 1, 0.42, at)); tone(2.4, 80, 120, 0.14, 'sawtooth'); break;
+    case 'rangido': tone(2.4, 850, 1350, 0.09, 'sawtooth'); tone(2.4, 2300, 3400, 0.05, 'sine'); noise(2.4, 'bandpass', 2600, 5, 0.12); tone(2.4, 140, 140, 0.12, 'sine'); break;
+    default: noise(2, 'lowpass', 800, 1, 0.3);
+  }
+}
+
+function BancoBarulhos() {
+  const [tocando, setTocando] = useState<string | null>(null);
+  const [aberto, setAberto] = useState<string | null>(null);
+  const tocar = (id: string, tipo: string) => {
+    if (tocando === id) { pararBarulho(); setTocando(null); return; }
+    tocarBarulho(tipo);
+    setTocando(id);
+    window.setTimeout(() => setTocando((atual) => (atual === id ? null : atual)), 2800);
+  };
+  return (
+    <div className="mt-4 rounded-xl border border-tech-borda bg-black/30 p-3">
+      <p className="text-xs font-black text-tech-destaque">🔊 Banco de Barulhos HENIZA — 21 peças</p>
+      <p className="mt-1 text-xs leading-relaxed text-slate-300">
+        Toque na peça para ouvir e abrir o guia. <strong className="text-white">Som ilustrativo sintetizado — ilustração didática, não é gravação real.</strong>{' '}
+        Barulho aponta suspeita; quem condena é a prova.
+      </p>
+      <div className="mt-2 space-y-1.5">
+        {BARULHOS.map((b) => (
+          <div key={b.id} className="overflow-hidden rounded-lg border border-tech-borda/70 bg-tech-cartao/50">
+            <div className="flex items-center gap-2 px-2.5 py-2">
+              <button
+                type="button"
+                onClick={() => tocar(b.id, b.tipo)}
+                aria-label={`Ouvir som ilustrativo de ${b.peca}`}
+                className="shrink-0 rounded-full bg-tech-destaque px-3 py-1.5 text-xs font-black text-black"
+              >
+                {tocando === b.id ? '⏸ Parar' : '▶ Ouvir'}
+              </button>
+              <button type="button" onClick={() => setAberto(aberto === b.id ? null : b.id)} className="min-w-0 flex-1 text-left">
+                <span className="block truncate text-xs font-black text-white">{b.peca}</span>
+                <span className="block truncate text-[11px] text-slate-400">{b.som}</span>
+              </button>
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-black ${/pare|urgente|alta/i.test(b.urgencia) ? 'bg-red-500/20 text-red-300' : 'bg-amber-500/20 text-amber-300'}`}>
+                {b.urgencia}
+              </span>
+            </div>
+            {aberto === b.id && (
+              <div className="space-y-1.5 px-3 pb-3 text-xs leading-relaxed text-slate-200">
+                <p><strong className="text-white">Quando aparece:</strong> {b.quando}</p>
+                <p><strong className="text-white">Causa barata primeiro:</strong> {b.barata}</p>
+                <p><strong className="text-tech-destaque">Prova antes de condenar:</strong> {b.prova}</p>
+                <p className="text-[11px] text-slate-400">Som ilustrativo sintetizado para treinar o ouvido — não é gravação real da peça.</p>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
