@@ -1278,3 +1278,8 @@ verificação ao vivo. — Heninho
   senha esquecida. Sem env manual na Vercel.
 - Frente Heninho: api/_lib/anamnese.ts, public/anamnese.html,
   vercel.json (host anamnesepo versionado).
+- 24/12 tarde: área da Renata corrigida (após login esconde senha,
+  painel com Nova ficha/Copiar link/WhatsApp/Sair), fundo verde
+  esmeralda, detalhe formatado e botão Imprimir ficha A4 com
+  assinatura e protocolo. Banco confirmado: renata_anamnese
+  guarda payload, assinatura e hash de integridade.

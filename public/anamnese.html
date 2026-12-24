@@ -7,34 +7,55 @@
 <title>Ficha de Anamnese Pós-Operatório — Renata Frenhan</title>
 <meta name="description" content="Ficha de anamnese pós-operatório da esteticista Renata Frenhan. Preencha, assine e salve pelo celular.">
 <style>
-:root{--ink:#3d2c35;--muted:#7a6470;--rose:#b4557a;--rose2:#8f3a5e;--bg:#fdf6f8;--card:#fff;--line:#ecd9e0;--ok:#1c7c4d;--err:#b3261e}
-*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.45}
+:root{--ink:#10362a;--muted:#4d6f61;--rose:#047857;--rose2:#065f46;--bg:#064e3b;--card:#f5fbf7;--line:#bfe0cf;--ok:#046c4e;--err:#b3261e;--cream:#ecfdf5;--mint:#a7f3d0}
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:linear-gradient(165deg,#053f30 0%,#064e3b 45%,#0b6b4f 100%);background-attachment:fixed;color:var(--ink);line-height:1.45}
 .wrap{max-width:720px;margin:0 auto;padding:20px 16px 60px}
-header{text-align:center;padding:18px 0 6px}header .flor{font-size:34px}h1{font-size:24px;margin:6px 0 2px;color:var(--rose2)}
-.sub{color:var(--muted);margin:0 0 4px}.aviso{background:#fff3f7;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;margin:14px 0}
+header{text-align:center;padding:18px 0 6px}header .flor{font-size:34px}h1{font-size:24px;margin:6px 0 2px;color:var(--cream)}
+.sub{color:var(--mint);margin:0 0 4px}.aviso{background:#e9f7ef;border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:14px;margin:14px 0}
 fieldset{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin:16px 0}
 legend{font-weight:700;color:var(--rose2);padding:0 6px;font-size:17px}
 label{display:block;font-weight:600;font-size:14px;margin:14px 0 6px}label:first-of-type{margin-top:4px}
-input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;padding:12px;border:1px solid #d8bcc7;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;padding:12px;border:1px solid #9fc9b4;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
 textarea{min-height:64px;resize:vertical}.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}@media(max-width:560px){.grid{grid-template-columns:1fr}}
 .checks{display:grid;grid-template-columns:1fr 1fr;gap:8px}@media(max-width:560px){.checks{grid-template-columns:1fr}}
 .checks label,.radio label{font-weight:400;display:flex;gap:9px;align-items:flex-start;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff}
 .checks input,.radio input{width:20px;height:20px;flex:none;margin-top:1px;accent-color:var(--rose)}
 .radio{display:flex;gap:8px}.radio label{flex:1;justify-content:center}
 input[type=range]{width:100%;accent-color:var(--rose);height:36px}.dorval{text-align:center;font-weight:700;color:var(--rose2);font-size:20px}
-#sig{width:100%;height:190px;border:2px dashed #d8a7bb;border-radius:12px;background:#fff;touch-action:none;display:block}
+#sig{width:100%;height:190px;border:2px dashed #34a37c;border-radius:12px;background:#fff;touch-action:none;display:block}
 .btn{display:block;width:100%;padding:16px;border:0;border-radius:14px;background:var(--rose);color:#fff;font-size:18px;font-weight:700;cursor:pointer;margin-top:18px}
 .btn:disabled{opacity:.55}.btn2{background:#fff;color:var(--rose2);border:1px solid var(--rose);font-size:15px;padding:11px;margin-top:10px}
 .msg{border-radius:12px;padding:14px;margin-top:16px;display:none;font-size:15px}
 .msg.ok{display:block;background:#e8f6ee;border:1px solid #bfe3cf;color:var(--ok)}
 .msg.err{display:block;background:#fdecea;border:1px solid #f3c2bf;color:var(--err)}
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px}.consent input{width:22px;height:22px;flex:none;accent-color:var(--rose)}
-footer{text-align:center;color:var(--muted);font-size:13px;margin-top:26px}
+footer{text-align:center;color:var(--mint);font-size:13px;margin-top:26px}
 .hp{position:absolute;left:-9999px;opacity:0}
 .linkbtn{background:none;border:0;color:var(--rose2);text-decoration:underline;font-size:15px;cursor:pointer;padding:10px 4px}
 .ficha{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff;cursor:pointer;text-align:left;width:100%;font-size:15px;color:var(--ink)}
 pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid var(--line);border-radius:12px;padding:12px;font-size:13px}
 #detalhe img{max-width:100%;border:1px solid var(--line);border-radius:12px;background:#fff}
+
+.acoes{display:grid;gap:10px;margin:6px 0 4px}
+.acoes .btn{margin-top:0;text-align:center;text-decoration:none}
+.btn-wa{background:#128c4a}.btn-claro{background:#fff;color:var(--rose2);border:2px solid var(--rose)}
+#printArea{display:none}
+@media print{
+ @page{size:A4;margin:14mm}
+ body{background:#fff!important}
+ .wrap{display:none!important}
+ #printArea{display:block;color:#111;font-family:Georgia,serif;font-size:12.5px;line-height:1.5}
+ #printArea h1{color:#065f46;font-size:20px;text-align:center;margin:0 0 2px}
+ #printArea .cab{text-align:center;color:#333;margin-bottom:14px}
+ #printArea h2{color:#065f46;font-size:14px;border-bottom:1px solid #065f46;padding-bottom:3px;margin:16px 0 8px}
+ #printArea table{width:100%;border-collapse:collapse}
+ #printArea td{padding:3px 6px;vertical-align:top;border-bottom:1px dotted #ccc}
+ #printArea td.k{font-weight:700;width:38%;color:#065f46}
+ #printArea .assin{margin-top:26px}
+ #printArea .assin img{max-width:320px;max-height:120px}
+ #printArea .linha{border-top:1px solid #111;width:320px;margin-top:4px;padding-top:4px;font-size:11px;color:#333}
+ #printArea .rod{margin-top:20px;font-size:10.5px;color:#555;text-align:center}
+}
 </style>
 </head>
 <body>
@@ -156,10 +177,22 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 <div class="msg" id="smsg" role="status"></div>
 </fieldset>
 
-<fieldset id="loginBox" hidden><legend>Fichas recebidas</legend>
+<fieldset id="loginBox" hidden><legend id="loginLegend">Fichas recebidas</legend>
+<div id="loginControls">
 <label>Senha</label><input type="password" id="senha" autocomplete="current-password">
-<button class="btn" id="entrar" type="button">Ver fichas</button>
+<button class="btn" id="entrar" type="button">Entrar e ver fichas</button>
 <button class="linkbtn" id="esqueci" type="button">Esqueci minha senha</button>
+</div>
+<div id="painel" hidden>
+<p style="margin-top:2px"><strong>Você entrou ✓</strong> Suas fichas salvas no banco aparecem abaixo. Toque numa ficha para abrir e imprimir.</p>
+<div class="acoes">
+<a class="btn" id="novaFicha" href="https://anamnesepo.heniza.com" target="_blank" rel="noopener">＋ Nova ficha (abrir formulário)</a>
+<button class="btn btn-claro" id="copiarLink" type="button">Copiar link pra cliente</button>
+<a class="btn btn-wa" id="enviarWhats" href="#" target="_blank" rel="noopener">Enviar link no WhatsApp</a>
+<button class="linkbtn" id="sair" type="button">Sair</button>
+</div>
+<div class="msg" id="pmsg" role="status"></div>
+</div>
 <div class="msg" id="amsg" role="status"></div>
 <div id="lista"></div>
 <div id="detalhe"></div>
@@ -168,6 +201,7 @@ pre{white-space:pre-wrap;word-break:break-word;background:#fff;border:1px solid 
 
 <footer>Ficha sigilosa · Renata Frenhan · Em emergência, procure seu médico ou o pronto-socorro.</footer>
 </div>
+<div id="printArea"></div>
 
 <script>
 const CONDICOES=["Diabetes","Hipertensão (pressão alta)","Problema no coração","Problema nos rins","Problema no fígado","Tireoide","Asma / problema respiratório","Varizes / má circulação","Anemia","Doença autoimune","Câncer (atual ou anterior)","Depressão / ansiedade","Epilepsia","Nenhuma destas"];
@@ -179,7 +213,7 @@ const dor=document.getElementById('dor');dor.addEventListener('input',()=>docume
 // Assinatura
 const cv=document.getElementById('sig'),ctx=cv.getContext('2d');let desenhando=false,assinou=false;
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
-ctx.lineWidth=2.6;ctx.lineCap='round';ctx.strokeStyle='#3d2c35';
+ctx.lineWidth=2.6;ctx.lineCap='round';ctx.strokeStyle='#10362a';
 cv.addEventListener('pointerdown',e=>{desenhando=true;assinou=true;const p=pos(e);ctx.beginPath();ctx.moveTo(p.x,p.y);cv.setPointerCapture(e.pointerId)});
 cv.addEventListener('pointermove',e=>{if(!desenhando)return;const p=pos(e);ctx.lineTo(p.x,p.y);ctx.stroke()});
 ['pointerup','pointercancel'].forEach(ev=>cv.addEventListener(ev,()=>desenhando=false));
@@ -224,15 +258,40 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
  function mostrar(el,tipo,texto){el.className='msg '+(tipo||'');el.textContent=texto||'';if(texto)el.scrollIntoView({behavior:'smooth',block:'center'})}
  async function api(path,opts){const r=await fetch(path,opts);const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Erro inesperado. Tente de novo.');return d}
  let senhaAtual='';
+ const LINK_CLIENTE='https://anamnesepo.heniza.com';
+ const TEXTO_WHATS='Olá! 🌸 Antes da sua sessão de pós-operatório, preencha sua ficha de anamnese neste link: '+LINK_CLIENTE+' — é só preencher, assinar com o dedo na tela e tocar em "Salvar ficha". Não precisa baixar nada. Qualquer dúvida, me chama aqui.';
+ $('enviarWhats').href='https://wa.me/?text='+encodeURIComponent(TEXTO_WHATS);
+ $('copiarLink').onclick=async()=>{
+  const btn=$('copiarLink');btn.disabled=true;
+  try{await navigator.clipboard.writeText(LINK_CLIENTE);mostrar($('pmsg'),'ok','✅ Link copiado: '+LINK_CLIENTE)}
+  catch(e){const ta=document.createElement('textarea');ta.value=LINK_CLIENTE;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();mostrar($('pmsg'),'ok','✅ Link copiado: '+LINK_CLIENTE)}
+  btn.disabled=false;
+ };
+ $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;$('loginLegend').textContent='Fichas recebidas';mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver as fichas.')};
+ const ROTULOS={nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',outrasCondicoes:'Outras condições',alergias:'Alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',tipoSanguineo:'Tipo sanguíneo',fuma:'Fuma',alcool:'Álcool',gravidez:'Grávida / amamentando',trombose:'Trombose / coagulação',queloide:'Queloide',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos',sono:'Sono e disposição',observacoes:'Observações'};
+ const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia'],['saude','3. Saúde'],['posOperatorio','4. Como está agora']];
+ function seccaoHTML(payload){
+  return SECOES.map(([chave,titulo])=>{
+   const obj=payload&&payload[chave];if(!obj)return'';
+   const linhas=Object.entries(obj).filter(([,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))
+    .map(([k,v])=>`<tr><td class="k">${esc(ROTULOS[k]||k)}</td><td>${esc(Array.isArray(v)?v.join(', '):v)}</td></tr>`).join('');
+   return linhas?`<h2>${titulo}</h2><table>${linhas}</table>`:'';
+  }).join('');
+ }
  async function carregarFichas(senha){
   const d=await api('/api/anamnese?action=list',{headers:{'x-anamnese-password':senha}});
   senhaAtual=senha;
+  $('loginControls').hidden=true;$('painel').hidden=false;$('loginLegend').textContent='Área da Renata — fichas salvas';
+  mostrar($('amsg'),'ok','✅ Entrada confirmada. '+d.fichas.length+' ficha(s) salva(s) no banco.');
   $('lista').innerHTML=d.fichas.length?d.fichas.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong><br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha recebida ainda.</p>';
   $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=async()=>{
    try{
     const dd=await api('/api/anamnese?action=detail&id='+encodeURIComponent(b.dataset.id),{headers:{'x-anamnese-password':senhaAtual}});
     const f=dd.ficha;
-    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><pre>${esc(JSON.stringify(f.payload,null,2))}</pre><p><strong>Assinatura:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}">`;
+    const quando=new Date(f.created_at).toLocaleString('pt-BR');
+    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><p>Salva em ${esc(quando)} · WhatsApp: ${esc(f.whatsapp)}</p><div id="detalheCorpo">${seccaoHTML(f.payload)}</div><p><strong>Assinatura da cliente:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}"><button class="btn" id="imprimir" type="button">🖨 Imprimir ficha (A4)</button><div class="msg" id="imsg" role="status"></div>`;
+    document.getElementById('printArea').innerHTML=`<h1>Ficha de Anamnese Pós-Operatório</h1><div class="cab">Esteticista Renata Frenhan<br>Protocolo <strong>${esc(f.protocol)}</strong> · Salva em ${esc(quando)}</div>${seccaoHTML(f.payload)}<h2>5. Consentimento e assinatura</h2><p>Declaração de veracidade e autorização de uso dos dados (LGPD) aceitas no preenchimento eletrônico.</p><div class="assin"><img alt="Assinatura da cliente" src="${esc(f.signature)}"><div class="linha">${esc(f.nome)} — assinatura da cliente</div></div><div class="rod">Ficha sigilosa · Renata Frenhan · Protocolo ${esc(f.protocol)}</div>`;
+    $('imprimir').onclick=()=>{mostrar($('imsg'),'ok','Abrindo a impressão… escolha a impressora ou "Salvar como PDF".');setTimeout(()=>window.print(),150)};
     $('detalhe').scrollIntoView({behavior:'smooth'});
    }catch(err){mostrar($('amsg'),'err','⚠️ '+err.message)}
   });
@@ -277,7 +336,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   const btn=$('entrar');btn.disabled=true;btn.textContent='Carregando fichas…';mostrar($('amsg'),'','');
   try{await carregarFichas($('senha').value)}
   catch(err){mostrar($('amsg'),'err','⚠️ '+err.message)}
-  btn.disabled=false;btn.textContent='Ver fichas';
+  btn.disabled=false;btn.textContent='Entrar e ver fichas';
  };
  $('senha').addEventListener('keydown',e=>{if(e.key==='Enter')$('entrar').click()});
  $('esqueci').onclick=()=>{mostrarPrimeiro(true);mostrar($('cmsg'),'ok','Toque em "Enviar código para meu e-mail" e crie uma senha nova.')};
