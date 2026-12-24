@@ -34,9 +34,7 @@ export type V3 = [number, number, number];
 
 export type AnimSpec =
   | { kind: 'move'; axis: 'x' | 'y' | 'z'; amp: number; speed: number; phase?: number; mode?: 'sin' | 'pulse' }
-  | { kind: 'spin'; axis: 'x' | 'y' | 'z'; speed: number; center?: V3;
-      /** Ângulo máximo (rad): a peça vai e volta em vez de girar sem parar. */
-      swing?: number }
+  | { kind: 'spin'; axis: 'x' | 'y' | 'z'; speed: number; center?: V3 }
   | { kind: 'compress'; amount: number; speed: number; phase?: number };
 
 export type Lesson3DShape =
@@ -294,91 +292,6 @@ registerLesson3DModel({
       shapes: [{ k: 'box', c: [0, 0.05, 0], s: [2.5, 1.5, 0.95] }] },
   ],
 });
-
-/* Direção elétrica: volante, pinhão, cremalheira e rodas no mesmo
- * compasso (curso = raio do pinhão × ângulo do volante). */
-const girarVolante: AnimSpec = { kind: 'spin', axis: 'y', speed: 1.2, swing: 1.2, center: [-0.5, 0, 0] };
-const correrCremalheira: AnimSpec = { kind: 'move', axis: 'x', amp: 0.29, speed: 1.2 };
-const esterçar = (x: number): AnimSpec => ({ kind: 'spin', axis: 'y', speed: 1.2, swing: 0.48, center: [x, -0.55, -0.32] });
-const lados = [-1, 1];
-
-/** Reduz o conjunto inteiro (a direção é larga e cortava na tela do celular). */
-function emEscala(model: Lesson3DModel, k: number, dy: number): Lesson3DModel {
-  const p = ([x, y, z]: V3): V3 => [x * k, (y + dy) * k, z * k];
-  const v = ([x, y, z]: V3): V3 => [x * k, y * k, z * k];
-  const anim = (a: AnimSpec): AnimSpec => a.kind === 'move' ? { ...a, amp: a.amp * k }
-    : a.kind === 'spin' && a.center ? { ...a, center: p(a.center) } : a;
-  return { ...model, parts: model.parts.map((part) => ({ ...part,
-    anchor: part.anchor && p(part.anchor), explode: v(part.explode),
-    anim: part.anim && (Array.isArray(part.anim) ? part.anim.map(anim) : anim(part.anim)),
-    shapes: part.shapes.map((shape) => {
-      const o: Record<string, unknown> = { ...shape };
-      for (const key of ['c', 'a', 'b']) if (o[key]) o[key] = p(o[key] as V3);
-      if (o.s) o.s = v(o.s as V3);
-      for (const key of ['r', 'R', 'h', 'hole', 't']) if (typeof o[key] === 'number') o[key] = (o[key] as number) * k;
-      return o as Lesson3DShape;
-    }),
-  })) };
-}
-
-registerLesson3DModel(emEscala({
-  key: 'direcao',
-  title: 'Direção em 3D — do volante à roda',
-  hint: 'Arraste para girar em qualquer direção, pinça para zoom, toque nos números.',
-  note: 'Modelo didático de direção com assistência elétrica na coluna, não de um carro específico.',
-  parts: [
-    { label: L('Volante', 'Topo da coluna', 'Recebe o esforço do motorista', 'Volante torto corrigido só mudando a posição dele', 'Volante centrado se acerta no alinhamento'),
-      color: '#dc2626', explode: [0, 0.9, 0], anchor: [-0.5, 1.65, 0.62], anim: girarVolante,
-      shapes: [
-        { k: 'torus', c: [-0.5, 1.65, 0], R: 0.62, r: 0.08, axis: 'y' },
-        { k: 'line', a: [-1.1, 1.65, 0], b: [0.1, 1.65, 0], r: 0.05 },
-        { k: 'line', a: [-0.5, 1.65, 0], b: [-0.5, 1.65, 0.6], r: 0.05 },
-      ] },
-    { label: L('Coluna e cruzeta', 'Entre volante e caixa de direção', 'Leva o giro do volante até o pinhão', 'Folga ou ponto duro atribuído direto à caixa', 'Confira cruzetas antes de condenar a caixa'),
-      color: '#16a34a', explode: [-1, 0.3, 0], anchor: [-0.5, 0.05, 0], anim: girarVolante,
-      shapes: [
-        { k: 'cyl', c: [-0.5, 0.65, 0], r: 0.09, h: 2, axis: 'y' },
-        { k: 'box', c: [-0.5, 0.05, 0], s: [0.3, 0.18, 0.18] },
-      ] },
-    { label: L('Sensor de torque e motor elétrico', 'Na coluna (em outros carros, na caixa)', 'Mede o esforço no volante e ajuda a girar', 'Condenar a caixa sem olhar alimentação e massa', 'Leia o código de falha e meça a alimentação'),
-      color: '#2563eb', explode: [1.2, 0.4, 0.4], anchor: [0.05, 0.6, 0],
-      shapes: [
-        { k: 'cyl', c: [-0.5, 0.6, 0], r: 0.24, h: 0.36, axis: 'y' },
-        { k: 'cyl', c: [-0.05, 0.6, 0], r: 0.2, h: 0.55, axis: 'x' },
-      ] },
-    { label: L('Pinhão', 'Dentro da caixa de direção', 'Transforma o giro em movimento lateral', 'Ruído no pinhão confundido com suspensão', 'Reproduza o ruído esterçando o volante'),
-      color: '#eab308', explode: [0, 0, -1.1], anchor: [-0.5, -0.35, 0], anim: girarVolante,
-      shapes: [
-        { k: 'cyl', c: [-0.5, -0.5, 0], r: 0.22, h: 0.34, axis: 'y' },
-        ...[0, 1, 2, 3, 4, 5].map((i): Lesson3DShape => ({ k: 'box', ry: (i * Math.PI) / 3,
-          c: [-0.5 + 0.22 * Math.cos((i * Math.PI) / 3), -0.5, -0.22 * Math.sin((i * Math.PI) / 3)], s: [0.1, 0.34, 0.08] })),
-      ] },
-    { label: L('Cremalheira', 'Dentro da caixa, de um lado ao outro', 'Corre para os lados e empurra as barras', 'Folga interna avaliada sem demonstrar', 'Mova a roda e sinta a folga na barra'),
-      color: '#cbd5e1', explode: [0, -0.8, 0], anchor: [0.3, -0.55, 0.3], anim: correrCremalheira,
-      shapes: [
-        { k: 'cyl', c: [0, -0.55, 0.3], r: 0.09, h: 2.4, axis: 'x' },
-        ...Array.from({ length: 11 }, (_, i): Lesson3DShape => ({ k: 'box', c: [-1 + i * 0.13, -0.55, 0.2], s: [0.06, 0.16, 0.08] })),
-      ] },
-    { label: L('Coifas', 'Nas duas pontas da caixa', 'Protegem a cremalheira de água e sujeira', 'Coifa rasgada ignorada', 'Olhe com a roda esterçada'),
-      color: '#334155', explode: [0, 0.2, 1.2], anchor: [1.2, -0.55, 0.3], anim: correrCremalheira,
-      shapes: lados.flatMap((l) => [0, 1, 2].map((i): Lesson3DShape => (
-        { k: 'torus', c: [l * (1.1 + i * 0.1), -0.55, 0.3], R: 0.12, r: 0.04, axis: 'x' }))) },
-    { label: L('Barra e terminal de direção', 'Da cremalheira à manga de eixo', 'Transmitem o movimento à roda', 'Folga no terminal muda o alinhamento', 'Depois de trocar, geometria conferida'),
-      color: '#a855f7', explode: [0, -0.3, 1.5], anchor: [-1.75, -0.55, 0.3], anim: correrCremalheira,
-      shapes: lados.flatMap((l): Lesson3DShape[] => [
-        { k: 'line', a: [l * 1.2, -0.55, 0.3], b: [l * 2.05, -0.55, 0.28], r: 0.055 },
-        { k: 'sphere', c: [l * 2.05, -0.55, 0.28], r: 0.11 },
-      ]) },
-    ...lados.map((l): Lesson3DPart => ({
-      label: l === 1 ? L('Roda e manga de eixo', 'Nas pontas da direção', 'Esterçam conforme a barra empurra', 'Pneu gasto trocado sem achar a causa', 'O desgaste do pneu ajuda a achar o defeito') : undefined,
-      color: '#475569', explode: [l * 0.8, 0, 0], anchor: [2.35, 0.14, -0.32], anim: esterçar(l * 2.2),
-      shapes: [
-        { k: 'torus', c: [l * 2.35, -0.55, -0.32], R: 0.55, r: 0.14, axis: 'x' },
-        { k: 'disc', c: [l * 2.35, -0.55, -0.32], r: 0.34, hole: 0.1, t: 0.1, axis: 'x' },
-        { k: 'line', a: [l * 2.2, -0.55, -0.32], b: [l * 2.05, -0.55, 0.28], r: 0.07 },
-      ] })),
-  ],
-}, 0.64, -0.3));
 
 /* ---------- modelos da Art (Onda 2: Pintura + Fotografia) ----------
  * Cavalete com pincelada animada e camadas que explodem; câmera com
@@ -651,7 +564,7 @@ function animatedShape(shape: Lesson3DShape, t: number): Lesson3DShape {
 }
 
 function spinPoints(pts: V3[], anim: Extract<AnimSpec, { kind: 'spin' }>, t: number): V3[] {
-  const a = anim.swing ? anim.swing * Math.sin(t * anim.speed) : t * anim.speed, co = Math.cos(a), si = Math.sin(a);
+  const a = t * anim.speed, co = Math.cos(a), si = Math.sin(a);
   const c = anim.center || [0, 0, 0] as V3;
   return pts.map((p) => {
     const [x, y, z] = sub(p, c);
