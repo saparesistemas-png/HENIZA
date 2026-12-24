@@ -38,7 +38,7 @@ const TRAILS = [
     color: '#00FF66',
     ready: true,
     badge: 'OficIA e IA Tech à venda',
-    text: 'OficIA — da recepção à entrega está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) foi reconstruída para o mesmo padrão e está à venda no Pix, com introdução gratuita aberta.',
+    text: 'OficIA — da recepção à entrega, curso livre complementar para sua empresa mecânica, está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) foi reconstruída para o mesmo padrão e está à venda no Pix, com introdução gratuita aberta.',
   },
   {
     door: 'Cult · Música, Teoria e instrumentos',

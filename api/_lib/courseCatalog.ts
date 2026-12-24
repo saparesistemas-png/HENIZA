@@ -272,9 +272,9 @@ const legacyModule = (courseId: string, index: number, title?: string): CourseMo
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
 export const COMPLETE_COURSE: FreeCourse = {
   id: COMPLETE_COURSE_ID, title: 'OficIA - da recepção à entrega',
-  subtitle: '(aperfeiçoamento em método e processo de oficina)',
+  subtitle: 'Curso livre complementar para sua empresa mecânica',
   system: 'Método e processo de oficina', hours: 0, published: true,
-  category: 'Curso livre de aperfeiçoamento profissional em método e processo de oficina',
+  category: 'Curso livre complementar de aperfeiçoamento profissional em método e processo de oficina',
   objective: 'Aperfeiçoar quem já trabalha ou está entrando na oficina no método HENIZA: receber, diagnosticar com prova, executar, entregar e entender o dinheiro da oficina, na ordem real do serviço e sem trocar peça no palpite. Não é formação completa de mecânico: elétrica moderna, injeção e motor/câmbio entram como noções e método, não como domínio de todos os sistemas.',
   audience: 'Mecânico, eletricista, recepção, balcão e gestor de oficina',
   prerequisite: 'Nenhum para começar; noção de multímetro ajuda nos módulos de elétrica',

@@ -1128,3 +1128,10 @@ mapa vivo de afinações da viola, ritmos tocáveis), introduções
 grátis e venda aberta. Combo Cult redefinido: 6 cursos por
 R$ 347 (cheio R$ 702); EDUCA completa 14 cursos por R$ 597
 (cheio R$ 1.328), sem SANTÉ. Nenhuma função serverless nova.
+
+## Heninho 2026-12-23 noite — subtítulo Curso livre complementar
+Tael aprovou subtítulo no curso OficIA sem renomear o título:
+"Curso livre complementar para sua empresa mecânica" na página de
+venda, catálogo/AVA (subtitle), introdução, /cursos (note), home
+EDUCA e meta/OG. Certificado emitido não muda (título/horas
+congelados); categoria da apostila cita complementar.

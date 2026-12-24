@@ -96,7 +96,7 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
   },
   'turma-fundadora': {
     title: 'OficIA — da recepção à entrega — curso completo por R$ 97 | HENIZA EDUCA',
-    description: 'OficIA — da recepção à entrega: 57 lições, apostila ilustrada e certificado verificável. Curso livre, 12 meses de acesso, R$ 97 no Pix, garantia de 7 dias.',
+    description: 'OficIA — da recepção à entrega: curso livre complementar para sua empresa mecânica. 57 lições, apostila ilustrada e certificado verificável, 12 meses de acesso, R$ 97 no Pix, garantia de 7 dias.',
     url: 'https://educa.heniza.com/turma-fundadora',
   },
   introducoes: {
@@ -111,7 +111,7 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
   },
   universidade: {
     title: 'Universidade OficIA — curso livre completo | universidade.heniza.com',
-    description: 'Universidade OficIA: o curso livre completo da recepção à entrega para a sua empresa mecânica, com certificado de conclusão.',
+    description: 'Universidade OficIA: curso livre complementar da recepção à entrega para a sua empresa mecânica, com certificado de conclusão.',
     url: 'https://universidade.heniza.com/',
   },
 };

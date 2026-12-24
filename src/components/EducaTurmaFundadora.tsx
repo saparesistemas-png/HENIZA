@@ -38,7 +38,7 @@ const INCLUDES = [
 ];
 
 const NOT_THIS = [
-  'Não é diploma técnico e não tem reconhecimento do MEC: é curso livre de aperfeiçoamento, com certificado de conclusão verificável.',
+  'Não é diploma técnico e não tem reconhecimento do MEC: é curso livre complementar de aperfeiçoamento, com certificado de conclusão verificável.',
   'As peças vivas são vistas representativas sem marca, para entender o conjunto — não são o modelo fiel de um carro específico.',
   'Não promete emprego, cliente ou faturamento. Entrega método e processo de oficina, da recepção à entrega.',
 ];
@@ -271,6 +271,9 @@ export default function EducaTurmaFundadora() {
           <h1 className="mt-2 text-4xl font-black tracking-tight text-white font-display sm:text-5xl">
             OficIA — da recepção <span className="text-[#FACC15]">à entrega</span>
           </h1>
+          <p className="mt-2 text-sm font-black uppercase tracking-[0.2em] text-[#00FF66]">
+            Curso livre complementar para sua empresa mecânica
+          </p>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
             O curso completo de método e processo de oficina: recepção, diagnóstico,
             orçamento, aprovação do cliente, execução, pagamento e entrega — com peça

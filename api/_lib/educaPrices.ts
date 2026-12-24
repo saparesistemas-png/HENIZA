@@ -34,7 +34,8 @@ export const OFICIA_COURSE_ID = 'diagnostico-automotivo-essencial';
 
 export const EDUCA_PRODUCTS: EducaProduct[] = [
   { id: 'turma-fundadora', title: 'OficIA — da recepção à entrega', trail: 'Tech',
-    courseIds: [OFICIA_COURSE_ID], priceCents: 9700, fullPriceCents: 9700, sellable: true },
+    courseIds: [OFICIA_COURSE_ID], priceCents: 9700, fullPriceCents: 9700, sellable: true,
+    note: 'Curso livre complementar para sua empresa mecânica.' },
   { id: 'ia-tech-comecando-sem-mito', title: 'IA Tech — começando sem mito', trail: 'Tech',
     courseIds: ['ia-tech-comecando-sem-mito'], priceCents: 6700, fullPriceCents: 12700, sellable: true },
   { id: 'ia-tech-do-prompt-ao-projeto', title: 'IA Tech — do prompt ao projeto', trail: 'Tech',
