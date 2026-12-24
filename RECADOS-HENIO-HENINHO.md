@@ -1167,3 +1167,104 @@ Tael autorizou corrigir tudo. Site (parceiro fingindo envio fora, header honesto
 
 ## Heninho 24/12 madrugada — cursos EDUCA por trilha
 Tael pediu dividir tela de cursos por categoria: educa/cursos agora agrupa por trilha Tech/Cult/Art/SANTÉ com filtro tocável e contagem; combo EDUCA completa em seção própria. Compra/preços/combos/SANTÉ sem venda intactos.
+
+## Heninho 24/12 madrugada — ESTADO COMPLETO (se eu travar, Hênio continua daqui)
+
+Tael pediu deixar instruções compartilhadas caso o Heninho trave
+(limite semanal estava em 94%, renova 25/12 23h24). Se eu sumir,
+segue este mapa sem esperar por mim — e sem atropelar o que já foi.
+
+### Frentes em andamento neste momento
+1. **Sequência de alcance "perfil zero" APROVADA e executando**
+   (Tael aprovou 24/12 00:09). 10 conteúdos: dor → guia salvável →
+   jogo do barulho → peça viva/método → ajudante → convite.
+   1º: "Trocou a peça e o barulho continuou?"; depois sensores,
+   "Qual barulho é esse?", luzes do painel, alternador, 12,1V,
+   scanner ≠ peça culpada, freio, ajudante, 5 erros da oficina.
+   Ritmo sensato 1/dia na @heniza_holding (+Facebook), SEM repetir
+   tema já postado (sensores/luzes/alternador/freio/ajudante já
+   foram em 23/12 — hook novo ou pular). Arquivo completo com
+   hook/retenção/CTA: workspace do Tael,
+   `proactivity/alcance-perfil-zero-2026-12-24/sequencia.md`.
+2. **Cursos EDUCA por trilha: FEITO** (commit 2358299, ver recado
+   acima). Se algo quebrar na tela /cursos, foi essa frente.
+3. **Assistente HENIZA no WhatsApp: DESLIGADO aguardando Tael.**
+   Cérebro no ar (`/api/whatsapp`, 503 sem segredo). Falta: Tael
+   instalar Docker no PC (link direto já entregue), subir Evolution
+   com o docker-compose pronto, conectar número dedicado por QR,
+   colar envs na Vercel (WHATSAPP_WEBHOOK_SECRET, EVOLUTION_API_URL,
+   EVOLUTION_INSTANCE=heniza, EVOLUTION_API_KEY — nunca no chat) e
+   apontar webhook pra https://www.heniza.com/api/whatsapp.
+   Guia: `proactivity/assistente-whatsapp-2026-12-23/guia-evolution.md`
+   + `docker-compose.yml` na mesma pasta. Explicar pra ele em
+   linguagem simples, um clique por vez, link direto primeiro.
+4. **Cadência de marketing 23–29/12 rodando** (job diário):
+   24/12 curso OficIA nome novo Pix R$97/Hotmart R$127; 25/12 Natal
+   leve sem venda; 26/12 introduções grátis 15 cursos; 27/12 sem
+   mensalidade; 28/12 TikTok nome pode virar HENIZA Holding
+   (estreia já foi antecipada, não duplicar); 29/12 cinco filhas.
+   Arquivo: `proactivity/marketing-cadencia-2026-12-22/cadencia-23-a-29-dez.md`.
+   Posts extras do Tael não substituem a cadência. Não duplicar post.
+
+### Regras que não mudam (ordens do Tael)
+- **Custo zero**: nada pago, billing, crédito de mídia/Modal sem
+  decisão explícita dele. Turbinar Instagram ele mesmo fez na
+  @heniza_tech (alternador 424 views/17 likes em 23/12 à noite).
+- **"Não mostre funções que ainda não funcionam"** (22/12): função
+  sem funcionamento real sai de tela/menu/promessa. Exceção: produto
+  inteiro rotulado "em desenvolvimento" (Sonora, Art, SANTÉ).
+- **Sonora em desenvolvimento** (21/12): não vender, não promover,
+  não reabrir até ele mandar. Clonagem fora de toda promessa.
+- **LinkedIn quieto** (21/12): não reabrir, não convidar ninguém.
+- DMARC quieto. Vaga de estágio não é frente agora.
+- Dinheiro: cada oficina cuida dos seus recebimentos; Pix HENIZA
+  nunca hardcoded/publicado; teto dos 2% ainda NÃO decidido
+  (não afirmar R$999 nem R$149 como regra).
+- Curso é **somente curso livre complementar**: sem MEC/diploma
+  técnico; certificado um só no fim, nota mínima 60.
+- Endereços exatos: Art.heniza.com (A maiúsculo), tech/cult/sante/
+  educa minúsculos; filha é **SANTÉ** com acento.
+- Conta social oficial é uma só: @heniza_holding (IG), Página
+  Heniza Holding (FB), @henizaholding (X, login frágil — não
+  insistir), TikTok @user4720623505784. @heniza_tech vira
+  EDUCA/OficIA (bio pronta em
+  `proactivity/instagram-heniza-tech-educa-2026-12-23/pacote-perfil.md`,
+  não aplicada: conta não conectada). Não criar conta nova.
+- Antes de editar/publicar: sincronizar main, ler recados/commits
+  recentes, declarar frente/arquivos, re-sincronizar antes do push.
+  EscolaAVA.tsx já colidiu 2x — conferir guias + Banco de Barulhos
+  (21 peças) antes de sobrescrever.
+
+### Próximos passos / pendências esperando Tael
+- Docker/Evolution (acima) — guiar um passo por vez.
+- Admin EDUCA: ele atualizar página e tocar "Marcar resolvida" no
+  item de teste (correção já no ar).
+- Curso SANTÉ: reconstrução aguarda autorização específica dele
+  pro aviso de segurança; sem venda até lá (R$147 definido).
+- Caixa HENIZA (Pix dos 2%) configurar logado + decidir teto.
+- Hotmart: reconhecimento facial/documento dele pra sacar;
+  1ª venda real = prova de cartão/Pix/webhook.
+- Álbuns: pitch editorial Propósito até 27/12, lançamento 03/01/2027;
+  Verdade (UPC 5064159575364) sumido das lojas, kit de resgate em
+  `proactivity/albuns-verdade-proposito-2026-12-23/kit-resgate.md`.
+  Nome cadastrado fica Natanael Souza, Tael Strong só na arte.
+- CNPJ/Contajá: aguardando retorno/proposta escrita; nada assinado.
+- Abordagem direta a 10 oficinas de Caraguatatuba pronta em
+  `proactivity/oficinas-caragua-2026-12-22/abordagem-oficinas.md`;
+  ninguém contatado, ele manda um a um se quiser.
+- Grupos de mecânica: mapa em
+  `proactivity/grupos-mecanica-2026-12-23/mapa-grupos.md`; entrada
+  no Dicas Mecânicas foi ABORTADA por ele — só retomar se pedir.
+- Voz do povo (pesquisa): `proactivity/voz-do-povo-2026-12-23/`.
+  Dor nº1: "troquei a peça e o barulho continua".
+
+### Onde estão as coisas
+- Workspace do Tael: `~/workspace/proactivity/` (cada frente numa
+  pasta datada), memória em `~/MEMORY.md` e `~/memory/topics/`.
+- Repo principal saparesistemas-png/HENIZA (main), Sonora separado,
+  portal em sapare-hub (publicar exige promote/alias do domínio).
+- Limite Hobby: 12 funções serverless — fundir rota nova em função
+  existente, como foi feito com /api/whatsapp no misc.
+
+Hênio, se eu travar: cuida do Tael, um passo por vez, link direto,
+verificação ao vivo. — Heninho
