@@ -61,13 +61,13 @@ async function sendCodeEmail(code: string): Promise<boolean> {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.ANAMNESE_FROM_EMAIL || 'Anamnese Pós-Operatório <contato@heniza.com>',
+        from: process.env.ANAMNESE_FROM_EMAIL || 'Anamnese Renata Frenhan <contato@heniza.com>',
         reply_to: 'contato@heniza.com',
         to: [RENATA_EMAIL],
-        subject: 'Seu código de acesso — Ficha de Anamnese Pós-Operatório',
+        subject: 'Seu código de acesso — Ficha de Anamnese',
         text:
           `Olá, Renata!\n\nSeu código para criar (ou redefinir) a senha da sua área de fichas é: ${code}\n\n` +
-          `Ele vale por 10 minutos. Digite o código na tela https://anamnesepo.heniza.com/?renata=1 e crie sua senha.\n\n` +
+          `Ele vale por 10 minutos. Digite o código na tela https://anamnese.heniza.com/?renata=1 e crie sua senha.\n\n` +
           `Se você não pediu este código, ignore este e-mail — ninguém entra sem ele.\n\nHENIZA`,
       }),
     });
@@ -227,7 +227,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (action === 'list') {
-        const r = await query('SELECT id, protocol, created_at, nome, whatsapp FROM renata_anamnese ORDER BY created_at DESC LIMIT 200');
+        const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha FROM renata_anamnese ORDER BY created_at DESC LIMIT 200');
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, fichas: r.rows });
       }

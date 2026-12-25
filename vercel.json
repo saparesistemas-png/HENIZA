@@ -161,16 +161,6 @@
       "destination": "/anamnese.html"
     },
     {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "anamnesepo.heniza.com"
-        }
-      ],
-      "destination": "/anamnese.html"
-    },
-    {
       "source": "/(.*)",
       "has": [
         {
@@ -300,6 +290,7 @@
     }
   ],
   "redirects": [
+    {"source": "/:path*", "has": [{"type": "host", "value": "anamnesepo.heniza.com"}], "destination": "https://anamnese.heniza.com/:path*", "permanent": false},
     {
       "source": "/",
       "has": [
