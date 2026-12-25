@@ -723,6 +723,13 @@ function CultCatalog({ color }: { color: string }) {
             Perfil do artista
           </a>
         </p>
+        <a
+          href="/radio"
+          className="mt-3 inline-block rounded-xl border px-4 py-2.5 text-sm font-black hover:underline"
+          style={{ color, borderColor: `${color}55` }}
+        >
+          Ouvir a Rádio HENIZA — blues, jazz e soul
+        </a>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {CULT_ALBUMS.map((album) => (
             <a

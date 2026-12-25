@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rádio HENIZA — HENIZA Cult</title>
+<meta name="description" content="Blues, jazz, soul e as músicas de Natanael Souza, na HENIZA Cult.">
+<style>
+*{box-sizing:border-box}body{margin:0;min-height:100vh;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:#0b0f19;color:#f1f5f9}
+main{max-width:640px;margin:0 auto;padding:24px 16px 48px}h1{margin:4px 0;font-size:30px}h2{font-size:17px;margin:24px 0 8px}p{color:#cbd5e1;line-height:1.5}
+a{color:#f3d9a4}.canais{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
+button{border:1px solid #475569;background:#111827;color:#f1f5f9;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer}
+button[aria-pressed="true"]{background:#f3d9a4;color:#111827;border-color:#f3d9a4}
+iframe{display:block;width:100%;height:420px;border:0;border-radius:14px}
+</style>
+</head>
+<body>
+<main>
+<a href="https://cult.heniza.com">← HENIZA Cult</a>
+<h1>Rádio HENIZA</h1>
+<p>Blues, jazz, soul e as músicas de Natanael Souza. Escolha um canal e toque no play.</p>
+<div class="canais"><button type="button" data-u="artist/4Zvqhe107N6aRjzn7apvYt" aria-pressed="true">Natanael Souza</button><button type="button" data-u="playlist/37i9dQZF1DXd9rSDyQguIk" aria-pressed="false">Blues</button><button type="button" data-u="playlist/37i9dQZF1DXbITWG1ZJKYt" aria-pressed="false">Jazz</button><button type="button" data-u="playlist/37i9dQZF1DWULEW2RfoSCi" aria-pressed="false">Soul</button></div>
+<iframe id="player" title="Player do Spotify" allow="autoplay; encrypted-media; clipboard-write; fullscreen" loading="lazy" src="https://open.spotify.com/embed/artist/4Zvqhe107N6aRjzn7apvYt"></iframe>
+<p>Para ouvir as faixas completas, entre na sua conta do Spotify.</p>
+<h2>Álbuns de Natanael Souza</h2>
+<div class="canais"><button type="button" data-u="album/0HX68ukxU5Fa173Y65ioWH" aria-pressed="false">A vida como ela é</button><button type="button" data-u="album/0vEdjEDLaH6E8Q3EPagZnn" aria-pressed="false">Expectativas</button><button type="button" data-u="album/5OUhHqrZ1LJlpGHBrMcHG7" aria-pressed="false">Fases</button><button type="button" data-u="album/63HHhXiZUQMzVFZks0bcRj" aria-pressed="false">Estórias</button><button type="button" data-u="album/45srlQ6o6aU1H6URXnwxdX" aria-pressed="false">Lider &amp; Liderado</button></div>
+</main>
+<script>
+const botoes=[...document.querySelectorAll('button[data-u]')],player=document.getElementById('player');
+botoes.forEach(b=>b.onclick=()=>{botoes.forEach(x=>x.setAttribute('aria-pressed',x===b));player.src='https://open.spotify.com/embed/'+b.dataset.u;player.scrollIntoView({behavior:'smooth',block:'center'})});
+</script>
+</body>
+</html>
