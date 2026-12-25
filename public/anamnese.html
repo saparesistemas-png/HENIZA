@@ -406,10 +406,17 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </div>
 <div id="painel" hidden>
 <p style="margin-top:2px"><strong>Você entrou ✓</strong> Suas fichas salvas no banco aparecem abaixo. Toque numa ficha para abrir e imprimir.</p>
+<h3 class="subsec">Enviar ficha para cliente</h3>
+<label for="tipoLink">Qual ficha?</label>
+<select id="tipoLink"><option value="facial">Facial</option><option value="corporal">Corporal</option><option value="pos-facial">Pós-operatório facial</option><option value="pos-corporal">Pós-operatório corporal</option><option value="">Cliente escolhe</option></select>
+<label for="foneCliente">WhatsApp da cliente (opcional)</label>
+<input type="tel" id="foneCliente" placeholder="(12) 99999-9999">
+<p class="hint">Em branco, o WhatsApp abre para você escolher o contato.</p>
+<p class="hint" id="linkVisivel" style="overflow-wrap:anywhere"></p>
 <div class="acoes">
-<a class="btn" id="novaFicha" href="https://anamnese.heniza.com" target="_blank" rel="noopener">＋ Nova ficha (abrir formulário)</a>
-<button class="btn btn-claro" id="copiarLink" type="button">Copiar link pra cliente</button>
+<a class="btn" id="novaFicha" href="https://anamnese.heniza.com" target="_blank" rel="noopener">Abrir a ficha escolhida</a>
 <a class="btn btn-wa" id="enviarWhats" href="#" target="_blank" rel="noopener">Enviar link no WhatsApp</a>
+<button class="btn btn-claro" id="copiarLink" type="button">Copiar link pra cliente</button>
 <button class="linkbtn" id="sair" type="button">Sair</button>
 </div>
 <div class="msg" id="pmsg" role="status"></div>
@@ -427,7 +434,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <a href="https://wa.me/5512996689801" target="_blank" rel="noopener">WhatsApp (12) 99668-9801</a>
 <a href="mailto:esteticista.renatafrenhan@gmail.com">esteticista.renatafrenhan@gmail.com</a>
 </nav>
-Ficha sigilosa · Renata Frenhan — Estética e Bem Estar · Em emergência, procure seu médico ou o pronto-socorro.</footer>
+Ficha sigilosa · Renata Frenhan — Estética e Bem Estar · Em emergência, procure seu médico ou o pronto-socorro.<br><a href="?renata=1">Área da profissional</a></footer>
 </div>
 <div id="printArea"></div>
 
@@ -628,9 +635,18 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
  function mostrar(el,tipo,texto){el.className='msg '+(tipo||'');el.textContent=texto||'';if(texto)el.scrollIntoView({behavior:'smooth',block:'center'})}
  async function api(path,opts){const r=await fetch(path,opts);const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Erro inesperado. Tente de novo.');return d}
  let senhaAtual='';
- const LINK_CLIENTE='https://anamnese.heniza.com';
- const TEXTO_WHATS='Olá! Antes da sua sessão, preencha sua ficha de anamnese neste link: '+LINK_CLIENTE+' — é só preencher, assinar com o dedo na tela e tocar em "Salvar ficha". Não precisa baixar nada. Qualquer dúvida, me chama aqui.';
- $('enviarWhats').href='https://wa.me/?text='+encodeURIComponent(TEXTO_WHATS);
+ let LINK_CLIENTE='';
+ function atualizarLink(){
+  const t=$('tipoLink').value;
+  LINK_CLIENTE='https://anamnese.heniza.com/'+(t?'?ficha='+t:'');
+  const nome=t?' '+$('tipoLink').selectedOptions[0].text.toLowerCase():'';
+  const texto='Olá! Antes da sua sessão, preencha sua ficha de anamnese'+nome+' neste link: '+LINK_CLIENTE+' — é só preencher, assinar com o dedo na tela e tocar em "Salvar ficha". Não precisa baixar nada. Qualquer dúvida, me chama aqui.';
+  let fone=$('foneCliente').value.replace(/\D/g,'').replace(/^0+/,'');
+  if(fone.length===10||fone.length===11)fone='55'+fone;
+  $('enviarWhats').href='https://wa.me/'+(fone.length>=12?fone:'')+'?text='+encodeURIComponent(texto);
+  $('novaFicha').href=LINK_CLIENTE;$('linkVisivel').textContent=LINK_CLIENTE;
+ }
+ $('tipoLink').onchange=atualizarLink;$('foneCliente').oninput=atualizarLink;atualizarLink();
  $('copiarLink').onclick=async()=>{
   const btn=$('copiarLink');btn.disabled=true;
   try{await navigator.clipboard.writeText(LINK_CLIENTE);mostrar($('pmsg'),'ok','✅ Link copiado: '+LINK_CLIENTE)}
