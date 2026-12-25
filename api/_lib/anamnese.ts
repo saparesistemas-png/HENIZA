@@ -227,7 +227,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (action === 'list') {
-        const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha FROM renata_anamnese ORDER BY created_at DESC LIMIT 200');
+        const r = await query("SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha FROM renata_anamnese ORDER BY created_at DESC LIMIT 200");
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, fichas: r.rows });
       }
