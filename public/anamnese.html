@@ -46,6 +46,7 @@ input[type=range]{width:100%;accent-color:var(--rose);height:36px}.dorval{text-a
 .msg.err{display:block;background:#fdecea;border:1px solid #f3c2bf;color:var(--err)}
 .consent{display:flex;gap:10px;align-items:flex-start;font-weight:400;margin-top:14px}.consent input{width:22px;height:22px;flex:none;accent-color:var(--rose)}
 footer{text-align:center;color:var(--mint);font-size:13px;margin-top:26px}
+.checks .cond input[type=text]{width:100%;height:auto;margin:6px 0 4px}input[type=file]{width:100%;max-width:100%}
 .hp{position:absolute;left:-9999px;opacity:0}
 .linkbtn{background:none;border:0;color:var(--rose2);text-decoration:underline;font-size:15px;cursor:pointer;padding:10px 4px}
 .ficha{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff;cursor:pointer;text-align:left;width:100%;font-size:15px;color:var(--ink)}
@@ -119,19 +120,10 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </fieldset>
 
 <fieldset><legend>2. Sua cirurgia</legend><h2 class="section-title">2. Sua cirurgia</h2>
+<label>Assistente responsável (equipe)</label><input type="text" name="assistente">
 <label>Qual cirurgia você fez? *</label>
-<select name="cirurgiaTipo" required>
-<option value="">Selecione…</option>
-<option>Abdominoplastia</option><option>Lipoaspiração</option><option>Lipoescultura</option>
-<option>Lipo de papada</option><option>Mamoplastia de aumento</option><option>Mamoplastia redutora</option>
-<option>Mastopexia</option><option>Reconstrução mamária</option><option>Blefaroplastia (pálpebras)</option>
-<option>Rinoplastia</option><option>Ritidoplastia / lifting facial</option><option>Otoplastia</option>
-<option>Bichectomia</option><option>Correção de diástase abdominal</option>
-<option>Cirurgia reparadora</option><option>Cirurgia pós-trauma</option>
-<option>Gluteoplastia / enxerto de gordura</option><option>Braquioplastia (braços)</option>
-<option>Cruroplastia (coxas)</option><option>Cesárea / parto</option>
-<option>Outra cirurgia</option>
-</select>
+<p class="hint">Pode marcar mais de uma.</p>
+<div class="checks" id="cirurgias"></div>
 <div class="detalhe" id="cirurgiaOutraBox"><label>Especifique a cirurgia *</label><input type="text" name="cirurgiaOutra" placeholder="Nome da cirurgia realizada"></div>
 <div class="grid">
 <div><label>Data da cirurgia</label><input type="date" name="cirurgiaData"></div>
@@ -160,27 +152,21 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="radio"><label><input type="radio" name="liberacao" value="Sim"> Sim</label><label><input type="radio" name="liberacao" value="Não"> Não</label><label><input type="radio" name="liberacao" value="Ainda não perguntei"> Ainda não perguntei</label></div>
 <label>Documento/liberação apresentado?</label>
 <div class="radio"><label><input type="radio" name="liberacaoDocumento" value="Sim"> Sim</label><label><input type="radio" name="liberacaoDocumento" value="Não apresentado"> Não apresentado</label></div>
-<div class="detalhe" id="liberacaoDocBox"><label>Como foi apresentado?</label><input type="text" name="liberacaoDocumentoDetalhe" placeholder="Ex.: via WhatsApp, receituário, atestado"></div>
+<div class="detalhe" id="liberacaoDocBox"><label>Como foi apresentado?</label><input type="text" name="liberacaoDocumentoDetalhe" placeholder="Ex.: via WhatsApp, receituário, atestado">
+<label>Enviar a autorização (foto ou PDF)</label><input type="file" id="autorizacaoArq" accept="image/*,application/pdf"><p class="hint">Opcional. PDF de até 2 MB.</p></div>
 <label>Data da liberação</label><input type="date" name="liberacaoData">
 <label>Orientações, restrições ou cuidados específicos do cirurgião</label><textarea name="liberacaoOrientacoes" placeholder="Ex.: sessões 2x na semana, fotobiomodulação e taping autorizados se necessário"></textarea>
 </fieldset>
 
 <fieldset><legend>3. Sua saúde</legend><h2 class="section-title">3. Sua saúde</h2>
 <label>Você tem alguma destas condições de saúde? Marque todas que tiver.</label>
-<p class="hint">Use os termos do seu diagnóstico médico. Se marcar alguma alteração, abre o campo para especificar.</p>
+<p class="hint">Use os termos do seu diagnóstico médico. Ao marcar, abre logo abaixo o campo para especificar.</p>
 <div class="checks" id="condicoes"></div>
-<div class="detalhe" id="condicoesBox"><label>Especifique as condições marcadas *</label><textarea name="condicoesDetalhe" placeholder="Ex.: diabetes mellitus tipo 2, controlada com metformina; hipotireoidismo em uso de levotiroxina"></textarea></div>
 <label>Outras condições de saúde (especifique)</label><textarea name="outrasCondicoes" placeholder="Diagnóstico, tratamento e se está controlado"></textarea>
-<h3 class="subsec">Histórico corporal e facial</h3>
+<h3 class="subsec">Saúde geral</h3>
 <label>É portador(a) de marcapasso?</label>
 <div class="radio"><label><input type="radio" name="marcapasso" value="Não"> Não</label><label><input type="radio" name="marcapasso" value="Sim"> Sim</label></div>
 <div class="detalhe" id="marcapassoBox"><label>Há quanto tempo usa marcapasso? *</label><input type="text" name="marcapassoTempo"></div>
-<label>Possui prótese corporal / implante?</label>
-<div class="radio"><label><input type="radio" name="proteseCorporal" value="Não"> Não</label><label><input type="radio" name="proteseCorporal" value="Sim"> Sim</label></div>
-<div class="detalhe" id="proteseBox"><label>Qual prótese/implante e em qual parte do corpo?</label><input type="text" name="proteseDetalhe"></div>
-<label>Implante dentário / prótese dentária?</label>
-<div class="radio"><label><input type="radio" name="implanteDentario" value="Não"> Não</label><label><input type="radio" name="implanteDentario" value="Sim"> Sim</label></div>
-<div class="detalhe" id="implanteDentarioBox"><label>Superior, inferior ou ambos?</label><input type="text" name="implanteDentarioDetalhe"></div>
 <label>Tem distúrbio hormonal?</label>
 <div class="radio"><label><input type="radio" name="hormonal" value="Não"> Não</label><label><input type="radio" name="hormonal" value="Sim"> Sim</label></div>
 <div class="detalhe" id="hormonalBox"><label>Qual distúrbio hormonal?</label><input type="text" name="hormonalDetalhe" placeholder="Ex.: reposição hormonal, tireoide, menopausa"></div>
@@ -195,9 +181,6 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <label>Tem intolerância alimentar?</label>
 <div class="radio"><label><input type="radio" name="intolerancia" value="Não"> Não</label><label><input type="radio" name="intolerancia" value="Sim"> Sim</label></div>
 <div class="detalhe" id="intoleranciaBox"><label>Quais intolerâncias alimentares?</label><input type="text" name="intoleranciaDetalhe" placeholder="Ex.: lactose, glúten"></div>
-<label>Tem alguma lesão no corpo?</label>
-<div class="radio"><label><input type="radio" name="lesaoCorpo" value="Não"> Não</label><label><input type="radio" name="lesaoCorpo" value="Sim"> Sim</label></div>
-<div class="detalhe" id="lesaoBox"><label>Qual lesão e em qual parte do corpo?</label><input type="text" name="lesaoDetalhe"></div>
 <label>Faz tratamento psicológico/psiquiátrico?</label>
 <div class="radio"><label><input type="radio" name="tratPsiquiatrico" value="Não"> Não</label><label><input type="radio" name="tratPsiquiatrico" value="Sim"> Sim</label></div>
 <div class="detalhe" id="tratPsiquiatricoBox"><label>Quais tratamentos?</label><textarea name="tratPsiquiatricoDetalhe"></textarea></div>
@@ -211,13 +194,38 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="radio"><label><input type="radio" name="gastrointestinal" value="Não"> Não</label><label><input type="radio" name="gastrointestinal" value="Sim"> Sim</label></div>
 <div class="detalhe" id="gastroBox"><label>Qual distúrbio gastrointestinal?</label><input type="text" name="gastrointestinalDetalhe"></div>
 <label>Epilepsia / convulsões — frequência</label><input type="text" name="epilepsiaFrequencia" placeholder="Se não tiver, deixe em branco">
+<label>Cirurgias anteriores e observações importantes de saúde</label><textarea name="cirurgiasAnteriores" placeholder="Cirurgias já feitas, ano e região"></textarea>
+<h3 class="subsec">Perguntas corporais</h3>
+<label>Possui prótese corporal / implante?</label>
+<div class="radio"><label><input type="radio" name="proteseCorporal" value="Não"> Não</label><label><input type="radio" name="proteseCorporal" value="Sim"> Sim</label></div>
+<div class="detalhe" id="proteseBox"><label>Qual prótese/implante e em qual parte do corpo?</label><input type="text" name="proteseDetalhe"></div>
+<label>Tem alguma lesão no corpo?</label>
+<div class="radio"><label><input type="radio" name="lesaoCorpo" value="Não"> Não</label><label><input type="radio" name="lesaoCorpo" value="Sim"> Sim</label></div>
+<div class="detalhe" id="lesaoBox"><label>Qual lesão e em qual parte do corpo?</label><input type="text" name="lesaoDetalhe"></div>
+<label>Já fez tratamento estético corporal antes?</label>
+<div class="radio"><label><input type="radio" name="tratEsteticoCorporal" value="Não"> Não</label><label><input type="radio" name="tratEsteticoCorporal" value="Sim"> Sim</label></div>
+<div class="detalhe" id="tratEsteticoCorporalBox"><label>Quais tratamentos corporais e há quanto tempo?</label><textarea name="tratEsteticoCorporalDetalhe"></textarea></div>
+<h3 class="subsec">Perguntas faciais</h3>
+<label>Implante dentário / prótese dentária?</label>
+<div class="radio"><label><input type="radio" name="implanteDentario" value="Não"> Não</label><label><input type="radio" name="implanteDentario" value="Sim"> Sim</label></div>
+<div class="detalhe" id="implanteDentarioBox"><label>Superior, inferior ou ambos?</label><input type="text" name="implanteDentarioDetalhe"></div>
 <label>Faz tratamento dermatológico?</label>
 <div class="radio"><label><input type="radio" name="tratDermatologico" value="Não"> Não</label><label><input type="radio" name="tratDermatologico" value="Sim"> Sim</label></div>
 <div class="detalhe" id="tratDermaBox"><label>Há quanto tempo e quais tratamentos dermatológicos?</label><textarea name="tratDermatologicoDetalhe"></textarea></div>
-<label>Já fez tratamento estético anterior (facial ou corporal)?</label>
-<div class="radio"><label><input type="radio" name="tratEsteticoAnterior" value="Não"> Não</label><label><input type="radio" name="tratEsteticoAnterior" value="Sim"> Sim</label></div>
-<div class="detalhe" id="tratEsteticoBox"><label>Quais tratamentos estéticos e há quanto tempo?</label><textarea name="tratEsteticoDetalhe"></textarea></div>
-<label>Cirurgias anteriores e observações importantes de saúde</label><textarea name="cirurgiasAnteriores" placeholder="Cirurgias já feitas, ano e região"></textarea>
+<label>Já fez tratamento estético facial antes?</label>
+<div class="radio"><label><input type="radio" name="tratEsteticoFacial" value="Não"> Não</label><label><input type="radio" name="tratEsteticoFacial" value="Sim"> Sim</label></div>
+<div class="detalhe" id="tratEsteticoFacialBox"><label>Quais tratamentos faciais e há quanto tempo?</label><textarea name="tratEsteticoFacialDetalhe"></textarea></div>
+<label>Utiliza lentes de contato?</label>
+<div class="radio"><label><input type="radio" name="lentesContato" value="Não"> Não</label><label><input type="radio" name="lentesContato" value="Sim"> Sim</label></div>
+<label>Costuma ficar exposto(a) ao sol?</label>
+<div class="radio"><label><input type="radio" name="exposicaoSol" value="Não"> Não</label><label><input type="radio" name="exposicaoSol" value="Sim"> Sim</label></div>
+<div class="detalhe" id="solBox"><label>Com que frequência se expõe ao sol?</label><input type="text" name="exposicaoSolFrequencia"></div>
+<label>Usa protetor solar diariamente?</label>
+<div class="radio"><label><input type="radio" name="protetorSolar" value="Não"> Não</label><label><input type="radio" name="protetorSolar" value="Sim"> Sim</label></div>
+<div class="detalhe" id="protetorBox"><label>Qual a frequência de uso do protetor solar?</label><input type="text" name="protetorSolarFrequencia" placeholder="Ex.: toda manhã, reaplica ao meio-dia"></div>
+<label>Produtos faciais de uso diário?</label>
+<div class="radio"><label><input type="radio" name="produtosFaciais" value="Não"> Não</label><label><input type="radio" name="produtosFaciais" value="Sim"> Sim</label></div>
+<div class="detalhe" id="produtosFaciaisBox"><label>Quais produtos faciais usa diariamente?</label><textarea name="produtosFaciaisDetalhe" placeholder="Sabonete, tônico, hidratante, ácidos, vitamina C…"></textarea></div>
 <h3 class="subsec">Medicamentos, suplementos e alergias</h3>
 <label>Medicamentos/suplementos em uso</label>
 <p class="hint">Um por linha: medicamento · dose · frequência · motivo. Toque em adicionar se precisar de mais linhas.</p>
@@ -279,18 +287,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <label>Pratica atividade física?</label>
 <div class="radio"><label><input type="radio" name="atividadeFisica" value="Não"> Não</label><label><input type="radio" name="atividadeFisica" value="Sim"> Sim</label></div>
 <div class="detalhe" id="atividadeBox"><label>Qual atividade e frequência?</label><input type="text" name="atividadeDetalhe" placeholder="Ex.: musculação 5x na semana"></div>
-<label>Utiliza lentes de contato?</label>
-<div class="radio"><label><input type="radio" name="lentesContato" value="Não"> Não</label><label><input type="radio" name="lentesContato" value="Sim"> Sim</label></div>
-<label>Costuma ficar exposto(a) ao sol?</label>
-<div class="radio"><label><input type="radio" name="exposicaoSol" value="Não"> Não</label><label><input type="radio" name="exposicaoSol" value="Sim"> Sim</label></div>
-<div class="detalhe" id="solBox"><label>Com que frequência se expõe ao sol?</label><input type="text" name="exposicaoSolFrequencia"></div>
-<label>Usa protetor solar diariamente?</label>
-<div class="radio"><label><input type="radio" name="protetorSolar" value="Não"> Não</label><label><input type="radio" name="protetorSolar" value="Sim"> Sim</label></div>
-<div class="detalhe" id="protetorBox"><label>Qual a frequência de uso do protetor solar?</label><input type="text" name="protetorSolarFrequencia" placeholder="Ex.: toda manhã, reaplica ao meio-dia"></div>
 <label>Consome regularmente</label><div class="checks" id="gruposAlimentares"></div>
-<label>Produtos faciais de uso diário?</label>
-<div class="radio"><label><input type="radio" name="produtosFaciais" value="Não"> Não</label><label><input type="radio" name="produtosFaciais" value="Sim"> Sim</label></div>
-<div class="detalhe" id="produtosFaciaisBox"><label>Quais produtos faciais usa diariamente?</label><textarea name="produtosFaciaisDetalhe" placeholder="Sabonete, tônico, hidratante, ácidos, vitamina C…"></textarea></div>
 <label>Outros hábitos ou fatores relevantes</label><textarea name="habitosObs"></textarea>
 </fieldset>
 
@@ -369,7 +366,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <fieldset><legend>6. Termo de ciência, consentimento e assinatura</legend><h2 class="section-title">6. Termo de ciência, consentimento e assinatura</h2>
 <p style="font-size:14px;color:var(--muted)">Declaro estar ciente de que o acompanhamento de pós-operatório será realizado dentro dos limites da atuação profissional, considerando as condições apresentadas no momento da avaliação, as orientações do cirurgião responsável e a necessidade de encaminhamento para avaliação de saúde quando identificadas alterações que exijam investigação.</p>
 <p style="font-size:14px;color:var(--muted)">Compreendo que este acompanhamento não substitui o acompanhamento médico e que sinais ou sintomas inesperados, agravamento ou alterações relevantes deverão ser comunicados ao cirurgião responsável e/ou serviço de saúde. Em caso de febre, dor forte, vermelhidão que aumenta, secreção ou abertura de pontos, procure seu cirurgião imediatamente.</p>
-<label class="consent"><input type="checkbox" name="veracidade"> Declaro que as informações desta ficha são verdadeiras e completas, e me comprometo a avisar a Renata sobre qualquer mudança no meu quadro de saúde. *</label>
+<label class="consent"><input type="checkbox" name="veracidade"> Declaro que as informações desta ficha são verdadeiras e completas, e me comprometo a avisar a profissional responsável sobre qualquer mudança no meu quadro de saúde. *</label>
 <label class="consent"><input type="checkbox" name="consentimento"> Autorizo a esteticista Renata Frenhan a guardar e usar meus dados desta ficha somente para o meu atendimento, conforme a LGPD (Lei nº 13.709/2018). Posso pedir a exclusão dos meus dados a qualquer momento. *</label>
 <label>Assine com o dedo no quadro abaixo *</label>
 <canvas id="sig" width="640" height="190"></canvas>
@@ -431,7 +428,8 @@ Ficha sigilosa · Renata Frenhan — Estética e Bem Estar · Em emergência, pr
 const CONDICOES=["Diabetes mellitus","Hipertensão arterial sistêmica","Cardiopatia","Nefropatia / insuficiência renal","Hepatopatia","Distúrbio tireoidiano (hipo ou hipertireoidismo)","Asma / DPOC","Insuficiência venosa / varizes","Anemia","Distúrbio de coagulação / trombofilia","Doença autoimune","Neoplasia atual ou anterior","Imunossupressão","Transtorno depressivo / ansioso","Epilepsia","Endometriose / síndrome dos ovários policísticos","Nenhuma destas"];
 const SINAIS=["Edema (inchaço)","Equimose / hematoma","Fibrose","Seroma","Hiperemia (vermelhidão)","Hipertermia / febre","Secreção na incisão cirúrgica","Deiscência (abertura de pontos)","Parestesia (dormência / formigamento)","Nenhum destes"];
 function montarChecks(id,nome,itens){document.getElementById(id).innerHTML=itens.map(i=>`<label><input type="checkbox" name="${nome}" value="${i}"> ${i}</label>`).join('')}
-montarChecks('condicoes','condicoes',CONDICOES);montarChecks('sinais','sinais',SINAIS);
+document.getElementById('condicoes').innerHTML=CONDICOES.map(c=>`<div class="cond"><label><input type="checkbox" name="condicoes" value="${c}"> ${c}</label>${c==='Nenhuma destas'?'':`<input type="text" class="detalhe" data-cond="${c}" maxlength="80" aria-label="Especifique: ${c}" placeholder="Especifique *">`}</div>`).join('');montarChecks('sinais','sinais',SINAIS);
+montarChecks('cirurgias','cirurgiaTipo',["Abdominoplastia", "Miniabdominoplastia", "Lipoaspiração", "Lipo HD / lipo de alta definição", "Lipoescultura", "Lipo de papada", "Mamoplastia de aumento", "Mamoplastia redutora", "Mastopexia", "Explante de prótese mamária", "Ginecomastia", "Reconstrução mamária", "Blefaroplastia (pálpebras)", "Rinoplastia", "Ritidoplastia / lifting facial", "Lifting de pescoço", "Otoplastia", "Bichectomia", "Correção de diástase abdominal", "Cirurgia reparadora", "Cirurgia pós-trauma", "Gluteoplastia / enxerto de gordura", "Prótese de glúteo", "Braquioplastia (braços)", "Cruroplastia (coxas)", "Cesárea / parto", "Outra cirurgia"]);
 montarChecks('procAssoc','procAssoc',["Lipoaspiração","Lipoescultura","Lipoenxertia / enxertia de gordura","Prótese / implante","Retirada de excesso de pele","Reconstrução tecidual","Correção de hérnia","Plicatura muscular","Outro procedimento associado"]);
 montarChecks('regioes','regioes',["Face","Pescoço","Papada/submento","Braços","Axilas","Mamas","Abdômen","Flancos","Dorso/costas","Região lombar","Culotes","Glúteos","Coxas internas","Coxas externas","Joelhos","Pernas","Outra região"]);
 montarChecks('tecnologias','tecnologias',["Vibrolipoaspiração (PAL)","Lipoaspiração assistida por ultrassom (VASER/UAL)","Lipoaspiração assistida por laser","Lipoaspiração assistida por radiofrequência","Radiofrequência para retração cutânea","Plasma de argônio","Plasma de hélio","Laser de diodo","Outra tecnologia/técnica"]);
@@ -449,9 +447,9 @@ function abrir(id,cond){document.getElementById(id).classList.toggle('aberto',!!
 function radioVal(n){const el=document.querySelector(`input[name="${n}"]:checked`);return el?el.value:''}
 function checksAlteracao(n,nenhum){return [...document.querySelectorAll(`input[name="${n}"]:checked`)].some(i=>i.value!==nenhum)}
 function atualizarDetalhes(){
- abrir('cirurgiaOutraBox',document.querySelector('[name="cirurgiaTipo"]').value==='Outra cirurgia');
+ abrir('cirurgiaOutraBox',!!document.querySelector('[name="cirurgiaTipo"][value="Outra cirurgia"]:checked'));
  abrir('complicacaoBox',radioVal('complicacao')==='Sim');
- abrir('condicoesBox',checksAlteracao('condicoes','Nenhuma destas'));
+ document.querySelectorAll('.cond input[data-cond]').forEach(i=>i.classList.toggle('aberto',i.parentElement.querySelector('[type=checkbox]').checked));
  abrir('pressaoBox',['Hipertensão arterial','Hipotensão arterial'].includes(document.getElementById('pressao').value));
  abrir('fumaBox',radioVal('fuma')==='Sim');
  abrir('alcoolBox',['Socialmente','Frequentemente'].includes(radioVal('alcool')));
@@ -495,7 +493,8 @@ function atualizarDetalhes(){
  abrir('oncologicoBox',radioVal('oncologico')==='Sim');
  abrir('gastroBox',radioVal('gastrointestinal')==='Sim');
  abrir('tratDermaBox',radioVal('tratDermatologico')==='Sim');
- abrir('tratEsteticoBox',radioVal('tratEsteticoAnterior')==='Sim');
+ abrir('tratEsteticoCorporalBox',radioVal('tratEsteticoCorporal')==='Sim');
+ abrir('tratEsteticoFacialBox',radioVal('tratEsteticoFacial')==='Sim');
  abrir('solBox',radioVal('exposicaoSol')==='Sim');
  abrir('protetorBox',radioVal('protetorSolar')==='Sim');
  abrir('produtosFaciaisBox',radioVal('produtosFaciais')==='Sim');
@@ -513,16 +512,29 @@ cv.addEventListener('pointermove',e=>{if(!desenhando)return;const p=pos(e);ctx.l
 document.getElementById('limpar').onclick=()=>{ctx.clearRect(0,0,cv.width,cv.height);assinou=false};
 
 function coletar(fd,nomes){const o={};for(const n of nomes){const v=fd.get(n);if(v!==null&&v!=='')o[n]=v}return o}
+async function lerAutorizacao(){
+ const f=document.getElementById('autorizacaoArq').files[0];
+ if(!f||radioVal('liberacaoDocumento')!=='Sim')return '';
+ const ler=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(b)});
+ if(f.type==='application/pdf'){if(f.size>2*1024*1024)throw new Error('O PDF da autorização passa de 2 MB. Envie uma foto do documento.');return ler(f)}
+ try{
+  const img=await createImageBitmap(f),k=Math.min(1,1600/Math.max(img.width,img.height)),c=document.createElement('canvas');
+  c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);
+  const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(img,0,0,c.width,c.height);
+  return c.toDataURL('image/jpeg',.8)
+ }catch(e){throw new Error('Não consegui abrir o arquivo da autorização. Envie uma foto (JPG ou PNG) ou um PDF.')}
+}
 const msg=document.getElementById('msg');
 document.getElementById('form').addEventListener('submit',async e=>{
  e.preventDefault();const btn=document.getElementById('salvar');msg.className='msg';msg.textContent='';
  const fd=new FormData(e.target);
  if(!fd.get('nome')||String(fd.get('nome')).trim().length<3)return erro('Informe seu nome completo.');
  if(String(fd.get('whatsapp')||'').replace(/\D/g,'').length<10)return erro('Informe seu WhatsApp com DDD.');
- if(!fd.get('cirurgiaTipo'))return erro('Selecione qual cirurgia você fez.');
- if(fd.get('cirurgiaTipo')==='Outra cirurgia'&&!String(fd.get('cirurgiaOutra')||'').trim())return erro('Especifique qual cirurgia você fez.');
+ if(!fd.get('cirurgiaTipo'))return erro('Marque qual cirurgia você fez.');
+ if(fd.getAll('cirurgiaTipo').includes('Outra cirurgia')&&!String(fd.get('cirurgiaOutra')||'').trim())return erro('Especifique qual cirurgia você fez.');
  if(fd.get('complicacao')==='Sim'&&!String(fd.get('complicacaoDetalhe')||'').trim())return erro('Especifique a complicação da cirurgia.');
- if(checksAlteracao('condicoes','Nenhuma destas')&&!String(fd.get('condicoesDetalhe')||'').trim())return erro('Especifique as condições de saúde marcadas.');
+ const conds=[...document.querySelectorAll('.cond input.aberto')];
+ const falta=conds.find(i=>!i.value.trim());if(falta)return erro('Especifique: '+falta.dataset.cond+'.');
  if(fd.get('trombose')==='Sim'&&!String(fd.get('tromboseDetalhe')||'').trim())return erro('Especifique o episódio de trombose / distúrbio de coagulação.');
  if(checksAlteracao('sinais','Nenhum destes')&&!String(fd.get('sinaisDetalhe')||'').trim())return erro('Especifique os sinais do pós-operatório marcados.');
  if(fd.get('anticoagulante')==='Sim'&&!String(fd.get('anticoagulanteDetalhe')||'').trim())return erro('Informe qual anticoagulante/antiagregante você usa.');
@@ -535,13 +547,14 @@ document.getElementById('form').addEventListener('submit',async e=>{
  const payload={
   website:fd.get('website')||'',
   dados:coletar(fd,['nome','nascimento','cpf','whatsapp','email','peso','altura','sexo','motivoVisita','profissao','endereco','emergenciaNome','emergenciaTel','emergenciaParentesco']),
-  cirurgia:{...coletar(fd,['cirurgiaTipo','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','cirurgiaoCrm','diasPosOperatorio','areas','procAssocDetalhe','regioesOutra','tecnologiasOutra','cirurgiaObs','complicacao','complicacaoDetalhe','liberacao','liberacaoDocumento','liberacaoDocumentoDetalhe','liberacaoData','liberacaoOrientacoes']),procAssoc:fd.getAll('procAssoc'),regioes:fd.getAll('regioes'),tecnologias:fd.getAll('tecnologias')},
-  saude:{...coletar(fd,['condicoesDetalhe','outrasCondicoes','marcapasso','marcapassoTempo','proteseCorporal','proteseDetalhe','implanteDentario','implanteDentarioDetalhe','hormonal','hormonalDetalhe','anticoncepcional','anticoncepcionalDetalhe','cicloRegular','periodoMenstrual','filhos','intolerancia','intoleranciaDetalhe','lesaoCorpo','lesaoDetalhe','tratPsiquiatrico','tratPsiquiatricoDetalhe','tratMedico','tratMedicoDetalhe','oncologico','oncologicoDetalhe','gastrointestinal','gastrointestinalDetalhe','epilepsiaFrequencia','tratDermatologico','tratDermatologicoDetalhe','tratEsteticoAnterior','tratEsteticoDetalhe','cirurgiasAnteriores','anticoagulante','anticoagulanteDetalhe','antibiotico','antibioticoDetalhe','corticoide','corticoideDetalhe','suplementos','suplementosDetalhe','alergiaMedicamentos','alergiaCosmeticos','alergiaAdesivos','alergiaLatex','alergias','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes'),medicamentosLista:[...document.querySelectorAll('.medrow')].map(r=>[r.querySelector('.med-nome').value,r.querySelector('.med-dose').value,r.querySelector('.med-freq').value,r.querySelector('.med-motivo').value].map(v=>v.trim()).filter(Boolean).join(' · ')).filter(Boolean)},
+  cirurgia:{...coletar(fd,['assistente','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','cirurgiaoCrm','diasPosOperatorio','areas','procAssocDetalhe','regioesOutra','tecnologiasOutra','cirurgiaObs','complicacao','complicacaoDetalhe','liberacao','liberacaoDocumento','liberacaoDocumentoDetalhe','liberacaoData','liberacaoOrientacoes']),cirurgiaTipo:fd.getAll('cirurgiaTipo').join(', '),procAssoc:fd.getAll('procAssoc'),regioes:fd.getAll('regioes'),tecnologias:fd.getAll('tecnologias')},
+  saude:{condicoesDetalhe:conds.map(i=>i.dataset.cond+': '+i.value.trim()).join('; '),...coletar(fd,['outrasCondicoes','marcapasso','marcapassoTempo','proteseCorporal','proteseDetalhe','implanteDentario','implanteDentarioDetalhe','hormonal','hormonalDetalhe','anticoncepcional','anticoncepcionalDetalhe','cicloRegular','periodoMenstrual','filhos','intolerancia','intoleranciaDetalhe','lesaoCorpo','lesaoDetalhe','tratPsiquiatrico','tratPsiquiatricoDetalhe','tratMedico','tratMedicoDetalhe','oncologico','oncologicoDetalhe','gastrointestinal','gastrointestinalDetalhe','epilepsiaFrequencia','tratDermatologico','tratDermatologicoDetalhe','tratEsteticoCorporal','tratEsteticoCorporalDetalhe','tratEsteticoFacial','tratEsteticoFacialDetalhe','cirurgiasAnteriores','anticoagulante','anticoagulanteDetalhe','antibiotico','antibioticoDetalhe','corticoide','corticoideDetalhe','suplementos','suplementosDetalhe','alergiaMedicamentos','alergiaCosmeticos','alergiaAdesivos','alergiaLatex','alergias','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes'),medicamentosLista:[...document.querySelectorAll('.medrow')].map(r=>[r.querySelector('.med-nome').value,r.querySelector('.med-dose').value,r.querySelector('.med-freq').value,r.querySelector('.med-motivo').value].map(v=>v.trim()).filter(Boolean).join(' · ')).filter(Boolean)},
   habitos:{...coletar(fd,['lentesContato','exposicaoSol','exposicaoSolFrequencia','protetorSolar','protetorSolarFrequencia','produtosFaciais','produtosFaciaisDetalhe','intestinal','intestinalDetalhe','evacuacaoFrequencia','aguaDia','alimentacao','sonoQualidade','sonoHoras','sonoDificuldade','atividadeFisica','atividadeDetalhe','habitosObs']),gruposAlimentares:fd.getAll('gruposAlimentares')},
   posOperatorio:{...coletar(fd,['dor','dorLocal','sensacaoOutra','sinaisDetalhe','edema','edemaRegiao','equimose','equimoseRegiao','sensibilidade','sensibilidadeRegiao','peleOutra','cicatrizacaoOutra','incisoesLocal','tecidosDetalhe','dreno','drenoDetalhe','drenoRetiradoData','cinta','cintaOrientacao','curativo','curativoLocal','dispositivosObs','intercorrenciaData','intercorrenciaRegiao','intercorrenciaDetalhe','atendimentoAnterior','atendimentoOutro','sessoesAnteriores','atendimentoReacoes','objetivo','procedimentoProposto','procedimentoRegioes','procedimentoFrequencia','procedimentoObjetivo','procedimentoCuidados','fotoAutorizacao','fotoRegioes','fotoObs','observacoes']),sinais:fd.getAll('sinais'),sensacao:fd.getAll('sensacao'),pele:fd.getAll('pele'),cicatrizacao:fd.getAll('cicatrizacao'),tecidos:fd.getAll('tecidos'),intercorrencias:fd.getAll('intercorrencias'),atendimentosTipos:fd.getAll('atendimentosTipos')},
   veracidade:true,consentimento:true,signature:cv.toDataURL('image/png')
  };
  try{
+  payload.autorizacao=await lerAutorizacao();
   const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
   const d=await r.json().catch(()=>({}));
   if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível salvar. Tente de novo.');
@@ -570,7 +583,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   btn.disabled=false;
  };
  $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;$('loginLegend').textContent='Fichas recebidas';$('loginTitle').textContent='Fichas recebidas';mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver as fichas.')};
- const ROTULOS={nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',condicoesDetalhe:'Especificação das condições',outrasCondicoes:'Outras condições',alergias:'Alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',pressaoDetalhe:'Especificação da pressão',tipoSanguineo:'Tipo sanguíneo (ficha antiga)',fuma:'Tabagismo',fumaDetalhe:'Especificação do tabagismo',alcool:'Álcool',alcoolDetalhe:'Especificação do álcool',gravidez:'Grávida / amamentando',gravidezDetalhe:'Especificação gestação/amamentação',trombose:'Trombose / coagulação',tromboseDetalhe:'Especificação trombose/coagulação',queloide:'Queloide / cicatrizes hipertróficas',cicatrizacaoDetalhe:'Especificação da cicatrização',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',sinaisDetalhe:'Especificação dos sinais',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos (ficha antiga)',sono:'Sono e disposição (ficha antiga)',observacoes:'Outras informações importantes',profissao:'Profissão',cirurgiaoCrm:'CRM do cirurgião',diasPosOperatorio:'Dias/semanas de pós-operatório',procAssoc:'Procedimentos associados',procAssocDetalhe:'Procedimento associado e região',regioes:'Regiões anatômicas',regioesOutra:'Outra região',tecnologias:'Tecnologias/técnicas associadas',tecnologiasOutra:'Outra tecnologia/técnica',cirurgiaObs:'Obs. procedimentos/tecnologias/regiões',liberacaoDocumento:'Documento/liberação apresentado',liberacaoDocumentoDetalhe:'Como foi apresentado',liberacaoData:'Data da liberação',liberacaoOrientacoes:'Orientações/restrições do cirurgião',cirurgiasAnteriores:'Cirurgias anteriores',medicamentosLista:'Medicamentos em uso (nome · dose · frequência · motivo)',anticoagulante:'Anticoagulante/antiagregante',anticoagulanteDetalhe:'Qual anticoagulante',antibiotico:'Antibiótico',antibioticoDetalhe:'Qual antibiótico',corticoide:'Corticoide',corticoideDetalhe:'Qual corticoide',suplementos:'Suplementos',suplementosDetalhe:'Quais suplementos',alergiaMedicamentos:'Alergia a medicamentos',alergiaCosmeticos:'Alergia a cosméticos',alergiaAdesivos:'Alergia a adesivos/fita',alergiaLatex:'Alergia a látex',intestinal:'Funcionamento intestinal',intestinalDetalhe:'Especificação intestinal',evacuacaoFrequencia:'Frequência evacuatória',aguaDia:'Água por dia',alimentacao:'Alimentação/restrições/apetite',sonoQualidade:'Sono',sonoHoras:'Horas de sono/noite',sonoDificuldade:'Dificuldade para dormir',atividadeFisica:'Atividade física',atividadeDetalhe:'Atividade e frequência',habitosObs:'Outros hábitos',sensacao:'Como está se sentindo',sensacaoOutra:'Outro sentimento',edema:'Edema',edemaRegiao:'Região do edema',equimose:'Equimoses/hematomas',equimoseRegiao:'Região das equimoses',sensibilidade:'Sensibilidade',sensibilidadeRegiao:'Região da sensibilidade',pele:'Aspecto da pele',peleOutra:'Outro aspecto da pele',cicatrizacao:'Cicatrização',cicatrizacaoOutra:'Outra cicatrização',incisoesLocal:'Localização das incisões/cicatrizes',tecidos:'Alterações nos tecidos',tecidosDetalhe:'Descrição detalhada dos tecidos',dreno:'Dreno',drenoDetalhe:'Tipo/localização do dreno',drenoRetiradoData:'Dreno retirado em',cintaOrientacao:'Orientação da cinta',curativo:'Curativo',curativoLocal:'Local do curativo',dispositivosObs:'Obs. drenos/curativos/dispositivos',intercorrencias:'Intercorrências desde a cirurgia',intercorrenciaData:'Data da ocorrência',intercorrenciaRegiao:'Região da ocorrência',intercorrenciaDetalhe:'Descrição da intercorrência',atendimentoAnterior:'Já realizou atendimento pós-operatório',atendimentosTipos:'Atendimentos já realizados',atendimentoOutro:'Outro atendimento',atendimentoReacoes:'Reações anteriores',objetivo:'Objetivos e queixa principal',procedimentoProposto:'Procedimento/conduta proposta',procedimentoRegioes:'Regiões do procedimento',procedimentoFrequencia:'Frequência proposta',procedimentoObjetivo:'Objetivo do procedimento',procedimentoCuidados:'Cuidados/observações específicas',fotoAutorizacao:'Autorização de registro fotográfico',fotoRegioes:'Regiões fotografáveis',fotoObs:'Obs. registro fotográfico',sexo:'Sexo',motivoVisita:'Motivo da visita',emergenciaParentesco:'Parentesco (emergência)',marcapasso:'Marcapasso',marcapassoTempo:'Tempo de marcapasso',proteseCorporal:'Prótese corporal/implante',proteseDetalhe:'Prótese/implante e parte do corpo',implanteDentario:'Implante dentário/prótese',implanteDentarioDetalhe:'Implante superior/inferior',hormonal:'Distúrbio hormonal',hormonalDetalhe:'Qual distúrbio hormonal',anticoncepcional:'Método anticoncepcional',anticoncepcionalDetalhe:'Qual anticoncepcional',cicloRegular:'Ciclo menstrual regular',periodoMenstrual:'Em período menstrual',filhos:'Filhos (quantos e idades)',intolerancia:'Intolerância alimentar',intoleranciaDetalhe:'Quais intolerâncias',lesaoCorpo:'Lesão no corpo',lesaoDetalhe:'Lesão e parte do corpo',tratPsiquiatrico:'Tratamento psicológico/psiquiátrico',tratPsiquiatricoDetalhe:'Quais tratamentos psic./psiquiátricos',tratMedico:'Tratamento médico atual',tratMedicoDetalhe:'Quais tratamentos médicos',oncologico:'Antecedentes oncológicos',oncologicoDetalhe:'Oncológico: qual/tempo/tratamento',gastrointestinal:'Distúrbio gastrointestinal',gastrointestinalDetalhe:'Qual distúrbio gastrointestinal',epilepsiaFrequencia:'Epilepsia/convulsões — frequência',tratDermatologico:'Tratamento dermatológico',tratDermatologicoDetalhe:'Dermatológico: tempo e quais',tratEsteticoAnterior:'Tratamento estético anterior',tratEsteticoDetalhe:'Estético anterior: quais/tempo',lentesContato:'Lentes de contato',exposicaoSol:'Exposição ao sol',exposicaoSolFrequencia:'Frequência de exposição ao sol',protetorSolar:'Protetor solar diário',protetorSolarFrequencia:'Frequência do protetor solar',gruposAlimentares:'Consome regularmente',produtosFaciais:'Produtos faciais diários',produtosFaciaisDetalhe:'Quais produtos faciais'};
+ const ROTULOS={assistente:'Assistente responsável (equipe)',tratEsteticoCorporal:'Estético corporal anterior',tratEsteticoCorporalDetalhe:'Corporal: quais/tempo',tratEsteticoFacial:'Estético facial anterior',tratEsteticoFacialDetalhe:'Facial: quais/tempo',nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',condicoesDetalhe:'Especificação das condições',outrasCondicoes:'Outras condições',alergias:'Alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',pressaoDetalhe:'Especificação da pressão',tipoSanguineo:'Tipo sanguíneo (ficha antiga)',fuma:'Tabagismo',fumaDetalhe:'Especificação do tabagismo',alcool:'Álcool',alcoolDetalhe:'Especificação do álcool',gravidez:'Grávida / amamentando',gravidezDetalhe:'Especificação gestação/amamentação',trombose:'Trombose / coagulação',tromboseDetalhe:'Especificação trombose/coagulação',queloide:'Queloide / cicatrizes hipertróficas',cicatrizacaoDetalhe:'Especificação da cicatrização',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',sinaisDetalhe:'Especificação dos sinais',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos (ficha antiga)',sono:'Sono e disposição (ficha antiga)',observacoes:'Outras informações importantes',profissao:'Profissão',cirurgiaoCrm:'CRM do cirurgião',diasPosOperatorio:'Dias/semanas de pós-operatório',procAssoc:'Procedimentos associados',procAssocDetalhe:'Procedimento associado e região',regioes:'Regiões anatômicas',regioesOutra:'Outra região',tecnologias:'Tecnologias/técnicas associadas',tecnologiasOutra:'Outra tecnologia/técnica',cirurgiaObs:'Obs. procedimentos/tecnologias/regiões',liberacaoDocumento:'Documento/liberação apresentado',liberacaoDocumentoDetalhe:'Como foi apresentado',liberacaoData:'Data da liberação',liberacaoOrientacoes:'Orientações/restrições do cirurgião',cirurgiasAnteriores:'Cirurgias anteriores',medicamentosLista:'Medicamentos em uso (nome · dose · frequência · motivo)',anticoagulante:'Anticoagulante/antiagregante',anticoagulanteDetalhe:'Qual anticoagulante',antibiotico:'Antibiótico',antibioticoDetalhe:'Qual antibiótico',corticoide:'Corticoide',corticoideDetalhe:'Qual corticoide',suplementos:'Suplementos',suplementosDetalhe:'Quais suplementos',alergiaMedicamentos:'Alergia a medicamentos',alergiaCosmeticos:'Alergia a cosméticos',alergiaAdesivos:'Alergia a adesivos/fita',alergiaLatex:'Alergia a látex',intestinal:'Funcionamento intestinal',intestinalDetalhe:'Especificação intestinal',evacuacaoFrequencia:'Frequência evacuatória',aguaDia:'Água por dia',alimentacao:'Alimentação/restrições/apetite',sonoQualidade:'Sono',sonoHoras:'Horas de sono/noite',sonoDificuldade:'Dificuldade para dormir',atividadeFisica:'Atividade física',atividadeDetalhe:'Atividade e frequência',habitosObs:'Outros hábitos',sensacao:'Como está se sentindo',sensacaoOutra:'Outro sentimento',edema:'Edema',edemaRegiao:'Região do edema',equimose:'Equimoses/hematomas',equimoseRegiao:'Região das equimoses',sensibilidade:'Sensibilidade',sensibilidadeRegiao:'Região da sensibilidade',pele:'Aspecto da pele',peleOutra:'Outro aspecto da pele',cicatrizacao:'Cicatrização',cicatrizacaoOutra:'Outra cicatrização',incisoesLocal:'Localização das incisões/cicatrizes',tecidos:'Alterações nos tecidos',tecidosDetalhe:'Descrição detalhada dos tecidos',dreno:'Dreno',drenoDetalhe:'Tipo/localização do dreno',drenoRetiradoData:'Dreno retirado em',cintaOrientacao:'Orientação da cinta',curativo:'Curativo',curativoLocal:'Local do curativo',dispositivosObs:'Obs. drenos/curativos/dispositivos',intercorrencias:'Intercorrências desde a cirurgia',intercorrenciaData:'Data da ocorrência',intercorrenciaRegiao:'Região da ocorrência',intercorrenciaDetalhe:'Descrição da intercorrência',atendimentoAnterior:'Já realizou atendimento pós-operatório',atendimentosTipos:'Atendimentos já realizados',atendimentoOutro:'Outro atendimento',atendimentoReacoes:'Reações anteriores',objetivo:'Objetivos e queixa principal',procedimentoProposto:'Procedimento/conduta proposta',procedimentoRegioes:'Regiões do procedimento',procedimentoFrequencia:'Frequência proposta',procedimentoObjetivo:'Objetivo do procedimento',procedimentoCuidados:'Cuidados/observações específicas',fotoAutorizacao:'Autorização de registro fotográfico',fotoRegioes:'Regiões fotografáveis',fotoObs:'Obs. registro fotográfico',sexo:'Sexo',motivoVisita:'Motivo da visita',emergenciaParentesco:'Parentesco (emergência)',marcapasso:'Marcapasso',marcapassoTempo:'Tempo de marcapasso',proteseCorporal:'Prótese corporal/implante',proteseDetalhe:'Prótese/implante e parte do corpo',implanteDentario:'Implante dentário/prótese',implanteDentarioDetalhe:'Implante superior/inferior',hormonal:'Distúrbio hormonal',hormonalDetalhe:'Qual distúrbio hormonal',anticoncepcional:'Método anticoncepcional',anticoncepcionalDetalhe:'Qual anticoncepcional',cicloRegular:'Ciclo menstrual regular',periodoMenstrual:'Em período menstrual',filhos:'Filhos (quantos e idades)',intolerancia:'Intolerância alimentar',intoleranciaDetalhe:'Quais intolerâncias',lesaoCorpo:'Lesão no corpo',lesaoDetalhe:'Lesão e parte do corpo',tratPsiquiatrico:'Tratamento psicológico/psiquiátrico',tratPsiquiatricoDetalhe:'Quais tratamentos psic./psiquiátricos',tratMedico:'Tratamento médico atual',tratMedicoDetalhe:'Quais tratamentos médicos',oncologico:'Antecedentes oncológicos',oncologicoDetalhe:'Oncológico: qual/tempo/tratamento',gastrointestinal:'Distúrbio gastrointestinal',gastrointestinalDetalhe:'Qual distúrbio gastrointestinal',epilepsiaFrequencia:'Epilepsia/convulsões — frequência',tratDermatologico:'Tratamento dermatológico',tratDermatologicoDetalhe:'Dermatológico: tempo e quais',tratEsteticoAnterior:'Tratamento estético anterior',tratEsteticoDetalhe:'Estético anterior: quais/tempo',lentesContato:'Lentes de contato',exposicaoSol:'Exposição ao sol',exposicaoSolFrequencia:'Frequência de exposição ao sol',protetorSolar:'Protetor solar diário',protetorSolarFrequencia:'Frequência do protetor solar',gruposAlimentares:'Consome regularmente',produtosFaciais:'Produtos faciais diários',produtosFaciaisDetalhe:'Quais produtos faciais'};
  const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia, liberação e orientações'],['saude','3. Saúde, medicamentos e alergias'],['habitos','4. Hábitos e rotina'],['posOperatorio','5. Avaliação, intercorrências, objetivo e foto']];
  function seccaoHTML(payload){
   return SECOES.map(([chave,titulo])=>{
@@ -591,8 +604,10 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
     const dd=await api('/api/anamnese?action=detail&id='+encodeURIComponent(b.dataset.id),{headers:{'x-anamnese-password':senhaAtual}});
     const f=dd.ficha;
     const quando=new Date(f.created_at).toLocaleString('pt-BR');
+    const doc=f.autorizacao||'';
+    const docHTML=!doc?'':doc.startsWith('data:image/')?`<p><strong>Autorização enviada:</strong></p><img alt="Autorização do cirurgião" style="max-width:100%" src="${esc(doc)}">`:`<p><a download="autorizacao-${esc(f.protocol)}.pdf" href="${esc(doc)}">Baixar autorização (PDF)</a></p>`;
     const sessoesHTML=(f.sessoes&&f.sessoes.length)?f.sessoes.map(x=>`<div class="sessao"><strong>${esc(x.tipo==='intercorrencia'?'Registro de intercorrência':'Registro de sessão')}</strong> · ${esc(x.data_sessao||'')} ${x.dias_po?'· '+esc(x.dias_po)+' de pós-operatório':''}<br>${x.procedimento?'<strong>Procedimento/conduta:</strong> '+esc(x.procedimento)+'<br>':''}${x.avaliacao?'<strong>Avaliação antes do atendimento:</strong> '+esc(x.avaliacao)+'<br>':''}${x.resposta?'<strong>Resposta observada:</strong> '+esc(x.resposta)+'<br>':''}${x.intercorrencia?'<strong>Intercorrência:</strong> '+esc(x.intercorrencia)+'<br>':''}${x.conduta?'<strong>Conduta adotada:</strong> '+esc(x.conduta)+'<br>':''}${x.orientacoes?'<strong>Orientações fornecidas:</strong> '+esc(x.orientacoes)+'<br>':''}${x.medidas?'<strong>Avaliação corporal (medidas):</strong> '+esc(x.medidas)+'<br>':''}${x.observacoes?'<strong>Observações:</strong> '+esc(x.observacoes):''}</div>`).join(''):'<p>Nenhuma sessão registrada ainda.</p>';
-    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><p>Salva em ${esc(quando)} · WhatsApp: ${esc(f.whatsapp)}</p><div id="detalheCorpo">${seccaoHTML(f.payload)}</div><p><strong>Assinatura da cliente:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}">
+    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><p>Salva em ${esc(quando)} · WhatsApp: ${esc(f.whatsapp)}</p><div id="detalheCorpo">${seccaoHTML(f.payload)}</div>${docHTML}<p><strong>Assinatura da cliente:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}">
     <h3>Registros de sessão e intercorrências</h3><div id="sessoesLista">${sessoesHTML}</div>
     <h3>Novo registro</h3>
     <label>Tipo de registro</label><div class="radio"><label><input type="radio" name="sessTipo" value="sessao" checked> Sessão</label><label><input type="radio" name="sessTipo" value="intercorrencia"> Intercorrência</label></div>

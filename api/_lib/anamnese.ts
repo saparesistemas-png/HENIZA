@@ -116,6 +116,7 @@ async function ensureSchema(): Promise<boolean> {
           orientacoes TEXT, observacoes TEXT
         )`);
       if (r) await query('ALTER TABLE renata_anamnese_sessoes ADD COLUMN IF NOT EXISTS medidas TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS autorizacao TEXT');
       return Boolean(r);
     })().catch(() => false);
   }
@@ -231,7 +232,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ ok: true, fichas: r.rows });
       }
       const id = clean(req.query?.id, 80);
-      const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash FROM renata_anamnese WHERE id = $1', [id]);
+      const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash, autorizacao FROM renata_anamnese WHERE id = $1', [id]);
       if (!r || !r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
       const sess = await query('SELECT id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, medidas, created_at FROM renata_anamnese_sessoes WHERE ficha_id = $1 ORDER BY created_at ASC', [id]);
       return res.status(200).json({ ok: true, ficha: { ...r.rows[0], sessoes: sess ? sess.rows : [] } });
@@ -285,6 +286,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ ok: false, error: 'Assine no quadro de assinatura antes de salvar.' });
   }
 
+  const autorizacao = String(body.autorizacao || '');
+  if (autorizacao && (!/^data:(image\/jpeg|application\/pdf);base64,[A-Za-z0-9+/=]+$/.test(autorizacao) || autorizacao.length > 2_900_000)) {
+    return res.status(400).json({ ok: false, error: 'O arquivo da autorização é grande demais ou não é foto/PDF.' });
+  }
+
   const payload = cleanObj({
     dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos,
     posOperatorio: body.posOperatorio, consentimento: true, veracidade: true,
@@ -296,10 +302,10 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
   const id = crypto.randomUUID();
   const protocol = 'RF-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-  const integrity = crypto.createHash('sha256').update(JSON.stringify(payload) + signature).digest('hex');
+  const integrity = crypto.createHash('sha256').update(JSON.stringify(payload) + signature + autorizacao).digest('hex');
   const r = await query(
-    'INSERT INTO renata_anamnese (id, protocol, nome, whatsapp, payload, signature, integrity_hash) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7)',
-    [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity],
+    'INSERT INTO renata_anamnese (id, protocol, nome, whatsapp, payload, signature, integrity_hash, autorizacao) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8)',
+    [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity, autorizacao || null],
   );
   if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo em alguns minutos.' });
   return res.status(201).json({ ok: true, protocol, nome });
