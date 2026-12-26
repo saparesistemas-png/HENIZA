@@ -29,7 +29,7 @@ const FREE_INTROS = [
   { trail: 'Art', title: 'Fotografia Art — do olhar ao portfólio', slug: 'fotografia-art-do-olhar-ao-portfolio' },
   { trail: 'Art', title: 'Bordado Art — do risco à peça', slug: 'bordado-art-do-risco-a-peca' },
   { trail: 'Art', title: 'Crochê Art — do fio à peça', slug: 'croche-art-do-fio-a-peca' },
-  { trail: 'SANTÉ', title: 'Gestão para Clínicas de Estética SANTÉ', slug: 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' },
+  { trail: 'SANTÉ', title: 'SANTÉ — curso base + trilhas por profissão', slug: 'gestao-clinicas-estetica-sante-do-portao-ao-lixo' },
 ];
 
 const TRAILS = [
@@ -55,11 +55,11 @@ const TRAILS = [
     text: 'Quatro cursos livres reconstruídos no padrão HENIZA, à venda no Pix (cena 3D, esquemático, apostila desenhada e didática aprofundada): Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.',
   },
   {
-    door: 'SANTÉ · Gestão de clínicas de estética',
-    badge: 'em reconstrução',
+    door: 'SANTÉ · Curso base + trilhas por profissão',
+    badge: 'em desenvolvimento',
     color: '#2DD4BF',
     ready: true,
-    text: 'Um curso livre em reconstrução para o padrão HENIZA (cena 3D, esquemático, apostila desenhada e didática aprofundada): Gestão para Clínicas de Estética SANTÉ — do portão ao lixo (chegada e acessibilidade, agenda, triagem e anamnese, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, precificação, marketing ético, intercorrências, pós-atendimento, resíduos e PGRSS, licenças e indicadores), com prova final e certificado de conclusão. Não habilita procedimento nem substitui responsável técnico ou licença.',
+    text: 'Um curso livre só, em duas partes: base comum (agenda com horário livre já confirmado, ficha e anamnese antes do atendimento, documentos e consentimento, histórico, agente de dúvidas sem diagnosticar e gestão) + trilha da sua profissão — estética, beleza, médicos, odonto, psicologia, fisioterapia, fonoaudiologia, terapia ocupacional, nutrição, terapias, podologia e personal. A trilha de estética (Gestão para Clínicas de Estética SANTÉ — do portão ao lixo) já roda no AVA; as demais estão em desenvolvimento e cada uma só entra à venda depois de revisor real nomeado da área. Sem preço e sem promessa de venda por enquanto: introdução gratuita e lista de espera. Não habilita procedimento nem substitui responsável técnico, conselho ou licença.',
   },
 ];
 

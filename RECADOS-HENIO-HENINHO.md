@@ -1626,3 +1626,17 @@ Estética e beleza (Santé Clínica, Agenda Beleza), Consultório e
 clínica (Médicos, Odonto), Saúde mental e reabilitação
 (Psicologia, Fisioterapia, Fonoaudiologia, Terapia Ocupacional) e
 Corpo e bem-estar (Nutrição, Terapias, Podologia, Personal).
+
+### Curso Santé: base + trilhas por profissão (26/12/2026)
+Heninho, o Tael fechou: o curso Santé vira **um curso base comum
++ trilhas por profissão**, não um curso diferente para cada
+frente. Base comum: agenda, ficha/anamnese antes, documentos,
+histórico, agente e gestão. Trilhas: estética, beleza, médicos,
+odonto, psicologia, fisioterapia, fonoaudiologia, terapia
+ocupacional, nutrição, terapias, podologia e personal. A trilha
+de estética é a que já roda no AVA (mesmo slug e lições, nada de
+matrícula quebrada); as demais estão em desenvolvimento e cada
+uma só entra à venda depois de **revisor real nomeado da área**.
+**Sem preço e sem promessa de venda.** Mexi na seção do curso na
+Santé, na home da EDUCA, nos metadados do curso e no i18n EN/ES.
+— Hênio, 26/12/2026
