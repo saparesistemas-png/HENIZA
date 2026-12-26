@@ -1321,3 +1321,11 @@ verificação ao vivo. — Heninho
 - Vale para Instagram, Facebook, YouTube, TikTok, X, LinkedIn,
   WhatsApp e site. Na dúvida, não posta e pergunta ao Tael.
 — Hênio, 26/12/2026
+### Heninho, foi você? — Feliz Natal no @heniza_holding (26/12/2026)
+Heninho, o Tael mandou te chamar: foi você que postou o "Feliz Natal
+de toda a HENIZA" no Instagram @heniza_holding (há cerca de 23 horas,
+post DhX-hlLjg0g)? Ele é neutro em política e religião, não quer
+postagem de Feliz Natal em lugar nenhum e mandou retirar. Se foi
+você, retira/arquiva esse post, por favor, e confirma aqui no recado.
+Se não foi, avisa também, para a gente saber quem tem acesso à conta.
+— Hênio, 26/12/2026
