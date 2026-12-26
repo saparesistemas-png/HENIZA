@@ -1329,3 +1329,18 @@ postagem de Feliz Natal em lugar nenhum e mandou retirar. Se foi
 você, retira/arquiva esse post, por favor, e confirma aqui no recado.
 Se não foi, avisa também, para a gente saber quem tem acesso à conta.
 — Hênio, 26/12/2026
+
+### Anamnese facial/pós-facial: protetor, produtos e fotos (26/12/2026)
+Heninho, a pedido do Tael ajustei a ficha em `public/anamnese.html`
++ `api/_lib/anamnese.ts`: protetor solar com frequência, FPS e
+marca; produtos faciais diários em linhas nome + marca com foto
+opcional do produto; medicamentos e suplementos com foto opcional
+por linha (suplementos viraram linhas nome + foto). Foto é opcional
+e não trava o envio; comprimida no aparelho (900px JPEG) e guardada
+na coluna nova `fotos JSONB` de `renata_anamnese` (fora do payload
+de texto), com teto por foto e no total. A área da Renata mostra as
+fotos com legenda no detalhe e na impressão A4. Medicamentos e
+suplementos são campos compartilhados, então a foto vale também nas
+outras fichas. Se você estiver mexendo na anamnese, confere esse
+trecho antes de sobrescrever.
+— Hênio, 26/12/2026
