@@ -53,7 +53,7 @@ async function getAdmin(): Promise<AdminRow | null | undefined> {
   if (!r) return undefined;
   return (r.rows[0] as AdminRow) || null;
 }
-async function sendCodeEmail(code: string): Promise<boolean> {
+async function sendEmail(subject: string, text: string): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key) return false;
   try {
@@ -61,20 +61,26 @@ async function sendCodeEmail(code: string): Promise<boolean> {
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.ANAMNESE_FROM_EMAIL || 'Anamnese Renata Frenhan <contato@heniza.com>',
+        from: process.env.ANAMNESE_FROM_EMAIL || 'Estética Renata Frenhan <contato@heniza.com>',
         reply_to: 'contato@heniza.com',
         to: [RENATA_EMAIL],
-        subject: 'Seu código de acesso — Ficha de Anamnese',
-        text:
-          `Olá, Renata!\n\nSeu código para criar (ou redefinir) a senha da sua área de fichas é: ${code}\n\n` +
-          `Ele vale por 10 minutos. Digite o código na tela https://anamnese.heniza.com/?renata=1 e crie sua senha.\n\n` +
-          `Se você não pediu este código, ignore este e-mail — ninguém entra sem ele.\n\nHENIZA`,
+        subject,
+        text,
       }),
     });
     return res.ok;
   } catch {
     return false;
   }
+}
+
+function sendCodeEmail(code: string): Promise<boolean> {
+  return sendEmail(
+    'Seu código de acesso — Ficha de Anamnese',
+    `Olá!\n\nSeu código para criar (ou redefinir) a senha da sua área de fichas é: ${code}\n\n` +
+      `Ele vale por 10 minutos. Digite o código na tela https://anamnese.heniza.com/?renata=1 e crie sua senha.\n\n` +
+      `Se você não pediu este código, ignore este e-mail — ninguém entra sem ele.\n\nEstética Renata Frenhan`,
+  );
 }
 
 let schemaPromise: Promise<boolean> | null = null;
@@ -117,6 +123,7 @@ async function ensureSchema(): Promise<boolean> {
         )`);
       if (r) await query('ALTER TABLE renata_anamnese_sessoes ADD COLUMN IF NOT EXISTS medidas TEXT');
       if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS autorizacao TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS plano JSONB');
       return Boolean(r);
     })().catch(() => false);
   }
@@ -232,7 +239,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         return res.status(200).json({ ok: true, fichas: r.rows });
       }
       const id = clean(req.query?.id, 80);
-      const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash, autorizacao FROM renata_anamnese WHERE id = $1', [id]);
+      const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash, autorizacao, plano FROM renata_anamnese WHERE id = $1', [id]);
       if (!r || !r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
       const sess = await query('SELECT id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, medidas, created_at FROM renata_anamnese_sessoes WHERE ficha_id = $1 ORDER BY created_at ASC', [id]);
       return res.status(200).json({ ok: true, ficha: { ...r.rows[0], sessoes: sess ? sess.rows : [] } });
@@ -251,6 +258,19 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
+  if (body.action === 'save-plan') {
+    if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
+    const auth = await adminOk(req);
+    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da profissional.' });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const raw = (body.plano || {}) as Record<string, unknown>;
+    const plano = Object.fromEntries(['procedimento', 'regioes', 'frequencia', 'objetivo', 'cuidados'].map((k) => [k, clean(raw[k], 1500)]));
+    const r = await query('UPDATE renata_anamnese SET plano = $1::jsonb WHERE id = $2 RETURNING id', [JSON.stringify(plano), clean(body.fichaId, 80)]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo.' });
+    if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
+    return res.status(200).json({ ok: true });
+  }
   if (body.action === 'add-session') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'sessao')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
     const auth = await adminOk(req);
@@ -298,7 +318,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }) as Record<string, unknown>;
 
   if (!(await ensureSchema())) {
-    return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora (banco indisponível). Tente de novo em alguns minutos ou avise a Renata.' });
+    return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora (banco indisponível). Tente de novo em alguns minutos ou avise a profissional.' });
   }
   const id = crypto.randomUUID();
   const protocol = 'RF-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
@@ -308,6 +328,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity, autorizacao || null],
   );
   if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo em alguns minutos.' });
+  // aviso à profissional, sem dados de saúde; falha no e-mail não desfaz a ficha
+  await sendEmail(
+    'Nova ficha de anamnese preenchida',
+    `Uma nova ficha foi preenchida.\n\nCliente: ${nome}\nProtocolo: ${protocol}\n\nPara ver: https://anamnese.heniza.com/?renata=1\n\nEstética Renata Frenhan`,
+  );
   return res.status(201).json({ ok: true, protocol, nome });
 }
 
