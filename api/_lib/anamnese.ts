@@ -164,6 +164,13 @@ function cleanObj(raw: unknown, depth = 0): unknown {
   return undefined;
 }
 
+const SERVICOS_AGENDA = ['Facial', 'Corporal', 'Criolipólise', 'Pós-operatório facial', 'Pós-operatório corporal', 'Avaliação', 'Outro'];
+function partesSP(d: Date) {
+  const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
+  const get = (t: string) => parts.find((x) => x.type === t)?.value || '';
+  return { diaSemana: get('weekday'), hora: Number(get('hour')) % 24, minuto: Number(get('minute')) };
+}
+
 async function adminOk(req: VercelRequest): Promise<'ok' | 'unset' | 'bad' | 'db'> {
   const given = String(req.headers['x-anamnese-password'] || '');
   const expected = process.env.ANAMNESE_ADMIN_PASSWORD || '';
@@ -242,6 +249,24 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     const action = String(req.query?.action || '');
+    if (action === 'availability') {
+      if (rateLimited(req, 60, 15 * 60 * 1000, 'disponibilidade')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
+      const data = clean(req.query?.date, 10);
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return res.status(400).json({ ok: false, error: 'Informe a data.' });
+      if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const inicio = new Date(data + 'T00:00:00-03:00');
+      const fim = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
+      const r = await query(
+        `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
+         WHERE status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
+         ORDER BY data_hora ASC LIMIT 100`,
+        [inicio.toISOString(), fim.toISOString()],
+      );
+      if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      // Só horários ocupados, sem nome nem qualquer dado da cliente.
+      const busy = r.rows.map((a: any) => ({ inicio: new Date(a.data_hora).toISOString(), fim: new Date(new Date(a.data_hora).getTime() + Number(a.duracao_min) * 60000).toISOString() }));
+      return res.status(200).json({ ok: true, busy });
+    }
     if (action === 'list' || action === 'detail' || action === 'agenda') {
       if (rateLimited(req, 30, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
       const auth = await adminOk(req);
@@ -310,7 +335,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     const conflito = await query(
       `SELECT id FROM renata_anamnese_agenda
-       WHERE status IN ('agendado','confirmado')
+       WHERE status IN ('solicitado','agendado','confirmado')
          AND data_hora < $1::timestamptz + ($2::int * interval '1 minute')
          AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
        LIMIT 1`,
@@ -325,6 +350,43 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
     return res.status(201).json({ ok: true, id });
+  }
+  if (body.action === 'request-appointment') {
+    if (rateLimited(req, 10, 15 * 60 * 1000, 'pedido-agenda')) return res.status(429).json({ ok: false, error: 'Muitos pedidos seguidos deste aparelho. Aguarde alguns minutos e tente de novo.' });
+    if (clean(body.website)) return res.status(400).json({ ok: false, error: 'Envio recusado.' }); // honeypot
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
+    const nome = clean(body.nome, 160);
+    const whatsapp = clean(body.whatsapp, 30).replace(/[^\d+()\- ]/g, '');
+    const telDigitos = whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    const servico = clean(body.servico, 80);
+    const quando = new Date(clean(body.dataHora, 40));
+    if (nome.length < 3 || /\d/.test(nome)) return res.status(400).json({ ok: false, error: 'Informe seu nome.' });
+    if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe seu WhatsApp válido com DDD.' });
+    if (!SERVICOS_AGENDA.includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
+    if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Escolha um horário livre.' });
+    if (quando.getTime() <= Date.now()) return res.status(400).json({ ok: false, error: 'Esse horário já passou. Escolha outro.' });
+    if (quando.getTime() > Date.now() + 60 * 24 * 60 * 60 * 1000) return res.status(400).json({ ok: false, error: 'Escolha uma data dentro dos próximos 60 dias.' });
+    const sp = partesSP(quando);
+    if (sp.diaSemana === 'Sun' || sp.minuto !== 0 || sp.hora < 8 || sp.hora > 18) return res.status(400).json({ ok: false, error: 'Horários de segunda a sábado, das 8h às 18h. Escolha um horário livre.' });
+    const conflito = await query(
+      `SELECT id FROM renata_anamnese_agenda
+       WHERE status IN ('solicitado','agendado','confirmado')
+         AND data_hora < $1::timestamptz + interval '60 minutes'
+         AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
+       LIMIT 1`,
+      [quando.toISOString()],
+    );
+    if (!conflito) return res.status(503).json({ ok: false, error: 'Não foi possível pedir agora. Tente de novo.' });
+    if (conflito.rows.length) return res.status(409).json({ ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro horário livre.' });
+    const id = crypto.randomUUID();
+    const obs = ('Pedido pela cliente (agendamento pelo WhatsApp). ' + clean(body.observacoes, 400)).trim();
+    const r = await query(
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, servico, data_hora, duracao_min, observacoes, status)
+       VALUES ($1,NULL,$2,$3,$4,$5,60,$6,'solicitado')`,
+      [id, nome, whatsapp, servico, quando.toISOString(), obs],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível pedir agora. Tente de novo.' });
+    return res.status(201).json({ ok: true, id, status: 'solicitado' });
   }
   if (body.action === 'save-plan') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
