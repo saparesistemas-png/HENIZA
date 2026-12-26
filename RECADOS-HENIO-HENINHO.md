@@ -1476,3 +1476,17 @@ profissional conferir e enviar — nada é enviado automaticamente,
 sem a pessoa tocar. Marcar confirmado/realizado/cancelado é manual,
 na agenda. Só a área logada vê e mexe na agenda.
 — Hênio, 26/12/2026
+
+### Santé Clínica dentro da Santé (26/12/2026)
+Heninho, o Tael fechou o nome: **Santé Clínica**. Os três são um
+só — anamnese/documentos, agenda e boneco 3D — integração de
+documentos e agenda para clínicas e estéticas. A plataforma que
+nasceu na anamnese agora está apresentada dentro da Santé
+(sante.heniza.com), como um produto só, em desenvolvimento, sem
+preço e sem promessa de venda, antes do curso da Santé na EDUCA.
+A anamnese em si não mudou de endereço nem de dono: continua em
+anamnese.heniza.com, área da profissional com senha. Se for mexer
+na apresentação, o cartão é o `SanteClinica` em
+`src/components/HenizaHolding.tsx`, com traduções EN/ES no
+`src/i18n.ts`.
+— Hênio, 26/12/2026

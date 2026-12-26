@@ -340,7 +340,7 @@ const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections:
       },
       {
         title: 'Em desenvolvimento',
-        body: 'A HENIZA SANTÉ está em desenvolvimento. Produtos e pilotos serão anunciados quando estiverem prontos para uso real.',
+        body: 'A HENIZA SANTÉ está em desenvolvimento. A Santé Clínica, abaixo, é o produto em construção; ainda não está à venda.',
       },
     ],
     cta: 'Falar com a SANTÉ',
@@ -379,6 +379,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
 
       {id === 'cult' && <CultCatalog color={daughter.color} />}
       {id === 'art' && <ArtCourses color={daughter.color} />}
+      {id === 'sante' && <SanteClinica color={daughter.color} />}
       {id === 'sante' && <SanteCourse color={daughter.color} />}
 
       <a
@@ -456,6 +457,59 @@ function ArtCourses({ color }: { color: string }) {
           </a>
         </div>
       ))}
+    </section>
+  );
+}
+
+/**
+ * Santé Clínica: produto da HENIZA SANTÉ, integração de documentos
+ * e agenda para clínicas e estéticas. Os três são um só: anamnese
+ * e documentos, agenda e boneco 3D. Em desenvolvimento, sem preço
+ * e sem promessa de venda (decisão do Tael em 26/12/2026).
+ */
+function SanteClinica({ color }: { color: string }) {
+  const parts = [
+    {
+      title: 'Anamnese e documentos',
+      body: 'Fichas facial, corporal, pós-operatório e criolipólise, contrato, consentimento e histórico de atendimento da cliente.',
+    },
+    {
+      title: 'Agenda',
+      body: 'Atendimentos com confirmação no WhatsApp por mensagem pronta, sem envio automático.',
+    },
+    {
+      title: 'Boneco 3D',
+      body: 'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.',
+    },
+  ];
+  return (
+    <section className="border-t border-tech-borda pt-6">
+      <h2 className="text-xl font-black text-white font-display">Santé Clínica</h2>
+      <div
+        className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+        style={{ borderColor: `${color}66` }}
+      >
+        <p className="text-base font-black text-white font-display">
+          Santé <span style={{ color }}>Clínica</span>
+        </p>
+        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+          Integração de documentos e agenda para clínicas e estéticas.
+        </p>
+        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+          Os três são um só: anamnese e documentos, agenda e boneco 3D na mesma plataforma.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          {parts.map((p) => (
+            <div key={p.title} className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-4">
+              <p className="text-sm font-black text-white font-display">{p.title}</p>
+              <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{p.body}</p>
+            </div>
+          ))}
+        </div>
+        <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+          Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
+        </p>
+      </div>
     </section>
   );
 }
