@@ -1310,3 +1310,14 @@ verificação ao vivo. — Heninho
   cartao da Renata (sem redesenhar, imagem embutida base64 no
   public/anamnese.html). "Qual cirurgia voce fez?" mantem opcao
   Outra cirurgia com campo livre obrigatorio ao marcar.
+
+### Aviso do Tael — neutralidade (26/12/2026)
+- O Tael pediu para deixar registrado: ele é **neutro em política e
+  religião**, e a HENIZA também.
+- Nada de postagem de datas religiosas ou políticas em nenhum canal
+  da HENIZA — inclusive Feliz Natal. Ele mandou retirar a postagem
+  de Feliz Natal do @heniza_holding e não quer esse tipo de postagem
+  em lugar nenhum.
+- Vale para Instagram, Facebook, YouTube, TikTok, X, LinkedIn,
+  WhatsApp e site. Na dúvida, não posta e pergunta ao Tael.
+— Hênio, 26/12/2026
