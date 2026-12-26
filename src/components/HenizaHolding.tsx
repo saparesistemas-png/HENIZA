@@ -686,35 +686,69 @@ function SanteProfissoes({ color }: { color: string }) {
 }
 
 /**
- * Curso da HENIZA SANTÉ na EDUCA: gestão de clínica de estética,
- * curso livre em reconstrução (Onda 0) com prova final.
- * Produto SANTÉ segue em desenvolvimento, sem invenção.
+ * Curso da HENIZA SANTÉ na EDUCA, reestruturado em 26/12/2026 por
+ * decisão do Tael: um curso base comum + trilhas por profissão.
+ * A trilha de estética é a que já roda no AVA; as demais estão em
+ * desenvolvimento e só vendem depois de revisor real da área.
+ * Sem preço e sem promessa de venda.
  */
 function SanteCourse({ color }: { color: string }) {
+  const base = [
+    'Agenda: horário livre já confirmado, confirmação e lembrete automáticos',
+    'Ficha e anamnese antes: a pessoa preenche em casa e chega só para atender',
+    'Documentos: contrato, consentimento, prontuário e LGPD',
+    'Histórico de atendimento por cliente, com busca por nome e CPF',
+    'Agente de dúvidas: rascunho para aprovar, sem diagnosticar nem prometer resultado',
+    'Gestão: equipe e escopos, precificação, marketing ético, licenças e indicadores',
+  ];
+  const tracks = [
+    'Estética — a trilha que já roda no AVA: Gestão para Clínicas de Estética SANTÉ, do portão ao lixo',
+    'Beleza — cabeleireiros, manicures e barbearias: agenda, falta e remarcação sem virar secretária do WhatsApp',
+    'Médicos — anamnese pré-consulta, medicamentos, alergias e foto de exames',
+    'Odonto — dor, anticoagulante, alergia a anestésico e gestação antes da cadeira',
+    'Psicologia — acolhimento, contrato terapêutico e sigilo; agente só administrativo',
+    'Fisioterapia — dor, lesão, cirurgia e medicamentos, com histórico de evolução',
+    'Fonoaudiologia — voz, fala, audição e deglutição, com responsável quando é menor',
+    'Terapia ocupacional — rotina, autonomia e metas de cada atendimento',
+    'Nutrição — hábitos, restrições, exames e histórico, sem promessa de resultado',
+    'Terapias — massoterapia, acupuntura e quiropraxia: contraindicações antes da sessão',
+    'Podologia — diabetes, circulação, anticoagulante e alergias antes do atendimento',
+    'Personal — prontidão para o exercício, lesões e histórico de evolução',
+  ];
   return (
     <section className="border-t border-tech-borda pt-6">
-      <h2 className="text-xl font-black text-white font-display">Curso da SANTÉ na EDUCA</h2>
+      <h2 className="text-xl font-black text-white font-display">Curso da SANTÉ na EDUCA: base + trilhas por profissão</h2>
+      <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
+        Um curso só, em duas partes: a base comum que serve para todas as profissões e a
+        trilha da sua profissão por cima. Não é um curso diferente para cada frente nem um
+        curso genérico que não serve para ninguém.
+      </p>
       <div
         className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
         style={{ borderColor: `${color}66` }}
       >
         <p className="text-base font-black text-white font-display">
-          Curso de gestão para clínicas de estética <span style={{ color }}>SANTÉ</span>
+          Base comum <span style={{ color }}>SANTÉ</span>
         </p>
-        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          Gestão para Clínicas de Estética SANTÉ — do portão ao lixo: curso livre em
-          reconstrução na HENIZA EDUCA, com chegada e acessibilidade, agenda, triagem e anamnese,
-          consentimento, prontuário e LGPD, avaliação sem promessa, salas e fluxo
-          limpo-sujo, biossegurança, esterilização, estoque e rastreabilidade, equipamentos,
-          equipe e escopos, precificação e contratos, marketing ético, intercorrências,
-          pós-atendimento, resíduos de saúde e PGRSS, licenças e indicadores. Prova final e
-          certificado de conclusão — curso livre, sem diploma, sem habilitar procedimento e
-          sem substituir responsável técnico, conselho profissional ou licença. O curso já
-          roda no AVA para a rede logada; a venda pública ainda não abriu — falta a revisão
-          real nomeada. Por enquanto, introdução gratuita e lista de espera.
+        <ul className="mt-2 space-y-1.5 text-sm text-slate-300 leading-relaxed">
+          {base.map((item) => (
+            <li key={item}>• {item}</li>
+          ))}
+        </ul>
+        <p className="mt-4 text-base font-black text-white font-display">Trilhas por profissão</p>
+        <ul className="mt-2 space-y-1.5 text-sm text-slate-300 leading-relaxed">
+          {tracks.map((item) => (
+            <li key={item}>• {item}</li>
+          ))}
+        </ul>
+        <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+          Cada trilha só entra à venda depois da revisão de um profissional real e nomeado
+          daquela área — avaliação simulada não assina revisão. Curso livre, sem diploma,
+          sem habilitar procedimento e sem substituir responsável técnico, conselho
+          profissional ou licença. Por enquanto, introdução gratuita e lista de espera.
         </p>
         <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          HENIZA EDUCA • trilha SANTÉ • no AVA da rede · venda pública ainda não aberta
+          HENIZA EDUCA • curso base + trilhas • em desenvolvimento • ainda não está à venda
         </p>
         <a
           href="https://educa.heniza.com/introducoes/gestao-clinicas-estetica-sante-do-portao-ao-lixo"

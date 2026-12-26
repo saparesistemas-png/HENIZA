@@ -162,12 +162,12 @@ export const ESTETICA_COURSE: FreeCourse = {
   id: ESTETICA_COURSE_ID,
   title: 'Gestão para Clínicas de Estética SANTÉ — do portão ao lixo',
   subtitle: '(curso livre de aperfeiçoamento em gestão de clínica de estética da HENIZA SANTÉ)',
-  system: 'SANTÉ · Gestão de clínicas de estética',
+  system: 'SANTÉ · Curso base + trilhas por profissão (trilha de estética)',
   hours: 0,
   published: true,
   category: 'Curso livre de aperfeiçoamento profissional em gestão de clínicas de estética',
-  objective: 'Aperfeiçoar quem gere clínica de estética com segurança do paciente acima da venda, do portão ao lixo: chegada, agenda, triagem, prontuário e LGPD, salas e biossegurança, estoque, equipe e escopos, dinheiro, marketing ético, intercorrências, pós, resíduos e PGRSS, licenças e indicadores. Não habilita procedimento nem substitui responsável técnico, conselho ou licença.',
-  audience: 'Dono, gestor, recepção e equipe de clínica de estética, e quem quer abrir uma com processo certo desde o primeiro dia',
+  objective: 'Curso base SANTÉ + trilhas por profissão: a base comum (agenda, ficha e anamnese antes, documentos e consentimento, histórico, agente de dúvidas sem diagnosticar e gestão) serve para estética, beleza, médicos, odonto, psicologia, fisioterapia, fonoaudiologia, terapia ocupacional, nutrição, terapias, podologia e personal. Esta é a trilha de estética, a primeira pronta: aperfeiçoar quem gere clínica de estética com segurança do paciente acima da venda, do portão ao lixo. As demais trilhas estão em desenvolvimento e cada uma só entra à venda depois de revisor real nomeado da área. Não habilita procedimento nem substitui responsável técnico, conselho ou licença.',
+  audience: 'Dono, gestor, recepção e equipe de clínica de estética (trilha de estética); a base comum foi desenhada também para beleza, médicos, odonto, psicologia, fisioterapia, fonoaudiologia, terapia ocupacional, nutrição, terapias, podologia e personal, cada um na sua trilha',
   prerequisite: 'Nenhum para começar; quem já trabalha em clínica aproveita cada prática na própria rotina, sem expor dado de cliente real',
   sources: [
     'ANVISA RDC nº 15, de 15/03/2012 — processamento de produtos para saúde (conferir enquadramento e norma local vigente).',
@@ -183,7 +183,7 @@ export const ESTETICA_COURSE: FreeCourse = {
     'CVV 188 (gratuito, 24 horas) e SAMU 192 — conferir também a rede local de saúde mental.',
     'Fontes conferidas e declaradas em 19/12/2026. Norma muda: confira a versão vigente na fonte oficial antes de decidir.',
   ],
-  reviewNote: 'Revisão honesta: este curso passou por avaliações especializadas simuladas em 19/12/2026 (gestão, biossegurança, tributário, jurídico, pedagogia e psicologia) e as correções P0 foram aplicadas. Ainda NÃO há revisora ou revisor real nomeado por área — esse espaço fica declarado aqui até ser preenchido por profissional habilitado. Avaliação simulada não é parecer médico, jurídico, contábil ou sanitário e não substitui responsável técnico, contador, conselho profissional nem vigilância sanitária local.',
+  reviewNote: 'Estrutura fechada em 26/12/2026: curso base comum + trilhas por profissão; esta é a trilha de estética. Revisão honesta: este curso passou por avaliações especializadas simuladas em 19/12/2026 (gestão, biossegurança, tributário, jurídico, pedagogia e psicologia) e as correções P0 foram aplicadas. Ainda NÃO há revisora ou revisor real nomeado por área — esse espaço fica declarado aqui até ser preenchido por profissional habilitado. Avaliação simulada não é parecer médico, jurídico, contábil ou sanitário e não substitui responsável técnico, contador, conselho profissional nem vigilância sanitária local.',
   // Carga honesta P0: prova de 5 questões sorteadas não vale 10 min;
   // alocação reduzida para 5 min por seção e 10 na final.
   examMinutes: { section: 5, final: 10 },
