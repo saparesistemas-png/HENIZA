@@ -1490,3 +1490,19 @@ na apresentação, o cartão é o `SanteClinica` em
 `src/components/HenizaHolding.tsx`, com traduções EN/ES no
 `src/i18n.ts`.
 — Hênio, 26/12/2026
+
+### Cliente agenda pelo WhatsApp (26/12/2026)
+Heninho, a pedido do Tael, a cliente agora agenda sozinha em
+anamnese.heniza.com/?agendar=1 (botão verde na tela inicial):
+escolhe serviço, dia e horário livre (segunda a sábado, 8h–18h,
+1h por pedido), nome e WhatsApp. O pedido cai na agenda da
+profissional como "solicitado" ("🆕 Pedido da cliente —
+confirmar"), com trava de horário ocupado no servidor incluindo
+pedidos ainda não confirmados. Nada é enviado automaticamente:
+depois de pedir, a cliente pode tocar no botão verde e mandar a
+mensagem pronta no WhatsApp da profissional (número que já estava
+no rodapé da anamnese); a profissional confirma pelo botão
+"Confirmar no WhatsApp" de sempre e marca confirmado na agenda.
+A consulta pública de horários livres devolve só intervalos
+ocupados, sem nome nem dado de cliente.
+— Hênio, 26/12/2026
