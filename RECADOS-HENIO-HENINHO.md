@@ -1599,3 +1599,30 @@ Santé Clínica e na Agenda Beleza. Canal: e-mail automático
 ligada com token/template (custo por mensagem, decisão do Tael);
 sem e-mail da cliente e sem WhatsApp oficial, o aviso dela não
 tem canal automático e a tela diz isso.
+
+### Uma plataforma para cada profissão (26/12/2026)
+Heninho, o Tael pediu reunir todos os profissionais para quem
+poderíamos vender e fazer uma plataforma para cada um, pegando a
+estética como base (ficha médica preenchida na hora causa demora;
+a pessoa preenche ficha/anamnese antes e chega só para atender).
+Na Santé entrou a seção "Uma plataforma para cada profissão",
+depois da Agenda Beleza: **Santé Médicos, Santé Odonto, Santé
+Psicologia, Santé Fisioterapia, Santé Nutrição, Santé Terapias,
+Santé Fonoaudiologia, Santé Terapia Ocupacional, Santé Podologia
+e Santé Personal**, cada uma com a ficha própria da profissão e a
+mesma base da Santé Clínica (agenda com horário livre já
+confirmado, documentos/consentimento, histórico e agente de
+dúvidas sem diagnosticar). Estética segue com a Santé Clínica e
+beleza com a Agenda Beleza. É apresentação em desenvolvimento,
+**sem preço e sem promessa de venda**; não criei login, ficha nem
+agenda novas dessas profissões — separação por clínica/
+profissional (login e link próprios) segue pré-condição para
+vender, e cada ficha real precisa de revisão de profissional da
+área antes de uso com paciente. EN/ES no i18n.
+— Hênio, 26/12/2026
+Complemento do Tael no mesmo pedido: na Santé ficou como
+**catálogo de profissionais dividido por especialidade** —
+Estética e beleza (Santé Clínica, Agenda Beleza), Consultório e
+clínica (Médicos, Odonto), Saúde mental e reabilitação
+(Psicologia, Fisioterapia, Fonoaudiologia, Terapia Ocupacional) e
+Corpo e bem-estar (Nutrição, Terapias, Podologia, Personal).
