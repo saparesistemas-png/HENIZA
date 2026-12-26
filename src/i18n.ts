@@ -324,6 +324,37 @@ const DICT2: Record<string, [string, string]> = {
   'HENIZA EDUCA • trilha Cult • no ar': ['HENIZA EDUCA • Cult track • live', 'HENIZA EDUCA • ruta Cult • en línea'],
   'Começar o curso — educa.heniza.com': ['Start the course — educa.heniza.com', 'Comenzar el curso — educa.heniza.com'],
   'Curso da SANTÉ na EDUCA': ['SANTÉ course at EDUCA', 'Curso de SANTÉ en EDUCA'],
+  'A HENIZA SANTÉ está em desenvolvimento. A Santé Clínica, abaixo, é o produto em construção; ainda não está à venda.': [
+    'HENIZA SANTÉ is in development. Santé Clínica, below, is the product under construction; it is not for sale yet.',
+    'HENIZA SANTÉ está en desarrollo. Santé Clínica, abajo, es el producto en construcción; aún no está a la venta.',
+  ],
+  'Integração de documentos e agenda para clínicas e estéticas.': [
+    'Document and scheduling integration for clinics and aesthetic practices.',
+    'Integración de documentos y agenda para clínicas y estéticas.',
+  ],
+  'Os três são um só: anamnese e documentos, agenda e boneco 3D na mesma plataforma.': [
+    'The three are one: anamnesis and documents, scheduling and the 3D figure on the same platform.',
+    'Los tres son uno solo: anamnesis y documentos, agenda y muñeco 3D en la misma plataforma.',
+  ],
+  'Anamnese e documentos': ['Anamnesis and documents', 'Anamnesis y documentos'],
+  Agenda: ['Scheduling', 'Agenda'],
+  'Fichas facial, corporal, pós-operatório e criolipólise, contrato, consentimento e histórico de atendimento da cliente.': [
+    'Facial, body, post-operative and cryolipolysis forms, contract, consent and the client’s care history.',
+    'Fichas facial, corporal, postoperatorio y criolipólisis, contrato, consentimiento e historial de atención de la clienta.',
+  ],
+  'Atendimentos com confirmação no WhatsApp por mensagem pronta, sem envio automático.': [
+    'Appointments confirmed on WhatsApp with a ready-made message, never sent automatically.',
+    'Atenciones con confirmación por WhatsApp con mensaje listo, sin envío automático.',
+  ],
+  'Boneco 3D': ['3D figure', 'Muñeco 3D'],
+  'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.': [
+    'Post-care evaluation with clickable regions, rotating to every side.',
+    'Evaluación post-atención con regiones clicables, girando hacia todos los lados.',
+  ],
+  'Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda': [
+    'HENIZA SANTÉ product • in development • not for sale yet',
+    'Producto HENIZA SANTÉ • en desarrollo • aún no está a la venta',
+  ],
   'Curso de gestão para clínicas de estética': ['Management course for aesthetic clinics', 'Curso de gestión para clínicas de estética'],
   'Gestão para Clínicas de Estética SANTÉ — do portão ao lixo: curso livre completo na HENIZA EDUCA, com chegada e acessibilidade, agenda, triagem e anamnese, consentimento, prontuário e LGPD, avaliação sem promessa, salas e fluxo limpo-sujo, biossegurança, esterilização, estoque e rastreabilidade, equipamentos, equipe e escopos, precificação e contratos, marketing ético, intercorrências, pós-atendimento, resíduos de saúde e PGRSS, licenças e indicadores. Prova final e certificado de conclusão — curso livre, sem diploma, sem habilitar procedimento e sem substituir responsável técnico, conselho profissional ou licença.': [
     'Management for Aesthetic Clinics SANTÉ — from the gate to the waste: complete open course at HENIZA EDUCA, with arrival and accessibility, scheduling, screening and anamnesis, consent, records and data protection, evaluation without promises, rooms and clean-dirty flow, biosafety, sterilization, stock and traceability, equipment, team and scopes, pricing and contracts, ethical marketing, complications, aftercare, health waste management, licenses and indicators. Final exam and completion certificate — open course, no diploma, does not qualify procedures and does not replace a technical lead, professional council or license.',
