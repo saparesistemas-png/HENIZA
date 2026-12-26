@@ -90,6 +90,7 @@ type AgendaRow = {
   id: string; nome: string; whatsapp: string; email: string | null;
   servico: string; data_hora: string; duracao_min: number; status: string;
   confirmacao_enviada_em: string | null; lembrete_enviado_em: string | null;
+  segmento?: string | null;
 };
 function quandoTexto(dataHora: string | Date): { data: string; hora: string; completo: string } {
   const q = new Date(dataHora);
@@ -144,12 +145,15 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
   );
   let email = false;
   if (!whatsapp && a.email && emailValido(a.email)) {
+    const beleza = a.segmento === 'beleza';
+    const marca = beleza ? 'Agenda Beleza HENIZA' : 'Estética Renata Frenhan';
+    const remarcar = beleza ? 'Se precisar remarcar, avise o estabelecimento pelo WhatsApp.' : 'Se precisar remarcar, avise no WhatsApp (12) 99668-9801.';
     email = await sendEmailTo(
       a.email,
-      tipo === 'confirmacao' ? 'Horário confirmado — Estética Renata Frenhan' : 'Lembrete do seu horário — Estética Renata Frenhan',
+      tipo === 'confirmacao' ? `Horário confirmado — ${marca}` : `Lembrete do seu horário — ${marca}`,
       tipo === 'confirmacao'
-        ? `Olá, ${primeiro}!\n\nSeu horário está confirmado: ${a.servico}, ${q.completo}.\n\nSe precisar remarcar, avise no WhatsApp (12) 99668-9801.\n\nEstética Renata Frenhan`
-        : `Olá, ${primeiro}!\n\nLembrete: seu atendimento de ${a.servico} é ${q.completo}.\n\nSe precisar remarcar, avise no WhatsApp (12) 99668-9801.\n\nEstética Renata Frenhan`,
+        ? `Olá, ${primeiro}!\n\nSeu horário está confirmado: ${a.servico}, ${q.completo}.\n\n${remarcar}\n\n${marca}`
+        : `Olá, ${primeiro}!\n\nLembrete: seu atendimento de ${a.servico} é ${q.completo}.\n\n${remarcar}\n\n${marca}`,
     );
   }
   return { whatsapp, email };
@@ -159,7 +163,7 @@ async function enviarLembretes(): Promise<{ enviados: number; semCanal: number; 
   // (Hobby), então cobre hoje à tarde e amanhã; a trava lembrete_enviado_em
   // impede duplicar se o cron/manual rodar de novo.
   const r = await query(
-    `SELECT id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em
+    `SELECT id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em, segmento
      FROM renata_anamnese_agenda
      WHERE status IN ('agendado','confirmado') AND lembrete_enviado_em IS NULL
        AND data_hora > now() + interval '1 hour' AND data_hora <= now() + interval '36 hours'
@@ -254,6 +258,7 @@ async function ensureSchema(): Promise<boolean> {
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS email TEXT');
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS confirmacao_enviada_em TIMESTAMPTZ');
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS lembrete_enviado_em TIMESTAMPTZ');
+      if (r) await query("ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS segmento TEXT NOT NULL DEFAULT 'sante'");
       return Boolean(r);
     })().catch(() => false);
   }
@@ -279,6 +284,11 @@ function cleanObj(raw: unknown, depth = 0): unknown {
 }
 
 const SERVICOS_AGENDA = ['Facial', 'Corporal', 'Criolipólise', 'Pós-operatório facial', 'Pós-operatório corporal', 'Avaliação', 'Outro'];
+// Agenda Beleza: somente agenda (cabeleireiros, manicures, barbearias e
+// afins), separada da Santé Clínica completa e sem anamnese. Os
+// agendamentos levam segmento='beleza' e não se misturam com os da
+// Renata (segmento='sante'). Em desenvolvimento, sem preço nem venda.
+const SERVICOS_BELEZA = ['Corte de cabelo', 'Escova / finalização', 'Coloração / mechas', 'Manicure', 'Pedicure', 'Unha em gel / alongamento', 'Barba', 'Corte + barba', 'Sobrancelha', 'Maquiagem', 'Depilação', 'Outro serviço de beleza'];
 function partesSP(d: Date) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
   const get = (t: string) => parts.find((x) => x.type === t)?.value || '';
@@ -576,13 +586,14 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const data = clean(req.query?.date, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return res.status(400).json({ ok: false, error: 'Informe a data.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const segmento = clean(req.query?.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
       const inicio = new Date(data + 'T00:00:00-03:00');
       const fim = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
       const r = await query(
         `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
-         WHERE status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
+         WHERE COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
          ORDER BY data_hora ASC LIMIT 100`,
-        [inicio.toISOString(), fim.toISOString()],
+        [inicio.toISOString(), fim.toISOString(), segmento],
       );
       if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       // Só horários ocupados, sem nome nem qualquer dado da cliente.
@@ -597,7 +608,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (action === 'agenda') {
-        const r = await query("SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em FROM renata_anamnese_agenda WHERE data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200");
+        const segmento = clean(req.query?.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
+        const r = await query("SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento FROM renata_anamnese_agenda WHERE COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200", [segmento]);
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, agenda: r.rows });
       }
@@ -658,7 +670,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const status = clean(body.status, 20);
       if (!['agendado', 'confirmado', 'cancelado', 'realizado'].includes(status)) return res.status(400).json({ ok: false, error: 'Situação inválida.' });
       const r = await query(
-        'UPDATE renata_anamnese_agenda SET status = $1, updated_at = now() WHERE id = $2 RETURNING id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em',
+        'UPDATE renata_anamnese_agenda SET status = $1, updated_at = now() WHERE id = $2 RETURNING id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em, segmento',
         [status, clean(body.id, 80)],
       );
       if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível atualizar agora. Tente de novo.' });
@@ -682,31 +694,32 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
     if (!servico) return res.status(400).json({ ok: false, error: 'Informe o serviço.' });
     if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Informe data e hora válidas.' });
-    const fichaId = clean(body.fichaId, 80) || null;
+    const segmento = clean(body.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
+    const fichaId = segmento === 'beleza' ? null : clean(body.fichaId, 80) || null;
     if (fichaId) {
       const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
       if (!existe || !existe.rows.length) return res.status(404).json({ ok: false, error: 'Ficha da cliente não encontrada.' });
     }
     const conflito = await query(
       `SELECT id FROM renata_anamnese_agenda
-       WHERE status IN ('solicitado','agendado','confirmado')
+       WHERE COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado')
          AND data_hora < $1::timestamptz + ($2::int * interval '1 minute')
          AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
        LIMIT 1`,
-      [quando.toISOString(), duracao],
+      [quando.toISOString(), duracao, segmento],
     );
     if (conflito && conflito.rows.length) return res.status(409).json({ ok: false, error: 'Já existe atendimento nesse horário. Escolha outro horário ou cancele o anterior.' });
     const email = clean(body.email, 160).toLowerCase();
     if (email && !emailValido(email)) return res.status(400).json({ ok: false, error: 'E-mail da cliente inválido. Confira ou deixe em branco.' });
     const id = crypto.randomUUID();
     const r = await query(
-      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'confirmado')`,
-      [id, fichaId, nome, whatsapp, email || null, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null],
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'confirmado',$10)`,
+      [id, fichaId, nome, whatsapp, email || null, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null, segmento],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
     const confirmacao = await avisarCliente(
-      { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null },
+      { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento },
       'confirmacao',
     );
     if (confirmacao.whatsapp || confirmacao.email) {
@@ -725,7 +738,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const quando = new Date(clean(body.dataHora, 40));
     if (nome.length < 3 || /\d/.test(nome)) return res.status(400).json({ ok: false, error: 'Informe seu nome.' });
     if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe seu WhatsApp válido com DDD.' });
-    if (!SERVICOS_AGENDA.includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
+    const segmento = clean(body.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
+    if (!(segmento === 'beleza' ? SERVICOS_BELEZA : SERVICOS_AGENDA).includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
     if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Escolha um horário livre.' });
     if (quando.getTime() <= Date.now()) return res.status(400).json({ ok: false, error: 'Esse horário já passou. Escolha outro.' });
     if (quando.getTime() > Date.now() + 60 * 24 * 60 * 60 * 1000) return res.status(400).json({ ok: false, error: 'Escolha uma data dentro dos próximos 60 dias.' });
@@ -733,25 +747,25 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (sp.diaSemana === 'Sun' || sp.minuto !== 0 || sp.hora < 8 || sp.hora > 18) return res.status(400).json({ ok: false, error: 'Horários de segunda a sábado, das 8h às 18h. Escolha um horário livre.' });
     const conflito = await query(
       `SELECT id FROM renata_anamnese_agenda
-       WHERE status IN ('solicitado','agendado','confirmado')
+       WHERE COALESCE(segmento,'sante') = $2 AND status IN ('solicitado','agendado','confirmado')
          AND data_hora < $1::timestamptz + interval '60 minutes'
          AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
        LIMIT 1`,
-      [quando.toISOString()],
+      [quando.toISOString(), segmento],
     );
     if (!conflito) return res.status(503).json({ ok: false, error: 'Não foi possível pedir agora. Tente de novo.' });
     if (conflito.rows.length) return res.status(409).json({ ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro horário livre.' });
     const email = clean(body.email, 160).toLowerCase();
     if (email && !emailValido(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido. Confira ou deixe em branco.' });
     const id = crypto.randomUUID();
-    const obs = ('Agendado pela cliente pelo site, confirmado automaticamente. ' + clean(body.observacoes, 400)).trim();
+    const obs = ((segmento === 'beleza' ? 'Agenda Beleza: agendado pela cliente pelo link, confirmado automaticamente. ' : 'Agendado pela cliente pelo site, confirmado automaticamente. ') + clean(body.observacoes, 400)).trim();
     const r = await query(
-      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status)
-       VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado')`,
-      [id, nome, whatsapp, email || null, servico, quando.toISOString(), obs],
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento)
+       VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado',$8)`,
+      [id, nome, whatsapp, email || null, servico, quando.toISOString(), obs, segmento],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
-    const linha: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: 60, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null };
+    const linha: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: 60, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento };
     const confirmacao = await avisarCliente(linha, 'confirmacao');
     if (confirmacao.whatsapp || confirmacao.email) {
       await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [id]);
@@ -759,8 +773,10 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     // A profissional é avisada na hora, sem precisar abrir a agenda.
     const q = quandoTexto(quando);
     await sendEmail(
-      'Novo horário confirmado na agenda',
-      `Novo agendamento confirmado automaticamente pelo site.\n\nCliente: ${nome}\nWhatsApp: ${whatsapp}${email ? `\nE-mail: ${email}` : ''}\nServiço: ${servico}\nQuando: ${q.completo}\n\nPara ver ou cancelar: https://anamnese.heniza.com/?renata=1\n\nEstética Renata Frenhan`,
+      segmento === 'beleza' ? 'Agenda Beleza: novo horário confirmado' : 'Novo horário confirmado na agenda',
+      segmento === 'beleza'
+        ? `Novo agendamento da Agenda Beleza (piloto HENIZA, separado da agenda Santé Clínica), confirmado automaticamente pelo link.\n\nCliente: ${nome}\nWhatsApp: ${whatsapp}${email ? `\nE-mail: ${email}` : ''}\nServiço: ${servico}\nQuando: ${q.completo}\n\nPara ver ou cancelar: https://anamnese.heniza.com/?renata=1&beleza=1\n\nAgenda Beleza HENIZA`
+        : `Novo agendamento confirmado automaticamente pelo site.\n\nCliente: ${nome}\nWhatsApp: ${whatsapp}${email ? `\nE-mail: ${email}` : ''}\nServiço: ${servico}\nQuando: ${q.completo}\n\nPara ver ou cancelar: https://anamnese.heniza.com/?renata=1\n\nEstética Renata Frenhan`,
     );
     return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao });
   }

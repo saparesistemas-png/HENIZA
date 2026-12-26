@@ -342,10 +342,20 @@ const DICT2: Record<string, [string, string]> = {
     'Facial, body, post-operative and cryolipolysis forms, contract, consent and the client’s care history.',
     'Fichas facial, corporal, postoperatorio y criolipólisis, contrato, consentimiento e historial de atención de la clienta.',
   ],
-  'Atendimentos com confirmação no WhatsApp por mensagem pronta, sem envio automático.': [
-    'Appointments confirmed on WhatsApp with a ready-made message, never sent automatically.',
-    'Atenciones con confirmación por WhatsApp con mensaje listo, sin envío automático.',
+  'Cliente agenda pelo link e o horário livre já entra confirmado, com confirmação e lembrete automáticos.': [
+    'The client books through the link and a free slot is confirmed right away, with automatic confirmation and reminder.',
+    'La clienta agenda por el enlace y el horario libre ya entra confirmado, con confirmación y recordatorio automáticos.',
   ],
+  'Agenda Beleza': ['Beauty Scheduling', 'Agenda Belleza'],
+  'Somente agenda para cabeleireiros, manicures, barbearias e afins — separada da Santé Clínica completa, sem anamnese.': [
+    'Scheduling only, for hairdressers, manicurists, barbershops and the like — separate from the full Santé Clínica, with no anamnesis.',
+    'Solo agenda para peluqueros, manicuristas, barberías y afines — separada de la Santé Clínica completa, sin anamnesis.',
+  ],
+  'A cliente agenda pelo link, o horário livre já entra confirmado e a confirmação e o lembrete vão automáticos.': [
+    'The client books through the link, a free slot is confirmed right away, and confirmation and reminder go out automatically.',
+    'La clienta agenda por el enlace, el horario libre ya entra confirmado y la confirmación y el recordatorio van automáticos.',
+  ],
+  'Ver a Agenda Beleza': ['See Beauty Scheduling', 'Ver la Agenda Belleza'],
   'Boneco 3D': ['3D figure', 'Muñeco 3D'],
   'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.': [
     'Post-care evaluation with clickable regions, rotating to every side.',
