@@ -370,6 +370,9 @@
       btn.disabled = false; btn.textContent = 'Salvar avaliação';
     };
     trocarArea(area); historico();
+    let redesenho=null;
+    window.addEventListener('resize',()=>{clearTimeout(redesenho);redesenho=setTimeout(()=>{if(v)v.desenhar()},200)});
+    requestAnimationFrame(()=>{if(v)v.desenhar()});
   }
   window.Avaliacao = { montar, resumo, tabelaMedidas };
 })();

@@ -1368,3 +1368,17 @@ boneco se uma ficha já estiver aberta) e no topo da ficha aberta
 `public/avaliacao.js` nem no servidor: a avaliação continua só da
 profissional, dentro da ficha, com senha.
 — Hênio, 26/12/2026
+
+### Anamnese: boneco 3D não abria — correção (26/12/2026)
+Heninho, o Tael disse "Boneco 3d nao abre". Causa: o botão do painel
+só rolava até a lista de fichas (sem ficha aberta, nada abria) e,
+dentro da ficha, o boneco ficava enterrado depois da conduta, longe
+do botão. Correção em `public/anamnese.html` + `public/avaliacao.js`:
+(1) botão do painel abre o boneco 3D na hora (prévia; salvar continua
+só dentro da ficha da cliente); (2) dentro da ficha, o boneco subiu
+para logo abaixo do botão, no topo; (3) toque redesenha o canvas e
+ele redesenha ao girar/redimensionar a tela; (4) se o script do
+boneco não carregar, aparece aviso honesto em vez de botão morto, e
+o script ganhou versão nova para sair do cache. Avaliação continua
+só da profissional, com senha.
+— Hênio, 26/12/2026
