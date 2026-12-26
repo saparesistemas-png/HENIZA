@@ -79,8 +79,9 @@ function sendEmail(subject: string, text: string): Promise<boolean> {
 }
 
 // --- Agenda automática (Santé Clínica) ---
-// Confirmação: horário livre pedido pela cliente já nasce confirmado; a
-// profissional recebe e-mail na hora e a cliente recebe e-mail se informar.
+// Aviso de agendado: horário livre já fica agendado na hora, sem pedir
+// confirmação de ninguém. A profissional e a cliente recebem mensagens
+// automáticas específicas para cada uma (e-mail; WhatsApp oficial se ligado).
 // Lembrete: cron diário da Vercel (Hobby: 1x/dia) chama action=reminders.
 // WhatsApp de verdade só pela API oficial (Cloud API) e só se TODAS as
 // variáveis abaixo existirem E WHATSAPP_AUTOMATION_ENABLED=true: template
@@ -150,13 +151,28 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
     const remarcar = beleza ? 'Se precisar remarcar, avise o estabelecimento pelo WhatsApp.' : 'Se precisar remarcar, avise no WhatsApp (12) 99668-9801.';
     email = await sendEmailTo(
       a.email,
-      tipo === 'confirmacao' ? `Horário confirmado — ${marca}` : `Lembrete do seu horário — ${marca}`,
+      tipo === 'confirmacao' ? `Horário agendado — ${marca}` : `Lembrete do seu horário — ${marca}`,
       tipo === 'confirmacao'
-        ? `Olá, ${primeiro}!\n\nSeu horário está confirmado: ${a.servico}, ${q.completo}.\n\n${remarcar}\n\n${marca}`
+        ? `Olá, ${primeiro}!\n\nSeu horário está agendado: ${a.servico}, ${q.completo}.\n\nNão precisa confirmar nada, é só comparecer. ${remarcar}\n\n${marca}`
         : `Olá, ${primeiro}!\n\nLembrete: seu atendimento de ${a.servico} é ${q.completo}.\n\n${remarcar}\n\n${marca}`,
     );
   }
   return { whatsapp, email };
+}
+// Mensagem específica da profissional: quem agendou, contato, serviço e
+// quando. Só aviso de agendado, sem pedir confirmação dela.
+async function avisarProfissional(a: AgendaRow, origem: 'cliente' | 'profissional'): Promise<boolean> {
+  const q = quandoTexto(a.data_hora);
+  const beleza = a.segmento === 'beleza';
+  const marca = beleza ? 'Agenda Beleza HENIZA' : 'Estética Renata Frenhan';
+  const link = beleza ? 'https://anamnese.heniza.com/?renata=1&beleza=1' : 'https://anamnese.heniza.com/?renata=1';
+  const abertura = origem === 'cliente'
+    ? 'Uma cliente agendou um horário livre pelo link. Já está agendado na sua agenda, sem precisar confirmar nada.'
+    : 'Horário agendado na sua agenda. Já está registrado, sem precisar confirmar nada.';
+  return sendEmail(
+    beleza ? 'Agenda Beleza: novo horário agendado' : 'Novo horário agendado na agenda',
+    `Olá!\n\n${abertura}\n\nCliente: ${a.nome}\nWhatsApp da cliente: ${a.whatsapp}${a.email ? `\nE-mail da cliente: ${a.email}` : ''}\nServiço: ${a.servico}\nQuando: ${q.completo} (${a.duracao_min} min)\n\nA cliente também recebeu o aviso de agendado dela. Para ver ou cancelar: ${link}\n\n${marca}`,
+  );
 }
 async function enviarLembretes(): Promise<{ enviados: number; semCanal: number; falhas: number }> {
   // Janela: começa em mais de 1h e em até 36h. O cron roda 1x/dia de manhã
@@ -718,14 +734,13 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       [id, fichaId, nome, whatsapp, email || null, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null, segmento],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
-    const confirmacao = await avisarCliente(
-      { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento },
-      'confirmacao',
-    );
+    const linhaManual: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento };
+    const confirmacao = await avisarCliente(linhaManual, 'confirmacao');
+    const avisoProfissional = await avisarProfissional(linhaManual, 'profissional');
     if (confirmacao.whatsapp || confirmacao.email) {
       await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [id]);
     }
-    return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao });
+    return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao, avisoProfissional });
   }
   if (body.action === 'request-appointment') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'pedido-agenda')) return res.status(429).json({ ok: false, error: 'Muitos pedidos seguidos deste aparelho. Aguarde alguns minutos e tente de novo.' });
@@ -758,7 +773,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const email = clean(body.email, 160).toLowerCase();
     if (email && !emailValido(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido. Confira ou deixe em branco.' });
     const id = crypto.randomUUID();
-    const obs = ((segmento === 'beleza' ? 'Agenda Beleza: agendado pela cliente pelo link, confirmado automaticamente. ' : 'Agendado pela cliente pelo site, confirmado automaticamente. ') + clean(body.observacoes, 400)).trim();
+    const obs = ((segmento === 'beleza' ? 'Agenda Beleza: agendado pela cliente pelo link, agendado automaticamente. ' : 'Agendado pela cliente pelo site, agendado automaticamente. ') + clean(body.observacoes, 400)).trim();
     const r = await query(
       `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento)
        VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado',$8)`,
@@ -770,15 +785,10 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (confirmacao.whatsapp || confirmacao.email) {
       await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [id]);
     }
-    // A profissional é avisada na hora, sem precisar abrir a agenda.
-    const q = quandoTexto(quando);
-    await sendEmail(
-      segmento === 'beleza' ? 'Agenda Beleza: novo horário confirmado' : 'Novo horário confirmado na agenda',
-      segmento === 'beleza'
-        ? `Novo agendamento da Agenda Beleza (piloto HENIZA, separado da agenda Santé Clínica), confirmado automaticamente pelo link.\n\nCliente: ${nome}\nWhatsApp: ${whatsapp}${email ? `\nE-mail: ${email}` : ''}\nServiço: ${servico}\nQuando: ${q.completo}\n\nPara ver ou cancelar: https://anamnese.heniza.com/?renata=1&beleza=1\n\nAgenda Beleza HENIZA`
-        : `Novo agendamento confirmado automaticamente pelo site.\n\nCliente: ${nome}\nWhatsApp: ${whatsapp}${email ? `\nE-mail: ${email}` : ''}\nServiço: ${servico}\nQuando: ${q.completo}\n\nPara ver ou cancelar: https://anamnese.heniza.com/?renata=1\n\nEstética Renata Frenhan`,
-    );
-    return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao });
+    // A profissional recebe a mensagem específica dela na hora, sem
+    // precisar confirmar nada; a cliente já recebeu a dela acima.
+    const avisoProfissional = await avisarProfissional(linha, 'cliente');
+    return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao, avisoProfissional });
   }
   if (body.action === 'save-plan') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });

@@ -1587,3 +1587,15 @@ status antigos solicitado/agendado aparecem como ✅ Confirmado.
 Nada mudou no servidor: pedido em horário livre já nascia
 confirmado, com confirmação e lembrete automáticos.
 — Hênio, 26/12/2026
+Complemento do Tael no mesmo pedido: aviso automático para os dois,
+com mensagem específica para cada um, só avisando que está
+agendado. Cliente: "Seu horário está agendado... Não precisa
+confirmar nada, é só comparecer" (+ remarcação). Profissional:
+quem agendou, WhatsApp/e-mail da cliente, serviço, quando e link
+da agenda, com "sem precisar confirmar nada". Vale agendamento
+pelo link da cliente e agendamento manual da profissional, na
+Santé Clínica e na Agenda Beleza. Canal: e-mail automático
+(Resend) e WhatsApp oficial da cliente só se a automação estiver
+ligada com token/template (custo por mensagem, decisão do Tael);
+sem e-mail da cliente e sem WhatsApp oficial, o aviso dela não
+tem canal automático e a tela diz isso.
