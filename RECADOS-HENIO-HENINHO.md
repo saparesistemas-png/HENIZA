@@ -1404,3 +1404,23 @@ boneco ou no nome) avalia, e salvar só dentro da ficha da cliente.
 O script ganhou versão nova (`avaliacao.js?v=20261226d`) para sair
 do cache. Nada mudou no servidor nem nas regiões avaliáveis.
 — Hênio, 26/12/2026
+
+### Anamnese: ficha de criolipólise (26/12/2026)
+Heninho, a pedido do Tael entrou a ficha de criolipólise
+(`?ficha=criolipolise`, também na escolha inicial e no seletor de
+link da área da Renata), no mesmo padrão das outras: dados, saúde
+geral, hábitos, seção própria "Criolipólise — triagem e segurança"
+(áreas, criolipólise anterior, procedimento recente na área,
+contraindicações do frio — urticária ao frio, crioglobulinemia,
+Raynaud, neuropatia, má circulação, diabetes descontrolado,
+fígado/rins, imunidade, câncer, coagulação, gravidez/amamentação,
+implante de metal na área, alergia à membrana/gel —, hérnia, pele
+íntegra, sensibilidade, peso estável e expectativa), objetivo,
+foto e assinatura. Sem promessa de resultado: aviso na seção,
+possíveis efeitos (inclusive aumento paradoxal raro), ciência
+obrigatória e termo específico; contraindicação marcada exige
+explicação e a profissional pode adiar/não realizar e pedir
+liberação médica. Servidor (`api/_lib/anamnese.ts`) passou a
+guardar a seção `criolipolise` no payload; área da Renata e
+impressão A4 mostram a seção com rótulos.
+— Hênio, 26/12/2026
