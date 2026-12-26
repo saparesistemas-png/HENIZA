@@ -1424,3 +1424,41 @@ liberação médica. Servidor (`api/_lib/anamnese.ts`) passou a
 guardar a seção `criolipolise` no payload; área da Renata e
 impressão A4 mostram a seção com rótulos.
 — Hênio, 26/12/2026
+
+### Anamnese: contrato e consentimento da criolipólise (26/12/2026)
+Heninho, a pedido do Tael ("Crie tb o contrato de prestação de
+serviço e termos de consentimento"), a ficha de criolipólise ganhou
+a seção "6. Contrato de prestação de serviço e termo de
+consentimento — criolipólise", antes da assinatura (que vira 7 só
+nessa ficha; nas outras a seção fica desligada). Campos em branco
+para preencher com a profissional — prestadora/empresa, CPF/CNPJ,
+endereço, profissional e registro, área/serviço, sessões, valor,
+pagamento, validade, antecedência e regra de cancelamento — sem
+inventar dado de profissional nem de empresa. Contrato em
+linguagem simples: objeto, sem promessa de resultado, avaliação/
+segurança, informações verdadeiras, valor, cancelamento/falta,
+desistência, cuidados, dados/fotos (LGPD) e cópia. Consentimento
+separado com riscos e contraindicações do frio, foto de
+acompanhamento opcional e dois aceites obrigatórios (contrato e
+consentimento), validados no envio junto dos campos principais.
+Servidor guarda a seção `contrato` no payload (entra no hash de
+integridade); área da Renata e impressão A4 mostram a seção com
+rótulos. Limite honesto: modelo simples, não é parecer jurídico —
+vale revisão de advogado antes de usar como contrato definitivo.
+— Hênio, 26/12/2026
+
+### Anamnese: histórico por nome + dados obrigatórios conferidos (26/12/2026)
+Heninho, a pedido do Tael, junto do contrato: (1) área da Renata
+ganhou "Histórico de atendimento" com busca pelo nome da cliente
+(também CPF/protocolo, sem acento) e, ao abrir a ficha, bloco
+"Histórico de atendimento — <nome>" listando as outras fichas da
+mesma cliente (mesmo CPF ou mesmo nome); lista do servidor passou
+a trazer o CPF só na área logada. (2) Nome completo, CPF, endereço
+e telefone/WhatsApp obrigatórios em todas as fichas, com
+conferência em tempo real ao digitar: nome e sobrenome sem
+números, CPF formatado e validado pelo dígito verificador,
+telefone com DDD formatado, endereço com número. Aviso honesto na
+tela: não consulta Receita nem base externa — confirma que o CPF
+é válido, não de quem ele é. Servidor repete as validações no
+envio. Fichas antigas sem CPF/endereço seguem legíveis.
+— Hênio, 26/12/2026
