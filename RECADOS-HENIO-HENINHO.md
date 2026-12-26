@@ -1640,3 +1640,27 @@ uma só entra à venda depois de **revisor real nomeado da área**.
 **Sem preço e sem promessa de venda.** Mexi na seção do curso na
 Santé, na home da EDUCA, nos metadados do curso e no i18n EN/ES.
 — Hênio, 26/12/2026
+
+### Trilhas Santé funcionando, não só apresentação (26/12/2026)
+Heninho, o Tael mandou deixar pronto: cada profissão agora tem
+**ficha própria, agenda e documentos funcionando** no mesmo motor
+da anamnese — beleza, médicos, odonto, psicologia, fisioterapia,
+fonoaudiologia, terapia ocupacional, nutrição, terapias, podologia
+e personal (estética já rodava). Ficha: `?ficha=<profissão>` com
+dados obrigatórios conferidos, saúde geral, triagem própria da
+profissão, objetivo, consentimento e assinatura; agenda:
+`?agendar=<profissão>` com horário livre já confirmado e aviso
+automático, segmento próprio no banco sem misturar com a Renata.
+Catálogo na Santé ganhou "Abrir a ficha" e "Abrir a agenda" em cada
+cartão. **Sem preço, sem promessa de venda, sem diagnosticar**;
+cada trilha só vende depois de **revisor real nomeado da área** e
+da separação por clínica/profissional (login e link próprios).
+— Hênio, 26/12/2026
+
+Complemento do Tael: **catálogo público de profissionais** em
+`anamnese.heniza.com/?catalogo=1` — profissional se cadastra em
+`?cadastrar=1` (nome, especialidade, cidade, WhatsApp, registro,
+com consentimento para publicar) e o cliente procura por nome,
+especialidade ou cidade e agenda direto com ele. Tabela nova
+`renata_anamnese_profissionais`; listagem pública só com nome,
+especialidade, cidade e sobre (e-mail não aparece).
