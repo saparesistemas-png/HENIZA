@@ -315,12 +315,12 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ ok: false, error: 'O arquivo da autorização é grande demais ou não é foto/PDF.' });
   }
 
-  // Fotos opcionais (produtos faciais, medicamentos, suplementos): JPEG
+  // Fotos opcionais (protetor solar, produtos faciais, medicamentos, suplementos): JPEG
   // comprimido no aparelho, guardadas fora do payload de texto.
   const fotosBrutas = (body.fotos || {}) as Record<string, unknown>;
   const fotos: Record<string, { legenda: string; foto: string }[]> = {};
   let fotosTotal = 0;
-  for (const grupo of ['produtos', 'medicamentos', 'suplementos']) {
+  for (const grupo of ['protetor', 'produtos', 'medicamentos', 'suplementos']) {
     const itens = Array.isArray(fotosBrutas[grupo]) ? (fotosBrutas[grupo] as unknown[]).slice(0, 10) : [];
     fotos[grupo] = [];
     for (const item of itens) {
