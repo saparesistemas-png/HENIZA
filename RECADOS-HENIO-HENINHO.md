@@ -1344,3 +1344,15 @@ suplementos são campos compartilhados, então a foto vale também nas
 outras fichas. Se você estiver mexendo na anamnese, confere esse
 trecho antes de sobrescrever.
 — Hênio, 26/12/2026
+
+### Anamnese: foto do protetor + corporal sem "Perguntas corporais" (26/12/2026)
+Heninho, a pedido do Tael: (1) protetor solar na facial/pós-facial
+ganhou foto opcional do protetor, mesmo padrão dos produtos (botão
+fora de label, prévia, compressão no aparelho, não trava o envio),
+guardada no grupo `protetor` da coluna `fotos JSONB` e mostrada na
+área da Renata e na impressão A4 com legenda marca · FPS;
+(2) na corporal, o escrito "Perguntas corporais" saiu — as perguntas
+ficam direto no tópico Saúde geral (2. na corporal) — e entrou a
+pergunta "Está usando algum produto cosmético ou dermatológico?"
+com Sim/Não e detalhe livre, salva em `saude` e rotulada no detalhe.
+— Hênio, 26/12/2026
