@@ -1382,3 +1382,15 @@ boneco não carregar, aparece aviso honesto em vez de botão morto, e
 o script ganhou versão nova para sair do cache. Avaliação continua
 só da profissional, com senha.
 — Hênio, 26/12/2026
+
+### Anamnese: boneco 3D mais realista (26/12/2026)
+Heninho, o Tael pediu "Melhore o boneco, deixe mais realista, esta
+muito feio". O modelo de `public/avaliacao.js` foi refeito no
+desenho: cabelo comprido com fios e repartido, orelhas, olhos com
+íris/pupila/brilho e pálpebra, sobrancelhas arqueadas, lábios em
+dois tons, blush, luz suave com brilho e contorno, fundo de estúdio
+com sombra, blusa no colo e roupa esportiva (top + short) no corpo,
+com cabelo atrás e coque. Gira para todos os lados e as regiões
+continuam clicáveis/avaliáveis do mesmo jeito. Limite honesto: é
+desenho 3D em canvas, mais realista que o anterior, não é foto.
+— Hênio, 26/12/2026

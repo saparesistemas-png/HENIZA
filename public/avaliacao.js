@@ -81,9 +81,9 @@
 
   function modeloFace() {
     const q = [];
-    const SKIN = [228, 190, 165], HAIR = [88, 62, 50];
+    const SKIN = [233, 194, 169], HAIR = [92, 60, 44];
     const side = (x) => (x < 0 ? 'd' : 'e'); // direita da cliente = esquerda de quem olha
-    const head = [[1.3, .02, .02, .02], [1.22, .45, .42, .5], [1.0, .74, .66, .82], [.65, .88, .8, .95], [.3, .9, .82, .94], [.05, .89, .82, .86], [-.3, .82, .8, .7], [-.6, .68, .74, .5], [-.85, .46, .66, .28], [-1.0, .24, .52, .1], [-1.06, .02, .4, .02]];
+    const head = [[1.3, .02, .02, .02], [1.22, .45, .42, .5], [1.0, .74, .66, .82], [.65, .88, .8, .95], [.3, .9, .82, .94], [.05, .89, .82, .86], [-.3, .82, .8, .7], [-.6, .68, .74, .5], [-.85, .52, .66, .3], [-1.0, .3, .54, .14], [-1.08, .03, .42, .03]];
     const bump = (x, y, c) => {
       if (c <= 0) return 0;
       let z = 0;
@@ -97,9 +97,18 @@
       z += .04 * g(y, -.08, .18) * (g(x, -.55, .2) + g(x, .55, .2));
       return z * Math.min(1, c * 2);
     };
+    // cabelo comprido atrás e dos lados, até os ombros
+    loft(q, [[1.28, .3, .1, .34, 0, -.1], [1.05, .86, .16, .78, 0, -.14], [.5, .99, .18, .86, 0, -.16], [-.2, 1.02, .18, .82, 0, -.18], [-.9, 1.0, .16, .76, 0, -.2], [-1.6, .98, .14, .68, 0, -.22], [-2.15, .9, .1, .55, 0, -.24], [-2.35, .62, .06, .4, 0, -.24]], 56, 72, (x, y, z, t) => {
+      const fio = .84 + .26 * Math.abs(Math.sin(t * 38 + y * 2.2));
+      return { cor: HAIR.map((v) => v * fio), spec: .32 };
+    });
     loft(q, head, 120, 128, (x, y, z, t) => {
       const ax = Math.abs(x), at = Math.abs(t);
-      if (y > .86 || at > 1.95 || (at > 1.5 && y > .2) || (y > .7 && ax > .52)) return { cor: HAIR };
+      const linhaCabelo = .98 - .34 * Math.pow(Math.min(1, ax / .9), 2);
+      if (y > linhaCabelo || at > 2.0 || (at > 1.45 && y > -.1)) {
+        const fio = (ax < .03 && y > .8 ? .55 : .84 + .26 * Math.abs(Math.sin(t * 42 + y * 3)));
+        return { cor: HAIR.map((v) => v * fio), spec: .32 };
+      }
       let reg;
       if ((at > 1.05 && y > .05) || (y > .03 && ax >= .62)) reg = 'tempora_' + side(x);
       else if (y > .42) reg = ax < .14 && y < .56 ? 'glabela' : 'testa';
@@ -109,23 +118,52 @@
       else if (ax < .3 && y <= -.66) reg = 'queixo';
       else if (y < -.5 || (at > 1.05 && y < -.2)) reg = 'mandibula_' + side(x);
       else reg = 'bochecha_' + side(x);
-      let cor = SKIN;
-      const olho = ((ax - .33) / .15) ** 2 + ((y - .17) / .055) ** 2;
-      if (olho < 1) cor = ((ax - .33) / .05) ** 2 + ((y - .17) / .05) ** 2 < 1 ? [72, 48, 38] : [244, 240, 236];
-      else if (((ax - .34) / .21) ** 2 + ((y - .36 + .5 * (ax - .34) ** 2) / .033) ** 2 < 1) cor = [120, 88, 70];
-      else if ((x / .24) ** 2 + ((y + .48) / .085) ** 2 < 1) cor = [193, 108, 108];
-      return { reg, cor };
+      let cor = SKIN, spec = .12;
+      // blush suave nas maçãs e sombra leve sob os olhos
+      const blush = g(ax, .54, .2) * g(y, -.14, .16);
+      cor = cor.map((v, i) => v * (1 - .1 * blush) + [226, 138, 128][i] * .1 * blush);
+      const olho = ((ax - .33) / .155) ** 2 + ((y - .17) / .058) ** 2;
+      const iris = ((ax - .33) / .056) ** 2 + ((y - .17) / .056) ** 2;
+      const pupila = ((ax - .33) / .025) ** 2 + ((y - .17) / .025) ** 2;
+      const brilhoOlho = ((ax - .315) / .012) ** 2 + ((y - .19) / .012) ** 2;
+      const palpebra = ((ax - .33) / .165) ** 2 + ((y - .19) / .065) ** 2;
+      const sobrancelhaY = .36 + .06 * (1 - Math.pow(Math.min(1, Math.abs(ax - .36) / .24), 2));
+      if (brilhoOlho < 1) { cor = [255, 255, 255]; spec = .7; }
+      else if (pupila < 1) { cor = [24, 16, 14]; spec = .6; }
+      else if (iris < 1) { cor = [96, 58, 36]; spec = .55; }
+      else if (olho < 1) { cor = [248, 244, 240]; spec = .45; }
+      else if (palpebra < 1 && y > .17) cor = [92, 64, 52];
+      else if (Math.abs(y - sobrancelhaY) < .019 * (1 - .5 * Math.abs(ax - .36) / .24) && ax > .14 && ax < .6) cor = [112, 78, 58];
+      else if (((ax - .075) / .028) ** 2 + ((y + .245) / .02) ** 2 < 1) cor = [150, 104, 88];
+      else if (ax < .23 && Math.abs(y + .475) < .007) { cor = [140, 72, 74]; spec = .3; }
+      else if ((x / .23) ** 2 + ((y + .442) / .038) ** 2 < 1) { cor = [186, 96, 102]; spec = .42; }
+      else if ((x / .215) ** 2 + ((y + .512) / .048) ** 2 < 1) { cor = [205, 122, 124]; spec = .45; }
+      return { reg, cor, spec };
     }, bump);
-    loft(q, [[-.5, .42, .3, .42, 0, -.08], [-1.1, .39, .36, .4, 0, -.06], [-1.6, .43, .4, .42, 0, -.06], [-1.82, .6, .42, .46, 0, -.08]], 24, 64, () => ({ reg: 'pescoco', cor: SKIN }));
-    loft(q, [[-1.8, .59, .42, .46, 0, -.08], [-2.0, 1.05, .5, .55, 0, -.1], [-2.2, 1.45, .6, .58, 0, -.1], [-2.65, 1.62, .66, .6, 0, -.1]], 24, 80, () => ({ reg: 'colo', cor: SKIN }));
+    [-1, 1].forEach((s) => loft(q, [[.3, .05, .1, .1, s * .9, -.02], [.08, .1, .17, .17, s * .93, -.02], [-.18, .09, .15, .15, s * .92, -.02], [-.34, .04, .08, .08, s * .9, -.02]], 14, 24, () => ({ reg: 'tempora_' + side(s), cor: SKIN.map((v) => v * .94), spec: .1 })));
+    loft(q, [[-.55, .44, .34, .44, 0, -.08], [-1.05, .42, .38, .42, 0, -.06], [-1.45, .46, .42, .44, 0, -.06], [-1.68, .62, .44, .48, 0, -.08]], 24, 64, () => ({ reg: 'pescoco', cor: SKIN.map((v) => v * .96), spec: .1 }));
+    loft(q, [[-1.66, .61, .44, .48, 0, -.08], [-1.88, 1.08, .52, .57, 0, -.1], [-2.1, 1.46, .62, .6, 0, -.1], [-2.65, 1.62, .66, .6, 0, -.1]], 28, 80, (x, y) => {
+      if (y < -2.14) return { reg: 'colo', cor: [15, 118, 112], spec: .06 };
+      if (y < -2.06) return { reg: 'colo', cor: [217, 179, 108], spec: .15 };
+      return { reg: 'colo', cor: SKIN, spec: .1 };
+    });
     return { q, cy: -.6, alt: 4.1, larg: 3.4 };
   }
 
   function modeloCorpo() {
     const q = [];
-    const SKIN = [228, 190, 165], TOP = [196, 160, 140], HAIR = [88, 62, 50];
+    const SKIN = [233, 194, 169], TOP = [196, 160, 140], HAIR = [92, 60, 44], ROUPA = [15, 118, 112], ROUPA2 = [10, 74, 84];
     const side = (x) => (x < 0 ? 'd' : 'e');
-    loft(q, [[7.85, .02, .02, .02], [7.72, .25, .25, .28], [7.45, .34, .34, .36], [7.15, .31, .33, .3], [6.92, .2, .27, .18], [6.82, .02, .14, .02]], 18, 30, (x, y, z, t) => ({ cor: y > 7.6 || Math.abs(t) > 1.7 ? HAIR : SKIN }));
+    // cabelo comprido atrás + coque
+    loft(q, [[7.8, .3, .06, .34, 0, -.08], [7.3, .42, .08, .42, 0, -.12], [6.8, .46, .08, .4, 0, -.16], [6.3, .44, .06, .36, 0, -.18], [5.95, .34, .04, .28, 0, -.18]], 30, 36, (x, y, z, t) => ({ cor: HAIR.map((v) => v * (.82 + .3 * Math.abs(Math.sin(t * 22 + y * 2)))), spec: .3 }));
+    loft(q, [[7.94, .03, .03, .03, 0, -.2], [7.84, .16, .15, .17, 0, -.22], [7.68, .18, .17, .19, 0, -.22], [7.56, .04, .04, .04, 0, -.2]], 12, 24, () => ({ cor: HAIR, spec: .3 }));
+    loft(q, [[7.85, .02, .02, .02], [7.72, .25, .25, .28], [7.45, .34, .34, .36], [7.15, .31, .33, .3], [6.92, .2, .27, .18], [6.82, .02, .14, .02]], 26, 40, (x, y, z, t) => {
+      const ax = Math.abs(x);
+      if (y > 7.52 - .18 * Math.pow(Math.min(1, ax / .34), 2) || Math.abs(t) > 1.75) return { cor: HAIR.map((v) => v * (.82 + .3 * Math.abs(Math.sin(t * 24)))), spec: .3 };
+      if (((ax - .12) / .035) ** 2 + ((y - 7.32) / .02) ** 2 < 1) return { cor: [40, 26, 22], spec: .5 };
+      if ((x / .07) ** 2 + ((y - 7.08) / .025) ** 2 < 1) return { cor: [196, 110, 112], spec: .4 };
+      return { cor: SKIN, spec: .12 };
+    });
     loft(q, [[7.05, .17, .16, .18], [6.55, .18, .17, .2]], 4, 20, () => ({ cor: SKIN }));
     const torso = [[6.6, .2, .18, .22], [6.42, .72, .27, .32], [6.22, .92, .33, .36], [5.8, .74, .4, .36], [5.45, .62, .36, .32], [5.15, .56, .34, .3], [4.75, .66, .37, .36], [4.35, .8, .38, .46], [4.0, .82, .34, .46], [3.75, .7, .26, .34]];
     loft(q, torso, 58, 64, (x, y, z, t) => {
@@ -136,7 +174,12 @@
       else if (y >= 4.45) reg = lado ? 'flancos' : (costas ? 'dorso' : 'abd_inf');
       else reg = costas && !lado ? 'gluteos' : 'quadril';
       const umbigo = !costas && (x / .045) ** 2 + ((y - 4.95) / .05) ** 2 < 1;
-      return { reg, cor: umbigo ? TOP : SKIN };
+      // top esportivo e short: roupa de verdade, região continua avaliável
+      if (y >= 5.52 && y <= 6.2) return { reg, cor: ROUPA, spec: .06 };
+      if (y > 6.2 && Math.abs(x) > .34 && Math.abs(x) < .62 && !costas) return { reg, cor: ROUPA, spec: .06 };
+      if (y >= 5.44 && y < 5.52) return { reg, cor: [217, 179, 108], spec: .12 };
+      if (y <= 4.62) return { reg, cor: ROUPA2, spec: .06 };
+      return { reg, cor: umbigo ? TOP : SKIN, spec: .12 };
     }, (x, y, c) => {
       if (c > 0) return .17 * g(y, 5.78, .17) * (g(x, -.3, .2) + g(x, .3, .2)) * c;
       return -.14 * g(y, 4.15, .24) * (g(x, -.32, .26) + g(x, .32, .26)) * -c;
@@ -151,7 +194,7 @@
         else if (y > 3.35 && fora) reg = 'culote';
         else if (y > 2.4) reg = 'coxa_' + lado;
         else if (y < 1.85 && y > .75) reg = 'pant_' + lado;
-        return { reg, cor: SKIN };
+        return { reg, cor: y > 3.9 ? ROUPA2 : SKIN, spec: y > 3.9 ? .06 : .12 };
       });
       loft(q, [[.2, .11, .2, .1, s * .4, .03], [.02, .14, .46, .13, s * .41, .03], [-.04, .02, .3, .02, s * .41, .03]], 4, 18, () => ({ cor: SKIN }));
       // braços
@@ -169,6 +212,11 @@
       if (W !== Math.round(cssW * dpr)) { W = canvas.width = Math.round(cssW * dpr); H = canvas.height = Math.round(cssH * dpr); canvas.style.height = cssH + 'px'; }
       const esc3 = Math.min(W / modelo.larg, H / modelo.alt), cos = Math.cos(yaw), sin = Math.sin(yaw);
       ctx.clearRect(0, 0, W, H);
+      const fundo = ctx.createRadialGradient(W / 2, H * .38, 10, W / 2, H * .45, W * .75);
+      fundo.addColorStop(0, '#ffffff'); fundo.addColorStop(.65, '#e6f7f3'); fundo.addColorStop(1, '#c8ece5');
+      ctx.fillStyle = fundo; ctx.fillRect(0, 0, W, H);
+      ctx.fillStyle = 'rgba(8,51,68,.16)';
+      ctx.beginPath(); ctx.ellipse(W / 2, H * .965, W * .3, H * .022, 0, 0, Math.PI * 2); ctx.fill();
       const lista = [];
       for (const f of modelo.q) {
         const r = f.pts.map(([x, y, z]) => [x * cos + z * sin, y - modelo.cy, -x * sin + z * cos]);
@@ -177,8 +225,12 @@
         const n = [b[1] * a[2] - b[2] * a[1], b[2] * a[0] - b[0] * a[2], b[0] * a[1] - b[1] * a[0]];
         const len = Math.hypot(...n);
         if (!len || n[2] / len < -.12) continue;
-        const luz = Math.max(0, (n[0] * -.35 + n[1] * .35 + n[2] * .87) / len);
-        lista.push({ f, luz, z: (r[0][2] + r[1][2] + r[2][2] + r[3][2]) / 4, p: r.map(([x, y]) => [W / 2 + x * esc3, H / 2 - y * esc3]) });
+        const nx = n[0] / len, ny = n[1] / len, nz = n[2] / len;
+        // luz difusa suave (wrap) + brilho especular + contorno luminoso
+        const dif = Math.pow(Math.max(0, ((nx * -.38 + ny * .42 + nz * .82) + .5) / 1.5), 1.2);
+        const esp = Math.pow(Math.max(0, nx * -.2 + ny * .24 + nz * .95), 26) * (f.spec ?? .1);
+        const rim = Math.pow(Math.max(0, 1 - nz), 3) * .12;
+        lista.push({ f, luz: dif, esp, rim, z: (r[0][2] + r[1][2] + r[2][2] + r[3][2]) / 4, p: r.map(([x, y]) => [W / 2 + x * esc3, H / 2 - y * esc3]) });
       }
       lista.sort((a, b) => a.z - b.z);
       for (const it of lista) {
@@ -186,8 +238,8 @@
         let cor = f.cor;
         if (sel) cor = cor.map((v, i) => v * .25 + [13, 148, 136][i] * .75);
         else if (marc) cor = cor.map((v, i) => v * .4 + [240, 180, 41][i] * .6);
-        const k = .58 + .48 * it.luz;
-        const css = `rgb(${cor.map((v) => Math.min(255, Math.round(v * k))).join(',')})`;
+        const k = .66 + .42 * it.luz;
+        const css = `rgb(${cor.map((v, i) => Math.min(255, Math.round(v * k + 255 * (it.esp + it.rim * (i === 2 ? .9 : .55))))).join(',')})`;
         ctx.beginPath(); p.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y))); ctx.closePath();
         ctx.fillStyle = css; ctx.strokeStyle = css; ctx.lineWidth = 1; ctx.fill(); ctx.stroke();
         if (f.edges.length) {
