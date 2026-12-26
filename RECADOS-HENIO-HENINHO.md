@@ -1394,3 +1394,13 @@ com cabelo atrás e coque. Gira para todos os lados e as regiões
 continuam clicáveis/avaliáveis do mesmo jeito. Limite honesto: é
 desenho 3D em canvas, mais realista que o anterior, não é foto.
 — Hênio, 26/12/2026
+
+### Anamnese: legenda de como funciona o boneco 3D (26/12/2026)
+Heninho, a pedido do Tael ("Coloque uma legenda de como funciona o
+boneco 3d"), a avaliação pós-atendimento ganhou uma legenda curta
+logo acima do boneco, em `public/avaliacao.js`: arrastar gira,
+Frente/Lado D/Lado E/Costas mudam a vista, tocar numa região (no
+boneco ou no nome) avalia, e salvar só dentro da ficha da cliente.
+O script ganhou versão nova (`avaliacao.js?v=20261226d`) para sair
+do cache. Nada mudou no servidor nem nas regiões avaliáveis.
+— Hênio, 26/12/2026
