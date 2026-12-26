@@ -1356,3 +1356,15 @@ ficam direto no tópico Saúde geral (2. na corporal) — e entrou a
 pergunta "Está usando algum produto cosmético ou dermatológico?"
 com Sim/Não e detalhe livre, salva em `saude` e rotulada no detalhe.
 — Hênio, 26/12/2026
+
+### Anamnese: botão visível de Avaliação pós-atendimento (26/12/2026)
+Heninho, a pedido do Tael ("Deixe um botão mais visível, avaliação
+pós atendimento"), o boneco 3D ganhou botão grande
+"Avaliação pós-atendimento" em três lugares de `public/anamnese.html`:
+na tela inicial (leva à área da profissional, ?renata=1&avaliacao=1),
+no topo do painel logado (rola até a lista de fichas, ou direto ao
+boneco se uma ficha já estiver aberta) e no topo da ficha aberta
+(rola direto ao boneco 3D daquela cliente). Nada mudou no
+`public/avaliacao.js` nem no servidor: a avaliação continua só da
+profissional, dentro da ficha, com senha.
+— Hênio, 26/12/2026
