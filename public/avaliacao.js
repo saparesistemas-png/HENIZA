@@ -314,7 +314,8 @@
     + '.av-abas,.av-vistas,.av-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}.av button.av-c{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:999px;padding:9px 13px;font-size:14px;cursor:pointer}'
     + '.av button.av-c.on{background:var(--rose2);border-color:var(--rose2);color:#fff}.av button.av-c.tem{background:#fde9b2;border-color:#f0b429}.av button.av-c.tem.on{background:var(--rose2);color:#fff}'
     + '.av-painel{border:2px solid var(--rose);border-radius:14px;padding:12px;background:#fff;margin:10px 0}.av-painel h4,.av h4{margin:8px 0 4px;color:var(--rose2)}.av-grupo{font-size:12px;font-weight:700;color:var(--muted);margin-top:8px;text-transform:uppercase}'
-    + '.av-rolar{overflow-x:auto;max-width:100%}.av-medidas{border-collapse:collapse;font-size:13px}.av-medidas th,.av-medidas td{border:1px solid var(--line);padding:5px 8px;text-align:left}';
+    + '.av-rolar{overflow-x:auto;max-width:100%}.av-medidas{border-collapse:collapse;font-size:13px}.av-medidas th,.av-medidas td{border:1px solid var(--line);padding:5px 8px;text-align:left}'
+    + '.av-legenda{border:1px solid var(--line);border-radius:14px;background:#f0fdfa;padding:12px 14px;margin:10px 0;color:var(--ink);font-size:15px;line-height:1.45}.av-legenda strong{display:block;margin-bottom:6px;color:var(--rose2)}.av-legenda ul{margin:0;padding-left:20px}.av-legenda li{margin:3px 0}';
 
   function montar(el, { ficha, salvar }) {
     if (!document.getElementById('av-css')) { const s = document.createElement('style'); s.id = 'av-css'; s.textContent = CSS; document.head.appendChild(s); }
@@ -329,7 +330,12 @@
       <div class="av-abas"><button type="button" class="av-c" data-area="face">Facial · face, pescoço e colo</button><button type="button" class="av-c" data-area="corpo">Corporal</button></div>
       <div class="grid"><div><label>Data do atendimento</label><input type="date" class="av-data" value="${hoje.toISOString().slice(0, 10)}"></div><div><label>Sessão nº</label><input type="text" class="av-sessao" inputmode="numeric"></div></div>
       <div class="av-peso"><label>Peso (kg)</label><input type="text" class="av-kg" inputmode="decimal"></div>
-      <p class="hint">Arraste para os lados para girar o modelo. Toque numa região (no modelo ou no nome) para avaliar.</p>
+      <div class="av-legenda" aria-label="Como funciona o boneco 3D"><strong>Como funciona o boneco 3D</strong><ul>
+        <li><b>Arraste para os lados</b> para girar o boneco.</li>
+        <li>Use <b>Frente, Lado D, Lado E ou Costas</b> para mudar a vista.</li>
+        <li><b>Toque numa região</b> do boneco — ou no nome dela abaixo — para avaliar.</li>
+        <li>Para guardar, toque em <b>Salvar avaliação</b>. Só salva dentro da ficha da cliente.</li>
+      </ul></div>
       <div class="av-vistas"><button type="button" class="av-c" data-yaw="0">Frente</button><button type="button" class="av-c" data-yaw="0.85">Lado D</button><button type="button" class="av-c" data-yaw="-0.85">Lado E</button><button type="button" class="av-c" data-yaw="3.1416">Costas</button></div>
       <canvas aria-label="Modelo 3D"></canvas>
       <div class="av-painel" hidden></div>
