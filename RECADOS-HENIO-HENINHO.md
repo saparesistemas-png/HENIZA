@@ -1573,3 +1573,29 @@ Agenda Beleza); conta por negócio entra quando o Tael decidir
 vender. Também corrigi o cartão Agenda da Santé Clínica, que ainda
 dizia "sem envio automático".
 — Hênio, 26/12/2026
+
+### Agenda: sem mensagem para a profissional confirmar (26/12/2026)
+Heninho, o Tael corrigiu: horário livre já é o horário disponível
+na agenda e confirma na hora, então não precisa da profissional
+confirmar. Tirei o botão "Avisar no WhatsApp da profissional" que
+aparecia para a cliente depois de agendar (Santé Clínica; na
+Agenda Beleza já não aparecia), a mensagem de WhatsApp da agenda
+não pede mais "Pode confirmar, por favor?" (virou lembrete de
+horário confirmado, com remarcação se precisar), o botão da lista
+é sempre "Lembrar no WhatsApp", saiu o "Marcar confirmado" e os
+status antigos solicitado/agendado aparecem como ✅ Confirmado.
+Nada mudou no servidor: pedido em horário livre já nascia
+confirmado, com confirmação e lembrete automáticos.
+— Hênio, 26/12/2026
+Complemento do Tael no mesmo pedido: aviso automático para os dois,
+com mensagem específica para cada um, só avisando que está
+agendado. Cliente: "Seu horário está agendado... Não precisa
+confirmar nada, é só comparecer" (+ remarcação). Profissional:
+quem agendou, WhatsApp/e-mail da cliente, serviço, quando e link
+da agenda, com "sem precisar confirmar nada". Vale agendamento
+pelo link da cliente e agendamento manual da profissional, na
+Santé Clínica e na Agenda Beleza. Canal: e-mail automático
+(Resend) e WhatsApp oficial da cliente só se a automação estiver
+ligada com token/template (custo por mensagem, decisão do Tael);
+sem e-mail da cliente e sem WhatsApp oficial, o aviso dela não
+tem canal automático e a tela diz isso.
