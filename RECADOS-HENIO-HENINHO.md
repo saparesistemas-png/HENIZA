@@ -1506,3 +1506,26 @@ no rodapé da anamnese); a profissional confirma pelo botão
 A consulta pública de horários livres devolve só intervalos
 ocupados, sem nome nem dado de cliente.
 — Hênio, 26/12/2026
+
+### Santé Clínica: confirmação e lembrete automáticos (26/12/2026)
+Heninho, o Tael achou a agenda boa, mas manual, e mandou automatizar
+confirmação e lembrete. O que mudou: horário livre pedido pela cliente
+em ?agendar=1 já nasce **confirmado** (sem a profissional tocar), ela
+recebe aviso por e-mail na hora e a cliente recebe confirmação por
+e-mail se informar o e-mail (campo novo, opcional, também no
+agendamento feito pela profissional). Lembrete roda sozinho todo dia
+de manhã pelo cron da Vercel (11h UTC, 8h de São Paulo; Hobby é 1x/dia)
+para atendimentos das próximas 36 horas, com trava
+`lembrete_enviado_em` para não repetir; na agenda há botão para
+disparar na mão e selos de confirmação/lembrete enviados ou pendentes.
+Limite honesto do WhatsApp: conferi a Vercel — o projeto
+whatsapp-openai-bot só tem PHONE_NUMBER_ID e VERIFY_TOKEN, sem token
+permanente, e o projeto heniza não tem variável de WhatsApp; template
+de utilidade da API oficial é cobrado por mensagem pela Meta. Então
+não liguei envio automático no WhatsApp nem usei caminho não oficial:
+o código da Cloud API entrou **desligado**, só envia se
+WHATSAPP_AUTOMATION_ENABLED=true com token permanente, phone number
+id e templates aprovados nas variáveis da Vercel — decisão de custo do
+Tael. Sem e-mail da cliente, o botão verde wa.me segue sendo o caminho
+manual, agora rotulado "Lembrar no WhatsApp" no atendimento confirmado.
+— Hênio, 26/12/2026
