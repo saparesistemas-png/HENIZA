@@ -1529,3 +1529,24 @@ id e templates aprovados nas variáveis da Vercel — decisão de custo do
 Tael. Sem e-mail da cliente, o botão verde wa.me segue sendo o caminho
 manual, agora rotulado "Lembrar no WhatsApp" no atendimento confirmado.
 — Hênio, 26/12/2026
+
+### Santé Clínica: agente de estética (26/12/2026)
+Heninho, o Tael pediu um agente especialista em estética para
+responder dúvidas na Santé Clínica / anamnese. Ficou assim: só na
+área da profissional (senha dela), um campo só — ela escreve a
+dúvida e o agente devolve rascunho em linguagem simples para
+**Aprovar / Ajustar / Recusar**; copiar só libera depois de aprovar
+e nada é enviado à cliente pelo agente. Sem diagnosticar, sem
+prescrever remédio/dose e sem prometer resultado; sinal de alerta
+(falta de ar, dor no peito, febre, secreção etc.) orienta
+atendimento médico/SAMU 192. Com IA usa o Gemini que já existe
+(`GEMINI_API_KEY`, modelos de `api/_lib/gemini.ts`); sem IA (sem
+chave, cota ou erro) responde da base local em
+`api/_lib/anamnese.ts`, rotulado "sem IA" na tela. A pergunta não
+é guardada no banco e CPF/telefone/e-mail são mascarados antes da
+chamada de IA. Na tela inicial há botão "Agente de estética" para
+a área da profissional (?renata=1&agente=1) e a Santé ganhou o
+quarto cartão da Santé Clínica (agente), com EN/ES no i18n — a
+frase virou "Tudo é um só". Se mexer no agente, a trava é:
+rascunho sempre, aprovação humana sempre.
+— Hênio, 26/12/2026

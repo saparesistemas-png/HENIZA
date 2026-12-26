@@ -61,6 +61,15 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 @media(max-width:560px){.medrow{grid-template-columns:1fr 1fr}}
 .sessao{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#fff;font-size:14.5px}
 .acoes .btn{margin-top:0;text-align:center;text-decoration:none}
+
+.agente-est{border:2px solid #14b8a6;border-radius:16px;padding:14px;margin-top:18px;background:#fff;max-width:100%}
+.agente-est textarea{width:100%;max-width:100%;box-sizing:border-box}
+.agente-acoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+.agente-acoes .btn{margin-top:0;padding:13px 6px;font-size:16px;min-height:48px}
+@media(max-width:420px){.agente-acoes{grid-template-columns:1fr}}
+.agente-rotulo{font-weight:700;color:var(--rose2);font-size:14.5px;margin:12px 0 6px;overflow-wrap:break-word}
+.agente-pontos{background:#fff7e6;border:1px solid #f0d9a0;border-radius:12px;padding:10px 12px;font-size:14px;margin-top:10px}
+.agente-pontos ul{margin:6px 0 0;padding-left:20px}.agente-pontos li{margin:4px 0;overflow-wrap:break-word}
 .btn-avaliacao{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:100%;max-width:100%;min-height:72px;margin-top:16px;padding:16px 14px;border:3px solid #d9b36c;border-radius:16px;background:#083344;color:#fff;font-size:21px;font-weight:800;line-height:1.2;text-align:center;text-decoration:none;cursor:pointer;box-shadow:0 6px 18px rgba(8,51,68,.35);overflow-wrap:break-word}.btn-avaliacao small{font-size:14px;font-weight:600;color:#a5f3fc}.btn-avaliacao:active{transform:scale(.99)}
 .btn-wa{background:#128c4a}.btn-claro{background:#fff;color:var(--rose2);border:2px solid var(--rose)}
 #printArea{display:none}
@@ -474,6 +483,27 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div id="painel" hidden>
 <p style="margin-top:2px"><strong>Você entrou ✓</strong> Suas fichas salvas no banco aparecem abaixo. Toque numa ficha para abrir e imprimir.</p>
 <button class="btn-avaliacao" id="irAvaliacao" type="button">🧍 Avaliação pós-atendimento<small>Abrir o boneco 3D</small></button><div id="avaliacaoPreview"></div>
+<div class="agente-est" id="agenteEstetica">
+<h3 class="subsec" style="margin-top:2px">💬 Agente de estética</h3>
+<p class="hint">Um campo só: escreva a dúvida (sua ou da cliente) e o agente devolve um rascunho em linguagem simples, sem diagnosticar e sem prometer resultado. <strong>Nada é enviado sozinho</strong> — você Aprova, Ajusta ou Recusa, e só depois copia para mandar. Não cole CPF, telefone ou nome completo da cliente aqui.</p>
+<label for="estPergunta">Dúvida</label>
+<textarea id="estPergunta" rows="3" maxlength="1000" placeholder="Ex.: cliente quer saber se criolipólise emagrece e quantas sessões precisa"></textarea>
+<button class="btn" id="estPerguntar" type="button">Perguntar ao agente</button>
+<div class="msg" id="estMsg" role="status"></div>
+<div id="estResultado" hidden>
+<p class="agente-rotulo" id="estRotulo"></p>
+<label for="estResposta">Rascunho da resposta</label>
+<textarea id="estResposta" rows="7" readonly></textarea>
+<div class="agente-pontos" id="estPontos" hidden></div>
+<div class="agente-acoes">
+<button class="btn" id="estAprovar" type="button">Aprovar</button>
+<button class="btn btn2" id="estAjustar" type="button">Ajustar</button>
+<button class="btn btn2" id="estRecusar" type="button">Recusar</button>
+</div>
+<button class="btn btn-wa" id="estCopiar" type="button" hidden>Copiar resposta aprovada</button>
+<p class="hint" id="estEstado" aria-live="polite"></p>
+</div>
+</div>
 <h3 class="subsec">📅 Agenda</h3>
 <p class="hint">Horário livre pedido pela cliente (link ?agendar=1) já entra <strong>confirmado</strong> e você recebe aviso por e-mail. Com e-mail da cliente, confirmação e lembrete vão automáticos por e-mail; sem e-mail, use o botão verde do atendimento para mandar no WhatsApp dela.</p>
 <label for="agCliente">Cliente da ficha (opcional)</label><select id="agCliente"><option value="">Digitar nome e WhatsApp abaixo</option></select>
@@ -657,7 +687,7 @@ function montarFicha(){
   const pos=escolha==='pos',n=document.getElementById('entrada');
   titulo.textContent=pos?'Pós-operatório: qual ficha?':'Qual ficha você vai preencher?';
   const op=pos?[['pos-facial','Pós-operatório facial'],['pos-corporal','Pós-operatório corporal']]:[['facial','Facial'],['corporal','Corporal'],['criolipolise','Criolipólise'],['pos','Pós-operatório']];
-  n.innerHTML=op.map(([v,t])=>`<a class="btn btn-claro" href="?ficha=${v}">${t}</a>`).join('')+(pos?'':'<a class="btn btn-wa" href="?agendar=1" style="text-align:center;text-decoration:none">📅 Agendar pelo WhatsApp</a>')+'<a class="btn-avaliacao" href="?renata=1&amp;avaliacao=1">🧍 Avaliação pós-atendimento<small>Só a profissional · boneco 3D</small></a>'+(pos?'<a class="voltar" href="?">← Voltar</a>':'');
+  n.innerHTML=op.map(([v,t])=>`<a class="btn btn-claro" href="?ficha=${v}">${t}</a>`).join('')+(pos?'':'<a class="btn btn-wa" href="?agendar=1" style="text-align:center;text-decoration:none">📅 Agendar pelo WhatsApp</a>')+'<a class="btn-avaliacao" href="?renata=1&amp;avaliacao=1">🧍 Avaliação pós-atendimento<small>Só a profissional · boneco 3D</small></a><a class="btn-avaliacao" href="?renata=1&amp;agente=1">💬 Agente de estética<small>Só a profissional · responde dúvidas</small></a>'+(pos?'<a class="voltar" href="?">← Voltar</a>':'');
   n.hidden=false;return;
  }
  document.getElementById('app').hidden=false;
@@ -885,6 +915,48 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   catch(e){const ta=document.createElement('textarea');ta.value=LINK_CLIENTE;document.body.appendChild(ta);ta.select();document.execCommand('copy');ta.remove();mostrar($('pmsg'),'ok','✅ Link copiado: '+LINK_CLIENTE)}
   btn.disabled=false;
  };
+
+ // Agente de estética: um campo só; rascunho para Aprovar/Ajustar/Recusar.
+ // Nada é enviado à cliente pelo agente: copiar só depois de aprovar.
+ $('estPerguntar').onclick=async()=>{
+  const btn=$('estPerguntar'),pergunta=$('estPergunta').value.trim();
+  if(pergunta.length<8)return mostrar($('estMsg'),'err','⚠️ Escreva a dúvida com um pouco mais de detalhe (sem CPF, telefone ou nome completo da cliente).');
+  btn.disabled=true;btn.textContent='Perguntando ao agente…';mostrar($('estMsg'),'','');
+  try{
+   const d=await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json','x-anamnese-password':senhaAtual},body:JSON.stringify({action:'agente-estetica',pergunta})});
+   $('estRotulo').textContent=(d.fonte==='sem-ia'?'⚠️ ':'')+d.rotulo;
+   const ta=$('estResposta');ta.value=d.resposta||'';ta.readOnly=true;
+   const pontos=Array.isArray(d.pontosAtencao)?d.pontosAtencao:[];
+   $('estPontos').hidden=!pontos.length;
+   $('estPontos').innerHTML=pontos.length?'<strong>Só para você conferir (não vai para a cliente):</strong><ul>'+pontos.map(x=>'<li>'+esc(x)+'</li>').join('')+'</ul>':'';
+   $('estCopiar').hidden=true;$('estEstado').textContent='Confira o rascunho: Aprovar libera copiar, Ajustar deixa editar, Recusar descarta.';
+   $('estResultado').hidden=false;
+   $('estResultado').scrollIntoView({behavior:'smooth',block:'start'});
+  }catch(err){mostrar($('estMsg'),'err','⚠️ '+err.message)}
+  btn.disabled=false;btn.textContent='Perguntar ao agente';
+ };
+ $('estAjustar').onclick=()=>{
+  const ta=$('estResposta');ta.readOnly=false;ta.focus();
+  $('estCopiar').hidden=true;
+  $('estEstado').textContent='Editando o rascunho. Quando estiver do seu jeito, toque em Aprovar.';
+ };
+ $('estAprovar').onclick=()=>{
+  const ta=$('estResposta');
+  if(!ta.value.trim())return mostrar($('estMsg'),'err','⚠️ O rascunho está vazio. Pergunte de novo ou ajuste o texto.');
+  ta.readOnly=true;$('estCopiar').hidden=false;
+  $('estEstado').textContent='✅ Aprovada por você. Nada foi enviado automaticamente: toque em “Copiar resposta aprovada” e cole onde quiser mandar.';
+  $('estCopiar').scrollIntoView({behavior:'smooth',block:'center'});
+ };
+ $('estRecusar').onclick=()=>{
+  $('estResultado').hidden=true;$('estResposta').value='';$('estCopiar').hidden=true;
+  mostrar($('estMsg'),'ok','Rascunho recusado e descartado. Escreva a dúvida de outro jeito, se quiser.');
+ };
+ $('estCopiar').onclick=async()=>{
+  const texto=$('estResposta').value;
+  try{await navigator.clipboard.writeText(texto);$('estEstado').textContent='✅ Resposta copiada. Cole no WhatsApp da cliente e envie você mesma.'}
+  catch(e){const ta=$('estResposta');ta.readOnly=false;ta.select();document.execCommand('copy');ta.readOnly=true;$('estEstado').textContent='✅ Resposta copiada. Cole no WhatsApp da cliente e envie você mesma.'}
+ };
+ if(new URLSearchParams(location.search).has('agente'))setTimeout(()=>$('agenteEstetica').scrollIntoView({behavior:'smooth',block:'start'}),400);
  $('irAvaliacao').onclick=()=>{
 const box=$('avaliacaoBox');
 if(box){box.scrollIntoView({behavior:'smooth',block:'start'});setTimeout(()=>{if(box.visor)box.visor.desenhar()},350);return}
