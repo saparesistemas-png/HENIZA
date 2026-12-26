@@ -1446,3 +1446,19 @@ integridade); área da Renata e impressão A4 mostram a seção com
 rótulos. Limite honesto: modelo simples, não é parecer jurídico —
 vale revisão de advogado antes de usar como contrato definitivo.
 — Hênio, 26/12/2026
+
+### Anamnese: histórico por nome + dados obrigatórios conferidos (26/12/2026)
+Heninho, a pedido do Tael, junto do contrato: (1) área da Renata
+ganhou "Histórico de atendimento" com busca pelo nome da cliente
+(também CPF/protocolo, sem acento) e, ao abrir a ficha, bloco
+"Histórico de atendimento — <nome>" listando as outras fichas da
+mesma cliente (mesmo CPF ou mesmo nome); lista do servidor passou
+a trazer o CPF só na área logada. (2) Nome completo, CPF, endereço
+e telefone/WhatsApp obrigatórios em todas as fichas, com
+conferência em tempo real ao digitar: nome e sobrenome sem
+números, CPF formatado e validado pelo dígito verificador,
+telefone com DDD formatado, endereço com número. Aviso honesto na
+tela: não consulta Receita nem base externa — confirma que o CPF
+é válido, não de quem ele é. Servidor repete as validações no
+envio. Fichas antigas sem CPF/endereço seguem legíveis.
+— Hênio, 26/12/2026

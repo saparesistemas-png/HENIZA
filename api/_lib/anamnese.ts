@@ -236,7 +236,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (action === 'list') {
-        const r = await query("SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha FROM renata_anamnese ORDER BY created_at DESC LIMIT 200");
+        const r = await query("SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha, payload->'dados'->>'cpf' AS cpf FROM renata_anamnese ORDER BY created_at DESC LIMIT 200");
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, fichas: r.rows });
       }
@@ -302,8 +302,21 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   const nome = clean(dados.nome, 160);
   const whatsapp = clean(dados.whatsapp, 30).replace(/[^\d+()\- ]/g, '');
   const signature = String(body.signature || '');
-  if (nome.length < 3) return res.status(400).json({ ok: false, error: 'Informe seu nome completo.' });
-  if (whatsapp.replace(/\D/g, '').length < 10) return res.status(400).json({ ok: false, error: 'Informe um WhatsApp válido com DDD.' });
+  if (nome.split(/\s+/).filter((x) => x.length >= 2).length < 2 || /\d/.test(nome)) return res.status(400).json({ ok: false, error: 'Informe nome e sobrenome (sem números).' });
+  // CPF: conferência só pelo dígito verificador, sem consulta a base externa.
+  const cpfDigitos = clean(dados.cpf, 20).replace(/\D/g, '');
+  const cpfOk = cpfDigitos.length === 11 && !/^(\d)\1{10}$/.test(cpfDigitos) && [9, 10].every((t) => {
+    let soma = 0;
+    for (let i = 0; i < t; i++) soma += Number(cpfDigitos[i]) * (t + 1 - i);
+    let resto = (soma * 10) % 11;
+    if (resto === 10) resto = 0;
+    return resto === Number(cpfDigitos[t]);
+  });
+  if (!cpfOk) return res.status(400).json({ ok: false, error: 'CPF inválido ou incompleto: confira os números (dígito verificador).' });
+  const endereco = clean(dados.endereco, 300);
+  if (endereco.length < 12 || !/\d/.test(endereco)) return res.status(400).json({ ok: false, error: 'Informe o endereço completo: rua, número, bairro e cidade.' });
+  const telDigitos = whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+  if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe telefone/WhatsApp válido com DDD.' });
   if (body.consentimento !== true) return res.status(400).json({ ok: false, error: 'É preciso aceitar o consentimento para salvar a ficha.' });
   if (body.veracidade !== true) return res.status(400).json({ ok: false, error: 'É preciso declarar que as informações são verdadeiras.' });
   if (!signature.startsWith('data:image/png;base64,') || signature.length < 2000 || signature.length > 600_000) {

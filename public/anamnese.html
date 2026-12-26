@@ -104,11 +104,11 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
 <fieldset><legend>1. Seus dados</legend><h2 class="section-title">1. Seus dados</h2>
-<label>Nome completo *</label><input type="text" name="nome" autocomplete="name" required>
+<label>Nome completo *</label><input type="text" name="nome" autocomplete="name" required><p class="hint" id="confNome" aria-live="polite"></p>
 <div class="grid">
 <div><label>Data de nascimento</label><input type="date" name="nascimento"></div>
-<div><label>CPF</label><input type="text" name="cpf" inputmode="numeric" placeholder="000.000.000-00"></div>
-<div><label>WhatsApp (com DDD) *</label><input type="tel" name="whatsapp" autocomplete="tel" placeholder="(12) 99999-9999" required></div>
+<div><label>CPF *</label><input type="text" name="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" required><p class="hint" id="confCpf" aria-live="polite">Conferência em tempo real do dígito verificador do CPF. Não consulta a Receita Federal nem nenhuma base externa: confirma que o número é válido, não que pertence a você.</p></div>
+<div><label>Telefone / WhatsApp (com DDD) *</label><input type="tel" name="whatsapp" autocomplete="tel" placeholder="(12) 99999-9999" required><p class="hint" id="confTel" aria-live="polite"></p></div>
 <div><label>E-mail</label><input type="email" name="email" autocomplete="email"></div>
 <div><label>Peso (kg)</label><input type="number" name="peso" step="0.1" min="0"></div>
 <div><label>Altura (m)</label><input type="text" name="altura" inputmode="decimal" placeholder="1,65"></div>
@@ -116,7 +116,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <label>Sexo</label><div class="radio"><label><input type="radio" name="sexo" value="Feminino"> Feminino</label><label><input type="radio" name="sexo" value="Masculino"> Masculino</label><label><input type="radio" name="sexo" value="Outro"> Outro</label></div>
 <label>Motivo da visita</label><input type="text" name="motivoVisita">
 <label>Profissão</label><input type="text" name="profissao" autocomplete="organization-title">
-<label>Endereço (rua, número, bairro, cidade)</label><input type="text" name="endereco" autocomplete="street-address">
+<label>Endereço completo (rua, número, bairro, cidade) *</label><input type="text" name="endereco" autocomplete="street-address" required><p class="hint" id="confEndereco" aria-live="polite"></p>
 <div class="grid">
 <div><label>Contato de emergência (nome)</label><input type="text" name="emergenciaNome"></div>
 <div><label>Telefone de emergência</label><input type="tel" name="emergenciaTel"></div>
@@ -470,7 +470,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="msg" id="pmsg" role="status"></div>
 </div>
 <div class="msg" id="amsg" role="status"></div>
-<div id="lista"></div>
+<h3 class="subsec">Histórico de atendimento</h3><label for="buscaCliente">Buscar cliente pelo nome (ou CPF/protocolo)</label><input type="text" id="buscaCliente" placeholder="Digite o nome da cliente"><p class="hint" id="buscaInfo" aria-live="polite"></p><div id="lista"></div>
 <div id="detalhe"></div>
 </fieldset>
 </div>
@@ -667,6 +667,30 @@ function montarFicha(){
 }
 montarFicha();
 
+
+// Conferência em tempo real: nome, CPF (dígito verificador), telefone e endereço.
+// Sem base externa: o CPF é conferido só pela conta do dígito verificador.
+function cpfValido(v){const d=String(v||'').replace(/\D/g,'');if(d.length!==11||/^(\d)\1{10}$/.test(d))return false;for(const t of [9,10]){let soma=0;for(let i=0;i<t;i++)soma+=Number(d[i])*(t+1-i);let resto=(soma*10)%11;if(resto===10)resto=0;if(resto!==Number(d[t]))return false}return true}
+function nomeValido(v){const partes=String(v||'').trim().split(/\s+/).filter(x=>x.length>=2);return partes.length>=2&&!/\d/.test(v)}
+function telValido(v){const d=String(v||'').replace(/\D/g,'').replace(/^55(?=\d{10,11}$)/,'');return d.length===10||d.length===11}
+function enderecoValido(v){const t=String(v||'').trim();return t.length>=12&&/\d/.test(t)}
+function fmtCpf(v){const d=String(v||'').replace(/\D/g,'').slice(0,11);return d.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+function fmtTel(v){let d=String(v||'').replace(/\D/g,'');if(d.length>11&&d.startsWith('55'))d=d.slice(2);d=d.slice(0,11);if(d.length<=2)return d?'('+d:'';if(d.length<=6)return '('+d.slice(0,2)+') '+d.slice(2);if(d.length<=10)return '('+d.slice(0,2)+') '+d.slice(2,6)+'-'+d.slice(6);return '('+d.slice(0,2)+') '+d.slice(2,7)+'-'+d.slice(7)}
+function conf(id,ok,textoOk,textoErro,mostrar){const el=document.getElementById(id);if(!el)return;el.textContent=mostrar?(ok?'✓ '+textoOk:'⚠️ '+textoErro):el.dataset.base||'';el.style.color=mostrar?(ok?'var(--ok)':'var(--err)'):'';el.style.fontWeight=mostrar?'700':''}
+function conferirDados(){
+ const nome=document.querySelector('[name="nome"]'),cpf=document.querySelector('[name="cpf"]'),tel=document.querySelector('[name="whatsapp"]'),end=document.querySelector('[name="endereco"]');
+ if(nome)conf('confNome',nomeValido(nome.value),'Nome completo conferido (nome e sobrenome).','Digite nome e sobrenome, sem números.',nome.value.trim().length>0);
+ if(cpf){const d=cpf.value.replace(/\D/g,'');conf('confCpf',cpfValido(cpf.value),'CPF válido pelo dígito verificador. (Não é consulta à Receita: não confirma de quem é o CPF.)',d.length<11?'CPF incompleto: faltam dígitos.':'CPF inválido: confira os números digitados.',d.length>0)}
+ if(tel)conf('confTel',telValido(tel.value),'Telefone com DDD conferido.','Digite DDD + número (10 ou 11 dígitos).',tel.value.trim().length>0);
+ if(end)conf('confEndereco',enderecoValido(end.value),'Endereço preenchido.','Endereço obrigatório: rua, número, bairro e cidade.',end.value.trim().length>0);
+}
+for(const [nome,fmt] of [['nome',null],['cpf',fmtCpf],['whatsapp',fmtTel],['endereco',null]]){
+ const el=document.querySelector('[name="'+nome+'"]');if(!el)continue;
+ el.addEventListener('input',()=>{if(fmt)el.value=fmt(el.value);conferirDados()});
+ el.addEventListener('blur',conferirDados);
+}
+const confCpfEl=document.getElementById('confCpf');if(confCpfEl)confCpfEl.dataset.base=confCpfEl.textContent;
+
 // Assinatura
 const cv=document.getElementById('sig'),ctx=cv.getContext('2d');let desenhando=false,assinou=false;
 function pos(e){const r=cv.getBoundingClientRect();return{x:(e.clientX-r.left)*cv.width/r.width,y:(e.clientY-r.top)*cv.height/r.height}}
@@ -693,8 +717,10 @@ const msg=document.getElementById('msg');
 document.getElementById('form').addEventListener('submit',async e=>{
  e.preventDefault();const btn=document.getElementById('salvar');msg.className='msg';msg.textContent='';
  const fd=new FormData(e.target);
- if(!fd.get('nome')||String(fd.get('nome')).trim().length<3)return erro('Informe seu nome completo.');
- if(String(fd.get('whatsapp')||'').replace(/\D/g,'').length<10)return erro('Informe seu WhatsApp com DDD.');
+ if(!nomeValido(fd.get('nome')))return erro('Informe nome e sobrenome (sem números).');
+ if(!cpfValido(fd.get('cpf')))return erro('CPF inválido ou incompleto: confira os números (dígito verificador).');
+ if(!enderecoValido(fd.get('endereco')))return erro('Informe o endereço completo: rua, número, bairro e cidade.');
+ if(!telValido(fd.get('whatsapp')))return erro('Informe telefone/WhatsApp válido com DDD.');
  if(FICHA.pos&&!fd.get('cirurgiaTipo'))return erro('Marque qual cirurgia você fez.');
  if(fd.getAll('cirurgiaTipo').includes('Outra cirurgia')&&!String(fd.get('cirurgiaOutra')||'').trim())return erro('Especifique qual cirurgia você fez.');
  if(fd.get('complicacao')==='Sim'&&!String(fd.get('complicacaoDetalhe')||'').trim())return erro('Especifique a complicação da cirurgia.');
@@ -816,17 +842,21 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
   $('loginControls').hidden=true;$('painel').hidden=false;$('loginLegend').textContent='Área da Renata — fichas salvas';$('loginTitle').textContent='Área da Renata — fichas salvas';
   mostrar($('amsg'),'ok','✅ Entrada confirmada. '+d.fichas.length+' ficha(s) salva(s) no banco.');
 if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAvaliacao').scrollIntoView({behavior:'smooth',block:'center'}),400);
-  $('lista').innerHTML=d.fichas.length?d.fichas.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong> · ${esc(f.ficha||'Pós-operatório')}<br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha recebida ainda.</p>';
-  $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=async()=>{
+  window._fichasCache=d.fichas;
+  const desenharLista=()=>{const q=($('buscaCliente').value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const lista=d.fichas.filter(f=>!q||[f.nome,f.cpf,f.protocol,f.ficha].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||String(f.cpf||'').replace(/\D/g,'').includes(q.replace(/\D/g,''))&&q.replace(/\D/g,'').length>=3);$('buscaInfo').textContent=q?lista.length+' ficha(s) encontrada(s) para essa busca.':'Toque numa ficha para ver o histórico de atendimento da cliente.';$('lista').innerHTML=lista.length?lista.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong> · ${esc(f.ficha||'Pós-operatório')}<br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha encontrada para essa busca.</p>';
+  $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=()=>abrirFicha(b))};
+  $('buscaCliente').oninput=desenharLista;
+  const abrirFicha=async b=>{
    try{
     const dd=await api('/api/anamnese?action=detail&id='+encodeURIComponent(b.dataset.id),{headers:{'x-anamnese-password':senhaAtual}});
     const f=dd.ficha;
     const quando=new Date(f.created_at).toLocaleString('pt-BR');
     const doc=f.autorizacao||'';
+    const normNome=x=>String(x||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const cpfF=String(f.payload?.dados?.cpf||'').replace(/\D/g,'');const outras=(window._fichasCache||[]).filter(x=>x.id!==f.id&&((cpfF&&String(x.cpf||'').replace(/\D/g,'')===cpfF)||normNome(x.nome)===normNome(f.nome)));const historicoHTML=`<h3 class="subsec">Histórico de atendimento — ${esc(f.nome)}</h3><p>${outras.length?'Outras fichas desta cliente: '+outras.map(x=>esc((x.ficha||'Ficha')+' · '+x.protocol+' · '+new Date(x.created_at).toLocaleDateString('pt-BR'))).join(' | '):'Nenhuma outra ficha desta cliente ainda. As sessões e avaliações registradas aparecem abaixo e na impressão.'}</p>`;
     const docHTML=!doc?'':doc.startsWith('data:image/')?`<p><strong>Autorização enviada:</strong></p><img alt="Autorização do cirurgião" style="max-width:100%" src="${esc(doc)}">`:`<p><a download="autorizacao-${esc(f.protocol)}.pdf" href="${esc(doc)}">Baixar autorização (PDF)</a></p>`;
     const registros=(f.sessoes||[]).filter(x=>x.tipo!=='avaliacao');
     const sessoesHTML=registros.length?registros.map(x=>`<div class="sessao"><strong>${esc(x.tipo==='intercorrencia'?'Registro de intercorrência':'Registro de sessão')}</strong> · ${esc(x.data_sessao||'')} ${x.dias_po?'· '+esc(x.dias_po)+' de pós-operatório':''}<br>${x.procedimento?'<strong>Procedimento/conduta:</strong> '+esc(x.procedimento)+'<br>':''}${x.avaliacao?'<strong>Avaliação antes do atendimento:</strong> '+esc(x.avaliacao)+'<br>':''}${x.resposta?'<strong>Resposta observada:</strong> '+esc(x.resposta)+'<br>':''}${x.intercorrencia?'<strong>Intercorrência:</strong> '+esc(x.intercorrencia)+'<br>':''}${x.conduta?'<strong>Conduta adotada:</strong> '+esc(x.conduta)+'<br>':''}${x.orientacoes?'<strong>Orientações fornecidas:</strong> '+esc(x.orientacoes)+'<br>':''}${x.medidas?'<strong>Avaliação corporal (medidas):</strong> '+esc(x.medidas)+'<br>':''}${x.observacoes?'<strong>Observações:</strong> '+esc(x.observacoes):''}</div>`).join(''):'<p>Nenhuma sessão registrada ainda.</p>';
-    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><p>Salva em ${esc(quando)} · WhatsApp: ${esc(f.whatsapp)}</p><button class="btn-avaliacao" id="irBoneco" type="button">🧍 Avaliação pós-atendimento<small>Boneco 3D desta cliente, logo abaixo</small></button><div id="avaliacaoBox"></div><div id="detalheCorpo" style="white-space:normal">${seccaoHTML(f.payload)}</div>${fotosHTML(f.fotos)}${docHTML}<p><strong>Assinatura da cliente:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}">
+    $('detalhe').innerHTML=`<h3>${esc(f.nome)} — ${esc(f.protocol)}</h3><p>Salva em ${esc(quando)} · WhatsApp: ${esc(f.whatsapp)}</p><button class="btn-avaliacao" id="irBoneco" type="button">🧍 Avaliação pós-atendimento<small>Boneco 3D desta cliente, logo abaixo</small></button><div id="avaliacaoBox"></div><div id="detalheCorpo" style="white-space:normal">${seccaoHTML(f.payload)}</div>${fotosHTML(f.fotos)}${historicoHTML}${docHTML}<p><strong>Assinatura da cliente:</strong></p><img alt="Assinatura da cliente" src="${esc(f.signature)}">
     <h3>Conduta proposta (só a profissional vê)</h3>
     ${PLANO.map(([k,t])=>`<label>${t}</label>${k==='cuidados'?`<textarea id="plano_${k}">${esc(f.plano?.[k]||'')}</textarea>`:`<input type="text" id="plano_${k}" value="${esc(f.plano?.[k]||'')}">`}`).join('')}
     <button class="btn" id="salvarPlano" type="button">Salvar conduta</button><div class="msg" id="planoMsg" role="status"></div>
@@ -866,7 +896,8 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
     $('imprimir').onclick=()=>{mostrar($('imsg'),'ok','Abrindo a impressão… escolha a impressora ou "Salvar como PDF".');setTimeout(()=>window.print(),150)};
     $('detalhe').scrollIntoView({behavior:'smooth'});
    }catch(err){mostrar($('amsg'),'err','⚠️ '+err.message)}
-  });
+  };
+  desenharLista();
  }
  function mostrarLogin(){$('primeiro').hidden=true;$('loginBox').hidden=false}
  function mostrarPrimeiro(reset){
