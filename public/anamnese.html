@@ -102,15 +102,16 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <section id="agendarCliente" hidden aria-label="Agendar pelo WhatsApp">
 <a class="voltar" href="?">← Voltar</a>
 <fieldset><legend>Agendar pelo WhatsApp</legend><h2 class="section-title">📅 Agendar pelo WhatsApp</h2>
-<p class="hint">Escolha o serviço, o dia e um horário livre. Seu pedido cai na agenda da profissional para ela confirmar — nada é enviado sozinho. Depois de pedir, toque no botão verde para avisar no WhatsApp dela.</p>
+<p class="hint">Escolha o serviço, o dia e um horário livre: o horário já fica <strong>confirmado na hora</strong> e a profissional é avisada automaticamente. Se informar seu e-mail, você recebe a confirmação e o lembrete por e-mail.</p>
 <label for="acNome">Seu nome *</label><input type="text" id="acNome" autocomplete="name" placeholder="Seu nome">
 <label for="acWhats">Seu WhatsApp (com DDD) *</label><input type="tel" id="acWhats" autocomplete="tel" placeholder="(12) 99999-9999">
+<label for="acEmail">Seu e-mail (opcional, para confirmação e lembrete automáticos)</label><input type="email" id="acEmail" autocomplete="email" placeholder="voce@exemplo.com">
 <label for="acServico">Serviço *</label><select id="acServico"><option value="">Escolha o serviço</option><option>Facial</option><option>Corporal</option><option>Criolipólise</option><option>Pós-operatório facial</option><option>Pós-operatório corporal</option><option>Avaliação</option><option>Outro</option></select>
 <label for="acData">Dia *</label><input type="date" id="acData">
 <label>Horário livre *</label><div class="horarios" id="acHorarios"><p class="hint">Escolha o dia para ver os horários livres.</p></div>
 <label for="acObs">Observação (opcional)</label><input type="text" id="acObs" placeholder="Ex.: primeira vez, indicação de alguém">
 <input class="hp" id="acWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
-<button class="btn" id="acPedir" type="button">Pedir este horário</button>
+<button class="btn" id="acPedir" type="button">Confirmar este horário</button>
 <div class="msg" id="acMsg" role="status"></div>
 <a class="btn btn-wa" id="acWhatsLink" href="#" target="_blank" rel="noopener" hidden style="text-align:center;text-decoration:none">Avisar no WhatsApp da profissional</a>
 </fieldset>
@@ -474,17 +475,18 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <p style="margin-top:2px"><strong>Você entrou ✓</strong> Suas fichas salvas no banco aparecem abaixo. Toque numa ficha para abrir e imprimir.</p>
 <button class="btn-avaliacao" id="irAvaliacao" type="button">🧍 Avaliação pós-atendimento<small>Abrir o boneco 3D</small></button><div id="avaliacaoPreview"></div>
 <h3 class="subsec">📅 Agenda</h3>
-<p class="hint">Agende, receba pedidos das clientes (link ?agendar=1) e confirme pelo WhatsApp da cliente. Nada é enviado sozinho: a mensagem só abre quando você tocar no botão, e você confere antes de enviar.</p>
+<p class="hint">Horário livre pedido pela cliente (link ?agendar=1) já entra <strong>confirmado</strong> e você recebe aviso por e-mail. Com e-mail da cliente, confirmação e lembrete vão automáticos por e-mail; sem e-mail, use o botão verde do atendimento para mandar no WhatsApp dela.</p>
 <label for="agCliente">Cliente da ficha (opcional)</label><select id="agCliente"><option value="">Digitar nome e WhatsApp abaixo</option></select>
 <label for="agNome">Nome da cliente *</label><input type="text" id="agNome" placeholder="Nome da cliente">
 <label for="agWhats">WhatsApp da cliente (com DDD) *</label><input type="tel" id="agWhats" placeholder="(12) 99999-9999">
+<label for="agEmail">E-mail da cliente (opcional, para confirmação e lembrete automáticos)</label><input type="email" id="agEmail" placeholder="cliente@exemplo.com">
 <label for="agServico">Serviço *</label><input type="text" id="agServico" placeholder="Ex.: Drenagem pós-operatório, limpeza de pele, criolipólise">
 <div class="grid"><div><label for="agQuando">Data e hora *</label><input type="datetime-local" id="agQuando"></div>
 <div><label for="agDuracao">Duração</label><select id="agDuracao"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60" selected>1 hora</option><option value="90">1h30</option><option value="120">2 horas</option></select></div></div>
 <label for="agObs">Observação (opcional)</label><input type="text" id="agObs" placeholder="Ex.: trazer cinta, chegar 10 min antes">
 <button class="btn" id="agSalvar" type="button">Agendar</button>
 <div class="msg" id="agMsg" role="status"></div>
-<h3 class="subsec">Próximos atendimentos</h3><div id="agLista"><p>Carregando agenda…</p></div>
+<h3 class="subsec">Próximos atendimentos</h3><button class="btn btn-claro" id="agLembretes" type="button">Enviar lembretes automáticos agora</button><p class="hint">O lembrete também roda sozinho todo dia de manhã para atendimentos das próximas 36 horas, sem repetir.</p><div id="agLista"><p>Carregando agenda…</p></div>
 <h3 class="subsec">Enviar ficha para cliente</h3>
 <label for="tipoLink">Qual ficha?</label>
 <select id="tipoLink"><option value="facial">Facial</option><option value="corporal">Corporal</option><option value="criolipolise">Criolipólise</option><option value="pos-facial">Pós-operatório facial</option><option value="pos-corporal">Pós-operatório corporal</option><option value="">Cliente escolhe</option></select>
@@ -805,7 +807,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  function erro(t){msg.className='msg err';msg.textContent='⚠️ '+t;msg.scrollIntoView({behavior:'smooth',block:'center'})}
 });
 
-// Agendamento pela cliente: ?agendar=1 — pedido cai na agenda, sem envio automático.
+// Agendamento pela cliente: ?agendar=1 — horário livre confirma na hora.
 if(new URLSearchParams(location.search).has('agendar')){
  document.getElementById('app').hidden=true;document.getElementById('entrada').hidden=true;
  document.getElementById('titulo').textContent='Agendar pelo WhatsApp';document.title='Agendar pelo WhatsApp — Estética Renata Frenhan';
@@ -841,18 +843,19 @@ if(new URLSearchParams(location.search).has('agendar')){
   const btn=$('acPedir'),msg=$('acMsg');
   const mostrar=(tipo,texto)=>{msg.className='msg '+(tipo||'');msg.textContent=texto||'';if(texto)msg.scrollIntoView({behavior:'smooth',block:'center'})};
   if(!$('acNome').value.trim()||!$('acWhats').value.trim()||!$('acServico').value||!horarioEscolhido){mostrar('err','⚠️ Preencha nome, WhatsApp, serviço, dia e toque num horário livre.');return}
-  btn.disabled=true;btn.textContent='Pedindo…';mostrar('','');
+  btn.disabled=true;btn.textContent='Confirmando…';mostrar('','');
   try{
-   const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request-appointment',nome:$('acNome').value,whatsapp:$('acWhats').value,servico:$('acServico').value,dataHora:horarioEscolhido,observacoes:$('acObs').value,website:$('acWebsite').value})});
+   const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request-appointment',nome:$('acNome').value,whatsapp:$('acWhats').value,email:$('acEmail').value,servico:$('acServico').value,dataHora:horarioEscolhido,observacoes:$('acObs').value,website:$('acWebsite').value})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível pedir agora. Tente de novo.');
    const q=new Date(horarioEscolhido);
    const quando=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})+' às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
-   mostrar('ok','✅ Pedido recebido! '+$('acServico').value+', '+quando+'. A profissional vai confirmar com você no seu WhatsApp. Para adiantar, toque no botão verde abaixo e envie a mensagem pronta.');
-   const texto='Olá! Sou '+$('acNome').value.trim()+'. Pedi pelo site um horário de '+$('acServico').value+' para '+quando+'. Pode confirmar, por favor?';
+   const aviso=d.confirmacao&&d.confirmacao.whatsapp?' Confirmação enviada no seu WhatsApp.':d.confirmacao&&d.confirmacao.email?' Confirmação enviada no seu e-mail, e o lembrete chega por e-mail antes do horário.':' Guarde esta tela: sem e-mail, a confirmação automática não tem para onde ir.';
+   mostrar('ok','✅ Horário confirmado! '+$('acServico').value+', '+quando+'. A profissional já foi avisada automaticamente.'+aviso);
+   const texto='Olá! Sou '+$('acNome').value.trim()+'. Confirmei pelo site um horário de '+$('acServico').value+' para '+quando+'.';
    const link=$('acWhatsLink');link.href='https://wa.me/5512996689801?text='+encodeURIComponent(texto);link.hidden=false;
-   btn.textContent='Pedido enviado ✓';carregarHorarios();
-  }catch(err){mostrar('err','⚠️ '+err.message);btn.disabled=false;btn.textContent='Pedir este horário';carregarHorarios()}
+   btn.textContent='Horário confirmado ✓';carregarHorarios();
+  }catch(err){mostrar('err','⚠️ '+err.message);btn.disabled=false;btn.textContent='Confirmar este horário';carregarHorarios()}
  };
 }
 
@@ -933,7 +936,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
    try{
     const dd=await api('/api/anamnese?action=agenda',{headers:{'x-anamnese-password':senhaAtual}});
     const itens=dd.agenda||[];
-    $('agLista').innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Confirmar no WhatsApp</a>`:''}${a.status==='agendado'||a.status==='solicitado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="confirmado">Marcar confirmado</button>`:''}${a.status==='confirmado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
+    $('agLista').innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Confirmação automática enviada':'Confirmação automática pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">${a.status==='confirmado'?'Lembrar no WhatsApp':'Confirmar no WhatsApp'}</a>`:''}${a.status==='agendado'||a.status==='solicitado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="confirmado">Marcar confirmado</button>`:''}${a.status==='confirmado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
     $('agLista').querySelectorAll('[data-ag]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json','x-anamnese-password':senhaAtual},body:JSON.stringify({action:'update-appointment',id:b.dataset.ag,status:b.dataset.status})});mostrar($('agMsg'),'ok','✅ Agenda atualizada.');await carregarAgenda()}catch(err){mostrar($('agMsg'),'err','⚠️ '+err.message);b.disabled=false}});
    }catch(err){$('agLista').innerHTML='<p>⚠️ Não foi possível carregar a agenda: '+esc(err.message)+'</p>'}
   }
@@ -942,14 +945,15 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
   $('agSalvar').onclick=async()=>{
    const btn=$('agSalvar');btn.disabled=true;btn.textContent='Agendando…';mostrar($('agMsg'),'','');
    try{
-    await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json','x-anamnese-password':senhaAtual},body:JSON.stringify({action:'add-appointment',fichaId:$('agCliente').value,nome:$('agNome').value,whatsapp:$('agWhats').value,servico:$('agServico').value,dataHora:$('agQuando').value?new Date($('agQuando').value).toISOString():'',duracaoMin:Number($('agDuracao').value),observacoes:$('agObs').value})});
-    mostrar($('agMsg'),'ok','✅ Agendado. Toque em “Confirmar no WhatsApp” no atendimento abaixo para pedir a confirmação da cliente.');
+    const agResp=await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json','x-anamnese-password':senhaAtual},body:JSON.stringify({action:'add-appointment',fichaId:$('agCliente').value,nome:$('agNome').value,whatsapp:$('agWhats').value,email:$('agEmail').value,servico:$('agServico').value,dataHora:$('agQuando').value?new Date($('agQuando').value).toISOString():'',duracaoMin:Number($('agDuracao').value),observacoes:$('agObs').value})});
+    mostrar($('agMsg'),'ok','✅ Agendado e confirmado.'+(agResp.confirmacao&&(agResp.confirmacao.whatsapp||agResp.confirmacao.email)?' Confirmação automática enviada para a cliente.':' Sem canal automático: toque em “Lembrar no WhatsApp” no atendimento abaixo.'));
     $('agServico').value='';$('agObs').value='';
     await carregarAgenda();
     $('agLista').scrollIntoView({behavior:'smooth',block:'start'});
    }catch(err){mostrar($('agMsg'),'err','⚠️ '+err.message)}
    btn.disabled=false;btn.textContent='Agendar';
   };
+  $('agLembretes').onclick=async()=>{const b=$('agLembretes');b.disabled=true;b.textContent='Enviando lembretes…';try{const d=await api('/api/anamnese?action=reminders',{headers:{'x-anamnese-password':senhaAtual}});mostrar($('agMsg'),'ok','🔔 Lembretes: '+d.enviados+' enviado(s)'+(d.semCanal?', '+d.semCanal+' sem e-mail/canal automático (use o botão verde do atendimento)':'')+(d.falhas?', '+d.falhas+' falha(s), tente de novo':'')+'.');await carregarAgenda()}catch(err){mostrar($('agMsg'),'err','⚠️ '+err.message)}b.disabled=false;b.textContent='Enviar lembretes automáticos agora'};
   carregarAgenda();
   const desenharLista=()=>{const q=($('buscaCliente').value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const lista=d.fichas.filter(f=>!q||[f.nome,f.cpf,f.protocol,f.ficha].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||String(f.cpf||'').replace(/\D/g,'').includes(q.replace(/\D/g,''))&&q.replace(/\D/g,'').length>=3);$('buscaInfo').textContent=q?lista.length+' ficha(s) encontrada(s) para essa busca.':'Toque numa ficha para ver o histórico de atendimento da cliente.';$('lista').innerHTML=lista.length?lista.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong> · ${esc(f.ficha||'Pós-operatório')}<br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha encontrada para essa busca.</p>';
   $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=()=>abrirFicha(b))};

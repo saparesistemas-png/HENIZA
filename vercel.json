@@ -75,6 +75,10 @@
       "destination": "/api/misc?r=anamnese"
     },
     {
+      "source": "/api/agenda-lembretes",
+      "destination": "/api/misc?r=anamnese&action=reminders"
+    },
+    {
       "source": "/api/assistant",
       "destination": "/api/misc?r=assistant"
     },
@@ -601,6 +605,12 @@
           "value": "frame-ancestors 'none'; base-uri 'self'; object-src 'none'; form-action 'self'"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/agenda-lembretes",
+      "schedule": "0 11 * * *"
     }
   ]
 }
