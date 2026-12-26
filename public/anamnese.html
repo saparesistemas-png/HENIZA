@@ -138,9 +138,8 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div><label>Região(ões) operada(s)</label><input type="text" name="areas" placeholder="Ex.: abdômen, flancos, costas"></div>
 </div>
 <h3 class="subsec">Procedimentos associados à cirurgia</h3>
-<p class="hint">Marque os que foram feitos junto e especifique a região de cada um.</p>
+<p class="hint">Marque os que foram feitos junto. O campo para especificar abre logo abaixo de cada um.</p>
 <div class="checks" id="procAssoc"></div>
-<div class="detalhe" id="procAssocBox"><label>Especifique procedimento associado e região realizada</label><textarea name="procAssocDetalhe" placeholder="Ex.: lipoaspiração — flancos e dorso; prótese/implante — mamas"></textarea></div>
 <h3 class="subsec">Regiões anatômicas envolvidas</h3>
 <div class="checks" id="regioes"></div>
 <div class="detalhe" id="regioesBox"><label>Outra(s) região(ões) — especifique</label><input type="text" name="regioesOutra"></div>
@@ -426,7 +425,7 @@ const SINAIS=["Edema (inchaço)","Equimose / hematoma","Fibrose / área endureci
 function montarChecks(id,nome,itens){document.getElementById(id).innerHTML=itens.map(i=>`<label><input type="checkbox" name="${nome}" value="${i}"> ${i}</label>`).join('')}
 const DICAS={'Neoplasia atual ou anterior':'Qual, quando e tratamento *','Transtorno depressivo / ansioso':'Desde quando e tratamento *','Epilepsia':'Frequência das crises *'};
 document.getElementById('condicoes').innerHTML=CONDICOES.map(c=>`<div class="cond"><label><input type="checkbox" name="condicoes" value="${c}"> ${c}</label>${c==='Nenhuma destas'?'':`<input type="text" class="detalhe" data-cond="${c}" maxlength="160" aria-label="Especifique: ${c}" placeholder="${DICAS[c]||'Especifique *'}">`}</div>`).join('');montarChecks('cirurgias','cirurgiaTipo',["Abdominoplastia", "Miniabdominoplastia", "Lipoaspiração", "Lipo HD / lipo de alta definição", "Lipoescultura", "Lipo de papada", "Mamoplastia de aumento", "Mamoplastia redutora", "Mastopexia", "Explante de prótese mamária", "Ginecomastia", "Reconstrução mamária", "Blefaroplastia (pálpebras)", "Rinoplastia", "Ritidoplastia / lifting facial", "Lifting de pescoço", "Otoplastia", "Bichectomia", "Correção de diástase abdominal", "Cirurgia reparadora", "Cirurgia pós-trauma", "Gluteoplastia / enxerto de gordura", "Prótese de glúteo", "Braquioplastia (braços)", "Cruroplastia (coxas)", "Cesárea / parto", "Outra cirurgia"]);
-montarChecks('procAssoc','procAssoc',["Lipoaspiração","Lipoescultura","Lipoenxertia / enxertia de gordura","Prótese / implante","Retirada de excesso de pele","Reconstrução tecidual","Correção de hérnia","Plicatura muscular","Outro procedimento associado"]);
+montarComCampos('procAssoc','procAssoc',["Lipoaspiração","Lipoescultura","Lipoenxertia / enxertia de gordura","Prótese / implante","Retirada de excesso de pele","Reconstrução tecidual","Correção de hérnia","Plicatura muscular","Outro procedimento associado"],'<input type="text" class="x-texto" maxlength="300" aria-label="Especifique a região" placeholder="Especifique: qual região? *">');
 montarChecks('regioes','regioes',["Face","Pescoço","Papada/submento","Braços","Axilas","Mamas","Abdômen","Flancos","Dorso/costas","Região lombar","Culotes","Glúteos","Coxas internas","Coxas externas","Joelhos","Pernas","Outra região"]);
 montarChecks('tecnologias','tecnologias',["Vibrolipoaspiração (PAL)","Lipoaspiração assistida por ultrassom (VASER/UAL)","Lipoaspiração assistida por laser","Lipoaspiração assistida por radiofrequência","Radiofrequência para retração cutânea","Plasma de argônio","Plasma de hélio","Laser de diodo","Outra tecnologia/técnica"]);
 montarChecks('sensacao','sensacao',["Bem","Cansaço","Fraqueza","Desconforto","Outro"]);
@@ -469,7 +468,6 @@ function atualizarDetalhes(){
  abrir('gravidezBox',['Grávida','Amamentando'].includes(radioVal('gravidez')));
  abrir('tromboseBox',radioVal('trombose')==='Sim');
  abrir('queloideBox',radioVal('queloide')==='Sim');
- abrir('procAssocBox',document.querySelectorAll('input[name="procAssoc"]:checked').length>0);
  abrir('regioesBox',[...document.querySelectorAll('input[name="regioes"]:checked')].some(i=>i.value==='Outra região'));
  abrir('tecnologiasBox',[...document.querySelectorAll('input[name="tecnologias"]:checked')].some(i=>i.value==='Outra tecnologia/técnica'));
  abrir('liberacaoDocBox',radioVal('liberacaoDocumento')==='Sim');
@@ -546,12 +544,12 @@ function montarFicha(){
    montarChecks('regioes','regioes',["Testa","Sobrancelhas","Pálpebras","Nariz","Orelhas","Bochechas","Lábios","Queixo / mandíbula","Face","Papada/submento","Pescoço","Couro cabeludo","Outra região"]);
    montarChecks('tecnologias','tecnologias',["Rinoplastia ultrassônica (piezo)","Cirurgia videoassistida (endoscópica)","Laser de CO₂","Endolaser / laser de diodo","Radiofrequência para retração cutânea","Plasma","Fios de sustentação","Lipoenxertia facial","Outra tecnologia/técnica"]);
    const ph=(n,t)=>document.querySelector(`[name="${n}"]`).placeholder=t;
-   ph('areas','Ex.: pálpebras, nariz, pescoço');ph('procAssocDetalhe','Ex.: lipoenxertia — região malar; lipo — papada');ph('cintaOrientacao','Ex.: faixa 24h por 7 dias, depois só para dormir');
+   ph('areas','Ex.: pálpebras, nariz, pescoço');ph('cintaOrientacao','Ex.: faixa 24h por 7 dias, depois só para dormir');
    document.querySelector('#cintaBox').previousElementSibling.previousElementSibling.textContent='Utiliza faixa/compressão facial?';
   }
   document.querySelectorAll(FICHA.area==='facial'?'input[name="cirurgiaTipo"],input[name="procAssoc"]':'input[name="cirurgiaTipo"],input[name="regioes"],input[name="procAssoc"]').forEach(i=>{
    const fica=FICHA.area==='facial'?manter.facial[i.name].includes(i.value):!(soFacial.includes(i.value)||['Face','Papada/submento'].includes(i.value));
-   if(!fica)desligar(i.closest('label'));
+   if(!fica)desligar(i.closest('.cond')||i.closest('label'));
   });
  }
  // renumera as seções visíveis
@@ -593,6 +591,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  const conds=[...document.querySelectorAll('#condicoes .cond input.aberto')];
  const falta=conds.find(i=>!i.value.trim());if(falta)return erro('Especifique: '+falta.dataset.cond+'.');
  if(fd.get('trombose')==='Sim'&&!String(fd.get('tromboseDetalhe')||'').trim())return erro('Especifique o episódio de trombose / distúrbio de coagulação.');
+ if(faltaExplicar('procAssoc'))return erro('Especifique o procedimento associado: '+faltaExplicar('procAssoc')+'.');
  if(faltaExplicar('sinais'))return erro('Explique o sinal marcado: '+faltaExplicar('sinais')+'.');
  if(fd.get('anticoagulante')==='Sim'&&!String(fd.get('anticoagulanteDetalhe')||'').trim())return erro('Informe qual anticoagulante/antiagregante você usa.');
  if(fd.get('marcapasso')==='Sim'&&!String(fd.get('marcapassoTempo')||'').trim())return erro('Informe há quanto tempo usa marcapasso.');
@@ -605,7 +604,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  const payload={
   website:fd.get('website')||'',
   dados:{ficha:FICHA.nome,...coletar(fd,['nome','nascimento','cpf','whatsapp','email','peso','altura','sexo','motivoVisita','profissao','endereco','emergenciaNome','emergenciaTel','emergenciaParentesco'])},
-  cirurgia:{...coletar(fd,['assistente','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','cirurgiaoCrm','diasPosOperatorio','areas','procAssocDetalhe','regioesOutra','tecnologiasOutra','cirurgiaObs','complicacao','complicacaoDetalhe','liberacao','liberacaoDocumento','liberacaoDocumentoDetalhe','liberacaoData','liberacaoOrientacoes']),cirurgiaTipo:fd.getAll('cirurgiaTipo').join(', '),procAssoc:fd.getAll('procAssoc'),regioes:fd.getAll('regioes'),tecnologias:fd.getAll('tecnologias')},
+  cirurgia:{...coletar(fd,['assistente','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','cirurgiaoCrm','diasPosOperatorio','areas','regioesOutra','tecnologiasOutra','cirurgiaObs','complicacao','complicacaoDetalhe','liberacao','liberacaoDocumento','liberacaoDocumentoDetalhe','liberacaoData','liberacaoOrientacoes']),cirurgiaTipo:fd.getAll('cirurgiaTipo').join(', '),procAssoc:fd.getAll('procAssoc'),procAssocDetalhe:explicacoes('procAssoc'),regioes:fd.getAll('regioes'),tecnologias:fd.getAll('tecnologias')},
   saude:{condicoesDetalhe:conds.map(i=>i.dataset.cond+': '+i.value.trim()).join('; '),...coletar(fd,['outrasCondicoes','marcapasso','marcapassoTempo','proteseCorporal','proteseDetalhe','implanteDentario','implanteDentarioDetalhe','hormonal','hormonalDetalhe','anticoncepcional','anticoncepcionalDetalhe','cicloRegular','periodoMenstrual','filhos','intolerancia','intoleranciaDetalhe','lesaoCorpo','lesaoDetalhe','tratPsiquiatrico','tratPsiquiatricoDetalhe','tratMedico','tratMedicoDetalhe','oncologico','oncologicoDetalhe','gastrointestinal','gastrointestinalDetalhe','epilepsiaFrequencia','tratDermatologico','tratDermatologicoDetalhe','tratEsteticoCorporal','tratEsteticoCorporalDetalhe','tratEsteticoFacial','tratEsteticoFacialDetalhe','cirurgiasAnteriores','anticoagulante','anticoagulanteDetalhe','antibiotico','antibioticoDetalhe','corticoide','corticoideDetalhe','suplementos','suplementosDetalhe','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes'),...Object.fromEntries(Object.keys(ALERGIAS).map(k=>[k,fd.get(k+'Tem')==='Sim'?String(fd.get(k)).trim():fd.get(k+'Tem')||'']).filter(([,v])=>v)),medicamentosLista:[...document.querySelectorAll('.medrow')].map(r=>[r.querySelector('.med-nome').value,r.querySelector('.med-dose').value,r.querySelector('.med-freq').value,r.querySelector('.med-motivo').value].map(v=>v.trim()).filter(Boolean).join(' · ')).filter(Boolean)},
   habitos:{...coletar(fd,['lentesContato','exposicaoSol','exposicaoSolFrequencia','protetorSolar','protetorSolarFrequencia','produtosFaciais','produtosFaciaisDetalhe','intestinal','intestinalDetalhe','evacuacaoFrequencia','aguaDia','alimentacao','sonoQualidade','sonoHoras','sonoDificuldade','atividadeFisica','atividadeDetalhe','habitosObs']),gruposAlimentares:fd.getAll('gruposAlimentares')},
   posOperatorio:{...coletar(fd,['dor','dorLocal','sensacaoOutra','peleOutra','cicatrizacaoOutra','incisoesLocal','tipoPele','dreno','drenoDetalhe','drenoRetiradoData','cinta','cintaOrientacao','curativo','curativoLocal','dispositivosObs','atendimentoAnterior','atendimentoOutro','sessoesAnteriores','atendimentoReacoes','objetivo','fotoAutorizacao','fotoRegioes','fotoObs','observacoes']),sinais:fd.getAll('sinais'),queixas:fd.getAll('queixas'),sensacao:fd.getAll('sensacao'),pele:fd.getAll('pele'),cicatrizacao:fd.getAll('cicatrizacao'),intercorrencias:fd.getAll('intercorrencias'),atendimentosTipos:fd.getAll('atendimentosTipos'),sinaisDetalhe:explicacoes('sinais'),intercorrenciaDetalhe:explicacoes('intercorrencias'),queixasDetalhe:[...explicacoes('queixasFaciais'),...explicacoes('queixasCorporais')]},
