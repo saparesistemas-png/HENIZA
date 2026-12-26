@@ -11,6 +11,7 @@
 import crypto from 'crypto';
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPostgresEnabled, query } from './pg.js';
+import { GEMINI_MODELS, extractJson, getGenAIClient, isQuotaError, withTimeout } from './gemini.js';
 
 const attempts = new Map<string, number[]>();
 function rateLimited(req: VercelRequest, max: number, windowMs: number, bucket = 'geral'): boolean {
@@ -356,6 +357,194 @@ async function authHandler(req: VercelRequest, res: VercelResponse, body: Record
   return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
 }
 
+
+// --- Agente de estética (Santé Clínica) ---
+// Um campo só, só na área da profissional (senha dela): ela escreve a
+// dúvida (dela ou da cliente) e o agente devolve um rascunho em linguagem
+// simples para Aprovar / Ajustar / Recusar. Nada é enviado à cliente pelo
+// agente: quem aprova, copia e envia é a profissional. Sem diagnosticar,
+// sem prescrever remédio/dose e sem prometer resultado. Sem IA (sem chave,
+// cota ou erro), responde da base local abaixo, rotulado "sem IA".
+// A pergunta não é guardada no banco; CPF/telefone/e-mail são mascarados
+// antes de qualquer chamada de IA.
+function semAcento(v: string): string {
+  return v.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+}
+function mascararDadosPessoais(v: string): string {
+  return v
+    .replace(/[\w.+-]+@[\w-]+\.[\w.]+/g, '[e-mail]')
+    .replace(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/g, '[CPF]')
+    .replace(/(\+?55[\s-]?)?(\(?\d{2}\)?[\s-]?)?9?\d{4}[\s-]?\d{4}\b/g, '[telefone]');
+}
+type RespostaAgente = { resposta: string; pontosAtencao: string[]; precisaAvaliacao: boolean };
+const BASE_LOCAL: { termos: string[]; r: RespostaAgente }[] = [
+  {
+    termos: ['falta de ar', 'dor no peito', 'desmaio', 'febre', 'pus', 'secrecao', 'vermelhidao aumentando', 'dor forte', 'inchaco na perna', 'sangramento'],
+    r: {
+      resposta: 'Olá! Pelo que você contou, isso precisa de atendimento médico agora, não dá para esperar a próxima sessão de estética. Se houver falta de ar, dor no peito ou desmaio, ligue 192 (SAMU) ou vá ao pronto-socorro. Depois que estiver bem e liberada pelo médico, a gente retoma o cuidado estético com segurança.',
+      pontosAtencao: ['Sinal de alerta relatado: não tratar na estética antes de avaliação médica.', 'Registrar o relato e a orientação dada no histórico da cliente.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['criolipolise', 'crio', 'congelamento de gordura'],
+    r: {
+      resposta: 'Olá! A criolipólise usa frio controlado numa área de gordura localizada. Não é tratamento para emagrecer e o resultado varia de pessoa para pessoa, sem promessa de medida. Antes, a gente faz a triagem da ficha: algumas condições de saúde, sensibilidade ao frio, hérnia, ferida ou cirurgia recente na área podem impedir ou adiar. Depois da sessão pode haver vermelhidão, dormência e sensibilidade por alguns dias. Quer que eu agende uma avaliação para ver se é indicada para você?',
+      pontosAtencao: ['Conferir contraindicações do frio na ficha de criolipólise antes de confirmar.', 'Não prometer redução de medida nem número de sessões sem avaliar.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['protetor solar', 'fps', 'filtro solar'],
+    r: {
+      resposta: 'Olá! O protetor solar é o passo mais importante da rotina: use pela manhã, em quantidade generosa no rosto e no pescoço, e reaplique se suar, molhar ou ficar muito tempo no sol. FPS 30 ou mais, de preferência com proteção UVA, costuma atender a maioria das pessoas; quem tem mancha ou pele muito sensível geralmente se beneficia de FPS 50 ou mais. Ele não substitui chapéu e sombra nos horários de sol forte.',
+      pontosAtencao: ['Perguntar marca e FPS que ela já usa (campo novo da ficha facial).', 'Se houver mancha em tratamento, reforçar reaplicação.'],
+      precisaAvaliacao: false,
+    },
+  },
+  {
+    termos: ['mancha', 'melasma', 'hiperpigmentacao'],
+    r: {
+      resposta: 'Olá! Mancha na pele tem várias causas e só avaliando pessoalmente dá para entender a sua — não dá para fechar diagnóstico por mensagem. O que ajuda desde já: protetor solar todo dia com reaplicação, evitar sol forte e não usar clareador ou ácido por conta própria, porque pode irritar e piorar a mancha. Na avaliação a gente vê o tipo de pele, o histórico e monta o cuidado certo, sem promessa de apagar a mancha.',
+      pontosAtencao: ['Não diagnosticar melasma por mensagem.', 'Checar uso de ácidos/clareadores e exposição ao sol na anamnese.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['acne', 'espinha', 'cravo', 'oleosidade'],
+    r: {
+      resposta: 'Olá! Espinha e cravo melhoram com rotina simples e constância: limpeza suave, hidratação leve e protetor solar que não pese na pele. Evite espremer, porque pode inflamar e deixar marca. Se houver dor, nódulos, pus ou marca ficando, o certo é avaliar pessoalmente — e, em alguns casos, procurar dermatologista, porque estética não substitui tratamento médico.',
+      pontosAtencao: ['Não indicar antibiótico, isotretinoína ou dose de nenhum remédio.', 'Se usa ácido ou tratamento dermatológico, conferir antes de procedimento facial.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['limpeza de pele'],
+    r: {
+      resposta: 'Olá! A limpeza de pele remove impurezas e cravos e deixa a pele preparada para os cuidados seguintes. Na sessão pode haver leve vermelhidão passageira. Depois, evite sol forte, maquiagem pesada no mesmo dia e produtos com ácido até a pele acalmar; protetor solar é obrigatório. Se você usa algum tratamento dermatológico ou tem alergia, me conte antes para a gente adaptar.',
+      pontosAtencao: ['Conferir alergias e tratamentos dermatológicos em uso.', 'Orientar fotoproteção no pós.'],
+      precisaAvaliacao: false,
+    },
+  },
+  {
+    termos: ['peeling', 'microagulhamento', 'acido', 'retinol', 'vitamina c'],
+    r: {
+      resposta: 'Olá! Ácidos, peeling e microagulhamento podem ajudar em textura e viço, mas também irritam se forem fortes demais para a sua pele ou usados junto sem orientação. Não comece nem combine esses produtos por conta própria: na avaliação a gente vê sua pele, o que você já usa e monta a ordem e a frequência com segurança. Protetor solar todo dia é parte do tratamento, não opcional.',
+      pontosAtencao: ['Não prescrever concentração/frequência de ácido por mensagem.', 'Listar produtos em uso (nome, marca e foto na ficha) antes de decidir.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['drenagem', 'pos-operatorio', 'pos operatorio', 'cirurgia', 'lipo', 'abdominoplastia', 'fibrose', 'seroma'],
+    r: {
+      resposta: 'Olá! No pós-operatório, o cuidado estético (como drenagem) só começa com a liberação do seu cirurgião e respeitando o tempo de cicatrização. Inchaço e roxos fazem parte do começo, mas febre, dor que aumenta, secreção, abertura de ponto ou falta de ar são sinais para procurar o médico na hora. Me envie a liberação e a data da cirurgia que eu organizo o plano com segurança, sem promessa de resultado.',
+      pontosAtencao: ['Exigir liberação médica registrada (campo da ficha pós-operatório).', 'Sinais de alerta: encaminhar ao cirurgião/SAMU, não tratar na estética.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['gestante', 'gravida', 'amamentando', 'gravidez'],
+    r: {
+      resposta: 'Olá! Na gravidez e na amamentação, vários procedimentos e produtos precisam ser evitados ou adaptados, então a gente só decide depois de avaliar e, quando necessário, com liberação do seu médico. Não use ácido, clareador ou aparelho por conta própria nesse período. Me conte de quantas semanas você está (ou a idade do bebê) que eu te digo o que pode ser feito com segurança.',
+      pontosAtencao: ['Não liberar procedimento para gestante sem avaliação e, se preciso, liberação médica.', 'Conferir o campo gravidez/amamentação da anamnese.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['anticoagulante', 'diabetes', 'marcapasso', 'implante', 'protese', 'trombose', 'queloide'],
+    r: {
+      resposta: 'Olá! Com essa condição de saúde, a escolha do procedimento precisa ser individual: alguns aparelhos e técnicas podem ser contraindicados ou precisar de liberação médica. Não suspenda nenhum remédio por conta própria para fazer estética. Preencha a ficha de anamnese com calma e, na avaliação, a gente decide junto o que é seguro para você.',
+      pontosAtencao: ['Nunca orientar suspender anticoagulante/remédio.', 'Pedir liberação médica quando a técnica exigir.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['alergia', 'coceira', 'ardencia', 'irritacao', 'vermelhidao'],
+    r: {
+      resposta: 'Olá! Se a pele ardeu, coçou ou ficou vermelha depois de um produto, pare de usar esse produto e não teste outro por cima até a pele acalmar. Compressa fria e hidratação simples costumam aliviar irritação leve. Se houver inchaço nos lábios/olhos, bolha, dor ou falta de ar, procure atendimento médico na hora. Me conte qual produto foi (nome e marca, foto se tiver) para registrarmos na sua ficha.',
+      pontosAtencao: ['Registrar alergia/reação na ficha com produto e marca.', 'Inchaço de lábios/olhos ou falta de ar: urgência médica.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['preco', 'valor', 'quanto custa', 'quantas sessoes', 'pacote', 'desconto'],
+    r: {
+      resposta: 'Olá! O valor e o número de sessões dependem da avaliação: área, condição da pele/corpo e objetivo mudam o plano, e eu não quero te passar um número que depois não se confirme. Na avaliação eu te mostro as opções, o que cada uma faz e o investimento, sem compromisso e sem promessa de resultado. Quer que eu veja um horário para você?',
+      pontosAtencao: ['Agente não inventa preço, pacote nem desconto: quem fecha valor é a profissional.', 'Oferecer agendamento pelo link ?agendar=1.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['laser', 'depilacao', 'radiofrequencia', 'ultrassom', 'gordura localizada', 'celulite', 'flacidez', 'carboxiterapia'],
+    r: {
+      resposta: 'Olá! Esse tipo de tecnologia pode ajudar no objetivo que você procura, mas a indicação depende da avaliação: tipo de pele/corpo, histórico de saúde, implantes, remédios em uso e expectativa realista. Resultado varia de pessoa para pessoa e nenhum procedimento sério promete medida ou prazo garantido. Na avaliação eu explico como funciona, cuidados antes/depois e se é o caminho certo para você.',
+      pontosAtencao: ['Conferir contraindicações de aparelho (implante, marcapasso, gravidez) na anamnese.', 'Sem promessa de medida, prazo ou eliminação.'],
+      precisaAvaliacao: true,
+    },
+  },
+  {
+    termos: ['hidratacao', 'rotina', 'skincare', 'sabonete', 'tonico', 'serum'],
+    r: {
+      resposta: 'Olá! Rotina boa é rotina simples que você consegue manter: limpar com suavidade, hidratar e proteger do sol de manhã; à noite, limpar e hidratar. Produto novo entra um de cada vez, observando a pele por alguns dias. Se arder, coçar ou descamar muito, pare e me conte. Na avaliação eu monto a ordem com os produtos que você já tem — traga nome e marca, ou foto deles.',
+      pontosAtencao: ['Aproveitar nome/marca/foto dos produtos da ficha facial.', 'Um produto novo por vez; irritação é sinal para pausar.'],
+      precisaAvaliacao: false,
+    },
+  },
+];
+function respostaLocal(pergunta: string): RespostaAgente {
+  const q = semAcento(pergunta);
+  for (const item of BASE_LOCAL) {
+    if (item.termos.some((t) => q.includes(t))) return item.r;
+  }
+  return {
+    resposta: 'Olá! Boa pergunta. Para responder certo, preciso avaliar pessoalmente: o mesmo sintoma ou objetivo pode ter causas e caminhos diferentes em cada pessoa, e eu não quero te orientar no escuro nem prometer resultado. Me conte um pouco mais (desde quando, o que você já usa/faz e se tem alguma condição de saúde ou alergia) ou agende uma avaliação que eu te explico tudo com calma.',
+    pontosAtencao: ['Sem cobertura na base local: resposta genérica segura, sem diagnóstico.', 'Pedir contexto e oferecer avaliação; não inventar conduta.'],
+    precisaAvaliacao: true,
+  };
+}
+const PROMESSA_PROIBIDA = /garant\w+ (o )?resultado|resultado garantido|vai eliminar|elimina (a|o|de vez)|cura(r|ndo)?\b|100%|sem risco nenhum/i;
+async function respostaComIA(pergunta: string): Promise<RespostaAgente | null> {
+  const ai = getGenAIClient();
+  if (!ai) return null;
+  const prompt = [
+    'Você é o agente especialista em estética da Santé Clínica (HENIZA), ajudando a profissional de estética a responder dúvidas.',
+    'Escreva um RASCUNHO de resposta para a cliente, em português simples e acolhedor, pronto para a profissional aprovar, ajustar ou recusar. Nada é enviado automaticamente.',
+    'Regras que não podem ser quebradas:',
+    '- Não diagnostique: nada de afirmar o que a pessoa tem. Diga que só avaliando pessoalmente dá para saber, quando for o caso.',
+    '- Não prescreva remédio, dose, concentração de ácido nem suspenda medicamento.',
+    '- Não prometa resultado, medida, prazo, cura ou eliminação. Resultado varia de pessoa para pessoa.',
+    '- Não invente preço, pacote, desconto, horário, marca de produto nem credencial da profissional.',
+    '- Sinais de alerta (falta de ar, dor no peito, febre, secreção, dor forte, inchaço em uma perna, sangramento): oriente atendimento médico agora / SAMU 192.',
+    '- Gestação, amamentação, anticoagulante, diabetes, marcapasso, implante, trombose, queloide: trate como avaliação individual e possível liberação médica.',
+    '- Resposta curta: no máximo 3 parágrafos curtos, linguagem de conversa, sem juridiquês.',
+    'Responda SOMENTE em JSON: {"resposta":"...","pontosAtencao":["só para a profissional conferir, não vai para a cliente"],"precisaAvaliacao":true|false}',
+    '',
+    'Dúvida (dados pessoais já mascarados): ' + pergunta,
+  ].join('\n');
+  for (const model of GEMINI_MODELS) {
+    try {
+      const response: any = await withTimeout(
+        ai.models.generateContent({
+          model,
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          config: { responseMimeType: 'application/json', temperature: 0.2 },
+        }),
+        20_000,
+      );
+      const parsed = extractJson(String(response?.text || ''));
+      const resposta = clean(parsed?.resposta, 1600);
+      if (!resposta || PROMESSA_PROIBIDA.test(resposta)) return null;
+      const pontos = Array.isArray(parsed?.pontosAtencao)
+        ? (parsed!.pontosAtencao as unknown[]).map((x) => clean(x, 240)).filter(Boolean).slice(0, 4)
+        : [];
+      return { resposta, pontosAtencao: pontos, precisaAvaliacao: parsed?.precisaAvaliacao !== false };
+    } catch (err) {
+      if (isQuotaError(err)) return null; // cota: não queimar o segundo modelo
+    }
+  }
+  return null;
+}
+
 export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -436,6 +625,28 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Método não permitido.' });
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
+  if (body.action === 'agente-estetica') {
+    if (rateLimited(req, 20, 15 * 60 * 1000, 'agente-estetica')) return res.status(429).json({ ok: false, error: 'Muitas perguntas seguidas ao agente. Aguarde alguns minutos.' });
+    const auth = await adminOk(req);
+    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da profissional.' });
+    const pergunta = clean(body.pergunta, 1000);
+    if (pergunta.length < 8) return res.status(400).json({ ok: false, error: 'Escreva a dúvida com um pouco mais de detalhe (sem CPF, telefone ou nome completo da cliente).' });
+    const segura = mascararDadosPessoais(pergunta);
+    const comIA = await respostaComIA(segura);
+    const r = comIA || respostaLocal(segura);
+    return res.status(200).json({
+      ok: true,
+      agente: 'EST',
+      fonte: comIA ? 'ia' : 'sem-ia',
+      rotulo: comIA
+        ? 'Resposta com IA — rascunho para você Aprovar, Ajustar ou Recusar'
+        : 'Resposta sem IA (base local da Santé Clínica) — rascunho para você Aprovar, Ajustar ou Recusar',
+      resposta: r.resposta,
+      pontosAtencao: r.pontosAtencao,
+      precisaAvaliacao: r.precisaAvaliacao,
+    });
+  }
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
   if (body.action === 'add-appointment' || body.action === 'update-appointment') {
     if (rateLimited(req, 60, 15 * 60 * 1000, 'agenda')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });

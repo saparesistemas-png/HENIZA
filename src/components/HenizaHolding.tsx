@@ -463,9 +463,10 @@ function ArtCourses({ color }: { color: string }) {
 
 /**
  * Santé Clínica: produto da HENIZA SANTÉ, integração de documentos
- * e agenda para clínicas e estéticas. Os três são um só: anamnese
- * e documentos, agenda e boneco 3D. Em desenvolvimento, sem preço
- * e sem promessa de venda (decisão do Tael em 26/12/2026).
+ * e agenda para clínicas e estéticas. Tudo é um só: anamnese
+ * e documentos, agenda, boneco 3D e agente de estética. Em
+ * desenvolvimento, sem preço e sem promessa de venda (decisão do
+ * Tael em 26/12/2026).
  */
 function SanteClinica({ color }: { color: string }) {
   const parts = [
@@ -480,6 +481,10 @@ function SanteClinica({ color }: { color: string }) {
     {
       title: 'Boneco 3D',
       body: 'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.',
+    },
+    {
+      title: 'Agente de estética',
+      body: 'Responde dúvidas num campo só, sem diagnosticar nem prometer resultado; a profissional aprova, ajusta ou recusa antes de usar.',
     },
   ];
   return (
@@ -496,9 +501,9 @@ function SanteClinica({ color }: { color: string }) {
           Integração de documentos e agenda para clínicas e estéticas.
         </p>
         <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          Os três são um só: anamnese e documentos, agenda e boneco 3D na mesma plataforma.
+          Tudo é um só: anamnese e documentos, agenda, boneco 3D e agente de estética na mesma plataforma.
         </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-3">
+        <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {parts.map((p) => (
             <div key={p.title} className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-4">
               <p className="text-sm font-black text-white font-display">{p.title}</p>

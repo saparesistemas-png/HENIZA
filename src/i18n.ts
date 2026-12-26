@@ -332,9 +332,9 @@ const DICT2: Record<string, [string, string]> = {
     'Document and scheduling integration for clinics and aesthetic practices.',
     'Integración de documentos y agenda para clínicas y estéticas.',
   ],
-  'Os três são um só: anamnese e documentos, agenda e boneco 3D na mesma plataforma.': [
-    'The three are one: anamnesis and documents, scheduling and the 3D figure on the same platform.',
-    'Los tres son uno solo: anamnesis y documentos, agenda y muñeco 3D en la misma plataforma.',
+  'Tudo é um só: anamnese e documentos, agenda, boneco 3D e agente de estética na mesma plataforma.': [
+    'It is all one: anamnesis and documents, scheduling, the 3D figure and the aesthetics agent on the same platform.',
+    'Todo es uno solo: anamnesis y documentos, agenda, muñeco 3D y agente de estética en la misma plataforma.',
   ],
   'Anamnese e documentos': ['Anamnesis and documents', 'Anamnesis y documentos'],
   Agenda: ['Scheduling', 'Agenda'],
@@ -350,6 +350,11 @@ const DICT2: Record<string, [string, string]> = {
   'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.': [
     'Post-care evaluation with clickable regions, rotating to every side.',
     'Evaluación post-atención con regiones clicables, girando hacia todos los lados.',
+  ],
+  'Agente de estética': ['Aesthetics agent', 'Agente de estética'],
+  'Responde dúvidas num campo só, sem diagnosticar nem prometer resultado; a profissional aprova, ajusta ou recusa antes de usar.': [
+    'Answers questions in a single field, without diagnosing or promising results; the professional approves, adjusts or rejects before using it.',
+    'Responde dudas en un solo campo, sin diagnosticar ni prometer resultados; la profesional aprueba, ajusta o rechaza antes de usarlo.',
   ],
   'Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda': [
     'HENIZA SANTÉ product • in development • not for sale yet',
