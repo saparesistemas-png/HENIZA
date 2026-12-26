@@ -380,6 +380,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
       {id === 'cult' && <CultCatalog color={daughter.color} />}
       {id === 'art' && <ArtCourses color={daughter.color} />}
       {id === 'sante' && <SanteClinica color={daughter.color} />}
+      {id === 'sante' && <AgendaBeleza color={daughter.color} />}
       {id === 'sante' && <SanteCourse color={daughter.color} />}
 
       <a
@@ -476,7 +477,7 @@ function SanteClinica({ color }: { color: string }) {
     },
     {
       title: 'Agenda',
-      body: 'Atendimentos com confirmação no WhatsApp por mensagem pronta, sem envio automático.',
+      body: 'Cliente agenda pelo link e o horário livre já entra confirmado, com confirmação e lembrete automáticos.',
     },
     {
       title: 'Boneco 3D',
@@ -511,6 +512,48 @@ function SanteClinica({ color }: { color: string }) {
             </div>
           ))}
         </div>
+        <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+          Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
+        </p>
+      </div>
+    </section>
+  );
+}
+
+
+/**
+ * Agenda Beleza: somente agenda para cabeleireiros, manicures,
+ * barbearias e afins, separada da Santé Clínica completa e sem
+ * anamnese. Cliente agenda pelo link, com confirmação e lembrete
+ * automáticos. Em desenvolvimento, sem preço e sem promessa de
+ * venda (decisão do Tael em 26/12/2026).
+ */
+function AgendaBeleza({ color }: { color: string }) {
+  return (
+    <section className="border-t border-tech-borda pt-6">
+      <h2 className="text-xl font-black text-white font-display">Agenda Beleza</h2>
+      <div
+        className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+        style={{ borderColor: `${color}66` }}
+      >
+        <p className="text-base font-black text-white font-display">
+          Agenda <span style={{ color }}>Beleza</span>
+        </p>
+        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+          Somente agenda para cabeleireiros, manicures, barbearias e afins — separada da Santé Clínica completa, sem anamnese.
+        </p>
+        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+          A cliente agenda pelo link, o horário livre já entra confirmado e a confirmação e o lembrete vão automáticos.
+        </p>
+        <a
+          href="https://anamnese.heniza.com/?agendar=beleza"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
+          style={{ backgroundColor: color }}
+        >
+          Ver a Agenda Beleza
+        </a>
         <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
           Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
         </p>

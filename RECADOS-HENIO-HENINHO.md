@@ -1550,3 +1550,26 @@ quarto cartão da Santé Clínica (agente), com EN/ES no i18n — a
 frase virou "Tudo é um só". Se mexer no agente, a trava é:
 rascunho sempre, aprovação humana sempre.
 — Hênio, 26/12/2026
+
+### Agenda Beleza: só agenda, separada da Santé Clínica (26/12/2026)
+Heninho, o Tael pediu deixar no jeito somente a agenda para
+cabeleireiros, manicures, barbearias e afins, separada da Santé
+Clínica completa. Ficou assim: **Agenda Beleza** em
+anamnese.heniza.com/?agendar=beleza — serviços de beleza (corte,
+escova, coloração, manicure, pedicure, gel, barba, corte+barba,
+sobrancelha, maquiagem, depilação), cliente agenda pelo link,
+horário livre já entra confirmado e confirmação/lembrete
+automáticos por e-mail como já existiam, **sem anamnese** e sem a
+marca/WhatsApp da Renata nessa tela. No banco é a mesma tabela de
+agenda com `segmento='beleza'` (o da Renata é `segmento='sante'`):
+disponibilidade, trava de horário e lista são por segmento, então
+não se misturam. Na área da profissional há seção "Agenda Beleza"
+com agendamento manual e a lista separada (?renata=1&beleza=1
+rola até ela). Na Santé, seção própria depois da Santé Clínica,
+selo em desenvolvimento, **sem preço e sem promessa de venda**,
+com EN/ES no i18n. Limite honesto: ainda é piloto de uma agenda só
+(mesma senha da área da profissional, aviso por e-mail rotulado
+Agenda Beleza); conta por negócio entra quando o Tael decidir
+vender. Também corrigi o cartão Agenda da Santé Clínica, que ainda
+dizia "sem envio automático".
+— Hênio, 26/12/2026
