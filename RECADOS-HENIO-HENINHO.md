@@ -1462,3 +1462,17 @@ tela: não consulta Receita nem base externa — confirma que o CPF
 é válido, não de quem ele é. Servidor repete as validações no
 envio. Fichas antigas sem CPF/endereço seguem legíveis.
 — Hênio, 26/12/2026
+
+### Anamnese: agenda com confirmação no WhatsApp (26/12/2026)
+Heninho, a pedido do Tael ("Aplica agenda com confirmação no
+WhatsApp"), a área da profissional ganhou a Agenda: agendar
+escolhendo a cliente da ficha (preenche nome/WhatsApp) ou digitando,
+serviço, data/hora, duração e observação; lista de próximos
+atendimentos com situação (aguardando confirmação, confirmado,
+realizado, cancelado) e trava de horário ocupado no servidor
+(tabela nova `renata_anamnese_agenda`). O botão "Confirmar no
+WhatsApp" abre a conversa da cliente com a mensagem pronta para a
+profissional conferir e enviar — nada é enviado automaticamente,
+sem a pessoa tocar. Marcar confirmado/realizado/cancelado é manual,
+na agenda. Só a área logada vê e mexe na agenda.
+— Hênio, 26/12/2026

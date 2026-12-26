@@ -31,7 +31,7 @@ label{display:block;font-weight:600;font-size:15px;margin:16px 0 6px;line-height
 .hint{font-size:13.5px;color:var(--muted);margin:2px 0 8px;max-width:100%;overflow-wrap:break-word}
 .detalhe{display:none}.detalhe.aberto{display:block}
 :focus-visible{outline:3px solid #0f766e;outline-offset:2px}label:first-of-type{margin-top:4px}
-input[type=text],input[type=tel],input[type=email],input[type=date],input[type=number],input[type=password],select,textarea{width:100%;max-width:100%;min-width:0;padding:12px;border:1px solid #7fd1c8;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
+input[type=text],input[type=tel],input[type=email],input[type=date],input[type=datetime-local],input[type=number],input[type=password],select,textarea{width:100%;max-width:100%;min-width:0;padding:12px;border:1px solid #7fd1c8;border-radius:10px;font-size:16px;background:#fff;color:var(--ink)}
 textarea{min-height:64px;resize:vertical}.grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 14px;max-width:100%}.grid>*{min-width:0}@media(max-width:560px){.grid{grid-template-columns:minmax(0,1fr)}}
 .checks{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;max-width:100%}@media(max-width:560px){.checks{grid-template-columns:minmax(0,1fr)}}
 .checks label,.radio label{font-weight:400;display:flex;gap:9px;align-items:flex-start;margin:0;padding:10px;border:1px solid var(--line);border-radius:10px;background:#fff;min-width:0;max-width:100%;overflow-wrap:break-word}
@@ -81,6 +81,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
  #printArea .linha{border-top:1px solid #111;width:320px;margin-top:4px;padding-top:4px;font-size:11px;color:#333}
  #printArea .rod{margin-top:20px;font-size:10.5px;color:#555;text-align:center}
 }
+.agenda-item{border:1px solid var(--line);border-radius:14px;background:#fff;padding:14px;margin:10px 0;overflow-wrap:break-word}.agenda-item .quando{font-weight:800;color:var(--rose2)}.agenda-status{display:inline-block;border-radius:999px;padding:2px 10px;font-size:13px;font-weight:700;background:#e0f7f5;color:var(--rose2)}.agenda-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}.agenda-acoes .btn{margin-top:0;padding:12px 8px;font-size:15px;text-align:center;text-decoration:none}.agenda-acoes .btn-wa{background:#128c4b}.agenda-acoes .btn-claro{background:#fff;color:var(--rose2);border:1px solid var(--rose)}
 </style>
 </head>
 <body>
@@ -454,6 +455,18 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div id="painel" hidden>
 <p style="margin-top:2px"><strong>Você entrou ✓</strong> Suas fichas salvas no banco aparecem abaixo. Toque numa ficha para abrir e imprimir.</p>
 <button class="btn-avaliacao" id="irAvaliacao" type="button">🧍 Avaliação pós-atendimento<small>Abrir o boneco 3D</small></button><div id="avaliacaoPreview"></div>
+<h3 class="subsec">📅 Agenda</h3>
+<p class="hint">Agende e confirme pelo WhatsApp da cliente. Nada é enviado sozinho: a mensagem só abre quando você tocar no botão, e você confere antes de enviar.</p>
+<label for="agCliente">Cliente da ficha (opcional)</label><select id="agCliente"><option value="">Digitar nome e WhatsApp abaixo</option></select>
+<label for="agNome">Nome da cliente *</label><input type="text" id="agNome" placeholder="Nome da cliente">
+<label for="agWhats">WhatsApp da cliente (com DDD) *</label><input type="tel" id="agWhats" placeholder="(12) 99999-9999">
+<label for="agServico">Serviço *</label><input type="text" id="agServico" placeholder="Ex.: Drenagem pós-operatório, limpeza de pele, criolipólise">
+<div class="grid"><div><label for="agQuando">Data e hora *</label><input type="datetime-local" id="agQuando"></div>
+<div><label for="agDuracao">Duração</label><select id="agDuracao"><option value="30">30 minutos</option><option value="45">45 minutos</option><option value="60" selected>1 hora</option><option value="90">1h30</option><option value="120">2 horas</option></select></div></div>
+<label for="agObs">Observação (opcional)</label><input type="text" id="agObs" placeholder="Ex.: trazer cinta, chegar 10 min antes">
+<button class="btn" id="agSalvar" type="button">Agendar</button>
+<div class="msg" id="agMsg" role="status"></div>
+<h3 class="subsec">Próximos atendimentos</h3><div id="agLista"><p>Carregando agenda…</p></div>
 <h3 class="subsec">Enviar ficha para cliente</h3>
 <label for="tipoLink">Qual ficha?</label>
 <select id="tipoLink"><option value="facial">Facial</option><option value="corporal">Corporal</option><option value="criolipolise">Criolipólise</option><option value="pos-facial">Pós-operatório facial</option><option value="pos-corporal">Pós-operatório corporal</option><option value="">Cliente escolhe</option></select>
@@ -843,6 +856,32 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
   mostrar($('amsg'),'ok','✅ Entrada confirmada. '+d.fichas.length+' ficha(s) salva(s) no banco.');
 if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAvaliacao').scrollIntoView({behavior:'smooth',block:'center'}),400);
   window._fichasCache=d.fichas;
+
+  const agStatus={agendado:'⏳ Aguardando confirmação',confirmado:'✅ Confirmado',cancelado:'❌ Cancelado',realizado:'✔️ Realizado'};
+  const agFone=w=>{const d=String(w||'').replace(/\D/g,'');return d.startsWith('55')?d:'55'+d};
+  const agMsgWa=a=>{const q=new Date(a.data_hora);const data=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});const hora=q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});return `Olá, ${String(a.nome).split(' ')[0]}! Aqui é da Estética Renata Frenhan. Seu atendimento de ${a.servico} está agendado para ${data} às ${hora}. Pode confirmar, por favor? Se precisar remarcar, me avise por aqui. Obrigada!`};
+  async function carregarAgenda(){
+   try{
+    const dd=await api('/api/anamnese?action=agenda',{headers:{'x-anamnese-password':senhaAtual}});
+    const itens=dd.agenda||[];
+    $('agLista').innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Confirmar no WhatsApp</a>`:''}${a.status==='agendado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="confirmado">Marcar confirmado</button>`:''}${a.status==='confirmado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
+    $('agLista').querySelectorAll('[data-ag]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json','x-anamnese-password':senhaAtual},body:JSON.stringify({action:'update-appointment',id:b.dataset.ag,status:b.dataset.status})});mostrar($('agMsg'),'ok','✅ Agenda atualizada.');await carregarAgenda()}catch(err){mostrar($('agMsg'),'err','⚠️ '+err.message);b.disabled=false}});
+   }catch(err){$('agLista').innerHTML='<p>⚠️ Não foi possível carregar a agenda: '+esc(err.message)+'</p>'}
+  }
+  $('agCliente').innerHTML='<option value="">Digitar nome e WhatsApp abaixo</option>'+d.fichas.map(f=>`<option value="${esc(f.id)}">${esc(f.nome)} — ${esc(f.ficha||'Ficha')}</option>`).join('');
+  $('agCliente').onchange=()=>{const f=d.fichas.find(x=>x.id===$('agCliente').value);if(f){$('agNome').value=f.nome;$('agWhats').value=f.whatsapp}};
+  $('agSalvar').onclick=async()=>{
+   const btn=$('agSalvar');btn.disabled=true;btn.textContent='Agendando…';mostrar($('agMsg'),'','');
+   try{
+    await api('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json','x-anamnese-password':senhaAtual},body:JSON.stringify({action:'add-appointment',fichaId:$('agCliente').value,nome:$('agNome').value,whatsapp:$('agWhats').value,servico:$('agServico').value,dataHora:$('agQuando').value?new Date($('agQuando').value).toISOString():'',duracaoMin:Number($('agDuracao').value),observacoes:$('agObs').value})});
+    mostrar($('agMsg'),'ok','✅ Agendado. Toque em “Confirmar no WhatsApp” no atendimento abaixo para pedir a confirmação da cliente.');
+    $('agServico').value='';$('agObs').value='';
+    await carregarAgenda();
+    $('agLista').scrollIntoView({behavior:'smooth',block:'start'});
+   }catch(err){mostrar($('agMsg'),'err','⚠️ '+err.message)}
+   btn.disabled=false;btn.textContent='Agendar';
+  };
+  carregarAgenda();
   const desenharLista=()=>{const q=($('buscaCliente').value||'').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');const lista=d.fichas.filter(f=>!q||[f.nome,f.cpf,f.protocol,f.ficha].join(' ').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').includes(q)||String(f.cpf||'').replace(/\D/g,'').includes(q.replace(/\D/g,''))&&q.replace(/\D/g,'').length>=3);$('buscaInfo').textContent=q?lista.length+' ficha(s) encontrada(s) para essa busca.':'Toque numa ficha para ver o histórico de atendimento da cliente.';$('lista').innerHTML=lista.length?lista.map(f=>`<button class="ficha" data-id="${esc(f.id)}"><strong>${esc(f.nome)}</strong> · ${esc(f.ficha||'Pós-operatório')}<br>${esc(f.protocol)} · ${new Date(f.created_at).toLocaleString('pt-BR')}<br>WhatsApp: ${esc(f.whatsapp)}</button>`).join(''):'<p>Nenhuma ficha encontrada para essa busca.</p>';
   $('lista').querySelectorAll('.ficha').forEach(b=>b.onclick=()=>abrirFicha(b))};
   $('buscaCliente').oninput=desenharLista;

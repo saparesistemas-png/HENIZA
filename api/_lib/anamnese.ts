@@ -126,6 +126,20 @@ async function ensureSchema(): Promise<boolean> {
       if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS autorizacao TEXT');
       if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS plano JSONB');
       if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS fotos JSONB');
+      if (r) await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_agenda (
+          id TEXT PRIMARY KEY,
+          ficha_id TEXT REFERENCES renata_anamnese(id) ON DELETE SET NULL,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          nome TEXT NOT NULL,
+          whatsapp TEXT NOT NULL,
+          servico TEXT NOT NULL,
+          data_hora TIMESTAMPTZ NOT NULL,
+          duracao_min INT NOT NULL DEFAULT 60,
+          observacoes TEXT,
+          status TEXT NOT NULL DEFAULT 'agendado',
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
       return Boolean(r);
     })().catch(() => false);
   }
@@ -228,13 +242,18 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
 
   if (req.method === 'GET') {
     const action = String(req.query?.action || '');
-    if (action === 'list' || action === 'detail') {
+    if (action === 'list' || action === 'detail' || action === 'agenda') {
       if (rateLimited(req, 30, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
       const auth = await adminOk(req);
       if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (auth === 'unset') return res.status(503).json({ ok: false, error: 'Primeiro acesso: peça o código por e-mail e crie sua senha nesta tela.' });
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      if (action === 'agenda') {
+        const r = await query("SELECT id, ficha_id, nome, whatsapp, servico, data_hora, duracao_min, observacoes, status FROM renata_anamnese_agenda WHERE data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200");
+        if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+        return res.status(200).json({ ok: true, agenda: r.rows });
+      }
       if (action === 'list') {
         const r = await query("SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha, payload->'dados'->>'cpf' AS cpf FROM renata_anamnese ORDER BY created_at DESC LIMIT 200");
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -260,6 +279,53 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
+  if (body.action === 'add-appointment' || body.action === 'update-appointment') {
+    if (rateLimited(req, 60, 15 * 60 * 1000, 'agenda')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
+    const auth = await adminOk(req);
+    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da profissional.' });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (body.action === 'update-appointment') {
+      const status = clean(body.status, 20);
+      if (!['agendado', 'confirmado', 'cancelado', 'realizado'].includes(status)) return res.status(400).json({ ok: false, error: 'Situação inválida.' });
+      const r = await query('UPDATE renata_anamnese_agenda SET status = $1, updated_at = now() WHERE id = $2 RETURNING id', [status, clean(body.id, 80)]);
+      if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível atualizar agora. Tente de novo.' });
+      if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Agendamento não encontrado.' });
+      return res.status(200).json({ ok: true });
+    }
+    const nome = clean(body.nome, 160);
+    const whatsapp = clean(body.whatsapp, 30).replace(/[^\d+()\- ]/g, '');
+    const telDigitos = whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    const servico = clean(body.servico, 160);
+    const quando = new Date(clean(body.dataHora, 40));
+    const duracao = Math.min(480, Math.max(15, Number(body.duracaoMin) || 60));
+    if (nome.length < 3) return res.status(400).json({ ok: false, error: 'Informe o nome da cliente.' });
+    if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
+    if (!servico) return res.status(400).json({ ok: false, error: 'Informe o serviço.' });
+    if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Informe data e hora válidas.' });
+    const fichaId = clean(body.fichaId, 80) || null;
+    if (fichaId) {
+      const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
+      if (!existe || !existe.rows.length) return res.status(404).json({ ok: false, error: 'Ficha da cliente não encontrada.' });
+    }
+    const conflito = await query(
+      `SELECT id FROM renata_anamnese_agenda
+       WHERE status IN ('agendado','confirmado')
+         AND data_hora < $1::timestamptz + ($2::int * interval '1 minute')
+         AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
+       LIMIT 1`,
+      [quando.toISOString(), duracao],
+    );
+    if (conflito && conflito.rows.length) return res.status(409).json({ ok: false, error: 'Já existe atendimento nesse horário. Escolha outro horário ou cancele o anterior.' });
+    const id = crypto.randomUUID();
+    const r = await query(
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, servico, data_hora, duracao_min, observacoes)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id, fichaId, nome, whatsapp, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
+    return res.status(201).json({ ok: true, id });
+  }
   if (body.action === 'save-plan') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
     const auth = await adminOk(req);
