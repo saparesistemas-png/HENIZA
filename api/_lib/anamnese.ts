@@ -338,7 +338,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
 
   const payload = cleanObj({
-    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos,
+    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos, criolipolise: body.criolipolise,
     posOperatorio: body.posOperatorio, consentimento: true, veracidade: true,
     assinadoEm: new Date().toISOString(),
   }) as Record<string, unknown>;
