@@ -231,9 +231,9 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 
 <nav id="entrada" hidden aria-label="Escolha a ficha"></nav>
 
-<section id="agendarCliente" hidden aria-label="Agendar pelo WhatsApp">
+<section id="agendarCliente" hidden aria-label="Agendar na agenda da profissional">
 <a class="voltar" id="voltarAgendar" href="?">← Voltar</a>
-<fieldset><legend id="acLegend">Agendar pelo WhatsApp</legend><h2 class="section-title" id="acTituloSecao">📅 Agendar pelo WhatsApp</h2>
+<fieldset><legend id="acLegend">Agendar na agenda da profissional</legend><h2 class="section-title" id="acTituloSecao">📅 Agendar na agenda da profissional</h2>
 <p class="hint" id="acHint">Escolha o serviço, o dia e um horário livre: o horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e a profissional recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail.</p>
 <label for="acNome">Seu nome *</label><input type="text" id="acNome" autocomplete="name" placeholder="Seu nome">
 <label for="acWhats">Seu WhatsApp (com DDD) *</label><input type="tel" id="acWhats" autocomplete="tel" placeholder="(12) 99999-9999">
@@ -1587,7 +1587,7 @@ if(new URLSearchParams(location.search).has('agendar')){
   document.getElementById('acHint').innerHTML='Cabeleireiro, manicure, barbearia e afins: escolha o serviço, o dia e um horário livre. O horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e a profissional recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail. Sem ficha, sem anamnese — só agendar.';
   document.getElementById('acServico').innerHTML='<option value="">Escolha o serviço</option>'+['Corte de cabelo','Escova / finalização','Coloração / mechas','Manicure','Pedicure','Unha em gel / alongamento','Barba','Corte + barba','Sobrancelha','Maquiagem','Depilação','Outro serviço de beleza'].map(x=>`<option>${x}</option>`).join('');
  }else{
-  document.getElementById('titulo').textContent='Agendar pelo WhatsApp';document.title='Agendar pelo WhatsApp — Estética Renata Frenhan';
+  document.getElementById('titulo').textContent='Agendar na agenda da profissional';document.title='Agendar — Estética Renata Frenhan';
  }
  if(PERFIL_AG){
   document.getElementById('titulo').textContent='📅 Agendar — '+PERFIL_AG.nome;document.title='Agendar — '+PERFIL_AG.nome;
