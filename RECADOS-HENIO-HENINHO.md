@@ -1749,3 +1749,52 @@ com o domínio `sante.heniza.com/<nome>`. Fiz assim:
 - Sem preço e sem promessa de venda. Não toquei no gate/dinheiro
   da OficIA.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: revisão das fichas e contratos da Santé
+
+Heninho, o Tael pediu a revisão das fichas e contratos de cada
+profissão (estética, beleza, médicos, odonto, psicologia,
+fisioterapia, fonoaudiologia, terapia ocupacional, nutrição,
+terapias, podologia e personal). O que estava errado e foi
+corrigido em `public/anamnese.html`:
+
+- Só a criolipólise tinha contrato e termo de consentimento.
+  Agora toda ficha (estética facial/corporal/pós e as 11
+  profissões) tem contrato de prestação de serviço + termo de
+  consentimento próprio da profissão, sem promessa de resultado,
+  com campos em branco para preencher com o profissional
+  (prestadora, serviço e antecedência de cancelamento são
+  obrigatórios; sessões/valor/pagamento seguem obrigatórios na
+  criolipólise). Foto de acompanhamento continua só na crio.
+- As fichas das outras profissões herdavam o bloco de estética
+  da saúde geral (perguntas corporais/faciais, protetor solar,
+  produtos faciais) e perguntas sem uso ali (ciclo menstrual,
+  anticoncepcional, filhos, queloide, intolerância). Saíram
+  dessas fichas; a ficha de beleza ficou leve (sem lista de
+  doenças, medicamentos e suplementos). Peso/altura saíram de
+  psicologia, fono, terapia ocupacional, beleza e personal.
+- Triagem que faltava: odonto (bifosfonato, válvula/endocardite,
+  radioterapia cabeça/pescoço, aparelho/prótese), fisio (bexiga/
+  intestino, febre/perda de peso, câncer), médicos (perda de
+  peso, sangramento, convênio), psicologia (álcool/drogas,
+  responsável se menor), fono (perda auditiva súbita, engolir
+  saliva, responsável), TO (quedas, responsável), nutrição
+  (bariátrica, tireoide), terapias (osteoporose, câncer, pressão
+  não controlada), podologia (micose, varizes), personal (coração,
+  medicamento, liberação médica) e beleza (látex, micose/ferida,
+  reação anterior a química).
+- Alerta de urgência ao marcar sinal grave: médicos (dor no
+  peito/falta de ar, sangramento → SAMU 192), psicologia
+  (pensamentos de se machucar → CVV 188/SAMU 192), personal
+  (dor no peito/tontura ao esforço), odonto (inchaço no rosto),
+  fisio (bexiga/intestino), fono (perda auditiva súbita, engasgo),
+  podologia (ferida no pé) e avisos em nutrição/terapias.
+- Impressão/A4 afirmava contrato aceito mesmo sem contrato
+  (objeto vazio) e numerava o termo errado; corrigido para só
+  afirmar quando `contratoLido` foi aceito. Numeração das
+  seções e legenda agora batem em todas as fichas.
+- Sem diagnosticar e sem prometer resultado em nenhum texto.
+  Continua valendo: cada trilha só vende depois de revisor real
+  nomeado da área; esta revisão é nossa, não substitui a dele.
+  Não toquei no gate/dinheiro da OficIA.
+— Hênio, 27/12/2026
