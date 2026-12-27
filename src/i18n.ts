@@ -309,8 +309,6 @@ const DICT2: Record<string, [string, string]> = {
   'Ver a ficha de exemplo': ['See the sample form', 'Ver la ficha de ejemplo'],
   'Ver a agenda de exemplo': ['See the sample schedule', 'Ver la agenda de ejemplo'],
   'Ver uma página de cliente: Estética Renata Frenhan': ['See a client page: Estética Renata Frenhan', 'Ver una página de cliente: Estética Renata Frenhan'],
-  'Sistemas': ['Systems', 'Sistemas'],
-  'Cursos': ['Courses', 'Cursos'],
   'Para clínicas e consultórios: ficha, agenda e página própria': ['For clinics and practices: form, scheduling and your own page', 'Para clínicas y consultorios: ficha, agenda y página propia'],
   'Base + trilhas por profissão, na HENIZA EDUCA': ['Base + tracks by profession, at HENIZA EDUCA', 'Base + rutas por profesión, en HENIZA EDUCA'],
   'Voltar para a entrada da Santé': ['Back to the Santé entrance', 'Volver a la entrada de Santé'],
