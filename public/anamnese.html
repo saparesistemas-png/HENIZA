@@ -192,6 +192,13 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
  document.documentElement.classList.add('sem-renata');
  // Página da Renata (cliente) mantém a cor que ela escolheu; o resto
  // da Santé segue no padrão escuro HENIZA.
+ // Porta unica da Renata: link antigo (anamnesepo / raiz do anamnese
+ // sem fluxo generico da Sante) cai na pagina nova dela, com os
+ // parametros preservados (ficha, renata, atendimento).
+ var generico=q.has('agendar')||q.has('beleza')||q.has('catalogo')||q.has('cadastrar')||q.has('cliente')||q.has('confirmacao');
+ if(location.hostname==='anamnesepo.heniza.com'||(location.hostname==='anamnese.heniza.com'&&(caminho===''||caminho==='/anamnese')&&!generico)){
+  location.replace('https://sante.heniza.com/estetica_renata_frenhan'+location.search);
+ }
  var dela=caminho.endsWith('/estetica_renata_frenhan')||q.has('renata')||location.hash==='#renata';
  if(dela){document.documentElement.classList.add('tema-renata')}
 }catch(e){}})();
