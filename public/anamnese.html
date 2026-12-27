@@ -136,6 +136,39 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 .endereco-preview{color:#00ff66}
 #sig{background:#fff;border-color:rgba(0,255,102,.55)}
 }
+
+/* Cor da Renata: a página dela mantém o verde-azulado/turquesa que ela
+   já tinha escolhido (fundo #0b5563→#0e7c86→#14b8a6, cartão claro),
+   combinando com o logo dourado/azul-claro dela. O padrão escuro
+   HENIZA vale para a fachada, o catálogo e as outras profissões. */
+@media screen{
+html.tema-renata{--ink:#083344;--muted:#1f4d57;--rose:#0d9488;--rose2:#0f766e;--bg:#0e7c86;--card:#f0fdfa;--line:#99e5dd;--ok:#0f766e;--err:#b3261e;--cream:#ecfeff;--mint:#a5f3fc}
+html.tema-renata body{background:linear-gradient(165deg,#0b5563 0%,#0e7c86 45%,#14b8a6 100%);background-attachment:fixed;color:var(--ink)}
+html.tema-renata fieldset,html.tema-renata .agente-est{background:var(--card);border-color:var(--line);box-shadow:none}
+html.tema-renata .section-title{color:var(--rose2);border-bottom-color:#f0d9a8}
+html.tema-renata .subsec{color:var(--rose2)}
+html.tema-renata .aviso{background:#e0f7f5;border-color:var(--line);color:var(--ink)}
+html.tema-renata input[type=text],html.tema-renata input[type=tel],html.tema-renata input[type=email],html.tema-renata input[type=date],html.tema-renata input[type=datetime-local],html.tema-renata input[type=number],html.tema-renata input[type=password],html.tema-renata select,html.tema-renata textarea{background:#fff;border-color:#7fd1c8;color:var(--ink);color-scheme:light}
+html.tema-renata .checks label,html.tema-renata .radio label{background:#fff;border-color:var(--line);color:var(--ink)}
+html.tema-renata :focus-visible{outline-color:#0f766e}
+html.tema-renata .btn{background:var(--rose);color:#fff}
+html.tema-renata .btn2,html.tema-renata .btn-claro,html.tema-renata .agenda-acoes .btn-claro{background:#fff;color:var(--rose2);border:1px solid var(--rose)}
+html.tema-renata .btn-avaliacao{background:#083344;border-color:#d9b36c;color:#fff}
+html.tema-renata .msg.ok{background:#e0f7f5;border-color:#99e5dd;color:var(--ok)}
+html.tema-renata .msg.err{background:#fdecea;border-color:#f3c2bf;color:var(--err)}
+html.tema-renata .ficha,html.tema-renata .sessao,html.tema-renata .agenda-item,html.tema-renata .catalogo-card{background:#fff;border-color:var(--line);color:var(--ink)}
+html.tema-renata .agenda-status{background:#e0f7f5;color:var(--rose2)}
+html.tema-renata pre{background:#fff;border-color:var(--line);color:var(--ink)}
+html.tema-renata .agente-pontos{background:#fff7e6;border-color:#f0d9a0;color:var(--ink)}
+html.tema-renata .horarios button{background:#fff;border-color:var(--rose);color:var(--rose2)}
+html.tema-renata .horarios button[aria-pressed="true"]{background:var(--rose2);color:#fff}
+html.tema-renata .servicos li,html.tema-renata .cliente-servicos li{color:#ecfeff;border-color:rgba(217,179,108,.65);background:rgba(8,51,68,.28)}
+html.tema-renata .linkbtn{color:var(--rose2)}
+html.tema-renata footer{color:var(--mint)}html.tema-renata footer a{color:#f3d9a4}
+html.tema-renata .voltar{color:var(--cream)}
+html.tema-renata .endereco-preview{color:var(--rose2)}
+html.tema-renata #sig{background:#fff;border-color:#14b8a6}
+}
 </style>
 <script>
 // Renata é cliente (a primeira), não dona da plataforma: fora das telas
@@ -146,6 +179,10 @@ footer{color:var(--mint)}footer a{color:#d4af37}
  var ficha=q.get('ficha'),agendar=q.get('agendar');
  var fichasDela=['facial','corporal','criolipolise','pos','pos-facial','pos-corporal'];
  document.documentElement.classList.add('sem-renata');
+ // Página da Renata (cliente) mantém a cor que ela escolheu; o resto
+ // da Santé segue no padrão escuro HENIZA.
+ var dela=caminho.endsWith('/estetica_renata_frenhan')||q.has('renata')||location.hash==='#renata';
+ if(dela){document.documentElement.classList.add('tema-renata')}
 }catch(e){}})();
 </script>
 </head>
