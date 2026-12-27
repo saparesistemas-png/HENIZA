@@ -231,9 +231,9 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 
 <nav id="entrada" hidden aria-label="Escolha a ficha"></nav>
 
-<section id="agendarCliente" hidden aria-label="Agendar pelo WhatsApp">
+<section id="agendarCliente" hidden aria-label="Agendar na agenda da profissional">
 <a class="voltar" id="voltarAgendar" href="?">← Voltar</a>
-<fieldset><legend id="acLegend">Agendar pelo WhatsApp</legend><h2 class="section-title" id="acTituloSecao">📅 Agendar pelo WhatsApp</h2>
+<fieldset><legend id="acLegend">Agendar na agenda da profissional</legend><h2 class="section-title" id="acTituloSecao">📅 Agendar na agenda da profissional</h2>
 <p class="hint" id="acHint">Escolha o serviço, o dia e um horário livre: o horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e a profissional recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail.</p>
 <label for="acNome">Seu nome *</label><input type="text" id="acNome" autocomplete="name" placeholder="Seu nome">
 <label for="acWhats">Seu WhatsApp (com DDD) *</label><input type="tel" id="acWhats" autocomplete="tel" placeholder="(12) 99999-9999">
@@ -263,7 +263,7 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 <li>Escolha como pagar: <strong>mensal</strong> (R$ 49,00/mês nos 3 primeiros meses, depois R$ 99,00/mês) ou <strong>anual com 25% de desconto</strong> (3x de R$ 297,00), no <strong>Pix ou no cartão</strong> — os dois com cobrança automática.</li>
 <li>Leia o contrato, marque o aceite e conclua o cadastro: você recebe o link de pagamento automático (Pix ou cartão, na página segura do Asaas). Não precisa enviar comprovante — a confirmação é automática. Dúvidas: <strong>contato@heniza.com</strong>.</li>
 <li>Seu cadastro nasce <strong>aguardando pagamento</strong>: agenda, fichas, página pública e catálogo só liberam após a confirmação automática do pagamento. No mensal, a cobrança repete todo mês no mesmo meio (R$ 49,00 nos 3 primeiros meses, R$ 99,00 a partir do 4º); no anual, são 3 parcelas de R$ 297,00.</li>
-<li>Divulgue seu link para seus clientes agendarem e preencherem a ficha antes do atendimento. Entre na sua área com seu endereço + <strong>?area=1</strong> e sua senha para ver agenda e fichas.</li>
+<li>Divulgue seu link para seus clientes agendarem; depois de agendar, as fichas chegam pelo link do agendamento — ou você envia o link da ficha da sua área. Entre na sua área com seu endereço + <strong>?area=1</strong> e sua senha para ver agenda e fichas.</li>
 </ol></div>
 <div class="aviso"><strong>Pagamento — HENIZA Santé</strong>
 <p style="margin:8px 0 0;line-height:1.55"><strong>Mensal: R$ 49,00/mês nos 3 primeiros meses, depois R$ 99,00/mês.</strong> <strong>Anual com 25% de desconto: 3x de R$ 297,00</strong> (total R$ 891,00 em vez de R$ 1.188,00, vale 12 meses). Sem taxa de instalação e sem fidelidade no mensal. <strong>Pix ou cartão, os dois com cobrança automática</strong> pelo Asaas: você paga na página segura dele e nenhum dado do cartão passa pela HENIZA. Sem pagamento, a HENIZA pode suspender a página após aviso. Cancele quando quiser pelo e-mail de contato <strong>contato@heniza.com</strong>.</p>
@@ -873,16 +873,11 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
    document.title=p.nome+' — agendamento e anamnese';
    $('titulo').textContent=p.nome;
    const n=$('entrada');
-   let opcoes='';
-   if(p.especialidade==='estetica'){
-    opcoes=[['facial','Facial'],['corporal','Corporal'],['criolipolise','Criolipólise'],['pos-facial','Pós-operatório facial'],['pos-corporal','Pós-operatório corporal']].filter(([v])=>!(ehRenata&&v==='criolipolise'))
-     .map(([v,t])=>'<a class="btn btn-claro" href="'+esc(link({ficha:v}))+'">'+t+'</a>').join('');
-   }else if(p.especialidade!=='beleza'){
-    opcoes='<a class="btn btn-claro" href="'+esc(link({ficha:p.especialidade}))+'">Preencher ficha de anamnese</a>';
-   }
-   n.innerHTML='<p class="hint" style="margin:14px 0 6px;text-align:center">Agendamento e anamnese de '+esc(p.nome)+'.<br>'+(p.especialidade==='beleza'?'Escolha um horário livre para agendar.':'Qual ficha você vai preencher?')+'</p>'
-    +opcoes
-    +'<a class="btn btn-wa" href="'+esc(link({agendar:'1'}))+'" style="text-align:center;text-decoration:none">📅 Agendar pelo WhatsApp</a>'
+   // Ficha só após o agendamento ou por link enviado pela
+   // profissional (Tael, 27/12/2026): visitante não vê botão nem
+   // lista de fichas na página pública.
+   n.innerHTML='<p class="hint" style="margin:14px 0 6px;text-align:center">Agendamento de '+esc(p.nome)+'.<br>Escolha um horário livre: depois de agendar, suas fichas chegam pelo link do agendamento. A profissional também pode enviar o link da ficha direto para você.</p>'
+    +'<a class="btn btn-wa" href="'+esc(link({agendar:'1'}))+'" style="text-align:center;text-decoration:none">📅 Agendar um horário</a>'
     +(p.especialidade==='estetica'?'<a class="btn-avaliacao" href="'+esc(link({area:'1',avaliacao:'1'}))+'">🧍 Avaliação pós-atendimento<small>Só a profissional · boneco 3D</small></a><a class="btn-avaliacao" href="'+esc(link({area:'1',agente:'1'}))+'">💬 Agente de estética<small>Só a profissional · responde dúvidas</small></a>':'')
     +'<a class="btn btn-claro" href="'+esc(link({area:'1'}))+'">🔒 Área da profissional</a>';
    n.hidden=false;
@@ -1115,6 +1110,25 @@ function aplicarContrato(servico,consentimentoHTML){
 }
 function montarFicha(){
  const titulo=document.getElementById('titulo');
+ const _q=new URLSearchParams(location.search);
+ if(escolha&&TIPOS[escolha]&&!_q.get('atendimento')&&!_q.get('convite')){
+  // Ficha só após o agendamento ou por link enviado pela
+  // profissional (Tael, 27/12/2026). Link antigo sem convite cai
+  // aqui: a cliente agenda ou pede o link novo no WhatsApp dela —
+  // ninguém fica sem caminho, e visitante não abre ficha solta.
+  const slug=CLIENTE_SLUG||'estetica_renata_frenhan';
+  const perfil=window.SANTE_CLIENTE&&window.SANTE_CLIENTE.perfil;
+  const nome=perfil?perfil.nome:(slug==='estetica_renata_frenhan'?'Estética Renata Frenhan':'a profissional');
+  titulo.textContent=nome;document.title=nome;
+  const wa=perfil?String(perfil.whatsapp||'').replace(/\D/g,''):(slug==='estetica_renata_frenhan'?'5512996689801':'');
+  const waFull=wa?(wa.startsWith('55')?wa:'55'+wa):'';
+  const n=document.getElementById('entrada');
+  n.innerHTML='<p class="hint" style="text-align:center;line-height:1.55">📋 <strong>A ficha abre depois do agendamento</strong> — pelo link que chega ao confirmar o horário — ou pelo <strong>link que a profissional envia</strong> para você.<br>Se ela já te mandou um link antigo, peça o link novo: é um toque aqui embaixo.</p>'
+   +'<a class="btn btn-wa" href="https://sante.heniza.com/'+slug+'?agendar=1" style="text-align:center;text-decoration:none">📅 Agendar um horário</a>'
+   +(waFull?'<a class="btn btn-claro" href="https://wa.me/'+waFull+'?text='+encodeURIComponent('Olá! Pode me enviar o link da minha ficha, por favor?')+'" target="_blank" rel="noopener">💬 Pedir o link da ficha no WhatsApp</a>':'')
+   +'<a class="voltar voltar-profissional" href="https://sante.heniza.com/'+slug+'">← Voltar para a página da profissional</a>';
+  n.hidden=false;return;
+ }
  if(CLIENTE_SLUG==='estetica_renata_frenhan'&&escolha==='criolipolise'){
   // Criolipólise retirada da página da Renata (27/12/2026): o link
   // direto da ficha não abre mais nela; nada de dados é apagado.
@@ -1130,10 +1144,19 @@ function montarFicha(){
    titulo.textContent='Carregando…';
    n.innerHTML='<p class="hint" style="text-align:center">Abrindo a página…</p>';n.hidden=false;return;
   }
+   if(pos&&!new URLSearchParams(location.search).get('atendimento')&&!new URLSearchParams(location.search).get('convite')){
+    const slug=CLIENTE_SLUG||'estetica_renata_frenhan';
+    titulo.textContent='Ficha só com link';document.title=titulo.textContent;
+    n.innerHTML='<p class="hint" style="text-align:center;line-height:1.55">📋 A ficha abre depois do agendamento ou pelo link que a profissional envia para você.</p>'
+     +'<a class="btn btn-wa" href="https://sante.heniza.com/'+slug+'?agendar=1" style="text-align:center;text-decoration:none">📅 Agendar um horário</a>'
+     +'<a class="voltar voltar-profissional" href="https://sante.heniza.com/'+slug+'">← Voltar para a página da profissional</a>';
+    n.hidden=false;return;
+   }
    if(pos){
     titulo.textContent='Pós-operatório: qual ficha?';
     const op=[['pos-facial','Pós-operatório facial'],['pos-corporal','Pós-operatório corporal']];
-    n.innerHTML=op.map(([v,t])=>`<a class="btn btn-claro" href="${window.SANTE_CLIENTE&&window.SANTE_CLIENTE.slug?window.SANTE_CLIENTE.link({ficha:v}):('https://sante.heniza.com/estetica_renata_frenhan?ficha='+v)}">${t}</a>`).join('')+'<a class="voltar" href="https://sante.heniza.com/estetica_renata_frenhan">← Voltar para a Estética Renata Frenhan</a>';
+    const _tk=new URLSearchParams(location.search);const _extra=_tk.get('atendimento')?{atendimento:_tk.get('atendimento')}:{convite:_tk.get('convite')};
+    n.innerHTML=op.map(([v,t])=>`<a class="btn btn-claro" href="${window.SANTE_CLIENTE&&window.SANTE_CLIENTE.slug?window.SANTE_CLIENTE.link({ficha:v,..._extra}):('https://sante.heniza.com/estetica_renata_frenhan?ficha='+v+'&'+new URLSearchParams(_extra))}">${t}</a>`).join('')+'<a class="voltar" href="https://sante.heniza.com/estetica_renata_frenhan">← Voltar para a Estética Renata Frenhan</a>';
    }else{
     document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const rr=document.getElementById('rodapeRenata');if(rr)rr.hidden=true;
     titulo.textContent='HENIZA Santé';document.title='HENIZA Santé — agendamento, anamnese, contratos e termos';
@@ -1452,7 +1475,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  if(!assinou)return erro('Assine com o dedo no quadro de assinatura.');
  btn.disabled=true;btn.textContent='Salvando…';
  const payload={
-  website:fd.get('website')||'',cliente:CLIENTE_SLUG||undefined,atendimentoToken:new URLSearchParams(location.search).get('atendimento')||undefined,
+  website:fd.get('website')||'',cliente:CLIENTE_SLUG||undefined,atendimentoToken:new URLSearchParams(location.search).get('atendimento')||undefined,conviteToken:new URLSearchParams(location.search).get('convite')||undefined,
   dados:{ficha:FICHA.nome,...coletar(fd,['nome','nascimento','cpf','whatsapp','email','peso','altura','sexo','motivoVisita','profissao','endereco','emergenciaNome','emergenciaTel','emergenciaParentesco'])},
   cirurgia:{...coletar(fd,['assistente','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','cirurgiaoCrm','diasPosOperatorio','areas','regioesOutra','tecnologiasOutra','cirurgiaObs','complicacao','complicacaoDetalhe','liberacao','liberacaoDocumento','liberacaoDocumentoDetalhe','liberacaoData','liberacaoOrientacoes']),cirurgiaTipo:fd.getAll('cirurgiaTipo').join(', '),procAssoc:fd.getAll('procAssoc'),procAssocDetalhe:explicacoes('procAssoc'),regioes:fd.getAll('regioes'),tecnologias:fd.getAll('tecnologias')},
   saude:{condicoesDetalhe:conds.map(i=>i.dataset.cond+': '+i.value.trim()).join('; '),...coletar(fd,['outrasCondicoes','marcapasso','marcapassoTempo','proteseCorporal','proteseDetalhe','implanteDentario','implanteDentarioDetalhe','hormonal','hormonalDetalhe','anticoncepcional','anticoncepcionalDetalhe','cicloRegular','periodoMenstrual','filhos','intolerancia','intoleranciaDetalhe','lesaoCorpo','lesaoDetalhe','tratPsiquiatrico','tratPsiquiatricoDetalhe','tratMedico','tratMedicoDetalhe','oncologico','oncologicoDetalhe','gastrointestinal','gastrointestinalDetalhe','epilepsiaFrequencia','tratDermatologico','tratDermatologicoDetalhe','tratEsteticoCorporal','tratEsteticoCorporalDetalhe','produtoCosmeticoDermatologico','produtoCosmeticoDermatologicoDetalhe','tratEsteticoFacial','tratEsteticoFacialDetalhe','cirurgiasAnteriores','anticoagulante','anticoagulanteDetalhe','antibiotico','antibioticoDetalhe','corticoide','corticoideDetalhe','suplementos','suplementosDetalhe','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes'),...Object.fromEntries(Object.keys(ALERGIAS).map(k=>[k,fd.get(k+'Tem')==='Sim'?String(fd.get(k)).trim():fd.get(k+'Tem')||'']).filter(([,v])=>v)),medicamentosLista:[...document.querySelectorAll('.medrow')].map(r=>[r.querySelector('.med-nome').value,r.querySelector('.med-dose').value,r.querySelector('.med-freq').value,r.querySelector('.med-motivo').value].map(v=>v.trim()).filter(Boolean).join(' · ')).filter(Boolean)},
@@ -1555,7 +1578,7 @@ if(new URLSearchParams(location.search).has('agendar')){
   document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const rodapeRenata=document.querySelector('footer:not(#henizaFooter)');if(rodapeRenata)rodapeRenata.hidden=true;
   document.getElementById('titulo').textContent='📅 '+PROF_AG.titulo;document.title=PROF_AG.titulo+' HENIZA — agende seu horário';
   document.getElementById('acLegend').textContent=PROF_AG.titulo;document.getElementById('acTituloSecao').textContent='📅 '+PROF_AG.titulo;
-  document.getElementById('acHint').innerHTML='Escolha o serviço, o dia e um horário livre. O horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e o profissional recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail. Depois, preencha a <a href="?ficha='+AG+'">ficha '+PROF_AG.nome+'</a> para chegar com tudo pronto.';
+  document.getElementById('acHint').innerHTML='Escolha o serviço, o dia e um horário livre. O horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e o profissional recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail. Depois de agendar, suas fichas chegam pelo link do agendamento, para chegar com tudo pronto.';
   document.getElementById('acServico').innerHTML='<option value="">Escolha o serviço</option>'+PROF_AG.servicos.map(x=>`<option>${x}</option>`).join('');
  }else if(BELEZA){
   document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const rodapeRenata=document.querySelector('footer:not(#henizaFooter)');if(rodapeRenata)rodapeRenata.hidden=true;
@@ -1564,7 +1587,7 @@ if(new URLSearchParams(location.search).has('agendar')){
   document.getElementById('acHint').innerHTML='Cabeleireiro, manicure, barbearia e afins: escolha o serviço, o dia e um horário livre. O horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e a profissional recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail. Sem ficha, sem anamnese — só agendar.';
   document.getElementById('acServico').innerHTML='<option value="">Escolha o serviço</option>'+['Corte de cabelo','Escova / finalização','Coloração / mechas','Manicure','Pedicure','Unha em gel / alongamento','Barba','Corte + barba','Sobrancelha','Maquiagem','Depilação','Outro serviço de beleza'].map(x=>`<option>${x}</option>`).join('');
  }else{
-  document.getElementById('titulo').textContent='Agendar pelo WhatsApp';document.title='Agendar pelo WhatsApp — Estética Renata Frenhan';
+  document.getElementById('titulo').textContent='Agendar na agenda da profissional';document.title='Agendar — Estética Renata Frenhan';
  }
  if(PERFIL_AG){
   document.getElementById('titulo').textContent='📅 Agendar — '+PERFIL_AG.nome;document.title='Agendar — '+PERFIL_AG.nome;
@@ -1707,10 +1730,21 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
  };
  let senhaAtual='';
  let LINK_CLIENTE='';
- function atualizarLink(){
+ const linksConvite={};
+ async function atualizarLink(){
   const t=$('tipoLink').value;
-  LINK_CLIENTE='https://sante.heniza.com/'+(CLIENTE_SLUG||'estetica_renata_frenhan')+(t?'?ficha='+t:'');
   const nome=t?' '+$('tipoLink').selectedOptions[0].text.toLowerCase():'';
+  // Link da ficha agora leva convite gerado na área da profissional:
+  // sem ele (ou o do agendamento) a ficha não abre. Vale 30 dias.
+  if(t&&!linksConvite[t]){
+   if(!senhaAtual){$('linkVisivel').textContent='Entre na sua área para gerar o link da ficha.';return}
+   $('linkVisivel').textContent='Gerando o link da ficha…';
+   try{
+    const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'gerar-link-ficha',ficha:t})});
+    linksConvite[t]=d.fichaLink;
+   }catch(e){$('linkVisivel').textContent='⚠️ '+e.message;return}
+  }
+  LINK_CLIENTE=t?linksConvite[t]:'https://sante.heniza.com/'+(CLIENTE_SLUG||'estetica_renata_frenhan');
   const texto='Olá! Antes da sua sessão, preencha sua ficha de anamnese'+nome+' neste link: '+LINK_CLIENTE+' — é só preencher, assinar com o dedo na tela e tocar em "Salvar ficha". Não precisa baixar nada. Qualquer dúvida, me chama aqui.';
   let fone=$('foneCliente').value.replace(/\D/g,'').replace(/^0+/,'');
   if(fone.length===10||fone.length===11)fone='55'+fone;
