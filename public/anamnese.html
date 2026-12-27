@@ -763,7 +763,7 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 <p class="hint">Em branco, o WhatsApp abre para você escolher o contato.</p>
 <p class="hint" id="linkVisivel" style="overflow-wrap:anywhere"></p>
 <div class="acoes">
-<a class="btn" id="novaFicha" href="https://anamnese.heniza.com" target="_blank" rel="noopener">Abrir a ficha escolhida</a>
+<a class="btn" id="novaFicha" href="https://sante.heniza.com/estetica_renata_frenhan" target="_blank" rel="noopener">Abrir a ficha escolhida</a>
 <a class="btn btn-wa" id="enviarWhats" href="#" target="_blank" rel="noopener">Enviar link no WhatsApp</a>
 <button class="btn btn-claro" id="copiarLink" type="button">Copiar link pra cliente</button>
 <button class="linkbtn" id="sair" type="button">Sair</button>
@@ -1126,7 +1126,7 @@ function montarFicha(){
    if(pos){
     titulo.textContent='Pós-operatório: qual ficha?';
     const op=[['pos-facial','Pós-operatório facial'],['pos-corporal','Pós-operatório corporal']];
-    n.innerHTML=op.map(([v,t])=>`<a class="btn btn-claro" href="?ficha=${v}">${t}</a>`).join('')+'<a class="voltar" href="https://sante.heniza.com/estetica_renata_frenhan">← Voltar para a Estética Renata Frenhan</a>';
+    n.innerHTML=op.map(([v,t])=>`<a class="btn btn-claro" href="${window.SANTE_CLIENTE&&window.SANTE_CLIENTE.slug?window.SANTE_CLIENTE.link({ficha:v}):('https://sante.heniza.com/estetica_renata_frenhan?ficha='+v)}">${t}</a>`).join('')+'<a class="voltar" href="https://sante.heniza.com/estetica_renata_frenhan">← Voltar para a Estética Renata Frenhan</a>';
    }else{
     document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const rr=document.getElementById('rodapeRenata');if(rr)rr.hidden=true;
     titulo.textContent='HENIZA Santé';document.title='HENIZA Santé — agendamento, anamnese, contratos e termos';
@@ -1606,7 +1606,7 @@ if(new URLSearchParams(location.search).has('agendar')){
    const quando=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})+' às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
    const aviso=d.confirmacao&&d.confirmacao.whatsapp?' Aviso de agendado enviado no seu WhatsApp.':d.confirmacao&&d.confirmacao.email?' Aviso de agendado enviado no seu e-mail, e o lembrete chega por e-mail antes do horário.':' Guarde esta tela: sem e-mail, o seu aviso automático não tem para onde ir.';
    msg.className='msg ok';
-    msg.innerHTML='✅ <strong>Horário agendado!</strong> '+$('acServico').value.replace(/[<>&]/g,'')+', '+quando+'. '+(PERFIL_AG?PERFIL_AG.nome.replace(/[<>&]/g,'')+' já recebeu':'A profissional já recebeu')+' o aviso automático.'+aviso
+    msg.innerHTML='✅ <strong>Horário agendado e confirmado!</strong> '+$('acServico').value.replace(/[<>&]/g,'')+', '+quando+'. '+(d.avisoProfissional?(PERFIL_AG?PERFIL_AG.nome.replace(/[<>&]/g,'')+' já recebeu':'A profissional já recebeu')+' o aviso automático do novo agendamento.':'O horário está confirmado na agenda da profissional.')+aviso
      +(d.fichaLink?'<br><br><strong>📋 Agora preencha suas fichas</strong> (cadastro, anamnese, contrato e consentimento quando cabem): a profissional recebe tudo antes do atendimento.'
        +(d.confirmacao&&d.confirmacao.email?' O link também foi para o seu e-mail.':' Sem e-mail, guarde este link: ele é só seu.')
        +'<br><a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+d.fichaLink+'">Preencher minhas fichas agora</a>'
@@ -1702,7 +1702,7 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
  let LINK_CLIENTE='';
  function atualizarLink(){
   const t=$('tipoLink').value;
-  LINK_CLIENTE=CLIENTE_SLUG?('https://sante.heniza.com/'+CLIENTE_SLUG+(t?'?ficha='+t:'')):('https://anamnese.heniza.com/'+(t?'?ficha='+t:''));
+  LINK_CLIENTE='https://sante.heniza.com/'+(CLIENTE_SLUG||'estetica_renata_frenhan')+(t?'?ficha='+t:'');
   const nome=t?' '+$('tipoLink').selectedOptions[0].text.toLowerCase():'';
   const texto='Olá! Antes da sua sessão, preencha sua ficha de anamnese'+nome+' neste link: '+LINK_CLIENTE+' — é só preencher, assinar com o dedo na tela e tocar em "Salvar ficha". Não precisa baixar nada. Qualquer dúvida, me chama aqui.';
   let fone=$('foneCliente').value.replace(/\D/g,'').replace(/^0+/,'');

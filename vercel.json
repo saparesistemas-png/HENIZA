@@ -359,14 +359,268 @@
   ],
   "redirects": [
     {
-      "source": "/:path*",
+      "source": "/:path((?!api/).*)",
       "has": [
         {
           "type": "host",
           "value": "anamnesepo.heniza.com"
         }
       ],
-      "destination": "https://anamnese.heniza.com/:path*",
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnesepo.heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "renata"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "ficha",
+          "value": "(facial|corporal|pos|pos-facial|pos-corporal|criolipolise)"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "atendimento"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "renata"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "ficha",
+          "value": "(facial|corporal|pos|pos-facial|pos-corporal|criolipolise)"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "atendimento"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "renata"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "ficha",
+          "value": "(facial|corporal|pos|pos-facial|pos-corporal|criolipolise)"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "atendimento"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "renata"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "ficha",
+          "value": "(facial|corporal|pos|pos-facial|pos-corporal|criolipolise)"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese.html",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        },
+        {
+          "type": "query",
+          "key": "atendimento"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnese.heniza.com"
+        }
+      ],
+      "missing": [
+        {
+          "type": "query",
+          "key": "agendar"
+        },
+        {
+          "type": "query",
+          "key": "beleza"
+        },
+        {
+          "type": "query",
+          "key": "catalogo"
+        },
+        {
+          "type": "query",
+          "key": "cadastrar"
+        },
+        {
+          "type": "query",
+          "key": "cliente"
+        },
+        {
+          "type": "query",
+          "key": "confirmacao"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
+      "permanent": false
+    },
+    {
+      "source": "/anamnese/",
+      "has": [
+        {
+          "type": "host",
+          "value": "www.heniza.com"
+        }
+      ],
+      "destination": "https://sante.heniza.com/estetica_renata_frenhan",
       "permanent": false
     },
     {

@@ -148,13 +148,13 @@ function hashTokenFicha(token: string): string {
 }
 function linkFichas(slug: string | null | undefined, ficha: string, token: string): string {
   const qs = `?ficha=${encodeURIComponent(ficha)}&atendimento=${encodeURIComponent(token)}`;
-  return slug && slug !== 'estetica_renata_frenhan'
+  return slug
     ? `https://sante.heniza.com/${slug}${qs}`
     : `https://anamnese.heniza.com/${qs}`;
 }
 function linkConfirmacaoDia(slug: string | null | undefined, token: string): string {
   const qs = `?confirmacao=${encodeURIComponent(token)}`;
-  return slug && slug !== 'estetica_renata_frenhan'
+  return slug
     ? `https://sante.heniza.com/${slug}${qs}`
     : `https://anamnese.heniza.com/${qs}`;
 }
@@ -233,23 +233,31 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
 }
 // Mensagem específica da profissional: quem agendou, contato, serviço e
 // quando. Só aviso de agendado, sem pedir confirmação dela.
-async function avisarProfissional(a: AgendaRow, origem: 'cliente' | 'profissional'): Promise<boolean> {
+async function avisarProfissional(a: AgendaRow, origem: 'cliente' | 'profissional', clienteAvisada = false): Promise<boolean> {
   const q = quandoTexto(a.data_hora);
   const beleza = a.segmento === 'beleza' && !a.cliente_id;
   const marca = a.cliente_nome || marcaDoSegmento(a.segmento);
   const link = a.cliente_slug
     ? `https://sante.heniza.com/${a.cliente_slug}?area=1`
-    : beleza ? 'https://anamnese.heniza.com/?renata=1&beleza=1' : 'https://anamnese.heniza.com/?renata=1';
+    : beleza ? 'https://anamnese.heniza.com/?renata=1&beleza=1' : 'https://sante.heniza.com/estetica_renata_frenhan?area=1';
   const abertura = origem === 'cliente'
     ? 'Uma cliente agendou um horário livre pelo link. Já está agendado na sua agenda, sem precisar confirmar nada.'
     : 'Horário agendado na sua agenda. Já está registrado, sem precisar confirmar nada.';
   const enviar = a.cliente_email && emailValido(a.cliente_email)
     ? (subject: string, text: string) => sendEmailTo(a.cliente_email as string, subject, text, marca)
     : (subject: string, text: string) => sendEmail(subject, text, marca);
-  return enviar(
+  // WhatsApp para a profissional só com a API oficial ligada
+  // (WHATSAPP_AUTOMATION_ENABLED + token + template próprio aprovado);
+  // sem isso, nada é prometido e o aviso dela é o e-mail abaixo.
+  const whatsProfissional = a.cliente_whatsapp || ((!a.segmento || a.segmento === 'sante') && !beleza ? '(12) 99668-9801' : '');
+  const whatsappOk = whatsProfissional
+    ? await sendWhatsAppTemplate(whatsProfissional, 'WHATSAPP_TEMPLATE_PROFISSIONAL', a)
+    : false;
+  const emailOk = await enviar(
     beleza ? 'Agenda Beleza: novo horário agendado' : (a.cliente_id || !a.segmento || a.segmento === 'sante' ? 'Novo horário agendado na agenda' : `${marca}: novo horário agendado`),
-    `Olá!\n\n${abertura}\n\nCliente: ${a.nome}\nWhatsApp da cliente: ${a.whatsapp}${a.email ? `\nE-mail da cliente: ${a.email}` : ''}\nServiço: ${a.servico}\nQuando: ${q.completo} (${a.duracao_min} min)\n\nA cliente também recebeu o aviso de agendado dela. Para ver ou cancelar: ${link}\n\n${marca}`,
+    `Olá!\n\n${abertura}\n\nCliente: ${a.nome}\nWhatsApp da cliente: ${a.whatsapp}${a.email ? `\nE-mail da cliente: ${a.email}` : ''}\nServiço: ${a.servico}\nQuando: ${q.completo} (${a.duracao_min} min)\n\n${clienteAvisada ? 'A cliente também recebeu o aviso de agendado dela.' : 'A cliente viu a confirmação na tela; sem e-mail dela, o aviso automático não teve para onde ir.'} Para ver ou cancelar: ${link}\n\n${marca}`,
   );
+  return emailOk || whatsappOk;
 }
 async function enviarLembretes(escopoClienteId?: string | null): Promise<{ enviados: number; semCanal: number; falhas: number }> {
   // Janela: começa em mais de 1h e em até 36h. O cron roda 1x/dia de manhã
@@ -279,12 +287,12 @@ async function enviarLembretes(escopoClienteId?: string | null): Promise<{ envia
     if (mesmoDiaSP(row.data_hora)) {
       const tc = novoTokenFicha();
       const upc = await query('UPDATE renata_anamnese_agenda SET confirmacao_token_hash = $2, confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [row.id, tc.hash]);
-      if (upc) row.confirmacao_link = linkConfirmacaoDia(row.cliente_slug, tc.token);
+      if (upc) row.confirmacao_link = linkConfirmacaoDia(row.cliente_slug || ((!row.segmento || row.segmento === 'sante') ? RENATA_SLUG : null), tc.token);
     }
     if (row.ficha_status !== 'preenchida') {
       const t = novoTokenFicha();
       const upd = await query('UPDATE renata_anamnese_agenda SET ficha_token_hash = $2, updated_at = now() WHERE id = $1', [row.id, t.hash]);
-      if (upd) row.ficha_link = linkFichas(row.cliente_slug, fichaDoServico(row.segmento || 'sante', row.servico), t.token);
+      if (upd) row.ficha_link = linkFichas(row.cliente_slug || ((!row.segmento || row.segmento === 'sante') ? RENATA_SLUG : null), fichaDoServico(row.segmento || 'sante', row.servico), t.token);
     }
     const aviso = await avisarCliente(row, 'lembrete');
     if (aviso.whatsapp || aviso.email) enviados++;
@@ -316,7 +324,7 @@ async function enviarLembretes(escopoClienteId?: string | null): Promise<{ envia
         'UPDATE renata_anamnese_agenda SET confirmacao_token_hash = $2, confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1 AND confirmacao_enviada_em IS NULL RETURNING id',
         [row.id, tc.hash]);
       if (!claim || !claim.rows.length) continue;
-      row.confirmacao_link = linkConfirmacaoDia(row.cliente_slug, tc.token);
+      row.confirmacao_link = linkConfirmacaoDia(row.cliente_slug || ((!row.segmento || row.segmento === 'sante') ? RENATA_SLUG : null), tc.token);
       const q = quandoTexto(row.data_hora);
       const marca = row.cliente_nome || marcaDoSegmento(row.segmento);
       const ok = await sendEmailTo(row.email,
@@ -337,7 +345,7 @@ function sendCodeEmail(code: string): Promise<boolean> {
   return sendEmail(
     'Seu código de acesso — Ficha de Anamnese',
     `Olá!\n\nSeu código para criar (ou redefinir) a senha da sua área de fichas é: ${code}\n\n` +
-      `Ele vale por 10 minutos. Digite o código na tela https://anamnese.heniza.com/?renata=1 e crie sua senha.\n\n` +
+      `Ele vale por 10 minutos. Digite o código na tela https://sante.heniza.com/estetica_renata_frenhan?area=1 e crie sua senha.\n\n` +
       `Se você não pediu este código, ignore este e-mail — ninguém entra sem ele.\n\nEstética Renata Frenhan`,
   );
 }
@@ -611,7 +619,7 @@ function renataCliente(): ClienteRow {
     email: RENATA_EMAIL, registro: null,
     sobre: 'Estética facial e corporal, pré e pós-operatório e estética paliativa. Agendamento, anamneses, contratos e termos pelo celular.',
     slug: RENATA_SLUG, logo: null, endereco: null,
-    instagram: 'estetica.renatafrenhan', site: null, servicos: null,
+    instagram: 'estetica.renatafrenhan', site: null, servicos: 'Facial\nCorporal\nPós-operatório facial\nPós-operatório corporal\nAvaliação\nOutro',
     password_hash: null, code_hash: null, code_expires_at: null,
     code_attempts: 0, code_sent_at: null, ativo: true,
     pagamento_status: 'piloto', parcelas_pagas: 0,
@@ -1671,7 +1679,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       clienteId ? [clean(body.id, 80), clienteId, t.hash] : [clean(body.id, 80), t.hash]);
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o link agora.' });
     if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Atendimento não encontrado.' });
-    return res.status(200).json({ ok: true, confirmacaoLink: linkConfirmacaoDia(ctx.kind === 'cliente' ? ctx.cliente.slug : null, t.token) });
+    return res.status(200).json({ ok: true, confirmacaoLink: linkConfirmacaoDia(ctx.kind === 'cliente' ? ctx.cliente.slug : RENATA_SLUG, t.token) });
   }
   if (body.action === 'criar-cobranca') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'criar-cobranca')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
@@ -1817,11 +1825,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       [id, fichaId, nome, whatsapp, email || null, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null, segmento, clienteId, tokenFicha.hash, fichaId ? 'preenchida' : 'aguardando'],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
-    const fichaLinkManual = linkFichas(ctx.kind === 'cliente' ? ctx.cliente.slug : null, fichaDoServico(ctx.kind === 'cliente' ? ctx.cliente.especialidade : segmento, servico), tokenFicha.token);
+    const fichaLinkManual = linkFichas(ctx.kind === 'cliente' ? ctx.cliente.slug : (segmento === 'sante' ? RENATA_SLUG : null), fichaDoServico(ctx.kind === 'cliente' ? ctx.cliente.especialidade : segmento, servico), tokenFicha.token);
     const linhaBase: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento, cliente_id: clienteId, ficha_status: fichaId ? 'preenchida' : 'aguardando', ficha_link: fichaLinkManual };
     const linhaManual = ctx.kind === 'cliente' ? agendaRowDoCliente(linhaBase, ctx.cliente) : linhaBase;
     const confirmacao = await avisarCliente(linhaManual, 'confirmacao');
-    const avisoProfissional = await avisarProfissional(linhaManual, 'profissional');
+    const avisoProfissional = await avisarProfissional(linhaManual, 'profissional', confirmacao.whatsapp || confirmacao.email);
     if (confirmacao.whatsapp || confirmacao.email) {
       await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [id]);
     }
@@ -1969,7 +1977,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     // A profissional recebe a mensagem específica dela na hora, sem
     // precisar confirmar nada; a cliente já recebeu a dela acima.
-    const avisoProfissional = await avisarProfissional(linha, 'cliente');
+    const avisoProfissional = await avisarProfissional(linha, 'cliente', confirmacao.whatsapp || confirmacao.email);
     return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao, avisoProfissional, fichaLink, fichaStatus: 'aguardando' });
   }
   if (body.action === 'save-plan') {
@@ -2133,7 +2141,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   // aviso à profissional, sem dados de saúde; falha no e-mail não desfaz a ficha
   const trilhaProf = clean((body.profissao as Record<string, unknown> | undefined)?.trilha, 80);
   const marcaFicha = clienteFicha ? clienteFicha.nome : trilhaProf ? `HENIZA ${trilhaProf}` : 'Estética Renata Frenhan';
-  const linkFicha = clienteFicha ? `https://sante.heniza.com/${clienteFicha.slug}?area=1` : 'https://anamnese.heniza.com/?renata=1';
+  const linkFicha = clienteFicha ? `https://sante.heniza.com/${clienteFicha.slug}?area=1` : 'https://sante.heniza.com/estetica_renata_frenhan?area=1';
   const textoFicha = atendimento
     ? `Fichas recebidas antes do atendimento ✓\n\nCliente: ${nome}\nServiço: ${atendimento.servico}\nQuando: ${quandoTexto(atendimento.data_hora).completo}\nProtocolo: ${protocol}\n\nA ficha já caiu no histórico da cliente. Para ver: ${linkFicha}\n\n${marcaFicha}`
     : `Uma nova ficha foi preenchida.\n\nCliente: ${nome}\nProtocolo: ${protocol}\n\nPara ver: ${linkFicha}\n\n${marcaFicha}`;
