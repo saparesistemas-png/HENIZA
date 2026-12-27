@@ -655,6 +655,9 @@ function SanteProfissoes({ color }: { color: string }) {
         Pegando a estética como base: a pessoa preenche a ficha e a anamnese antes, agenda o horário livre já confirmado e o profissional só atende.
       </p>
       <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+        Este catálogo é da HENIZA Santé e reúne os profissionais e clínicas clientes que forem entrando — médicos, dentistas, terapeutas, estética, beleza e mais. Cada clínica é uma cliente da plataforma, com agenda própria; nenhuma clínica é dona do catálogo.
+      </p>
+      <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
         Mesma base em todas: ficha própria da profissão, agenda, documentos e consentimento, histórico e agente de dúvidas sem diagnosticar.
       </p>
       {['Estética e beleza', 'Consultório e clínica', 'Saúde mental e reabilitação', 'Corpo e bem-estar'].map((group) => (
@@ -683,7 +686,7 @@ function SanteProfissoes({ color }: { color: string }) {
         </div>
       ))}
       <p className="mt-4 flex flex-wrap gap-2">
-        <a href="https://anamnese.heniza.com/?catalogo=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo de profissionais</a>
+        <a href="https://anamnese.heniza.com/?catalogo=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo HENIZA Santé</a>
         <a href="https://anamnese.heniza.com/?cadastrar=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
       </p>
       <p className="mt-3 text-sm text-slate-300 leading-relaxed">

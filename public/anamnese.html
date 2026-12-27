@@ -103,6 +103,11 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <p class="brand-tag">Estética e Bem Estar</p>
 <ul class="servicos"><li>Estética facial</li><li>Estética corporal</li><li>Pré e pós-operatório</li><li>Estética paliativa</li></ul>
 </div>
+<div class="brand" id="henizaBrand" hidden aria-label="HENIZA Santé">
+<p class="brand-name">HENIZA Santé</p>
+<p class="brand-tag">Catálogo de profissionais e clínicas</p>
+<ul class="servicos"><li>Estética</li><li>Médicos</li><li>Dentistas</li><li>Terapeutas</li><li>Beleza</li></ul>
+</div>
 <h1 id="titulo">Ficha de Anamnese</h1>
 </header>
 
@@ -125,17 +130,14 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </fieldset>
 </section>
 
-<div id="app" hidden>
-<a class="voltar" href="?">← Trocar de ficha</a>
-<div class="aviso">Preencha com calma, assine no quadro no final e toque em <strong>Salvar ficha</strong>. Não precisa baixar nada — a ficha fica salva e a profissional recebe suas informações. Suas respostas são sigilosas e usadas só para o seu atendimento.</div>
-<fieldset id="catalogoSec" hidden><legend>Catálogo de profissionais</legend><h2 class="section-title">🔎 Catálogo de profissionais</h2>
-<p class="hint">Procure seu profissional por nome, especialidade ou cidade e agende direto. É profissional? <a href="?cadastrar=1">Cadastre-se no catálogo</a>.</p>
+<fieldset id="catalogoSec" hidden><legend>Catálogo HENIZA Santé</legend><h2 class="section-title">🔎 Catálogo HENIZA Santé</h2>
+<p class="hint"><strong>Este catálogo é da HENIZA Santé</strong>, com profissionais e clínicas clientes de várias especialidades — estética, médicos, dentistas, terapeutas, beleza e mais. Cada clínica listada é uma cliente da plataforma, com sua própria agenda; nenhuma clínica é dona do catálogo. Procure seu profissional por nome, especialidade ou cidade e agende direto. É profissional? <a href="?cadastrar=1">Cadastre-se no catálogo</a>.</p>
 <label>Buscar</label><input type="search" id="catBusca" placeholder="Nome, especialidade ou cidade">
 <label>Especialidade</label><select id="catEsp"><option value="">Todas</option></select>
 <div id="catLista" style="margin-top:12px"></div><p class="msg" id="catMsg"></p></fieldset>
 
-<fieldset id="cadastroSec" hidden><legend>Cadastro de profissional</legend><h2 class="section-title">📇 Entrar no catálogo</h2>
-<p class="hint">Seu nome, especialidade e cidade ficam públicos no catálogo para o cliente te encontrar e agendar. Em desenvolvimento, sem custo e sem promessa de venda.</p>
+<fieldset id="cadastroSec" hidden><legend>Cadastro no catálogo HENIZA Santé</legend><h2 class="section-title">📇 Entrar no catálogo HENIZA Santé</h2>
+<p class="hint">Você entra como profissional/cliente da HENIZA Santé, ao lado de clínicas e profissionais de outras especialidades. Seu nome, especialidade e cidade ficam públicos no catálogo para o cliente te encontrar e agendar. Em desenvolvimento, sem custo e sem promessa de venda.</p>
 <label>Nome completo ou do estabelecimento *</label><input type="text" id="cadNome" maxlength="120">
 <label>Especialidade *</label><select id="cadEsp"><option value="">Escolha a especialidade</option></select>
 <label>Cidade / bairro *</label><input type="text" id="cadCidade" maxlength="80" placeholder="Ex.: Caraguatatuba — Centro">
@@ -148,6 +150,9 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <button type="button" class="btn btn-wa" id="cadEnviar" style="width:100%">Cadastrar no catálogo</button>
 <p class="msg" id="cadMsg"></p></fieldset>
 
+<div id="app" hidden>
+<a class="voltar" href="?">← Trocar de ficha</a>
+<div class="aviso">Preencha com calma, assine no quadro no final e toque em <strong>Salvar ficha</strong>. Não precisa baixar nada — a ficha fica salva e a profissional recebe suas informações. Suas respostas são sigilosas e usadas só para o seu atendimento.</div>
 <form id="form" novalidate>
 <input class="hp" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
 
@@ -570,6 +575,9 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </fieldset>
 </div>
 
+<footer id="henizaFooter" hidden>
+Catálogo HENIZA Santé · profissionais e clínicas clientes da plataforma · <a href="https://sante.heniza.com">sante.heniza.com</a>
+</footer>
 <footer>
 <nav class="contatos" aria-label="Contatos da Renata Frenhan">
 <a href="https://instagram.com/estetica.renatafrenhan" target="_blank" rel="noopener">Instagram @estetica.renatafrenhan</a>
@@ -1223,12 +1231,12 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
  const q=new URLSearchParams(location.search);
  if(!q.has('catalogo')&&!q.has('cadastrar'))return;
  document.getElementById('app').hidden=true;document.getElementById('entrada').hidden=true;
- document.querySelector('.brand').hidden=true;const r=document.querySelector('footer');if(r)r.hidden=true;
+ document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const r=document.querySelector('footer');if(r)r.hidden=true;const md=document.querySelector('meta[name="description"]');if(md)md.content='Catálogo HENIZA Santé de profissionais e clínicas: procure por nome, especialidade ou cidade e agende direto.';
  const esp=document.getElementById('catEsp'),cad=document.getElementById('cadEsp');
  const opcoes=Object.entries(PROFISSOES).map(([k,v])=>`<option value="${k}">${v.titulo}</option>`).join('')+'<option value="estetica">Santé Clínica (estética)</option>';
  esp.innerHTML='<option value="">Todas</option>'+opcoes;cad.innerHTML='<option value="">Escolha a especialidade</option>'+opcoes;
  if(q.has('cadastrar')){
-  document.getElementById('titulo').textContent='📇 Cadastro de profissional';document.title='Cadastro de profissional — HENIZA Santé';
+  document.getElementById('titulo').textContent='📇 Cadastro no catálogo HENIZA Santé';document.title='Cadastro no catálogo — HENIZA Santé';
   document.getElementById('cadastroSec').hidden=false;
   document.getElementById('cadEnviar').onclick=async()=>{
    const btn=document.getElementById('cadEnviar'),msg=document.getElementById('cadMsg');
@@ -1236,13 +1244,13 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
    btn.disabled=true;btn.textContent='Cadastrando…';
    try{const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível cadastrar. Tente de novo.');
-    msg.className='msg ok';msg.innerHTML='✅ <strong>Cadastro feito!</strong> Você já aparece no <a href="?catalogo=1">catálogo de profissionais</a> para o cliente te encontrar e agendar.';
+    msg.className='msg ok';msg.innerHTML='✅ <strong>Cadastro feito!</strong> Você já aparece no <a href="?catalogo=1">catálogo HENIZA Santé</a>, como profissional/cliente da plataforma, para o cliente te encontrar e agendar.';
     btn.textContent='Cadastrado ✓';
    }catch(e){msg.className='msg err';msg.textContent='⚠️ '+e.message;btn.disabled=false;btn.textContent='Cadastrar no catálogo'}
   };
   return;
  }
- document.getElementById('titulo').textContent='🔎 Catálogo de profissionais';document.title='Catálogo de profissionais — HENIZA Santé';
+ document.getElementById('titulo').textContent='🔎 Catálogo HENIZA Santé';document.title='Catálogo de profissionais — HENIZA Santé';
  document.getElementById('catalogoSec').hidden=false;
  let lista=[];
  const semAcento=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');

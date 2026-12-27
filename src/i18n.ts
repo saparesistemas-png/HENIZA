@@ -382,6 +382,8 @@ const DICT2: Record<string, [string, string]> = {
   "HENIZA EDUCA • curso base + trilhas • em desenvolvimento • ainda não está à venda": ["HENIZA EDUCA • base course + tracks • in development • not on sale yet", "HENIZA EDUCA • curso base + rutas • en desarrollo • aún no está a la venta"],
   "SANTÉ · Curso base + trilhas por profissão": ["SANTÉ · Base course + tracks by profession", "SANTÉ · Curso base + rutas por profesión"],
   "SANTÉ — curso base + trilhas por profissão": ["SANTÉ — base course + tracks by profession", "SANTÉ — curso base + rutas por profesión"],
+  "Este catálogo é da HENIZA Santé e reúne os profissionais e clínicas clientes que forem entrando — médicos, dentistas, terapeutas, estética, beleza e mais. Cada clínica é uma cliente da plataforma, com agenda própria; nenhuma clínica é dona do catálogo.": ["This catalog belongs to HENIZA Santé and brings together the professionals and clinics that join as clients — doctors, dentists, therapists, aesthetics, beauty and more. Each clinic is a platform client with its own schedule; no clinic owns the catalog.", "Este catálogo es de HENIZA Santé y reúne a los profesionales y clínicas clientes que se vayan sumando — médicos, dentistas, terapeutas, estética, belleza y más. Cada clínica es una cliente de la plataforma, con agenda propia; ninguna clínica es dueña del catálogo."],
+  "🔎 Catálogo HENIZA Santé": ["🔎 HENIZA Santé Catalog", "🔎 Catálogo HENIZA Santé"],
   "Catálogo de profissionais por especialidade": ["Catalog of professionals by specialty", "Catálogo de profesionales por especialidad"],
   "Estética e beleza": ["Aesthetics and beauty", "Estética y belleza"],
   "Consultório e clínica": ["Office and clinic", "Consultorio y clínica"],
