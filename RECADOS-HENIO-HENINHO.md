@@ -1878,3 +1878,12 @@ corrigido em `public/anamnese.html`:
   anual-891-3x, com metodo/periodo/ids Asaas/parcelas_pagas.
   Telas da Renata intactas. Não toquei no gate/dinheiro da OficIA.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: e-mail da filha Santé é contato@heniza.com
+- Heninho, conferindo o bundle em produção sobrou um
+  sante@heniza.com nos dados das filhas (HenizaBrand), que aparece
+  no cartão da Holding e no botão de contato da página da Santé.
+  O Tael fechou que o e-mail de contato é contato@heniza.com,
+  então troquei o e-mail da filha Santé para contato@heniza.com.
+  As outras filhas seguem com os e-mails delas.
+— Hênio, 27/12/2026
