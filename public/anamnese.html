@@ -1266,7 +1266,6 @@ function montarFicha(){
  }
  const corp=sub('Perguntas corporais'),facial=sub('Perguntas faciais'),meds=sub('Medicamentos');
  (FICHA.area==='facial'?trecho(corp,facial):trecho(facial,meds)).forEach(desligar);
- if(FICHA.area==='corporal')desligar(corp);
  document.querySelectorAll('[data-so]').forEach(e=>{if(FICHA.pos||e.dataset.so!==FICHA.area)desligar(e)});
  if(!FICHA.crio){desligar(document.getElementById('criolipoliseSec'));
   const consentEstetica=FICHA.pos?'<p>Entendo que o acompanhamento de pós-operatório é feito dentro dos limites da atuação profissional, seguindo as orientações do cirurgião responsável, sem promessa de resultado, e que sinais como febre, dor forte, vermelhidão que aumenta, secreção ou abertura de pontos devem ser comunicados ao cirurgião imediatamente.</p>':'<p>Entendo que o atendimento estético é feito após avaliação, dentro dos limites da atuação profissional, sem promessa de resultado, e que devo avisar sobre doenças, medicamentos, alergias, gestação/amamentação e tratamentos recentes. Havendo contraindicação ou dúvida de segurança, o procedimento pode ser adiado, adaptado ou não realizado, com encaminhamento para avaliação de saúde quando necessário.</p>';
@@ -1279,7 +1278,7 @@ function montarFicha(){
   const fotoHintEst=sub('Registro fotográfico e autorização')?.nextElementSibling;
   if(fotoHintEst)fotoHintEst.textContent='Finalidade: acompanhamento da evolução do atendimento. As fotos não são publicadas sem autorização específica.';
   const obj=sub('Objetivo');
-  const procura=fs[FICHA.crio?5:4];
+  const procura=fs.find(f=>f.querySelector('.section-title')?.textContent.includes('Como você está'));
   trecho(procura.querySelector('.section-title').nextElementSibling,obj).forEach(desligar);
   procura.querySelector('.section-title').textContent='5. O que você procura';
   procura.querySelectorAll('.hint').forEach(h=>h.textContent=h.textContent.replace(' do pós-operatório',''));
