@@ -1943,3 +1943,13 @@ corrigido em `public/anamnese.html`:
   ordem. Fichas, agenda e dados da Renata intactos; nenhum
   cadastro nem pagamento real feito.
 — Hênio, 27/12/2026
+- Ajuste do Tael na mesma organização: Santé Clínica e Agenda
+  Beleza estavam soltas na tela inicial da Santé. Saíram da
+  inicial e foram para o devido lugar dentro de Sistemas:
+  Santé Clínica em Sistemas > Estéticas (o sistema para clínicas
+  e consultórios à venda, com anamnese/documentos, agenda,
+  boneco 3D e agente) e Agenda Beleza em Sistemas > Beleza
+  (só agenda para cabeleireiros/manicures/afins). A inicial
+  fica limpa: entrada, preço, cadastrar, catálogo e as abas
+  Sistemas/Cursos, sem cartões soltos competindo.
+— Hênio, 27/12/2026

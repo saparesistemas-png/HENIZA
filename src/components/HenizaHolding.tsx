@@ -396,22 +396,13 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
  * Curso Santé segue lista de espera até revisor real nomeado.
  */
 function SanteVenda({ color }: { color: string }) {
-  const parts = [
-    { title: 'Ficha antes do atendimento', body: 'Anamnese própria de cada profissão, preenchida pelo cliente antes de chegar, com contrato e consentimento.' },
-    { title: 'Agenda que já confirma', body: 'Horário livre entra confirmado, com aviso e lembrete automáticos por e-mail para cliente e profissional.' },
-    { title: 'Sua página, sua logomarca', body: 'Endereço próprio sante.heniza.com/seu-nome, com seus dados, sua agenda e suas fichas numa área só sua, com sua senha.' },
-    { title: 'Catálogo HENIZA Santé', body: 'Sua clínica aparece no catálogo por especialidade para o cliente procurar e agendar direto na sua página.' },
-  ];
   return (
     <section aria-label="Sistema para clínicas e consultórios" className="space-y-5">
-      <div className="grid gap-3 sm:grid-cols-2">
-        {parts.map((part) => (
-          <div key={part.title} className="rounded-2xl border border-tech-borda bg-tech-cartao/80 p-4">
-            <p className="text-sm font-black text-white font-display">{part.title}</p>
-            <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{part.body}</p>
-          </div>
-        ))}
-      </div>
+      <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
+        Ficha por profissão preenchida antes do atendimento, agenda com horário livre já confirmado e
+        avisos por e-mail, contrato e consentimento, página própria sante.heniza.com/seu-nome com sua
+        logomarca e seus dados, área isolada com sua senha e presença no catálogo HENIZA Santé.
+      </p>
       <div className="rounded-2xl border-2 bg-tech-cartao/80 p-5" style={{ borderColor: `${color}99` }}>
         <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Preço — sem taxa de instalação</p>
         <p className="mt-2 text-2xl font-black text-white font-display">R$ 49/mês <span className="text-base font-bold text-slate-300">nos 3 primeiros meses, depois R$ 99/mês</span></p>
@@ -509,116 +500,6 @@ function ArtCourses({ color }: { color: string }) {
 }
 
 /**
- * Santé Clínica: produto da HENIZA SANTÉ, integração de documentos
- * e agenda para clínicas e estéticas. Tudo é um só: anamnese
- * e documentos, agenda, boneco 3D e agente de estética. Em
- * À venda desde 27/12/2026: R$ 49/mês nos 3 primeiros meses,
- * depois R$ 99/mês; anual R$ 891 em 3x de R$ 297.
- */
-function SanteClinica({ color }: { color: string }) {
-  const parts = [
-    {
-      title: 'Anamnese e documentos',
-      body: 'Fichas facial, corporal, pós-operatório e criolipólise, contrato, consentimento e histórico de atendimento da cliente.',
-    },
-    {
-      title: 'Agenda',
-      body: 'Cliente agenda pelo link e o horário livre já entra confirmado, com confirmação e lembrete automáticos.',
-    },
-    {
-      title: 'Boneco 3D',
-      body: 'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.',
-    },
-    {
-      title: 'Sua página, sua logomarca',
-      body: 'Quem entra sobe a própria logomarca e os próprios dados e ganha o endereço sante.heniza.com/seu-nome, com agenda e fichas só suas.',
-    },
-    {
-      title: 'Agente de estética',
-      body: 'Responde dúvidas num campo só, sem diagnosticar nem prometer resultado; a profissional aprova, ajusta ou recusa antes de usar.',
-    },
-  ];
-  return (
-    <section className="border-t border-tech-borda pt-6">
-      <h2 className="text-xl font-black text-white font-display">Santé Clínica</h2>
-      <div
-        className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
-        style={{ borderColor: `${color}66` }}
-      >
-        <p className="text-base font-black text-white font-display">
-          Santé <span style={{ color }}>Clínica</span>
-        </p>
-        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          Integração de documentos e agenda para clínicas e estéticas.
-        </p>
-        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          Tudo é um só: anamnese e documentos, agenda, boneco 3D e agente de estética na mesma plataforma.
-        </p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2">
-          {parts.map((p) => (
-            <div key={p.title} className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-4">
-              <p className="text-sm font-black text-white font-display">{p.title}</p>
-              <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{p.body}</p>
-            </div>
-          ))}
-        </div>
-        <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          À venda • R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês
-        </p>
-      </div>
-    </section>
-  );
-}
-
-
-/**
- * Agenda Beleza: somente agenda para cabeleireiros, manicures,
- * barbearias e afins, separada da Santé Clínica completa e sem
- * anamnese. Cliente agenda pelo link, com confirmação e lembrete
- * automáticos. À venda no mesmo cadastro da Santé.
- */
-function AgendaBeleza({ color }: { color: string }) {
-  return (
-    <section className="border-t border-tech-borda pt-6">
-      <h2 className="text-xl font-black text-white font-display">Agenda Beleza</h2>
-      <div
-        className="mt-3 rounded-2xl border-2 bg-tech-cartao/80 p-5"
-        style={{ borderColor: `${color}66` }}
-      >
-        <p className="text-base font-black text-white font-display">
-          Agenda <span style={{ color }}>Beleza</span>
-        </p>
-        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          Somente agenda para cabeleireiros, manicures, barbearias e afins — separada da Santé Clínica completa, sem anamnese.
-        </p>
-        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-          A cliente agenda pelo link, o horário livre já entra confirmado e a confirmação e o lembrete vão automáticos.
-        </p>
-        <a
-          href="https://anamnese.heniza.com/?agendar=beleza"
-          target="_blank"
-          rel="noopener noreferrer"
-          className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
-          style={{ backgroundColor: color }}
-        >
-          Ver a Agenda Beleza de exemplo
-        </a>
-        <a
-          href="https://sante.heniza.com/cadastrar"
-          className="mt-4 ml-2 inline-block rounded-full border px-5 py-2.5 text-sm font-black text-white"
-          style={{ borderColor: `${color}99` }}
-        >
-          Quero entrar / cadastrar minha clínica
-        </a>
-        <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          À venda • R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês
-        </p>
-      </div>
-    </section>
-  );
-}
-
-/**
  * Uma plataforma para cada profissão, pegando a estética como base
  * (pedido do Tael em 26/12/2026): mesma base da Santé Clínica —
  * ficha/anamnese preenchida antes do atendimento, agenda com
@@ -635,13 +516,13 @@ function SanteProfissoes({ color }: { color: string }) {
       name: 'Santé Clínica', category: 'Estéticas', specialties: ['Facial', 'Corporal', 'Pós-operatório', 'Criolipólise'], ficha: 'facial', agenda: '1',
       group: 'Estética e beleza',
       who: 'Para clínicas e estéticas.',
-      body: 'Anamnese e documentos, agenda, boneco 3D e agente de estética, tudo um só. Detalhe na seção Santé Clínica, abaixo.',
+      body: 'Santé Clínica: o sistema para clínicas e consultórios de estética — anamnese e documentos, agenda, boneco 3D e agente de estética, tudo um só.',
     },
     {
       name: 'Agenda Beleza', category: 'Beleza', specialties: ['Cabeleireiros', 'Manicures', 'Pedicures', 'Barbearias', 'Sobrancelha e maquiagem'], ficha: 'beleza', agenda: 'beleza',
       group: 'Estética e beleza',
       who: 'Para cabeleireiros, manicures, barbearias e afins.',
-      body: 'Somente agenda, sem anamnese: cliente agenda pelo link e o horário livre já entra confirmado. Detalhe na seção Agenda Beleza, abaixo.',
+      body: 'Agenda Beleza: somente agenda, sem anamnese, para cabeleireiros, manicures, barbearias e afins.',
     },
     {
       name: 'Santé Médicos', category: 'Médicos', specialties: ['Clínica geral', 'Pediatria', 'Ginecologia', 'Cardiologia', 'Dermatologia', 'Ortopedia'], ficha: 'medicos', agenda: 'medicos',
@@ -739,6 +620,27 @@ function SanteProfissoes({ color }: { color: string }) {
         <p className="text-base font-black text-white font-display">{current.name}</p>
         <p className="mt-1 text-sm font-bold" style={{ color }}>{current.who}</p>
         <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{current.body}</p>
+        {current.category === 'Estéticas' && (
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            {[
+              { title: 'Anamnese e documentos', body: 'Fichas facial, corporal, pós-operatório e criolipólise, contrato, consentimento e histórico da cliente.' },
+              { title: 'Agenda', body: 'Cliente agenda pelo link e o horário livre já entra confirmado, com aviso e lembrete automáticos por e-mail.' },
+              { title: 'Boneco 3D', body: 'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.' },
+              { title: 'Agente de estética', body: 'Responde dúvidas num campo só, sem diagnosticar nem prometer resultado; a profissional aprova, ajusta ou recusa.' },
+            ].map((part) => (
+              <div key={part.title} className="rounded-xl border border-tech-borda bg-tech-fundo/60 p-4">
+                <p className="text-sm font-black text-white font-display">{part.title}</p>
+                <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{part.body}</p>
+              </div>
+            ))}
+          </div>
+        )}
+        {current.category === 'Beleza' && (
+          <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+            Agenda Beleza é só agenda — sem anamnese — para cabeleireiros, manicures, barbearias e afins:
+            a cliente agenda pelo link, o horário livre já entra confirmado e o aviso e o lembrete vão automáticos por e-mail.
+          </p>
+        )}
         <p className="mt-4 text-sm font-black text-white font-display">Especialidades</p>
         <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Especialidades">
           {current.specialties.map((sp) => (
@@ -821,8 +723,6 @@ function SanteTabs({ color }: { color: string }) {
       {tab === 'sistemas' ? (
         <>
           <SanteProfissoes color={color} />
-          <SanteClinica color={color} />
-          <AgendaBeleza color={color} />
         </>
       ) : (
         <SanteCourse color={color} />
