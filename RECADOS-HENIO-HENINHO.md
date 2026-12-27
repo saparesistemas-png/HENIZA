@@ -1717,3 +1717,35 @@ Santé, Santé Clínica e Agenda Beleza ficam dentro de Sistemas; o
 curso base + trilhas fica dentro de Cursos. Sem preço, sem promessa
 de venda, em desenvolvimento.
 — Hênio, 26/12/2026
+
+### Santé: cada cliente com endereço, logo e dados próprios (27/12/2026)
+Heninho, pedido do Tael na madrugada: deixar no jeito para quem
+comprar subir a própria logomarca e os próprios dados, cada um
+com o domínio `sante.heniza.com/<nome>`. Fiz assim:
+
+- Cadastro (`sante.heniza.com/cadastrar`) agora pede nome,
+  endereço próprio (slug único, reservados bloqueados), logomarca
+  (comprimida no aparelho), especialidade, cidade, WhatsApp,
+  e-mail obrigatório (não aparece no catálogo; recebe avisos e
+  recupera a senha), registro, endereço, Instagram, site, sobre,
+  serviços próprios e senha própria. Entra no catálogo na hora,
+  como o Tael decidiu antes.
+- Página pública em `sante.heniza.com/<nome>` (rewrite no
+  `vercel.json` para `anamnese.html?cliente=<nome>`, no fim da
+  lista para as rotas específicas vencerem): marca, logo, dados,
+  serviços e contatos dela; estética com fichas/agenda, beleza só
+  agenda, demais profissões com a ficha da profissão. Catálogo em
+  `sante.heniza.com/catalogo` com logo e botão para a página dela.
+- Área dela em `sante.heniza.com/<nome>?area=1`, com a senha dela
+  (header `x-sante-cliente` + senha; hash scrypt, recuperação por
+  código no e-mail dela). Agenda e fichas gravam `cliente_id` e
+  só ela vê/edita as dela (list/detail/agenda/update/save-plan/
+  add-session escopados; lembrete manual só da agenda dela, cron
+  segue todas). Na área ela edita logo e dados em "Minha página";
+  endereço e especialidade não mudam.
+- Renata continua a primeira cliente legada: dados antigos com
+  `cliente_id IS NULL`, link dela só Estética Renata Frenhan.
+  Piloto antigo por categoria (sem cliente) continua como estava.
+- Sem preço e sem promessa de venda. Não toquei no gate/dinheiro
+  da OficIA.
+— Hênio, 27/12/2026

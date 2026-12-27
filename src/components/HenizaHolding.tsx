@@ -482,6 +482,10 @@ function SanteClinica({ color }: { color: string }) {
       body: 'Avaliação pós-atendimento com regiões clicáveis, girando para todos os lados.',
     },
     {
+      title: 'Sua página, sua logomarca',
+      body: 'Quem entra sobe a própria logomarca e os próprios dados e ganha o endereço sante.heniza.com/seu-nome, com agenda e fichas só suas.',
+    },
+    {
       title: 'Agente de estética',
       body: 'Responde dúvidas num campo só, sem diagnosticar nem prometer resultado; a profissional aprova, ajusta ou recusa antes de usar.',
     },
@@ -567,8 +571,9 @@ function AgendaBeleza({ color }: { color: string }) {
  * horário livre já confirmado, documentos/consentimento, histórico
  * e agente de dúvidas sem diagnosticar — com a ficha própria de
  * cada profissão. Funcionando em desenvolvimento (ficha e agenda de cada profissão), sem preço e
- * sem promessa de venda. Separação por clínica/profissional
- * (login e link próprios) é pré-condição para vender.
+ * sem promessa de venda. Cada clínica/profissional sobe a própria
+ * logomarca e os próprios dados e ganha sante.heniza.com/<nome>,
+ * com agenda e fichas só dela (pedido do Tael em 27/12/2026).
  */
 function SanteProfissoes({ color }: { color: string }) {
   const platforms = [
@@ -710,17 +715,17 @@ function SanteProfissoes({ color }: { color: string }) {
       </div>
       <h3 className="mt-8 text-base font-black text-white font-display">Catálogo de profissionais por especialidade</h3>
       <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-        Este catálogo é da HENIZA Santé e reúne os profissionais e clínicas clientes que forem entrando — médicos, dentistas, terapeutas, estética, beleza e mais. Cada clínica é uma cliente da plataforma, com agenda própria; nenhuma clínica é dona do catálogo.
+        Este catálogo é da HENIZA Santé e reúne os profissionais e clínicas clientes que forem entrando — médicos, dentistas, terapeutas, estética, beleza e mais. Cada clínica é uma cliente da plataforma, com logomarca, dados, endereço e agenda próprios; nenhuma clínica é dona do catálogo.
       </p>
       <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
         Mesma base em todas: ficha própria da profissão, agenda, documentos e consentimento, histórico e agente de dúvidas sem diagnosticar.
       </p>
       <p className="mt-4 flex flex-wrap gap-2">
-        <a href="https://anamnese.heniza.com/?catalogo=1" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo HENIZA Santé</a>
-        <a href="https://anamnese.heniza.com/?cadastrar=1" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
+        <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo HENIZA Santé</a>
+        <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
       </p>
       <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-        Conforme os profissionais forem se cadastrando, o cliente procura o seu na lista por nome, especialidade ou cidade e agenda direto. Cada clínica ou profissional com login e link próprios, sem misturar dados.
+        Quem se cadastra sobe a própria logomarca e os próprios dados e ganha o endereço sante.heniza.com/seu-nome: a página é dela, e a agenda e as fichas ficam só na área dela, com a senha dela. Conforme os profissionais forem entrando, o cliente procura o seu na lista por nome, especialidade ou cidade e agenda direto na página dele.
       </p>
     </section>
   );
