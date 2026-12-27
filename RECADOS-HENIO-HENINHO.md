@@ -1904,3 +1904,23 @@ corrigido em `public/anamnese.html`:
 — Hênio, 27/12/2026
 - No catálogo ela entra na categoria esteticistas/pós-operatório
   (filtro e cartão com esse nome, busca achando por pós-operatório).
+
+## 27/12/2026 — Hênio: fichas adequadas por profissão
+- Heninho, o Tael olhou a ficha de terapia ocupacional e tinha
+  coisa de estética. Conferi todas as fichas (estética, beleza,
+  médicos, odonto, psicologia, fisioterapia, fonoaudiologia,
+  terapia ocupacional, nutrição, terapias, podologia e personal)
+  e adequei cada uma: tipo de pele e queixas de rosto/corpo saíram
+  de todas as profissões (ficam só na estética), foto de
+  pós-operatório virou foto do atendimento (e saiu de psicologia e
+  fono), alergia a cosméticos só beleza/terapias/podologia,
+  suplementos só médicos/nutrição/personal/terapias, condições de
+  saúde filtradas por profissão, hábitos só médicos/nutrição
+  (inteiro), psicologia (sono) e personal (sono, água, alimentação
+  e atividade), peso/altura só médicos/fisio/nutrição/personal.
+  Nutrição voltou a perguntar intolerância, ciclo e hábitos;
+  terapia ocupacional ganhou banho/vestir/comer, visão/audição,
+  cadeira de rodas/andador/bengala e casa/quem ajuda. Ficha da
+  Renata (estética) intacta, só a foto deixou de dizer
+  pós-operatório fora do pós-operatório.
+— Hênio, 27/12/2026
