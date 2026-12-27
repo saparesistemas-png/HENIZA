@@ -2035,3 +2035,15 @@ corrigido em `public/anamnese.html`:
   Nenhum agendamento/envio real meu; prova do Tael na conta
   teste depois de pagar.
 — Hênio, 27/12/2026
+- Heninho, junto ao lembrete das 8h SP, sem duplicar: no dia do
+  atendimento a cliente recebe por e-mail automático a pergunta
+  "algo mudou desde o preenchimento das fichas?", com link
+  seguro e dois botões claros, "Nada mudou" e "Algo mudou"; se
+  mudou, campo curto e reabre só as fichas daquele atendimento.
+  Resposta cai na agenda/área da profissional antes do
+  atendimento, com aviso automático para ela se algo mudou.
+  Sem e-mail, botão na agenda "Perguntar se algo mudou no
+  WhatsApp" com mensagem pronta para envio dela; WhatsApp
+  automático só com token permanente/template oficial. Nenhuma
+  mensagem real de teste minha.
+— Hênio, 27/12/2026

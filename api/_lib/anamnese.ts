@@ -117,6 +117,7 @@ type AgendaRow = {
   cliente_whatsapp?: string | null;
   ficha_status?: string | null;
   ficha_link?: string;
+  confirmacao_link?: string;
 };
 function quandoTexto(dataHora: string | Date): { data: string; hora: string; completo: string } {
   const q = new Date(dataHora);
@@ -150,6 +151,16 @@ function linkFichas(slug: string | null | undefined, ficha: string, token: strin
   return slug && slug !== 'estetica_renata_frenhan'
     ? `https://sante.heniza.com/${slug}${qs}`
     : `https://anamnese.heniza.com/${qs}`;
+}
+function linkConfirmacaoDia(slug: string | null | undefined, token: string): string {
+  const qs = `?confirmacao=${encodeURIComponent(token)}`;
+  return slug && slug !== 'estetica_renata_frenhan'
+    ? `https://sante.heniza.com/${slug}${qs}`
+    : `https://anamnese.heniza.com/${qs}`;
+}
+function mesmoDiaSP(dataHora: string | Date): boolean {
+  const fmt = (d: Date) => d.toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  return fmt(new Date(dataHora)) === fmt(new Date());
 }
 function emailValido(v: string): boolean {
   return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) && v.length <= 160;
@@ -208,6 +219,9 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
       (tipo === 'confirmacao'
         ? `Olá, ${primeiro}!\n\nSeu horário está agendado: ${a.servico}, ${q.completo}.\n\nNão precisa confirmar nada, é só comparecer. ${remarcar}`
         : `Olá, ${primeiro}!\n\nLembrete: seu atendimento de ${a.servico} é ${q.completo}.\n\n${remarcar}`)
+        + (a.confirmacao_link
+          ? `\n\nNo dia do atendimento, conte para a profissional se algo mudou desde o preenchimento das fichas (saúde, medicamento, alergia, dor, gestação ou qualquer outra coisa):\n${a.confirmacao_link}`
+          : '')
         + (a.ficha_link && a.ficha_status !== 'preenchida'
           ? `\n\nAntes do atendimento, preencha suas fichas (cadastro, anamnese, contrato e consentimento quando cabem) neste link único e seguro:\n${a.ficha_link}\n\nA profissional recebe tudo antecipadamente.`
           : '')
@@ -262,6 +276,11 @@ async function enviarLembretes(escopoClienteId?: string | null): Promise<{ envia
       [row.id],
     );
     if (!claim || !claim.rows.length) continue;
+    if (mesmoDiaSP(row.data_hora)) {
+      const tc = novoTokenFicha();
+      const upc = await query('UPDATE renata_anamnese_agenda SET confirmacao_token_hash = $2, confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [row.id, tc.hash]);
+      if (upc) row.confirmacao_link = linkConfirmacaoDia(row.cliente_slug, tc.token);
+    }
     if (row.ficha_status !== 'preenchida') {
       const t = novoTokenFicha();
       const upd = await query('UPDATE renata_anamnese_agenda SET ficha_token_hash = $2, updated_at = now() WHERE id = $1', [row.id, t.hash]);
@@ -272,6 +291,43 @@ async function enviarLembretes(escopoClienteId?: string | null): Promise<{ envia
     else {
       falhas++;
       await query('UPDATE renata_anamnese_agenda SET lembrete_enviado_em = NULL, updated_at = now() WHERE id = $1', [row.id]);
+    }
+  }
+  // Confirmação do dia: quem já recebeu o lembrete ontem ainda recebe,
+  // no dia do atendimento, a pergunta "algo mudou?" — sem duplicar
+  // (trava confirmacao_enviada_em) e só por e-mail automático.
+  const hoje = await query(
+    `SELECT a.id, a.nome, a.whatsapp, a.email, a.servico, a.data_hora, a.duracao_min, a.status, a.segmento, a.cliente_id, a.ficha_status,
+            p.nome AS cliente_nome, p.slug AS cliente_slug, p.email AS cliente_email, p.whatsapp AS cliente_whatsapp
+       FROM renata_anamnese_agenda a
+       LEFT JOIN renata_anamnese_profissionais p ON p.id = a.cliente_id
+      WHERE a.status IN ('agendado','confirmado') AND a.confirmacao_enviada_em IS NULL
+        AND a.email IS NOT NULL AND a.data_hora > now()
+        AND (a.data_hora AT TIME ZONE 'America/Sao_Paulo')::date = (now() AT TIME ZONE 'America/Sao_Paulo')::date
+        ${escopoClienteId === undefined ? '' : escopoClienteId ? 'AND a.cliente_id = $1' : 'AND a.cliente_id IS NULL'}
+      ORDER BY a.data_hora ASC LIMIT 100`,
+    escopoClienteId ? [escopoClienteId] : [],
+  );
+  if (hoje) {
+    for (const row of hoje.rows as AgendaRow[]) {
+      if (!row.email || !emailValido(row.email)) continue;
+      const tc = novoTokenFicha();
+      const claim = await query(
+        'UPDATE renata_anamnese_agenda SET confirmacao_token_hash = $2, confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1 AND confirmacao_enviada_em IS NULL RETURNING id',
+        [row.id, tc.hash]);
+      if (!claim || !claim.rows.length) continue;
+      row.confirmacao_link = linkConfirmacaoDia(row.cliente_slug, tc.token);
+      const q = quandoTexto(row.data_hora);
+      const marca = row.cliente_nome || marcaDoSegmento(row.segmento);
+      const ok = await sendEmailTo(row.email,
+        `Hoje é seu atendimento — algo mudou? ${marca}`,
+        `Olá, ${row.nome.split(' ')[0]}!\n\nSeu atendimento de ${row.servico} é hoje, ${q.completo}.\n\nAlgo mudou desde o preenchimento das fichas? Conte para a profissional neste link seguro:\n${row.confirmacao_link}\n\nÉ só tocar em "Nada mudou" ou "Algo mudou".\n\n${marca}`,
+        marca);
+      if (ok) enviados++;
+      else {
+        falhas++;
+        await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = NULL, updated_at = now() WHERE id = $1', [row.id]);
+      }
     }
   }
   return { enviados, semCanal, falhas };
@@ -375,6 +431,11 @@ async function ensureSchema(): Promise<boolean> {
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS ficha_token_hash TEXT');
       if (r) await query("ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS ficha_status TEXT NOT NULL DEFAULT 'aguardando'");
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS ficha_preenchida_em TIMESTAMPTZ');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS confirmacao_token_hash TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS confirmacao_enviada_em TIMESTAMPTZ');
+      if (r) await query("ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS mudanca_status TEXT NOT NULL DEFAULT 'aguardando'");
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS mudanca_texto TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS mudanca_em TIMESTAMPTZ');
       if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS cliente_id TEXT');
       if (r) await query('CREATE INDEX IF NOT EXISTS renata_agenda_cliente_idx ON renata_anamnese_agenda (cliente_id, data_hora)');
       if (r) await query('CREATE INDEX IF NOT EXISTS renata_anamnese_cliente_idx ON renata_anamnese (cliente_id, created_at DESC)');
@@ -1343,6 +1404,25 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         clienteNome: a.cliente_nome || '', clienteSlug: a.cliente_slug || '',
       } });
     }
+    if (action === 'confirmacao-dia') {
+      if (rateLimited(req, 30, 15 * 60 * 1000, 'confirmacao-dia')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
+      const token = clean(req.query?.token, 80);
+      if (!/^[a-f0-9]{48}$/.test(token)) return res.status(400).json({ ok: false, error: 'Link inválido.' });
+      if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const r = await query(
+        `SELECT a.nome, a.servico, a.data_hora, a.mudanca_status, p.nome AS cliente_nome
+           FROM renata_anamnese_agenda a
+           LEFT JOIN renata_anamnese_profissionais p ON p.id = a.cliente_id
+          WHERE a.confirmacao_token_hash = $1 AND a.status IN ('agendado','confirmado')
+            AND a.data_hora + interval '24 hours' > now() LIMIT 1`, [hashTokenFicha(token)]);
+      if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const a = r.rows[0] as Record<string, unknown> | undefined;
+      if (!a) return res.status(404).json({ ok: false, error: 'Este link venceu ou não vale mais.' });
+      return res.status(200).json({ ok: true, atendimento: {
+        nome: a.nome, servico: a.servico, dataHora: a.data_hora,
+        clienteNome: a.cliente_nome || '', mudancaStatus: a.mudanca_status || 'aguardando',
+      } });
+    }
     if (action === 'assinatura') {
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
@@ -1414,8 +1494,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         const segmento = ctx.kind === 'cliente' ? segmentoDoCliente(ctx.cliente.especialidade) : segmentoValido(req.query?.segmento);
         const r = await query(
           clienteId
-            ? "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id FROM renata_anamnese_agenda WHERE cliente_id = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200"
-            : "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id FROM renata_anamnese_agenda WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200",
+            ? "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id, mudanca_status, mudanca_texto FROM renata_anamnese_agenda WHERE cliente_id = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200"
+            : "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id, mudanca_status, mudanca_texto FROM renata_anamnese_agenda WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200",
           [clienteId || segmento],
         );
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -1528,6 +1608,63 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const slug = ctx.kind === 'cliente' ? ctx.cliente.slug : null;
     const esp = ctx.kind === 'cliente' ? ctx.cliente.especialidade : (a.segmento || 'sante');
     return res.status(200).json({ ok: true, fichaLink: linkFichas(slug, fichaDoServico(esp, a.servico), t.token), fichaStatus: a.ficha_status });
+  }
+  if (body.action === 'confirmacao-dia') {
+    if (rateLimited(req, 20, 15 * 60 * 1000, 'confirmacao-resposta')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
+    const token = clean(body.token, 80);
+    const resposta = body.resposta === 'algo-mudou' ? 'algo-mudou' : body.resposta === 'nada-mudou' ? 'nada-mudou' : '';
+    if (!/^[a-f0-9]{48}$/.test(token) || !resposta) return res.status(400).json({ ok: false, error: 'Toque em "Nada mudou" ou "Algo mudou".' });
+    const texto = clean(body.texto, 1000);
+    if (resposta === 'algo-mudou' && texto.length < 3) return res.status(400).json({ ok: false, error: 'Conte rapidinho o que mudou.' });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const r = await query(
+      `UPDATE renata_anamnese_agenda
+          SET mudanca_status = $2, mudanca_texto = $3, mudanca_em = now(), updated_at = now()
+        WHERE confirmacao_token_hash = $1 AND status IN ('agendado','confirmado')
+          AND data_hora + interval '24 hours' > now()
+        RETURNING id, nome, servico, data_hora, segmento, cliente_id`,
+      [hashTokenFicha(token), resposta, resposta === 'algo-mudou' ? texto : null]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível registrar agora.' });
+    if (!r.rows.length) return res.status(410).json({ ok: false, error: 'Este link venceu. Avise a profissional pelo WhatsApp.' });
+    const a = r.rows[0] as AgendaRow;
+    let fichaLink = '';
+    if (resposta === 'algo-mudou') {
+      // Reabre só as fichas daquele atendimento para atualizar os pontos.
+      const tf = novoTokenFicha();
+      await query('UPDATE renata_anamnese_agenda SET ficha_token_hash = $2, updated_at = now() WHERE id = $1', [a.id, tf.hash]);
+      let slug: string | null = null; let esp = a.segmento || 'sante'; let emailProf = '';
+      if (a.cliente_id) {
+        const rp = await query('SELECT slug, especialidade, email, nome FROM renata_anamnese_profissionais WHERE id = $1 LIMIT 1', [a.cliente_id]);
+        slug = String(rp?.rows[0]?.slug || '') || null;
+        esp = String(rp?.rows[0]?.especialidade || esp);
+        emailProf = String(rp?.rows[0]?.email || '');
+      }
+      fichaLink = linkFichas(slug, fichaDoServico(esp, a.servico), tf.token);
+      const q = quandoTexto(a.data_hora);
+      const corpo = `Algo mudou antes do atendimento ⚠️\n\nCliente: ${a.nome}\nServiço: ${a.servico}\nQuando: ${q.completo}\n\nO que mudou: ${texto}\n\nA resposta já está na sua agenda, antes do atendimento.`;
+      if (emailProf && emailValido(emailProf)) await sendEmailTo(emailProf, 'Algo mudou antes do atendimento', corpo, 'HENIZA Santé');
+      else if (!a.cliente_id) await sendEmail('Algo mudou antes do atendimento', corpo, 'HENIZA Santé');
+    }
+    return res.status(200).json({ ok: true, resposta, fichaLink });
+  }
+  if (body.action === 'confirmacao-link-renovar') {
+    if (rateLimited(req, 30, 15 * 60 * 1000, 'confirmacao-renovar')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const clienteId = clienteIdDoContexto(ctx);
+    const t = novoTokenFicha();
+    const r = await query(
+      clienteId
+        ? `UPDATE renata_anamnese_agenda SET confirmacao_token_hash = $3, updated_at = now()
+            WHERE id = $1 AND cliente_id = $2 AND status IN ('agendado','confirmado') RETURNING id`
+        : `UPDATE renata_anamnese_agenda SET confirmacao_token_hash = $2, updated_at = now()
+            WHERE id = $1 AND cliente_id IS NULL AND status IN ('agendado','confirmado') RETURNING id`,
+      clienteId ? [clean(body.id, 80), clienteId, t.hash] : [clean(body.id, 80), t.hash]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o link agora.' });
+    if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Atendimento não encontrado.' });
+    return res.status(200).json({ ok: true, confirmacaoLink: linkConfirmacaoDia(ctx.kind === 'cliente' ? ctx.cliente.slug : null, t.token) });
   }
   if (body.action === 'criar-cobranca') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'criar-cobranca')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });

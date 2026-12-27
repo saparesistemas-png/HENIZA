@@ -260,6 +260,22 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 <button type="button" class="btn btn-wa" id="cadEnviar" style="width:100%">Aceitar, cadastrar e criar meu endereço</button>
 <p class="msg" id="cadMsg" role="status"></p><div id="cadSucesso" hidden></div></fieldset>
 
+<fieldset id="confirmacaoSec" hidden><legend>Confirmação do dia</legend><h2 class="section-title">📅 Hoje é seu atendimento</h2>
+<p class="hint" id="confInfo">Carregando seu atendimento…</p>
+<p style="line-height:1.55"><strong>Algo mudou desde o preenchimento das fichas?</strong><br>Saúde, medicamento, alergia, dor, gestação ou qualquer outra coisa — a profissional precisa saber antes do atendimento.</p>
+<div class="grid">
+<button type="button" class="btn btn-wa" id="confNada">✅ Nada mudou</button>
+<button type="button" class="btn btn-claro" id="confAlgo">⚠️ Algo mudou</button>
+</div>
+<div id="confTextoBox" hidden>
+<label>O que mudou? (curto)</label>
+<textarea id="confTexto" maxlength="1000" placeholder="Ex.: comecei um remédio novo ontem / estou com dor no local"></textarea>
+<button type="button" class="btn" id="confEnviar" style="width:100%">Enviar para a profissional</button>
+</div>
+<p class="msg" id="confMsg" role="status"></p>
+<div id="confFichas"></div>
+</fieldset>
+
 <div id="app" hidden>
 <a class="voltar" id="voltarFicha" href="?">← Trocar de ficha</a>
 <div class="aviso">Preencha com calma, assine no quadro no final e toque em <strong>Salvar ficha</strong>. Não precisa baixar nada — a ficha fica salva e a profissional recebe suas informações. Suas respostas são sigilosas e usadas só para o seu atendimento.</div>
@@ -1307,6 +1323,43 @@ document.getElementById('form').addEventListener('submit',async e=>{
  function erro(t){msg.className='msg err';msg.textContent='⚠️ '+t;msg.scrollIntoView({behavior:'smooth',block:'center'})}
 });
 
+// Confirmação do dia: "algo mudou?" com dois botões claros.
+(function(){
+ const token=new URLSearchParams(location.search).get('confirmacao');
+ if(!token)return;
+ const $=id=>document.getElementById(id);
+ const esc2=t=>String(t??'').replace(/[<>&"]/g,'');
+ document.getElementById('app').hidden=true;
+ document.getElementById('entrada').hidden=true;
+ const sec=$('confirmacaoSec');sec.hidden=false;
+ fetch('/api/anamnese?action=confirmacao-dia&token='+encodeURIComponent(token))
+  .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Link inválido.');return d.atendimento})
+  .then(a=>{
+   const q=new Date(a.dataHora);
+   const quando=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})+' às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+   $('confInfo').innerHTML='Olá, <strong>'+esc2(String(a.nome||'').split(' ')[0])+'</strong>! Seu atendimento de <strong>'+esc2(a.servico)+'</strong> é '+quando+(a.clienteNome?' · '+esc2(a.clienteNome):'')+'.';
+   if(a.mudancaStatus&&a.mudancaStatus!=='aguardando'){$('confMsg').className='msg ok';$('confMsg').textContent='Você já respondeu. Se mudar de novo, responda outra vez.'}
+  })
+  .catch(err=>{$('confInfo').textContent='⚠️ '+err.message});
+ async function responder(resposta){
+  const msg=$('confMsg');
+  try{
+   const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'confirmacao-dia',token,resposta,texto:$('confTexto').value})});
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível registrar.');
+   msg.className='msg ok';
+   msg.textContent=resposta==='nada-mudou'
+    ?'✅ Registrado: nada mudou. A profissional já vê na agenda dela. Bom atendimento!'
+    :'✅ Registrado e avisado: a profissional já sabe o que mudou, antes do atendimento.';
+   if(d.fichaLink)$('confFichas').innerHTML='<p class="hint">Se precisar, atualize só os pontos das suas fichas:</p><a class="btn btn-claro" style="text-align:center;text-decoration:none" href="'+d.fichaLink+'">Atualizar minhas fichas</a>';
+   msg.scrollIntoView({behavior:'smooth',block:'center'});
+  }catch(err){msg.className='msg err';msg.textContent='⚠️ '+err.message}
+ }
+ $('confNada').onclick=()=>responder('nada-mudou');
+ $('confAlgo').onclick=()=>{$('confTextoBox').hidden=false;$('confTexto').focus()};
+ $('confEnviar').onclick=()=>responder('algo-mudou');
+})();
+
 // Link único das fichas do atendimento: preenche nome/WhatsApp/e-mail
 // e avisa que a profissional recebe tudo antes do atendimento.
 (function(){
@@ -1648,7 +1701,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
   const agMsgWa=a=>{const q=new Date(a.data_hora);const data=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});const hora=q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});const quem=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?window.SANTE_CLIENTE.perfil.nome:(a.segmento==='beleza'?'da Agenda Beleza':(a.segmento&&a.segmento!=='sante'?'da HENIZA Santé':'da Estética Renata Frenhan'));return `Olá, ${String(a.nome).split(' ')[0]}! Aqui é ${CLIENTE_SLUG?quem:'a equipe '+quem}. Seu horário de ${a.servico} está confirmado para ${data} às ${hora}. Se precisar remarcar, me avise por aqui. Obrigada!`};
   function desenharAgenda(itens,listaId,msgId,recarregar){
    const el=$(listaId);
-   el.innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Aviso de agendado enviado':'Aviso de agendado pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span> <span class="agenda-status">${a.ficha_status==='preenchida'?'📋 Fichas preenchidas — recebidas antes do atendimento':'📋 Fichas aguardando preenchimento'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Lembrar no WhatsApp</a>`:''}${a.status!=='cancelado'&&a.status!=='realizado'&&a.ficha_status!=='preenchida'?`<button class="btn btn-claro" type="button" data-fichas="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}" data-servico="${esc(a.servico)}">Enviar fichas no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
+   el.innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Aviso de agendado enviado':'Aviso de agendado pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span> <span class="agenda-status">${a.ficha_status==='preenchida'?'📋 Fichas preenchidas — recebidas antes do atendimento':'📋 Fichas aguardando preenchimento'}</span> <span class="agenda-status">${a.mudanca_status==='algo-mudou'?'⚠️ Algo mudou: '+esc(a.mudanca_texto||''):a.mudanca_status==='nada-mudou'?'✅ Nada mudou (confirmação do dia)':'Confirmação do dia aguardando'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Lembrar no WhatsApp</a>`:''}${a.status!=='cancelado'&&a.status!=='realizado'&&a.ficha_status!=='preenchida'?`<button class="btn btn-claro" type="button" data-fichas="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}" data-servico="${esc(a.servico)}">Enviar fichas no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-conf="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}">Perguntar se algo mudou no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
    el.querySelectorAll('[data-fichas]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;const rotulo=b.textContent;b.textContent='Gerando link seguro…';
     try{
@@ -1656,6 +1709,16 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
      const texto='Olá, '+b.dataset.nome+'! Antes do seu atendimento de '+b.dataset.servico+', preencha suas fichas neste link único e seguro: '+d.fichaLink+' — eu recebo tudo antes e você não precisa preencher papelada na recepção. Obrigada!';
      window.open('https://wa.me/'+b.dataset.fone+'?text='+encodeURIComponent(texto),'_blank','noopener');
      mostrar($(msgId),'ok','✅ Link das fichas gerado e WhatsApp aberto com a mensagem pronta. É só enviar.');
+    }catch(err){mostrar($(msgId),'err','⚠️ '+err.message)}
+    b.disabled=false;b.textContent=rotulo;
+   });
+   el.querySelectorAll('[data-conf]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;const rotulo=b.textContent;b.textContent='Gerando link seguro…';
+    try{
+     const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'confirmacao-link-renovar',id:b.dataset.conf})});
+     const texto='Olá, '+b.dataset.nome+'! Hoje é seu atendimento. Algo mudou desde o preenchimento das fichas? Responda neste link seguro: '+d.confirmacaoLink+' — é só tocar em "Nada mudou" ou "Algo mudou". Obrigada!';
+     window.open('https://wa.me/'+b.dataset.fone+'?text='+encodeURIComponent(texto),'_blank','noopener');
+     mostrar($(msgId),'ok','✅ Link gerado e WhatsApp aberto com a mensagem pronta. Sem e-mail, o envio é seu por aqui — WhatsApp automático só com token permanente e template oficial.');
     }catch(err){mostrar($(msgId),'err','⚠️ '+err.message)}
     b.disabled=false;b.textContent=rotulo;
    });
