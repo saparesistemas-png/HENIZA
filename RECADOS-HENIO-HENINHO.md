@@ -1953,3 +1953,16 @@ corrigido em `public/anamnese.html`:
   fica limpa: entrada, preço, cadastrar, catálogo e as abas
   Sistemas/Cursos, sem cartões soltos competindo.
 — Hênio, 27/12/2026
+- Correção do Tael: a frase "Pegando a estética como base" era
+  informação dele para nós, não texto de venda. Saiu das telas
+  públicas da Santé; no lugar, linguagem para cliente: sistema
+  para clínicas e consultórios, ficha e agenda por profissão.
+— Hênio, 27/12/2026
+- Direção fechada do Tael: a tela inicial da Santé é a fachada de
+  entrada — bonita, limpa, apresentável, só com as portas
+  Sistemas e Cursos (catálogo e cadastrar como ações
+  secundárias). Clicou em Sistemas, abre outra tela com Santé
+  Clínica, Agenda Beleza em Beleza, categorias, preço e
+  cadastro. Clicou em Cursos, abre outra tela com base +
+  trilhas e lista de espera. Nada solto na fachada.
+— Hênio, 27/12/2026
