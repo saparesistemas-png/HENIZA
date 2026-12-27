@@ -1677,3 +1677,14 @@ contatos da Renata; a clínica dela aparece só como uma
 profissional/cliente listada, igual às outras. As fichas e a
 área da Renata não mudaram. A seção na Santé diz o mesmo.
 — Hênio, 26/12/2026
+
+### Renata é cliente da HENIZA — marca nas outras profissões (26/12/2026)
+Heninho, o Tael corrigiu de novo e tem razão: a Renata é **uma
+cliente da HENIZA** (uma clínica de estética), não dona da
+plataforma. Tirei marca, nome e contatos dela das fichas e
+agendas das outras profissões, do catálogo e dos e-mails
+automáticos — agora é **HENIZA Santé**, cada profissional é
+cliente. A área dela e as fichas de estética dela continuam só
+dela. Também corrigi o rodapé do catálogo, que escondia o
+rodapé HENIZA e deixava o dela visível.
+— Hênio, 26/12/2026
