@@ -1953,3 +1953,8 @@ corrigido em `public/anamnese.html`:
   fica limpa: entrada, preço, cadastrar, catálogo e as abas
   Sistemas/Cursos, sem cartões soltos competindo.
 — Hênio, 27/12/2026
+- Correção do Tael: a frase "Pegando a estética como base" era
+  informação dele para nós, não texto de venda. Saiu das telas
+  públicas da Santé; no lugar, linguagem para cliente: sistema
+  para clínicas e consultórios, ficha e agenda por profissão.
+— Hênio, 27/12/2026

@@ -500,8 +500,7 @@ function ArtCourses({ color }: { color: string }) {
 }
 
 /**
- * Uma plataforma para cada profissão, pegando a estética como base
- * (pedido do Tael em 26/12/2026): mesma base da Santé Clínica —
+ * Uma plataforma para cada profissão, na mesma base da Santé Clínica —
  * ficha/anamnese preenchida antes do atendimento, agenda com
  * horário livre já confirmado, documentos/consentimento, histórico
  * e agente de dúvidas sem diagnosticar — com a ficha própria de
@@ -592,7 +591,7 @@ function SanteProfissoes({ color }: { color: string }) {
     <section className="border-t border-tech-borda pt-6">
       <h2 className="text-xl font-black text-white font-display">Sistemas por categoria</h2>
       <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
-        Pegando a estética como base: a pessoa preenche a ficha e a anamnese antes, agenda o horário livre já confirmado e o profissional só atende.
+        Sistema para clínicas e consultórios, com ficha e agenda por profissão: a pessoa preenche a ficha antes, agenda o horário livre já confirmado e o profissional só atende.
       </p>
       <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
         Toque numa categoria — dentistas, médicos, estéticas e as demais — e dentro dela escolha a especialidade.
