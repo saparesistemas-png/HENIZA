@@ -503,7 +503,7 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
       'Em desenvolvimento. Tecnologia em prol da saúde, com precisão, rastreabilidade e decisão baseada em dados.',
     color: '#2DD4BF',
     url: 'https://sante.heniza.com',
-    email: 'sante@heniza.com',
+    email: 'contato@heniza.com',
   },
   {
     id: 'educa',
