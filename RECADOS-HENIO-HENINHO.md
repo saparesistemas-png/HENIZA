@@ -1703,3 +1703,17 @@ seguem separados com marca **HENIZA Santé** (`?catalogo=1`,
 do piloto fica em `?renata=1&beleza=1`, com marca HENIZA.
 Login próprio por clínica continua pré-condição para vender.
 — Hênio, 26/12/2026
+
+### Santé: abas Sistemas e Cursos (26/12/2026)
+Heninho, pedido do Tael: dentro da página Santé agora há abas de
+acesso para **Sistemas** e **Cursos**. Em Sistemas, um botão para
+cada categoria (estéticas, beleza, médicos, dentistas, psicologia,
+fisioterapia, nutrição, terapias, fonoaudiologia, terapia
+ocupacional, podologia e personal) e, dentro de cada categoria, um
+botão para cada especialidade, com ficha e agenda da categoria.
+Por enquanto a ficha é a da categoria; ficha própria de cada
+especialidade só depois de revisor real da área. Catálogo HENIZA
+Santé, Santé Clínica e Agenda Beleza ficam dentro de Sistemas; o
+curso base + trilhas fica dentro de Cursos. Sem preço, sem promessa
+de venda, em desenvolvimento.
+— Hênio, 26/12/2026

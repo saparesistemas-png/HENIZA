@@ -379,10 +379,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
 
       {id === 'cult' && <CultCatalog color={daughter.color} />}
       {id === 'art' && <ArtCourses color={daughter.color} />}
-      {id === 'sante' && <SanteClinica color={daughter.color} />}
-      {id === 'sante' && <AgendaBeleza color={daughter.color} />}
-      {id === 'sante' && <SanteProfissoes color={daughter.color} />}
-      {id === 'sante' && <SanteCourse color={daughter.color} />}
+      {id === 'sante' && <SanteTabs color={daughter.color} />}
 
       <a
         href={`mailto:${daughter.email}`}
@@ -576,123 +573,200 @@ function AgendaBeleza({ color }: { color: string }) {
 function SanteProfissoes({ color }: { color: string }) {
   const platforms = [
     {
-      name: 'Santé Clínica', ficha: 'facial', agenda: '1',
+      name: 'Santé Clínica', category: 'Estéticas', specialties: ['Facial', 'Corporal', 'Pós-operatório', 'Criolipólise'], ficha: 'facial', agenda: '1',
       group: 'Estética e beleza',
       who: 'Para clínicas e estéticas.',
-      body: 'Anamnese e documentos, agenda, boneco 3D e agente de estética, tudo um só. Detalhe na seção Santé Clínica, acima.',
+      body: 'Anamnese e documentos, agenda, boneco 3D e agente de estética, tudo um só. Detalhe na seção Santé Clínica, abaixo.',
     },
     {
-      name: 'Agenda Beleza', ficha: 'beleza', agenda: 'beleza',
+      name: 'Agenda Beleza', category: 'Beleza', specialties: ['Cabeleireiros', 'Manicures', 'Pedicures', 'Barbearias', 'Sobrancelha e maquiagem'], ficha: 'beleza', agenda: 'beleza',
       group: 'Estética e beleza',
       who: 'Para cabeleireiros, manicures, barbearias e afins.',
-      body: 'Somente agenda, sem anamnese: cliente agenda pelo link e o horário livre já entra confirmado. Detalhe na seção Agenda Beleza, acima.',
+      body: 'Somente agenda, sem anamnese: cliente agenda pelo link e o horário livre já entra confirmado. Detalhe na seção Agenda Beleza, abaixo.',
     },
     {
-      name: 'Santé Médicos', ficha: 'medicos', agenda: 'medicos',
+      name: 'Santé Médicos', category: 'Médicos', specialties: ['Clínica geral', 'Pediatria', 'Ginecologia', 'Cardiologia', 'Dermatologia', 'Ortopedia'], ficha: 'medicos', agenda: 'medicos',
       group: 'Consultório e clínica',
       who: 'Para consultórios médicos.',
       body: 'Anamnese pré-consulta preenchida antes: queixa, medicamentos, alergias, doenças, cirurgias e foto de exames. Chega e só atende, sem ficha na recepção.',
     },
     {
-      name: 'Santé Odonto', ficha: 'odonto', agenda: 'odonto',
+      name: 'Santé Odonto', category: 'Dentistas', specialties: ['Clínica geral odontológica', 'Ortodontia', 'Implantes', 'Endodontia', 'Odontopediatria', 'Prótese'], ficha: 'odonto', agenda: 'odonto',
       group: 'Consultório e clínica',
       who: 'Para dentistas e clínicas odontológicas.',
       body: 'Anamnese odontológica antes: dor, sangramento, anticoagulante, alergia a anestésico, diabetes, gestação e tratamentos anteriores, com consentimento e histórico.',
     },
     {
-      name: 'Santé Psicologia', ficha: 'psicologia', agenda: 'psicologia',
+      name: 'Santé Psicologia', category: 'Psicologia', specialties: ['Adultos', 'Crianças e adolescentes', 'Casais e família', 'Avaliação psicológica'], ficha: 'psicologia', agenda: 'psicologia',
       group: 'Saúde mental e reabilitação',
       who: 'Para psicólogos.',
       body: 'Ficha inicial de acolhimento, agenda de sessões, contrato terapêutico e histórico de presença, com sigilo. Agente só para dúvidas administrativas, sem terapia nem diagnóstico.',
     },
     {
-      name: 'Santé Fisioterapia', ficha: 'fisioterapia', agenda: 'fisioterapia',
+      name: 'Santé Fisioterapia', category: 'Fisioterapia', specialties: ['Ortopédica', 'Neurológica', 'Respiratória', 'Pélvica', 'Esportiva'], ficha: 'fisioterapia', agenda: 'fisioterapia',
       group: 'Saúde mental e reabilitação',
       who: 'Para fisioterapeutas.',
       body: 'Anamnese da dor e da limitação, cirurgias e foto de exames antes da primeira sessão, agenda de sessões e histórico de evolução.',
     },
     {
-      name: 'Santé Nutrição', ficha: 'nutricao', agenda: 'nutricao',
+      name: 'Santé Nutrição', category: 'Nutrição', specialties: ['Nutrição clínica', 'Nutrição esportiva', 'Materno-infantil', 'Restrições alimentares'], ficha: 'nutricao', agenda: 'nutricao',
       group: 'Corpo e bem-estar',
       who: 'Para nutricionistas.',
       body: 'Anamnese alimentar, rotina, alergias e restrições, medicamentos e foto de exames antes da consulta, agenda de retornos e histórico.',
     },
     {
-      name: 'Santé Terapias', ficha: 'terapias', agenda: 'terapias',
+      name: 'Santé Terapias', category: 'Terapias', specialties: ['Massoterapia', 'Acupuntura', 'Quiropraxia', 'Drenagem', 'Reflexologia'], ficha: 'terapias', agenda: 'terapias',
       group: 'Corpo e bem-estar',
       who: 'Para terapeutas, massoterapeutas, acupuntura e quiropraxia.',
       body: 'Ficha de contraindicações, áreas de atenção, gestação e medicamentos antes da sessão, agenda, consentimento e histórico.',
     },
     {
-      name: 'Santé Fonoaudiologia', ficha: 'fonoaudiologia', agenda: 'fonoaudiologia',
+      name: 'Santé Fonoaudiologia', category: 'Fonoaudiologia', specialties: ['Voz', 'Fala e linguagem', 'Audição', 'Deglutição', 'Motricidade orofacial'], ficha: 'fonoaudiologia', agenda: 'fonoaudiologia',
       group: 'Saúde mental e reabilitação',
       who: 'Para fonoaudiólogos.',
       body: 'Ficha de voz, fala, audição e deglutição, foto de exames e dados do responsável quando é menor, agenda e histórico de evolução.',
     },
     {
-      name: 'Santé Terapia Ocupacional', ficha: 'terapia-ocupacional', agenda: 'terapia-ocupacional',
+      name: 'Santé Terapia Ocupacional', category: 'Terapia ocupacional', specialties: ['Infantil', 'Adulto', 'Idoso', 'Reabilitação física', 'Saúde mental'], ficha: 'terapia-ocupacional', agenda: 'terapia-ocupacional',
       group: 'Saúde mental e reabilitação',
       who: 'Para terapeutas ocupacionais.',
       body: 'Ficha de rotina e autonomia, dados do responsável, agenda de sessões e histórico das metas de cada atendimento.',
     },
     {
-      name: 'Santé Podologia', ficha: 'podologia', agenda: 'podologia',
+      name: 'Santé Podologia', category: 'Podologia', specialties: ['Unhas', 'Calosidades', 'Pé diabético', 'Podologia preventiva'], ficha: 'podologia', agenda: 'podologia',
       group: 'Corpo e bem-estar',
       who: 'Para podólogos.',
       body: 'Ficha com diabetes, circulação, anticoagulante e alergias, foto do pé opcional antes, agenda, consentimento e histórico.',
     },
     {
-      name: 'Santé Personal', ficha: 'personal', agenda: 'personal',
+      name: 'Santé Personal', category: 'Personal', specialties: ['Musculação', 'Pilates', 'Treino funcional', 'Corrida', 'Treino para idosos'], ficha: 'personal', agenda: 'personal',
       group: 'Corpo e bem-estar',
       who: 'Para personal trainers, pilates e educadores físicos.',
       body: 'Ficha de prontidão para o exercício, lesões e medicamentos antes do primeiro treino, agenda de treinos e histórico de evolução, sem promessa de resultado.',
     },
   ];
+  const [category, setCategory] = React.useState(platforms[0].category);
+  const [specialty, setSpecialty] = React.useState(platforms[0].specialties[0]);
+  const current = platforms.find((p) => p.category === category) ?? platforms[0];
   return (
     <section className="border-t border-tech-borda pt-6">
-      <h2 className="text-xl font-black text-white font-display">Catálogo de profissionais por especialidade</h2>
+      <h2 className="text-xl font-black text-white font-display">Sistemas por categoria</h2>
       <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">
         Pegando a estética como base: a pessoa preenche a ficha e a anamnese antes, agenda o horário livre já confirmado e o profissional só atende.
       </p>
+      <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
+        Toque numa categoria — dentistas, médicos, estéticas e as demais — e dentro dela escolha a especialidade.
+      </p>
+      <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-3" role="group" aria-label="Categorias">
+        {platforms.map((p) => (
+          <button
+            key={p.category}
+            type="button"
+            aria-pressed={category === p.category}
+            onClick={() => { setCategory(p.category); setSpecialty(p.specialties[0]); }}
+            className="min-h-11 rounded-full border px-3 py-2 text-sm font-black transition"
+            style={category === p.category
+              ? { backgroundColor: color, borderColor: color, color: '#000' }
+              : { borderColor: `${color}99`, color: '#fff' }}
+          >
+            {p.category}
+          </button>
+        ))}
+      </div>
+      <div
+        className="mt-4 rounded-2xl border-2 bg-tech-cartao/80 p-5"
+        style={{ borderColor: `${color}66` }}
+      >
+        <p className="text-base font-black text-white font-display">{current.name}</p>
+        <p className="mt-1 text-sm font-bold" style={{ color }}>{current.who}</p>
+        <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{current.body}</p>
+        <p className="mt-4 text-sm font-black text-white font-display">Especialidades</p>
+        <div className="mt-2 flex flex-wrap gap-2" role="group" aria-label="Especialidades">
+          {current.specialties.map((sp) => (
+            <button
+              key={sp}
+              type="button"
+              aria-pressed={specialty === sp}
+              onClick={() => setSpecialty(sp)}
+              className="min-h-11 rounded-full border px-3 py-2 text-xs font-bold transition"
+              style={specialty === sp
+                ? { backgroundColor: color, borderColor: color, color: '#000' }
+                : { borderColor: `${color}99`, color: '#fff' }}
+            >
+              {sp}
+            </button>
+          ))}
+        </div>
+        <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+          Por enquanto a ficha e a agenda são as da categoria; a ficha própria de cada especialidade entra depois da revisão de um profissional real da área.
+        </p>
+        <p className="mt-3 flex flex-wrap gap-2">
+          <a href={`https://anamnese.heniza.com/?ficha=${current.ficha}`} className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a ficha</a>
+          <a href={`https://anamnese.heniza.com/?agendar=${current.agenda}`} className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a agenda</a>
+        </p>
+        <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
+          Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
+        </p>
+      </div>
+      <h3 className="mt-8 text-base font-black text-white font-display">Catálogo de profissionais por especialidade</h3>
       <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
         Este catálogo é da HENIZA Santé e reúne os profissionais e clínicas clientes que forem entrando — médicos, dentistas, terapeutas, estética, beleza e mais. Cada clínica é uma cliente da plataforma, com agenda própria; nenhuma clínica é dona do catálogo.
       </p>
       <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
         Mesma base em todas: ficha própria da profissão, agenda, documentos e consentimento, histórico e agente de dúvidas sem diagnosticar.
       </p>
-      {['Estética e beleza', 'Consultório e clínica', 'Saúde mental e reabilitação', 'Corpo e bem-estar'].map((group) => (
-        <div key={group} className="mt-6">
-          <h3 className="text-base font-black text-white font-display">{group}</h3>
-          <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            {platforms.filter((p) => p.group === group).map((p) => (
-              <div
-                key={p.name}
-                className="rounded-2xl border-2 bg-tech-cartao/80 p-5"
-                style={{ borderColor: `${color}66` }}
-              >
-                <p className="text-base font-black text-white font-display">{p.name}</p>
-                <p className="mt-1 text-sm font-bold" style={{ color }}>{p.who}</p>
-                <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{p.body}</p>
-                <p className="mt-3 flex flex-wrap gap-2">
-                  <a href={`https://anamnese.heniza.com/?ficha=${p.ficha}`} className="rounded-full border px-3 py-1.5 text-xs font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a ficha</a>
-                  <a href={`https://anamnese.heniza.com/?agendar=${p.agenda}`} className="rounded-full border px-3 py-1.5 text-xs font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a agenda</a>
-                </p>
-                <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-                  Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
-                </p>
-              </div>
-            ))}
-          </div>
-        </div>
-      ))}
       <p className="mt-4 flex flex-wrap gap-2">
-        <a href="https://anamnese.heniza.com/?catalogo=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo HENIZA Santé</a>
-        <a href="https://anamnese.heniza.com/?cadastrar=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
+        <a href="https://anamnese.heniza.com/?catalogo=1" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo HENIZA Santé</a>
+        <a href="https://anamnese.heniza.com/?cadastrar=1" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
       </p>
       <p className="mt-3 text-sm text-slate-300 leading-relaxed">
         Conforme os profissionais forem se cadastrando, o cliente procura o seu na lista por nome, especialidade ou cidade e agenda direto. Cada clínica ou profissional com login e link próprios, sem misturar dados.
       </p>
     </section>
+  );
+}
+
+/**
+ * Abas da página Santé (pedido do Tael em 26/12/2026): Sistemas e
+ * Cursos. Em Sistemas, um botão para cada categoria (dentistas,
+ * médicos, estéticas etc.) e, dentro de cada categoria, um botão
+ * para cada especialidade. Em Cursos, o curso base + trilhas.
+ * Sem preço e sem promessa de venda; em desenvolvimento.
+ */
+function SanteTabs({ color }: { color: string }) {
+  const [tab, setTab] = React.useState<'sistemas' | 'cursos'>('sistemas');
+  const tabs = [
+    { id: 'sistemas' as const, label: 'Sistemas' },
+    { id: 'cursos' as const, label: 'Cursos' },
+  ];
+  return (
+    <div>
+      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sistemas e Cursos">
+        {tabs.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            aria-pressed={tab === t.id}
+            onClick={() => setTab(t.id)}
+            className="min-h-11 rounded-full border px-4 py-3 text-base font-black transition"
+            style={tab === t.id
+              ? { backgroundColor: color, borderColor: color, color: '#000' }
+              : { borderColor: `${color}99`, color: '#fff' }}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+      {tab === 'sistemas' ? (
+        <>
+          <SanteProfissoes color={color} />
+          <SanteClinica color={color} />
+          <AgendaBeleza color={color} />
+        </>
+      ) : (
+        <SanteCourse color={color} />
+      )}
+    </div>
   );
 }
 
