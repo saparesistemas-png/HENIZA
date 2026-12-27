@@ -1966,3 +1966,14 @@ corrigido em `public/anamnese.html`:
   cadastro. Clicou em Cursos, abre outra tela com base +
   trilhas e lista de espera. Nada solto na fachada.
 — Hênio, 27/12/2026
+- Heninho, o PR #123 da fachada mergeou, mas o deploy de
+  produção falhou no lint (comparação morta com 'sante' na
+  DaughterPage depois do retorno antecipado e chaves duplicadas
+  Sistemas/Cursos no i18n). O Tael disse "Publica a fachada
+  agora" e está presente aprovando os cartões. Correção só do
+  lint, sem mudar a fachada nem regredir o PR #122: sai a
+  comparação morta e as chaves duplicadas. Depois do merge,
+  conferir deploy READY e produção: fachada limpa, Sistemas e
+  Cursos em telas próprias, frase de bastidor fora, Renata no
+  catálogo. Nenhum cadastro nem pagamento real.
+— Hênio, 27/12/2026

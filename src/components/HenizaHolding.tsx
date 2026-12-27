@@ -355,7 +355,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
           style={{ backgroundColor: `${daughter.color}22` }}
         />
         <DaughterLogo id={id} size={56} />
-        <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{id === 'sante' ? 'Sistema para clínicas e consultórios' : daughter.headline}</h1>
+        <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{daughter.headline}</h1>
         <p className="mt-3 text-base sm:text-lg text-slate-300 max-w-xl">{page.lead}</p>
         <p className="mt-2 text-[10px] font-mono uppercase tracking-widest" style={{ color: daughter.color }}>
           {daughter.name} • filha da HENIZA Holding • <span className="normal-case">{id === 'art' ? 'Art' : id}.heniza.com</span>
@@ -379,11 +379,6 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
       >
         <Mail className="w-4 h-4" /> {page.cta} — {daughter.email}
       </a>
-      {id === 'sante' && (
-        <p className="text-sm text-slate-400">
-          <a href="https://www.heniza.com" className="font-bold text-slate-200 hover:text-white">← Voltar para a HENIZA Holding</a>
-        </p>
-      )}
     </div>
   );
 }
