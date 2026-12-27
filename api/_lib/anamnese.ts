@@ -275,6 +275,14 @@ async function ensureSchema(): Promise<boolean> {
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS confirmacao_enviada_em TIMESTAMPTZ');
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS lembrete_enviado_em TIMESTAMPTZ');
       if (r) await query("ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS segmento TEXT NOT NULL DEFAULT 'sante'");
+      if (r) await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_profissionais (
+          id TEXT PRIMARY KEY,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          nome TEXT NOT NULL, especialidade TEXT NOT NULL, cidade TEXT NOT NULL,
+          whatsapp TEXT NOT NULL, email TEXT, registro TEXT, sobre TEXT,
+          ativo BOOLEAN NOT NULL DEFAULT true
+        )`);
       return Boolean(r);
     })().catch(() => false);
   }
@@ -305,6 +313,21 @@ const SERVICOS_AGENDA = ['Facial', 'Corporal', 'Criolipólise', 'Pós-operatóri
 // agendamentos levam segmento='beleza' e não se misturam com os da
 // Renata (segmento='sante'). Em desenvolvimento, sem preço nem venda.
 const SERVICOS_BELEZA = ['Corte de cabelo', 'Escova / finalização', 'Coloração / mechas', 'Manicure', 'Pedicure', 'Unha em gel / alongamento', 'Barba', 'Corte + barba', 'Sobrancelha', 'Maquiagem', 'Depilação', 'Outro serviço de beleza'];
+const SEGMENTOS: Record<string, { titulo: string; servicos: string[] }> = {
+  "beleza": { titulo: "Santé Beleza", servicos: ["Corte de cabelo", "Escova / finalização", "Coloração / mechas", "Manicure", "Pedicure", "Unha em gel / alongamento", "Barba", "Corte + barba", "Sobrancelha", "Maquiagem", "Depilação", "Outro serviço de beleza"] },
+  "medicos": { titulo: "Santé Médicos", servicos: ["Primeira consulta", "Retorno", "Avaliação", "Outro atendimento médico"] },
+  "odonto": { titulo: "Santé Odonto", servicos: ["Avaliação odontológica", "Dor de dente", "Limpeza", "Restauração", "Clareamento", "Ortodontia", "Implante", "Outro atendimento odontológico"] },
+  "psicologia": { titulo: "Santé Psicologia", servicos: ["Primeira sessão", "Sessão de acompanhamento", "Avaliação", "Outro atendimento psicológico"] },
+  "fisioterapia": { titulo: "Santé Fisioterapia", servicos: ["Avaliação fisioterapêutica", "Sessão de fisioterapia", "Reabilitação pós-cirúrgica", "Outro atendimento de fisioterapia"] },
+  "fonoaudiologia": { titulo: "Santé Fonoaudiologia", servicos: ["Avaliação fonoaudiológica", "Sessão de fonoaudiologia", "Voz", "Linguagem infantil", "Deglutição", "Outro atendimento fonoaudiológico"] },
+  "terapia-ocupacional": { titulo: "Santé Terapia Ocupacional", servicos: ["Avaliação de terapia ocupacional", "Sessão de terapia ocupacional", "Outro atendimento de terapia ocupacional"] },
+  "nutricao": { titulo: "Santé Nutrição", servicos: ["Primeira consulta nutricional", "Retorno nutricional", "Avaliação nutricional", "Outro atendimento nutricional"] },
+  "terapias": { titulo: "Santé Terapias", servicos: ["Massoterapia", "Acupuntura", "Quiropraxia", "Drenagem", "Reflexologia", "Outra terapia"] },
+  "podologia": { titulo: "Santé Podologia", servicos: ["Avaliação podológica", "Unha encravada", "Calosidade", "Pé diabético — avaliação", "Outro atendimento podológico"] },
+  "personal": { titulo: "Santé Personal", servicos: ["Avaliação física", "Treino personal", "Pilates", "Aula experimental", "Outro atendimento de personal/pilates"] }
+};
+function segmentoValido(v: unknown): string { const s = clean(v, 30); return s === 'beleza' || SEGMENTOS[s] ? s : 'sante'; }
+function servicosDoSegmento(seg: string): string[] { return seg === 'beleza' ? SERVICOS_BELEZA : SEGMENTOS[seg] ? SEGMENTOS[seg].servicos : SERVICOS_AGENDA; }
 function partesSP(d: Date) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
   const get = (t: string) => parts.find((x) => x.type === t)?.value || '';
@@ -597,12 +620,18 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const resultado = await enviarLembretes();
       return res.status(200).json({ ok: true, ...resultado });
     }
+    if (action === 'catalog') {
+      if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const r = await query("SELECT nome, especialidade, cidade, sobre FROM renata_anamnese_profissionais WHERE ativo ORDER BY nome ASC LIMIT 500");
+      const profissionais = (r?.rows || []).map((x: Record<string, unknown>) => ({ nome: x.nome, especialidade: x.especialidade, cidade: x.cidade, sobre: x.sobre || '', titulo: x.especialidade === 'estetica' ? 'Santé Clínica (estética)' : (SEGMENTOS[String(x.especialidade)]?.titulo || String(x.especialidade)) }));
+      return res.status(200).json({ ok: true, profissionais });
+    }
     if (action === 'availability') {
       if (rateLimited(req, 60, 15 * 60 * 1000, 'disponibilidade')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
       const data = clean(req.query?.date, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return res.status(400).json({ ok: false, error: 'Informe a data.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      const segmento = clean(req.query?.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
+      const segmento = segmentoValido(req.query?.segmento);
       const inicio = new Date(data + 'T00:00:00-03:00');
       const fim = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
       const r = await query(
@@ -624,7 +653,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (action === 'agenda') {
-        const segmento = clean(req.query?.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
+        const segmento = segmentoValido(req.query?.segmento);
         const r = await query("SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento FROM renata_anamnese_agenda WHERE COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200", [segmento]);
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, agenda: r.rows });
@@ -710,7 +739,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
     if (!servico) return res.status(400).json({ ok: false, error: 'Informe o serviço.' });
     if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Informe data e hora válidas.' });
-    const segmento = clean(body.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
+    const segmento = segmentoValido(body.segmento);
     const fichaId = segmento === 'beleza' ? null : clean(body.fichaId, 80) || null;
     if (fichaId) {
       const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
@@ -742,6 +771,23 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao, avisoProfissional });
   }
+  if (body.action === 'register-professional') {
+    if (rateLimited(req, 5, 15 * 60 * 1000, 'cadastro-profissional')) return res.status(429).json({ ok: false, error: 'Muitos cadastros seguidos deste aparelho. Aguarde alguns minutos.' });
+    if (clean(body.website)) return res.status(400).json({ ok: false, error: 'Envio recusado.' });
+    const nome = clean(body.nome, 120), especialidade = clean(body.especialidade, 30), cidade = clean(body.cidade, 80);
+    const whatsapp = clean(body.whatsapp, 20).replace(/[^\d+()\- ]/g, '');
+    if (nome.length < 3) return res.status(400).json({ ok: false, error: 'Informe seu nome ou o do estabelecimento.' });
+    if (especialidade !== 'estetica' && !SEGMENTOS[especialidade]) return res.status(400).json({ ok: false, error: 'Escolha a especialidade.' });
+    if (cidade.length < 3) return res.status(400).json({ ok: false, error: 'Informe a cidade / bairro.' });
+    const tel = whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    if (tel.length !== 10 && tel.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
+    if (body.consentimento !== true) return res.status(400).json({ ok: false, error: 'Marque a autorização para aparecer no catálogo.' });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
+    const r = await query('INSERT INTO renata_anamnese_profissionais (id, nome, especialidade, cidade, whatsapp, email, registro, sobre) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
+      [crypto.randomUUID(), nome, especialidade, cidade, whatsapp, clean(body.email, 120) || null, clean(body.registro, 60) || null, clean(body.sobre, 300) || null]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível cadastrar agora. Tente de novo.' });
+    return res.status(201).json({ ok: true });
+  }
   if (body.action === 'request-appointment') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'pedido-agenda')) return res.status(429).json({ ok: false, error: 'Muitos pedidos seguidos deste aparelho. Aguarde alguns minutos e tente de novo.' });
     if (clean(body.website)) return res.status(400).json({ ok: false, error: 'Envio recusado.' }); // honeypot
@@ -753,8 +799,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const quando = new Date(clean(body.dataHora, 40));
     if (nome.length < 3 || /\d/.test(nome)) return res.status(400).json({ ok: false, error: 'Informe seu nome.' });
     if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe seu WhatsApp válido com DDD.' });
-    const segmento = clean(body.segmento, 20) === 'beleza' ? 'beleza' : 'sante';
-    if (!(segmento === 'beleza' ? SERVICOS_BELEZA : SERVICOS_AGENDA).includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
+    const segmento = segmentoValido(body.segmento);
+    if (!servicosDoSegmento(segmento).includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
     if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Escolha um horário livre.' });
     if (quando.getTime() <= Date.now()) return res.status(400).json({ ok: false, error: 'Esse horário já passou. Escolha outro.' });
     if (quando.getTime() > Date.now() + 60 * 24 * 60 * 60 * 1000) return res.status(400).json({ ok: false, error: 'Escolha uma data dentro dos próximos 60 dias.' });
@@ -881,7 +927,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
 
   const payload = cleanObj({
-    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos, criolipolise: body.criolipolise, contrato: body.contrato,
+    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos, criolipolise: body.criolipolise, contrato: body.contrato, profissao: body.profissao,
     posOperatorio: body.posOperatorio, consentimento: true, veracidade: true,
     assinadoEm: new Date().toISOString(),
   }) as Record<string, unknown>;

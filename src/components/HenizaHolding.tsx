@@ -569,80 +569,80 @@ function AgendaBeleza({ color }: { color: string }) {
  * ficha/anamnese preenchida antes do atendimento, agenda com
  * horário livre já confirmado, documentos/consentimento, histórico
  * e agente de dúvidas sem diagnosticar — com a ficha própria de
- * cada profissão. Apresentação em desenvolvimento, sem preço e
+ * cada profissão. Funcionando em desenvolvimento (ficha e agenda de cada profissão), sem preço e
  * sem promessa de venda. Separação por clínica/profissional
  * (login e link próprios) é pré-condição para vender.
  */
 function SanteProfissoes({ color }: { color: string }) {
   const platforms = [
     {
-      name: 'Santé Clínica',
+      name: 'Santé Clínica', ficha: 'facial', agenda: '1',
       group: 'Estética e beleza',
       who: 'Para clínicas e estéticas.',
       body: 'Anamnese e documentos, agenda, boneco 3D e agente de estética, tudo um só. Detalhe na seção Santé Clínica, acima.',
     },
     {
-      name: 'Agenda Beleza',
+      name: 'Agenda Beleza', ficha: 'beleza', agenda: 'beleza',
       group: 'Estética e beleza',
       who: 'Para cabeleireiros, manicures, barbearias e afins.',
       body: 'Somente agenda, sem anamnese: cliente agenda pelo link e o horário livre já entra confirmado. Detalhe na seção Agenda Beleza, acima.',
     },
     {
-      name: 'Santé Médicos',
+      name: 'Santé Médicos', ficha: 'medicos', agenda: 'medicos',
       group: 'Consultório e clínica',
       who: 'Para consultórios médicos.',
       body: 'Anamnese pré-consulta preenchida antes: queixa, medicamentos, alergias, doenças, cirurgias e foto de exames. Chega e só atende, sem ficha na recepção.',
     },
     {
-      name: 'Santé Odonto',
+      name: 'Santé Odonto', ficha: 'odonto', agenda: 'odonto',
       group: 'Consultório e clínica',
       who: 'Para dentistas e clínicas odontológicas.',
       body: 'Anamnese odontológica antes: dor, sangramento, anticoagulante, alergia a anestésico, diabetes, gestação e tratamentos anteriores, com consentimento e histórico.',
     },
     {
-      name: 'Santé Psicologia',
+      name: 'Santé Psicologia', ficha: 'psicologia', agenda: 'psicologia',
       group: 'Saúde mental e reabilitação',
       who: 'Para psicólogos.',
       body: 'Ficha inicial de acolhimento, agenda de sessões, contrato terapêutico e histórico de presença, com sigilo. Agente só para dúvidas administrativas, sem terapia nem diagnóstico.',
     },
     {
-      name: 'Santé Fisioterapia',
+      name: 'Santé Fisioterapia', ficha: 'fisioterapia', agenda: 'fisioterapia',
       group: 'Saúde mental e reabilitação',
       who: 'Para fisioterapeutas.',
       body: 'Anamnese da dor e da limitação, cirurgias e foto de exames antes da primeira sessão, agenda de sessões e histórico de evolução.',
     },
     {
-      name: 'Santé Nutrição',
+      name: 'Santé Nutrição', ficha: 'nutricao', agenda: 'nutricao',
       group: 'Corpo e bem-estar',
       who: 'Para nutricionistas.',
       body: 'Anamnese alimentar, rotina, alergias e restrições, medicamentos e foto de exames antes da consulta, agenda de retornos e histórico.',
     },
     {
-      name: 'Santé Terapias',
+      name: 'Santé Terapias', ficha: 'terapias', agenda: 'terapias',
       group: 'Corpo e bem-estar',
       who: 'Para terapeutas, massoterapeutas, acupuntura e quiropraxia.',
       body: 'Ficha de contraindicações, áreas de atenção, gestação e medicamentos antes da sessão, agenda, consentimento e histórico.',
     },
     {
-      name: 'Santé Fonoaudiologia',
+      name: 'Santé Fonoaudiologia', ficha: 'fonoaudiologia', agenda: 'fonoaudiologia',
       group: 'Saúde mental e reabilitação',
       who: 'Para fonoaudiólogos.',
       body: 'Ficha de voz, fala, audição e deglutição, foto de exames e dados do responsável quando é menor, agenda e histórico de evolução.',
     },
     {
-      name: 'Santé Terapia Ocupacional',
+      name: 'Santé Terapia Ocupacional', ficha: 'terapia-ocupacional', agenda: 'terapia-ocupacional',
       group: 'Saúde mental e reabilitação',
       who: 'Para terapeutas ocupacionais.',
       body: 'Ficha de rotina e autonomia, dados do responsável, agenda de sessões e histórico das metas de cada atendimento.',
     },
     {
-      name: 'Santé Podologia',
+      name: 'Santé Podologia', ficha: 'podologia', agenda: 'podologia',
       group: 'Corpo e bem-estar',
       who: 'Para podólogos.',
       body: 'Ficha com diabetes, circulação, anticoagulante e alergias, foto do pé opcional antes, agenda, consentimento e histórico.',
     },
     {
-      name: 'Santé Personal',
+      name: 'Santé Personal', ficha: 'personal', agenda: 'personal',
       group: 'Corpo e bem-estar',
       who: 'Para personal trainers, pilates e educadores físicos.',
       body: 'Ficha de prontidão para o exercício, lesões e medicamentos antes do primeiro treino, agenda de treinos e histórico de evolução, sem promessa de resultado.',
@@ -670,6 +670,10 @@ function SanteProfissoes({ color }: { color: string }) {
                 <p className="text-base font-black text-white font-display">{p.name}</p>
                 <p className="mt-1 text-sm font-bold" style={{ color }}>{p.who}</p>
                 <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">{p.body}</p>
+                <p className="mt-3 flex flex-wrap gap-2">
+                  <a href={`https://anamnese.heniza.com/?ficha=${p.ficha}`} className="rounded-full border px-3 py-1.5 text-xs font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a ficha</a>
+                  <a href={`https://anamnese.heniza.com/?agendar=${p.agenda}`} className="rounded-full border px-3 py-1.5 text-xs font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a agenda</a>
+                </p>
                 <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
                   Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
                 </p>
@@ -678,8 +682,12 @@ function SanteProfissoes({ color }: { color: string }) {
           </div>
         </div>
       ))}
-      <p className="mt-4 text-sm text-slate-300 leading-relaxed">
-        Cada clínica ou profissional com login e link próprios, sem misturar dados.
+      <p className="mt-4 flex flex-wrap gap-2">
+        <a href="https://anamnese.heniza.com/?catalogo=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo de profissionais</a>
+        <a href="https://anamnese.heniza.com/?cadastrar=1" className="rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
+      </p>
+      <p className="mt-3 text-sm text-slate-300 leading-relaxed">
+        Conforme os profissionais forem se cadastrando, o cliente procura o seu na lista por nome, especialidade ou cidade e agenda direto. Cada clínica ou profissional com login e link próprios, sem misturar dados.
       </p>
     </section>
   );
