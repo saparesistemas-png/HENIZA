@@ -277,7 +277,7 @@ function AppMain() {
       tech: 'HENIZA TECH, plataforma filha da HENIZA: ferramentas próprias com IA especialista. Produtos: OficIA, OricIA e PredicIA. tech@heniza.com',
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza. cult@heniza.com',
       art: 'HENIZA Art — em desenvolvimento. Artesanatos e correlatos. art@heniza.com',
-      sante: 'HENIZA SANTÉ — tecnologia em prol da saúde, em desenvolvimento. sante@heniza.com',
+      sante: 'HENIZA SANTÉ — tecnologia em prol da saúde, em desenvolvimento. contato@heniza.com',
       oficia: 'OficIA — recepção, triagem, diagnóstico, orçamento, execução e entrega, cada setor com seu login.',
     } as const;
     const setMeta = (selector: string, value: string) =>
@@ -1165,10 +1165,10 @@ function AppMain() {
               ))}
             </span>
             <a
-              href={`mailto:${hostView === 'holding' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}`}
+              href={`mailto:${hostView === 'holding' || hostView === 'sante' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}`}
               className="text-tech-destaque font-mono font-bold hover:underline transition flex items-center gap-1"
             >
-              {hostView === 'holding' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}
+              {hostView === 'holding' || hostView === 'sante' ? 'contato@heniza.com' : hostView === 'tech' || hostView === 'oficia' ? 'tech@heniza.com' : `${hostView}@heniza.com`}
             </a>
             <span className="inline-flex items-center gap-3 font-mono text-xs">
               <a href="https://x.com/henizaholding" target="_blank" rel="noopener noreferrer" className="font-bold hover:underline">X @henizaholding</a>

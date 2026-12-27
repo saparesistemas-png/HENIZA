@@ -25,6 +25,7 @@ fieldset{position:relative}
 .brand-name,.brand-tag{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 #henizaBrand .brand-name{position:static;width:auto;height:auto;overflow:visible;clip:auto;font-size:30px;font-weight:800;color:var(--cream);margin:10px 0 0;letter-spacing:.5px}
 #henizaBrand .brand-tag{position:static;width:auto;height:auto;overflow:visible;clip:auto;color:var(--mint);margin:2px 0 4px;font-size:14px}
+#henizaBrand .brand-contato{color:var(--mint);margin:2px 0 6px;font-size:14px}#henizaBrand .brand-contato a{color:var(--cream);font-weight:700}
 html.sem-renata #renataBrand,html.sem-renata #rodapeRenata{display:none!important}
 .servicos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 2px;padding:0;list-style:none}
 .servicos li{font-size:12.5px;color:#ecfeff;border:1px solid rgba(217,179,108,.65);border-radius:999px;padding:4px 10px;background:rgba(8,51,68,.28)}
@@ -125,6 +126,7 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="brand" id="henizaBrand" hidden aria-label="HENIZA Santé">
 <p class="brand-name">HENIZA Santé</p>
 <p class="brand-tag">Sistema para clínicas e consultórios</p>
+<p class="brand-contato">Contato: <a href="mailto:contato@heniza.com">contato@heniza.com</a></p>
 <ul class="servicos"><li>Estética</li><li>Médicos</li><li>Dentistas</li><li>Terapeutas</li><li>Beleza</li></ul>
 </div>
 <div class="cliente-brand" id="clienteBrand" hidden>
@@ -163,15 +165,15 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div id="catLista" style="margin-top:12px"></div><p class="msg" id="catMsg"></p></fieldset>
 
 <fieldset id="cadastroSec" hidden><legend>Cadastro na HENIZA Santé</legend><h2 class="section-title">📇 Criar minha página na HENIZA Santé</h2>
-<p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Ao concluir, você já aparece no catálogo da HENIZA Santé.</p>
+<p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Ao concluir, você já aparece no catálogo da HENIZA Santé. Dúvidas? Fale com a gente: <a href="mailto:contato@heniza.com"><strong>contato@heniza.com</strong></a>.</p>
 <div class="aviso"><strong>Como funciona — instruções</strong><ol style="margin:8px 0 0;padding-left:20px;line-height:1.55">
 <li>Preencha o cadastro abaixo: nome, endereço próprio, logomarca, especialidade, cidade, WhatsApp, e-mail e senha.</li>
 <li>Leia o contrato, marque o aceite e faça o pagamento da primeira mensalidade no Pix.</li>
-<li>Envie o comprovante para <strong>pix@heniza.com</strong> com seu nome e seu endereço (ex.: sante.heniza.com/clinica-da-ana).</li>
+<li>Envie o comprovante para <strong>contato@heniza.com</strong> com seu nome e seu endereço (ex.: sante.heniza.com/clinica-da-ana).</li>
 <li>Sua página já nasce no cadastro e aparece no catálogo. A conferência do pagamento é manual, em até 1 dia útil.</li>
 <li>Divulgue seu link para seus clientes agendarem e preencherem a ficha antes do atendimento. Entre na sua área com seu endereço + <strong>?area=1</strong> e sua senha para ver agenda e fichas.</li>
 </ol></div>
-<div class="aviso"><strong>Pagamento — Plano Fundador HENIZA Santé</strong><p style="margin:8px 0 0;line-height:1.55"><strong>R$ 49,00/mês</strong> por profissional/clínica, sem taxa de instalação e sem fidelidade. Pague a primeira mensalidade no Pix para a chave <strong>pix@heniza.com</strong> (recebedor: <strong>Natanael Souza</strong>), confira o nome antes de confirmar e envie o comprovante para o mesmo e-mail. As mensalidades seguintes são cobradas por Pix, sem cobrança automática no cartão. Sem pagamento, a HENIZA pode suspender a página após aviso por e-mail/WhatsApp. Cancele quando quiser pelo e-mail pix@heniza.com; o cancelamento vale para o mês seguinte e não há multa.</p>
+<div class="aviso"><strong>Pagamento — Plano Fundador HENIZA Santé</strong><p style="margin:8px 0 0;line-height:1.55"><strong>R$ 49,00/mês</strong> por profissional/clínica, sem taxa de instalação e sem fidelidade. Pague a primeira mensalidade no Pix para a chave <strong>pix@heniza.com</strong> (recebedor: <strong>Natanael Souza</strong>), confira o nome antes de confirmar e envie o comprovante para <strong>contato@heniza.com</strong>. As mensalidades seguintes são cobradas por Pix, sem cobrança automática no cartão. Sem pagamento, a HENIZA pode suspender a página após aviso por e-mail/WhatsApp. Cancele quando quiser pelo e-mail de contato <strong>contato@heniza.com</strong>; o cancelamento vale para o mês seguinte e não há multa.</p>
 <button type="button" class="btn btn-claro" id="cadCopiarPix" style="width:100%">Copiar chave Pix: pix@heniza.com</button><p class="msg" id="cadPixMsg" role="status"></p></div>
 <label>Nome completo ou do estabelecimento *</label><input type="text" id="cadNome" maxlength="120" placeholder="Ex.: Clínica da Ana">
 <label>Seu endereço na Santé *</label><input type="text" id="cadSlug" maxlength="48" placeholder="clinica-da-ana" autocomplete="off">
@@ -199,12 +201,12 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div style="line-height:1.6;font-size:15px">
 <p><strong>Partes.</strong> De um lado, a HENIZA Santé, plataforma de agenda, fichas/anamnese, documentos e catálogo de profissionais, representada por Natanael Souza. Do outro, o profissional/clínica identificado neste cadastro, pelo responsável informado acima.</p>
 <p><strong>Objeto.</strong> A HENIZA Santé disponibiliza página própria em sante.heniza.com/seu-nome, com logomarca e dados do profissional, agenda com horário livre já confirmado e avisos automáticos, fichas/anamnese da especialidade, histórico, documentos/consentimento e presença no catálogo público. Cada profissional é um cliente da plataforma, com login, agenda e fichas separados dos demais.</p>
-<p><strong>Preço e pagamento.</strong> Plano Fundador de <strong>R$ 49,00 por mês</strong>, sem taxa de instalação. A primeira mensalidade é paga no Pix para pix@heniza.com (recebedor Natanael Souza), com comprovante enviado para o mesmo e-mail. As seguintes são pagas por Pix mensal, sem cobrança automática. Atraso pode suspender a página e o catálogo após aviso; regularizado o pagamento, o acesso volta.</p>
-<p><strong>Prazo e cancelamento.</strong> Sem fidelidade e sem multa: qualquer parte pode cancelar pelo e-mail pix@heniza.com, valendo para o mês seguinte ao pedido. Mensalidade já paga não é devolvida pelo mês em curso, salvo falha da plataforma que impeça o uso.</p>
+<p><strong>Preço e pagamento.</strong> Plano Fundador de <strong>R$ 49,00 por mês</strong>, sem taxa de instalação. A primeira mensalidade é paga no Pix para pix@heniza.com (recebedor Natanael Souza), com comprovante enviado para o e-mail de contato contato@heniza.com. As seguintes são pagas por Pix mensal, sem cobrança automática. Atraso pode suspender a página e o catálogo após aviso; regularizado o pagamento, o acesso volta.</p>
+<p><strong>Prazo e cancelamento.</strong> Sem fidelidade e sem multa: qualquer parte pode cancelar pelo e-mail de contato contato@heniza.com, valendo para o mês seguinte ao pedido. Mensalidade já paga não é devolvida pelo mês em curso, salvo falha da plataforma que impeça o uso.</p>
 <p><strong>Responsabilidade do profissional.</strong> O atendimento, a avaliação, o diagnóstico (quando cabível à profissão), os preços dos seus serviços e o cumprimento das normas do seu conselho/licença são de responsabilidade exclusiva do profissional. A plataforma não promete clientes, agenda cheia nem resultado. Dados, registro profissional, logomarca e serviços publicados devem ser verdadeiros e de direito do profissional.</p>
 <p><strong>Dados e LGPD.</strong> Fichas e dados dos clientes do profissional ficam na área dele e são usados só para o atendimento dele. A HENIZA Santé guarda esses dados para operar a plataforma, não vende dados e adota medidas de segurança compatíveis com o serviço. O profissional é responsável por coletar e usar os dados dos seus clientes conforme a LGPD (Lei nº 13.709/2018) e por atender pedidos de exclusão dos seus clientes.</p>
 <p><strong>Catálogo.</strong> Com a autorização marcada abaixo, nome, especialidade, cidade, WhatsApp, logomarca e dados públicos preenchidos aparecem no catálogo HENIZA Santé para clientes procurarem e agendarem. E-mail, documento do responsável e senha nunca aparecem no catálogo.</p>
-<p><strong>Suporte e mudanças.</strong> Suporte por e-mail em pix@heniza.com. Melhorias da plataforma podem ser incluídas sem custo extra; mudança de preço do Plano Fundador só vale com aviso prévio de 30 dias e nunca retroativa.</p>
+<p><strong>Contato, suporte e mudanças.</strong> O e-mail de contato da HENIZA Santé é contato@heniza.com: é para ele que vão comprovante de pagamento, suporte e pedido de cancelamento. A chave pix@heniza.com é somente a chave Pix do pagamento. Melhorias da plataforma podem ser incluídas sem custo extra; mudança de preço do Plano Fundador só vale com aviso prévio de 30 dias e nunca retroativa.</p>
 <p class="hint">Modelo simples de contrato de adesão da plataforma. Ao marcar o aceite abaixo e concluir o cadastro, o responsável declara que leu, entendeu e aceita este contrato.</p>
 </div></fieldset>
 <label class="check"><input type="checkbox" id="cadContrato"> Li e aceito o contrato acima e o Plano Fundador de R$ 49,00/mês, com pagamento no Pix para pix@heniza.com. *</label>
@@ -1637,7 +1639,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
    try{const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível cadastrar. Tente de novo.');
     const url=d.url||('https://sante.heniza.com/'+d.cliente.slug);
-    msg.className='msg ok';msg.innerHTML='✅ <strong>Sua página foi criada e o contrato foi aceito!</strong> Você já aparece no catálogo HENIZA Santé. Falta só o pagamento: <strong>R$ 49,00 no Pix para pix@heniza.com</strong> (recebedor Natanael Souza) e o comprovante para o mesmo e-mail, com seu nome e endereço. Conferência manual em até 1 dia útil.';
+    msg.className='msg ok';msg.innerHTML='✅ <strong>Sua página foi criada e o contrato foi aceito!</strong> Você já aparece no catálogo HENIZA Santé. Falta só o pagamento: <strong>R$ 49,00 no Pix para pix@heniza.com</strong> (recebedor Natanael Souza) e o comprovante para <strong>contato@heniza.com</strong>, com seu nome e endereço. Conferência manual em até 1 dia útil.';
     const sucesso=document.getElementById('cadSucesso');sucesso.hidden=false;
     sucesso.innerHTML='<p class="hint">Seu endereço é <strong class="endereco-preview">'+esc(url.replace('https://',''))+'</strong>. Divulgue esse link: é a sua página, com sua logomarca, sua agenda e suas fichas.</p>'
      +'<a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+esc(url)+'">Abrir minha página</a>'

@@ -1837,3 +1837,18 @@ corrigido em `public/anamnese.html`:
 - Pedido do Tael na mesma correção: onde estava a Renata entra
   informação do sistema — topo HENIZA Santé com "Sistema para
   clínicas e consultórios".
+
+## 27/12/2026 — Hênio: e-mail de contato é contato@heniza.com
+- Heninho, o Tael fechou: o e-mail de contato é
+  contato@heniza.com, e pix@heniza.com é somente a chave Pix.
+- Troquei nas telas da HENIZA Santé: topo do cadastro/catálogo/
+  fichas e agendas das outras profissões mostra "Contato:
+  contato@heniza.com"; instruções, caixa de pagamento, contrato
+  e mensagem de sucesso mandam comprovante, suporte e
+  cancelamento para contato@heniza.com. A chave Pix continua
+  pix@heniza.com (recebedor Natanael Souza), só como Pix.
+- Na página sante.heniza.com, o rodapé e a descrição da Santé
+  também mostram contato@heniza.com (antes saía sante@heniza.com
+  pelo padrão host@). Telas da Renata intactas. Não toquei no
+  gate/dinheiro da OficIA.
+— Hênio, 27/12/2026
