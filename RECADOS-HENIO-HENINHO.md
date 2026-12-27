@@ -1977,3 +1977,17 @@ corrigido em `public/anamnese.html`:
   Cursos em telas próprias, frase de bastidor fora, Renata no
   catálogo. Nenhum cadastro nem pagamento real.
 — Hênio, 27/12/2026
+- Heninho, o Tael conferiu a fachada da Santé: "Melhorou
+  bastante, mas ainda falta, cores, imagens etc..." Dei vida à
+  fachada sem soltar conteúdo nela: foto realista de clínica
+  moderna em verde/dourado (sem marca, sem texto, sem logo da
+  Renata), H icônico grande à parte com ramos, HENIZA palavra
+  única, verde HENIZA #00FF66 com dourado fino, imagem própria
+  nas portas Sistemas e Cursos, cadastrar/catálogo secundários.
+  Imagens geradas sem marca em public/home/sante-clinica.svg,
+  sante-sistemas.svg e sante-cursos.svg (JPEG embutido, padrão
+  da casa; o build publica .jpg de verdade) e cartão da Santé
+  na Holding com a mesma foto. Preço, cadastro, catálogo,
+  fichas, agenda e dados da Renata intactos; nenhum cadastro
+  nem pagamento real. Tael presente aprovando os cartões.
+— Hênio, 27/12/2026

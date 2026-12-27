@@ -40,6 +40,8 @@ const HOME_CARDS: Record<
     headline: 'Sistema para clínicas e consultórios',
     description:
       'Ficha por profissão, agenda, contrato e página própria com catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.',
+    image: '/home/sante-clinica.jpg',
+    imageAlt: 'Recepção de clínica moderna em verde e dourado, com plantas e luz natural',
   },
   educa: {
     status: 'No ar',
@@ -384,6 +386,31 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
 }
 
 /**
+ * Foto da fachada/portas da Santé. As imagens vivem em
+ * public/home/sante-*.svg (JPEG embutido) e o build publica o
+ * .jpg de verdade. Se a foto falhar, fica o fundo verde/dourado
+ * com o H — nunca um buraco quebrado na tela.
+ */
+function SanteFoto({ src, alt, className }: { src: string; alt: string; className: string }) {
+  const [falhou, setFalhou] = React.useState(false);
+  if (falhou) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`grid place-items-center ${className}`}
+        style={{
+          background:
+            'radial-gradient(circle at 50% 38%, rgba(0,255,102,0.28), transparent 58%), linear-gradient(150deg,#123524,#060907 72%)',
+        }}
+      >
+        <HenizaEmblem size={84} />
+      </div>
+    );
+  }
+  return <img src={src} alt={alt} loading="lazy" onError={() => setFalhou(true)} className={className} />;
+}
+
+/**
  * HENIZA Santé (Tael, 27/12/2026): a tela inicial é a fachada de
  * entrada — bonita, limpa e apresentável, só com as portas.
  * Clicou em Sistemas, abre a tela de Sistemas (Santé Clínica em
@@ -441,51 +468,88 @@ function SantePage({ color, email }: { color: string; email: string }) {
     );
   }
   return (
-    <div className="max-w-3xl mx-auto overflow-x-clip py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn">
+    <div className="relative max-w-3xl mx-auto overflow-x-clip py-5 sm:py-8 px-2 sm:px-4 animate-fadeIn">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-80 w-[34rem] max-w-none -translate-x-1/2 rounded-full blur-3xl"
+        style={{ background: 'radial-gradient(closest-side, rgba(0,255,102,0.20), rgba(212,175,55,0.10), transparent)' }}
+      />
       <a href="https://www.heniza.com" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
         <ArrowLeft className="w-3.5 h-3.5" /> HENIZA Holding
       </a>
-      <section className="relative mt-4 text-center">
-        <div
-          className="absolute -top-10 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full blur-3xl pointer-events-none -z-10"
-          style={{ backgroundColor: `${color}22` }}
-        />
-        <div className="flex justify-center"><DaughterLogo id="sante" size={72} /></div>
-        <p className="mt-5 text-[10px] font-mono uppercase tracking-[0.28em]" style={{ color }}>HENIZA Santé</p>
-        <h1 className="mt-3 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
-        <p className="mx-auto mt-3 max-w-xl text-base sm:text-lg text-slate-300">
-          Ficha, agenda, contrato e página própria para a sua clínica ou consultório — num sistema só.
-        </p>
+      <section className="relative mt-3 overflow-hidden rounded-[2rem] border text-center shadow-[0_30px_80px_rgba(0,0,0,0.55)]" style={{ borderColor: 'rgba(212,175,55,0.45)', background: 'linear-gradient(180deg,#0C1A11,#060907)' }}>
+        <div className="relative">
+          <SanteFoto
+            src="/home/sante-clinica.jpg"
+            alt="Recepção de clínica moderna em verde e dourado, com plantas e luz natural"
+            className="h-60 w-full object-cover sm:h-80"
+          />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08130C] via-[#08130C]/55 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent" />
+        </div>
+        <div className="relative px-5 pb-7 sm:px-8">
+          <div className="mx-auto -mt-14 grid h-28 w-28 place-items-center rounded-full border-2 bg-[#060907] shadow-[0_0_36px_rgba(0,255,102,0.35)]" style={{ borderColor: 'rgba(212,175,55,0.75)' }}>
+            <HenizaEmblem size={92} />
+          </div>
+          <p className="notranslate mt-4 font-display text-2xl font-black tracking-[0.08em] text-white" translate="no">
+            HENIZA <span style={{ color: '#00FF66', textShadow: '0 0 18px rgba(0,255,102,0.55)' }}>SANTÉ</span>
+          </p>
+          <div aria-hidden="true" className="mx-auto mt-3 h-px w-24" style={{ background: 'linear-gradient(90deg,transparent,#D4AF37,transparent)' }} />
+          <h1 className="mt-4 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
+          <p className="mx-auto mt-3 max-w-xl text-base sm:text-lg text-slate-200">
+            Ficha, agenda, contrato e página própria para a sua clínica ou consultório — num sistema só.
+          </p>
+        </div>
       </section>
-      <nav aria-label="Entradas da HENIZA Santé" className="mx-auto mt-10 grid max-w-xl gap-3">
+      <nav aria-label="Entradas da HENIZA Santé" className="mx-auto mt-5 grid max-w-2xl gap-4 sm:grid-cols-2">
         <button
           type="button"
           onClick={() => abrir('sistemas')}
-          className="min-h-16 rounded-2xl px-6 py-4 text-left text-black transition hover:-translate-y-0.5"
-          style={{ backgroundColor: color, boxShadow: `0 0 28px ${color}55` }}
+          className="group overflow-hidden rounded-3xl border-2 bg-[#0C130F] text-left transition hover:-translate-y-0.5"
+          style={{ borderColor: 'rgba(0,255,102,0.65)', boxShadow: '0 18px 44px rgba(0,0,0,0.45), 0 0 26px rgba(0,255,102,0.18)' }}
         >
-          <span className="block text-xl font-black font-display">Sistemas</span>
-          <span className="block text-sm font-bold opacity-80">Para clínicas e consultórios: ficha, agenda e página própria</span>
+          <SanteFoto
+            src="/home/sante-sistemas.jpg"
+            alt="Profissional de saúde organizando o dia no computador, em consultório verde e dourado"
+            className="h-36 w-full object-cover sm:h-40"
+          />
+          <span className="block px-5 py-4">
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-2xl font-black font-display text-white">Sistemas</span>
+              <ArrowRight className="h-6 w-6 shrink-0 transition group-hover:translate-x-1" style={{ color: '#00FF66' }} />
+            </span>
+            <span className="mt-1 block text-sm font-bold text-slate-300">Para clínicas e consultórios: ficha, agenda e página própria</span>
+          </span>
         </button>
         <button
           type="button"
           onClick={() => abrir('cursos')}
-          className="min-h-16 rounded-2xl border-2 bg-tech-cartao/80 px-6 py-4 text-left text-white transition hover:-translate-y-0.5"
-          style={{ borderColor: `${color}99` }}
+          className="group overflow-hidden rounded-3xl border-2 bg-[#0C130F] text-left transition hover:-translate-y-0.5"
+          style={{ borderColor: 'rgba(212,175,55,0.65)', boxShadow: '0 18px 44px rgba(0,0,0,0.45), 0 0 26px rgba(212,175,55,0.16)' }}
         >
-          <span className="block text-xl font-black font-display">Cursos</span>
-          <span className="block text-sm font-bold text-slate-300">Base + trilhas por profissão, na HENIZA EDUCA</span>
+          <SanteFoto
+            src="/home/sante-cursos.jpg"
+            alt="Profissional de saúde estudando com caderno e tablet, em ambiente verde e dourado"
+            className="h-36 w-full object-cover sm:h-40"
+          />
+          <span className="block px-5 py-4">
+            <span className="flex items-center justify-between gap-3">
+              <span className="text-2xl font-black font-display text-white">Cursos</span>
+              <ArrowRight className="h-6 w-6 shrink-0 transition group-hover:translate-x-1" style={{ color: '#D4AF37' }} />
+            </span>
+            <span className="mt-1 block text-sm font-bold text-slate-300">Base + trilhas por profissão, na HENIZA EDUCA</span>
+          </span>
         </button>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white" style={{ borderColor: `${color}99` }}>
+        <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
+          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-black text-black transition hover:-translate-y-0.5" style={{ backgroundColor: '#00FF66', boxShadow: '0 0 24px rgba(0,255,102,0.35)' }}>
             Quero entrar / cadastrar minha clínica
           </a>
-          <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white" style={{ borderColor: `${color}99` }}>
+          <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white transition hover:-translate-y-0.5" style={{ borderColor: 'rgba(212,175,55,0.7)' }}>
             Ver catálogo
           </a>
         </div>
       </nav>
-      <p className="mt-10 text-center text-sm text-slate-400">
+      <p className="mt-8 text-center text-sm text-slate-400">
         <a href={`mailto:${email}`} className="font-bold text-slate-200 hover:text-white">{email}</a>
         <span className="mt-1 block text-[10px] font-mono uppercase tracking-widest" style={{ color }}>filha da HENIZA Holding • sante.heniza.com</span>
       </p>
