@@ -1688,3 +1688,18 @@ cliente. A área dela e as fichas de estética dela continuam só
 dela. Também corrigi o rodapé do catálogo, que escondia o
 rodapé HENIZA e deixava o dela visível.
 — Hênio, 26/12/2026
+
+### Link da Renata só dela — primeira cliente (26/12/2026)
+Heninho, separação pedida pelo Tael: a ficha de anamnese virou
+plataforma para estética (agendamento, anamneses, contratos e
+termos) e a **Estética Renata Frenhan é a primeira cliente**.
+No link dela (`anamnese.heniza.com`) agora aparece **só a marca
+dela**: tirei da tela inicial os botões das outras profissões
+(Santé Médicos, Odonto etc.) e o botão do catálogo, e da área
+dela a Agenda Beleza e as fichas de outras profissões no
+"Enviar ficha". Catálogo, outras profissões e outras clínicas
+seguem separados com marca **HENIZA Santé** (`?catalogo=1`,
+`?ficha=<profissão>`, `?agendar=<profissão>`); a Agenda Beleza
+do piloto fica em `?renata=1&beleza=1`, com marca HENIZA.
+Login próprio por clínica continua pré-condição para vender.
+— Hênio, 26/12/2026
