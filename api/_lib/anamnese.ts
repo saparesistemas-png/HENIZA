@@ -422,8 +422,14 @@ const SLUGS_RESERVADOS = new Set([
   'localiza', 'index', '404', 'www', 'tech', 'cult', 'art', 'educa', 'portal',
   'sonora', 'universidade', 'escola',
 ]);
+// A Renata, primeira cliente, fica em sante.heniza.com/estetica_renata_frenhan
+// (endereço fechado pelo Tael, com sublinhados). Os dados dela são os
+// legados (cliente_id NULL) e a senha é a dela de sempre: nada migra,
+// nada se perde. Só esse endereço pode ter sublinhado.
+const RENATA_SLUG = 'estetica_renata_frenhan';
 function slugValido(v: unknown): string {
   const slug = clean(v, 48).toLowerCase();
+  if (slug === RENATA_SLUG) return slug;
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length >= 3 && !SLUGS_RESERVADOS.has(slug) ? slug : '';
 }
 type ClienteRow = {
@@ -444,7 +450,7 @@ function servicosDoCliente(c: Pick<ClienteRow, 'especialidade' | 'servicos'>): s
   return proprios.length ? proprios : servicosDoSegmento(segmentoDoCliente(c.especialidade));
 }
 function tituloDoCliente(c: Pick<ClienteRow, 'especialidade'>): string {
-  return c.especialidade === 'estetica' ? 'Santé Clínica (estética)' : (SEGMENTOS[c.especialidade]?.titulo || c.especialidade);
+  return c.especialidade === 'estetica' ? 'Esteticistas · pós-operatório' : (SEGMENTOS[c.especialidade]?.titulo || c.especialidade);
 }
 function clientePublico(c: ClienteRow) {
   return {
@@ -457,7 +463,22 @@ function clientePublico(c: ClienteRow) {
     url: c.slug ? `https://sante.heniza.com/${c.slug}` : '',
   };
 }
+function renataCliente(): ClienteRow {
+  // id nulo de propósito: agenda e fichas dela seguem cliente_id NULL,
+  // do mesmo jeito que sempre foram gravadas.
+  return {
+    id: null as unknown as string, nome: 'Estética Renata Frenhan',
+    especialidade: 'estetica', cidade: '', whatsapp: '(12) 99668-9801',
+    email: RENATA_EMAIL, registro: null,
+    sobre: 'Estética facial e corporal, pré e pós-operatório e estética paliativa. Agendamento, anamneses, contratos e termos pelo celular.',
+    slug: RENATA_SLUG, logo: null, endereco: null,
+    instagram: 'estetica.renatafrenhan', site: null, servicos: null,
+    password_hash: null, code_hash: null, code_expires_at: null,
+    code_attempts: 0, code_sent_at: null, ativo: true,
+  };
+}
 async function getClienteBySlug(slug: string): Promise<ClienteRow | null | undefined> {
+  if (slug === RENATA_SLUG) return renataCliente();
   const r = await query(`SELECT ${CLIENTE_COLS} FROM renata_anamnese_profissionais WHERE slug = $1 AND ativo LIMIT 1`, [slug]);
   if (!r) return undefined;
   return (r.rows[0] as ClienteRow) || null;
@@ -485,7 +506,7 @@ type AuthContext = { kind: 'renata' } | { kind: 'cliente'; cliente: ClienteRow }
 async function authContext(req: VercelRequest): Promise<{ status: 'ok'; ctx: AuthContext } | { status: 'bad' | 'unset' | 'db' }> {
   if (req.headers['x-sante-cliente'] && !slugValido(req.headers['x-sante-cliente'])) return { status: 'bad' };
   const slug = slugValido(req.headers['x-sante-cliente']);
-  if (slug) {
+  if (slug && slug !== RENATA_SLUG) {
     if (!(await ensureSchema())) return { status: 'db' };
     const cliente = await getClienteBySlug(slug);
     if (cliente === undefined) return { status: 'db' };
@@ -607,6 +628,10 @@ async function clienteAuthHandler(req: VercelRequest, res: VercelResponse, body:
   const action = clean(body.action, 40);
   const slug = slugValido(body.cliente || body.slug);
   if (!slug) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+  // Renata: código e senha são os de sempre (e-mail dela), só muda o endereço.
+  if (slug === RENATA_SLUG) {
+    return authHandler(req, res, { ...body, action: action === 'request-cliente-code' ? 'request-code' : 'set-password' });
+  }
   if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
   const cliente = await getClienteBySlug(slug);
   if (cliente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -1188,6 +1213,9 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const profissionais = (r.rows as (ClienteRow & { tem_logo?: boolean })[]).map((x) => ({
         ...clientePublico({ ...x, logo: x.tem_logo ? 'logo' : null }),
       }));
+      if (!profissionais.some((x) => x.slug === RENATA_SLUG)) {
+        profissionais.unshift(clientePublico(renataCliente()));
+      }
       return res.status(200).json({ ok: true, profissionais });
     }
     if (action === 'cliente' || action === 'logo') {
@@ -1209,6 +1237,13 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (action === 'cliente-profile') {
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
+      if (ctx.kind === 'renata' && slugValido(req.headers['x-sante-cliente']) === RENATA_SLUG) {
+        const c = renataCliente();
+        return res.status(200).json({
+          ok: true,
+          cliente: { ...clientePublico(c), email: c.email || '', servicosTexto: '' },
+        });
+      }
       if (ctx.kind !== 'cliente') return res.status(403).json({ ok: false, error: 'Esta área é da cliente Santé com endereço próprio.' });
       const c = ctx.cliente;
       return res.status(200).json({
@@ -1231,17 +1266,18 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         cliente = achado;
       }
       const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(req.query?.segmento);
+      const legado = cliente?.slug === RENATA_SLUG ? null : cliente;
       const inicio = new Date(data + 'T00:00:00-03:00');
       const fim = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
       const r = await query(
-        cliente
+        legado
           ? `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
              WHERE cliente_id = $3 AND status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
              ORDER BY data_hora ASC LIMIT 100`
           : `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
              WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
              ORDER BY data_hora ASC LIMIT 100`,
-        [inicio.toISOString(), fim.toISOString(), cliente ? cliente.id : segmento],
+        [inicio.toISOString(), fim.toISOString(), legado ? legado.id : segmento],
       );
       if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       // Só horários ocupados, sem nome nem qualquer dado da cliente.
@@ -1293,6 +1329,15 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const cliente = await getClienteBySlug(slugStatus);
       if (cliente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (!cliente) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+      if (slugStatus === RENATA_SLUG) {
+        const admin = await getAdmin();
+        return res.status(200).json({
+          ok: true,
+          adminConfigured: Boolean(admin?.password_hash || process.env.ANAMNESE_ADMIN_PASSWORD),
+          emailMasked: emailMasked(),
+          cliente: clientePublico(cliente),
+        });
+      }
       return res.status(200).json({
         ok: true,
         adminConfigured: Boolean(cliente.password_hash),
@@ -1345,6 +1390,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'editar-cliente')) return res.status(429).json({ ok: false, error: 'Muitas edições seguidas. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
     if (!ctx) return;
+    if (ctx.kind === 'renata') return res.status(400).json({ ok: false, error: 'Os dados da Estética Renata Frenhan nesta página são fixos por enquanto. Para mudar, fale com a HENIZA: contato@heniza.com.' });
     if (ctx.kind !== 'cliente') return res.status(403).json({ ok: false, error: 'Esta área é da cliente Santé com endereço próprio.' });
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const nome = clean(body.nome, 120), cidade = clean(body.cidade, 80);
@@ -1562,8 +1608,9 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (quando.getTime() > Date.now() + 60 * 24 * 60 * 60 * 1000) return res.status(400).json({ ok: false, error: 'Escolha uma data dentro dos próximos 60 dias.' });
     const sp = partesSP(quando);
     if (sp.diaSemana === 'Sun' || sp.minuto !== 0 || sp.hora < 8 || sp.hora > 18) return res.status(400).json({ ok: false, error: 'Horários de segunda a sábado, das 8h às 18h. Escolha um horário livre.' });
+    const legado = cliente?.slug === RENATA_SLUG ? null : cliente;
     const conflito = await query(
-      cliente
+      legado
         ? `SELECT id FROM renata_anamnese_agenda
            WHERE cliente_id = $2 AND status IN ('solicitado','agendado','confirmado')
              AND data_hora < $1::timestamptz + interval '60 minutes'
@@ -1574,7 +1621,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
              AND data_hora < $1::timestamptz + interval '60 minutes'
              AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
            LIMIT 1`,
-      [quando.toISOString(), cliente ? cliente.id : segmento],
+      [quando.toISOString(), legado ? legado.id : segmento],
     );
     if (!conflito) return res.status(503).json({ ok: false, error: 'Não foi possível pedir agora. Tente de novo.' });
     if (conflito.rows.length) return res.status(409).json({ ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro horário livre.' });

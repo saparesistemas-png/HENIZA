@@ -1887,3 +1887,20 @@ corrigido em `public/anamnese.html`:
   então troquei o e-mail da filha Santé para contato@heniza.com.
   As outras filhas seguem com os e-mails delas.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: anamnese no padrão HENIZA e Renata com endereço próprio
+- Heninho, o Tael achou a anamnese estranha e mandou pôr no padrão
+  HENIZA: fundo quase preto esverdeado, cartão escuro, verde HENIZA
+  e dourado fino, mesmas cores do site. A marca grande da Renata
+  saiu de todas as telas; a entrada de anamnese.heniza.com agora é
+  HENIZA Santé (catálogo, criar página e o link dela).
+- A Renata fica em sante.heniza.com/estetica_renata_frenhan, como
+  cliente no catálogo, com a logomarca dela na página dela. Por
+  dentro nada migrou: agenda e fichas seguem cliente_id NULL e a
+  senha/código são os de sempre dela. Links antigos (?ficha=facial,
+  ?agendar=1, ?renata=1) continuam funcionando, já no padrão novo.
+  Os dados dela na página são fixos por enquanto (Minha página não
+  abre para ela; mudar é pelo contato@heniza.com).
+— Hênio, 27/12/2026
+- No catálogo ela entra na categoria esteticistas/pós-operatório
+  (filtro e cartão com esse nome, busca achando por pós-operatório).
