@@ -1210,8 +1210,14 @@ async function handleSanteAsaasWebhook(req: VercelRequest, res: VercelResponse, 
     return res.status(200).json({ ok: true, ignorado: true });
   }
   // Confere de volta na API: o corpo do webhook sozinho não libera nada.
+  // Se a API falhar, responde 503 para o Asaas reenviar depois — nunca
+  // ativa, suspende ou conta parcela só pelo corpo recebido.
   const check = await santeAsaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
-  const p = (check.ok && check.json) ? check.json : paymentBody;
+  if (!check.ok || !check.json || String(check.json.id || '') !== paymentId) {
+    console.error('[sante] asaas webhook check', check.status, paymentId);
+    return res.status(503).json({ ok: false, error: 'Não foi possível conferir o pagamento agora.' });
+  }
+  const p = check.json;
   const subscriptionId = String(p.subscription || '');
   const externalReference = String(p.externalReference || '');
   const found = await query(
@@ -1354,7 +1360,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     if (action === 'catalog') {
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      const r = await query(`SELECT id, nome, especialidade, cidade, whatsapp, registro, sobre, slug, (logo IS NOT NULL) AS tem_logo, endereco, instagram, site, servicos, ativo FROM renata_anamnese_profissionais WHERE ativo AND (pagamento_status = 'em-dia' OR parcelas_pagas > 0) AND pagamento_status NOT IN ('estornado','chargeback') ORDER BY nome ASC LIMIT 500`);
+      const r = await query(`SELECT id, nome, especialidade, cidade, whatsapp, registro, sobre, slug, (logo IS NOT NULL) AS tem_logo, endereco, instagram, site, servicos, ativo, pagamento_status, parcelas_pagas FROM renata_anamnese_profissionais WHERE ativo AND (pagamento_status = 'em-dia' OR parcelas_pagas > 0) AND pagamento_status NOT IN ('estornado','chargeback') ORDER BY nome ASC LIMIT 500`);
       if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const profissionais = (r.rows as (ClienteRow & { tem_logo?: boolean })[]).map((x) => ({
         ...clientePublico({ ...x, logo: x.tem_logo ? 'logo' : null }),
@@ -1372,6 +1378,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (cliente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (!cliente) return res.status(404).json({ ok: false, error: 'Endereço não encontrado. Confira o nome depois de sante.heniza.com/' });
       if (action === 'logo') {
+        if (!clienteLiberado(cliente)) return res.status(404).json({ ok: false, error: 'Sem logomarca.' });
         const m = String(cliente.logo || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
         if (!m) return res.status(404).json({ ok: false, error: 'Sem logomarca.' });
         res.setHeader('Content-Type', m[1]);

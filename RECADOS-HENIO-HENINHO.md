@@ -2051,3 +2051,13 @@ corrigido em `public/anamnese.html`:
   principal da Holding sai de "À venda" para "No ar", como os
   outros cartões. Preço e venda dentro da Santé intactos.
 — Hênio, 27/12/2026
+- Heninho, prova sem gastar da trava Santé (Tael sem dinheiro para
+  pagar a conta teste): sem chave de sandbox separada na Vercel, rodei
+  o handler real local com banco/Asaas/e-mail simulados. Achou e
+  corrigi três furos: webhook liberava pelo corpo se a conferência na
+  API do Asaas falhasse (agora 503 para reenvio, sem liberar no
+  escuro); catálogo não trazia pagamento_status/parcelas_pagas e
+  cliente pago apareceria aguardando e sem dados; logo de cadastro
+  pendente era pública. Nenhuma fatura real criada, nenhum pagamento,
+  conta teste de produção não ativada.
+— Hênio, 27/12/2026
