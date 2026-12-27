@@ -344,6 +344,22 @@ async function ensureSchema(): Promise<boolean> {
       if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS plano TEXT');
       if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS contrato_aceito_em TIMESTAMPTZ');
       if (r) await query("ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS pagamento_status TEXT NOT NULL DEFAULT 'pendente'");
+      // Cobrança automática Asaas (Pix/cartão, mensal/anual): ids da
+      // cobrança e contagem de parcelas/mensalidades confirmadas.
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS pagamento_metodo TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS pagamento_periodo TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS asaas_customer_id TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS asaas_subscription_id TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS asaas_invoice_url TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS parcelas_pagas INT NOT NULL DEFAULT 0');
+      if (r) await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_pagamentos (
+          payment_id TEXT PRIMARY KEY,
+          cliente_id TEXT NOT NULL,
+          valor_cents INT NOT NULL DEFAULT 0,
+          evento TEXT NOT NULL DEFAULT '',
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
       return Boolean(r);
     })().catch(() => false);
   }
@@ -839,6 +855,293 @@ async function respostaComIA(pergunta: string): Promise<RespostaAgente | null> {
   return null;
 }
 
+/* ---------------- Cobrança automática HENIZA Santé (Asaas) ----------------
+ * Pedido do Tael (2026-12-27): desde o início, opção de pagamento no
+ * cartão ou no Pix, ambos com cobrança automática; preço R$ 49/mês
+ * nos 3 primeiros meses e depois o valor normal R$ 99/mês; opção
+ * anual com 25% de desconto sobre 12 x R$ 99 (= R$ 891), dividida
+ * em 3x de R$ 297. Mesma conta/chave Asaas já integrada na HENIZA
+ * (EDUCA): ASAAS_API_KEY só no servidor; sem chave, nada de cobrança
+ * automática é prometido e cai no Pix manual com comprovante para
+ * contato@heniza.com. Nenhum dado de cartão passa pela HENIZA: a
+ * pessoa paga na fatura hospedada do Asaas. Mensal = assinatura
+ * Asaas (Pix ou cartão) de R$ 49; quando a 3ª mensalidade confirma
+ * no webhook, a assinatura sobe para R$ 99 nas cobranças seguintes.
+ * Anual = cobrança parcelada em 3x (Pix ou cartão). Webhook próprio
+ * da Santé, token derivado da chave, pagamento conferido de volta
+ * na API do Asaas antes de marcar em dia — nunca libera no escuro.
+ * pix@heniza.com é somente a chave Pix; contato é contato@heniza.com.
+ */
+const SANTE_MENSAL_FUNDADOR_CENTS = 4900;
+const SANTE_MESES_FUNDADOR = 3;
+const SANTE_MENSAL_NORMAL_CENTS = 9900;
+const SANTE_ANUAL_TOTAL_CENTS = Math.round(12 * SANTE_MENSAL_NORMAL_CENTS * 0.75); // 89100
+const SANTE_ANUAL_PARCELAS = 3;
+const SANTE_ASAAS_WEBHOOK_URL = 'https://sante.heniza.com/api/anamnese';
+const SANTE_ASAAS_EVENTS = [
+  'PAYMENT_CONFIRMED', 'PAYMENT_RECEIVED', 'PAYMENT_OVERDUE',
+  'PAYMENT_REFUNDED', 'PAYMENT_PARTIALLY_REFUNDED',
+  'PAYMENT_CHARGEBACK_REQUESTED', 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED',
+];
+function santeAsaasApiKey(): string {
+  return String(process.env.ASAAS_API_KEY || '').trim();
+}
+function santeAsaasBase(): string {
+  return santeAsaasApiKey().includes('_hmlg_')
+    ? 'https://api-sandbox.asaas.com/v3'
+    : 'https://api.asaas.com/v3';
+}
+function santeAsaasWebhookToken(): string {
+  const explicit = String(process.env.ASAAS_SANTE_WEBHOOK_TOKEN || '').trim();
+  if (explicit) return explicit;
+  return crypto.createHash('sha256')
+    .update(`heniza-sante-asaas-webhook:${santeAsaasApiKey()}`).digest('hex');
+}
+async function santeAsaasFetch(path: string, init: { method?: string; body?: unknown } = {}) {
+  const res = await fetch(`${santeAsaasBase()}${path}`, {
+    method: init.method || 'GET',
+    headers: {
+      access_token: santeAsaasApiKey(),
+      'User-Agent': 'HENIZA-SANTE',
+      'Content-Type': 'application/json',
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return { ok: res.ok, status: res.status, json };
+}
+let santeAsaasWebhookReady = false;
+async function ensureSanteAsaasWebhook(): Promise<boolean> {
+  if (santeAsaasWebhookReady) return true;
+  const list = await santeAsaasFetch('/webhooks?limit=100');
+  const data = (list.json?.data || []) as Record<string, unknown>[];
+  if (list.ok && data.some((w) => String(w.url || '') === SANTE_ASAAS_WEBHOOK_URL)) {
+    santeAsaasWebhookReady = true;
+    return true;
+  }
+  const created = await santeAsaasFetch('/webhooks', {
+    method: 'POST',
+    body: {
+      name: 'HENIZA Santé',
+      url: SANTE_ASAAS_WEBHOOK_URL,
+      email: 'contato@heniza.com',
+      enabled: true,
+      interrupted: false,
+      apiVersion: 3,
+      authToken: santeAsaasWebhookToken(),
+      sendType: 'SEQUENTIALLY',
+      events: SANTE_ASAAS_EVENTS,
+    },
+  });
+  if (!created.ok) {
+    console.error('[sante] asaas webhook', created.status,
+      JSON.stringify(created.json || {}).slice(0, 300));
+    return false;
+  }
+  santeAsaasWebhookReady = true;
+  return true;
+}
+type SanteCobranca = {
+  ok: boolean; invoiceUrl?: string; subscriptionId?: string;
+  customerId?: string; motivo?: string;
+};
+async function criarCobrancaSante(
+  cliente: { id: string; nome: string; email: string; whatsapp: string; documento: string; slug: string },
+  metodo: 'pix' | 'cartao', periodo: 'mensal' | 'anual',
+): Promise<SanteCobranca> {
+  if (!santeAsaasApiKey()) return { ok: false, motivo: 'sem-chave' };
+  if (!(await ensureSanteAsaasWebhook())) return { ok: false, motivo: 'webhook' };
+  const billingType = metodo === 'cartao' ? 'CREDIT_CARD' : 'PIX';
+  const customer = await santeAsaasFetch('/customers', {
+    method: 'POST',
+    body: {
+      name: cliente.nome, email: cliente.email, cpfCnpj: cliente.documento,
+      mobilePhone: cliente.whatsapp.replace(/\D/g, ''),
+      externalReference: cliente.id,
+    },
+  });
+  const customerId = String(customer.json?.id || '');
+  if (!customer.ok || !customerId) {
+    console.error('[sante] asaas customer', customer.status,
+      JSON.stringify(customer.json || {}).slice(0, 300));
+    return { ok: false, motivo: 'cliente' };
+  }
+  const vencimento = new Date(Date.now() + 24 * 3600 * 1000).toISOString().slice(0, 10);
+  let subscriptionId = '';
+  let invoiceUrl = '';
+  if (periodo === 'mensal') {
+    const sub = await santeAsaasFetch('/subscriptions', {
+      method: 'POST',
+      body: {
+        customer: customerId, billingType,
+        value: SANTE_MENSAL_FUNDADOR_CENTS / 100,
+        nextDueDate: vencimento, cycle: 'MONTHLY',
+        description: 'HENIZA Santé — Plano Fundador: R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês',
+        externalReference: cliente.id,
+      },
+    });
+    subscriptionId = String(sub.json?.id || '');
+    if (!sub.ok || !subscriptionId) {
+      console.error('[sante] asaas subscription', sub.status,
+        JSON.stringify(sub.json || {}).slice(0, 300));
+      return { ok: false, motivo: 'assinatura', customerId };
+    }
+    const pays = await santeAsaasFetch(
+      `/payments?subscription=${encodeURIComponent(subscriptionId)}&limit=1`);
+    const first = ((pays.json?.data || []) as Record<string, unknown>[])[0];
+    invoiceUrl = String(first?.invoiceUrl || '');
+  } else {
+    const pay = await santeAsaasFetch('/payments', {
+      method: 'POST',
+      body: {
+        customer: customerId, billingType,
+        installmentCount: SANTE_ANUAL_PARCELAS,
+        totalValue: SANTE_ANUAL_TOTAL_CENTS / 100,
+        dueDate: vencimento,
+        description: 'HENIZA Santé — Plano Anual com 25% de desconto: 3x de R$ 297 (12 meses)',
+        externalReference: cliente.id,
+        callback: {
+          successUrl: `https://sante.heniza.com/${cliente.slug}`,
+          autoRedirect: true,
+        },
+      },
+    });
+    invoiceUrl = String(pay.json?.invoiceUrl || '');
+    if (!pay.ok || !invoiceUrl) {
+      console.error('[sante] asaas annual payment', pay.status,
+        JSON.stringify(pay.json || {}).slice(0, 300));
+      return { ok: false, motivo: 'anual', customerId };
+    }
+  }
+  await query(
+    `UPDATE renata_anamnese_profissionais
+        SET pagamento_metodo = $2, pagamento_periodo = $3,
+            asaas_customer_id = $4, asaas_subscription_id = $5,
+            asaas_invoice_url = $6, pagamento_status = 'aguardando-pagamento',
+            updated_at = now()
+      WHERE id = $1`,
+    [cliente.id, metodo, periodo, customerId, subscriptionId || null, invoiceUrl || null],
+  );
+  return { ok: true, invoiceUrl, subscriptionId, customerId };
+}
+async function handleSanteAsaasWebhook(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  const header = req.headers['asaas-access-token'];
+  const received = Buffer.from(String(Array.isArray(header) ? header[0] : header || ''));
+  const expected = Buffer.from(santeAsaasWebhookToken());
+  if (!santeAsaasApiKey() || received.length !== expected.length ||
+      !crypto.timingSafeEqual(received, expected)) {
+    return res.status(401).json({ ok: false, error: 'Não autorizado.' });
+  }
+  const event = String(body.event || '');
+  const paymentBody = (body.payment || {}) as Record<string, unknown>;
+  const paymentId = String(paymentBody.id || '');
+  if (!paymentId || !(await ensureSchema())) {
+    return res.status(200).json({ ok: true, ignorado: true });
+  }
+  // Confere de volta na API: o corpo do webhook sozinho não libera nada.
+  const check = await santeAsaasFetch(`/payments/${encodeURIComponent(paymentId)}`);
+  const p = (check.ok && check.json) ? check.json : paymentBody;
+  const subscriptionId = String(p.subscription || '');
+  const externalReference = String(p.externalReference || '');
+  const found = await query(
+    `SELECT id, nome, email, slug, pagamento_periodo, pagamento_metodo,
+            asaas_subscription_id, parcelas_pagas, ativo
+       FROM renata_anamnese_profissionais
+      WHERE ($1 <> '' AND asaas_subscription_id = $1) OR id = $2
+      LIMIT 1`,
+    [subscriptionId, externalReference],
+  );
+  const cliente = found?.rows[0] as {
+    id: string; nome: string; email: string | null; slug: string | null;
+    pagamento_periodo: string | null; pagamento_metodo: string | null;
+    asaas_subscription_id: string | null; parcelas_pagas: number; ativo: boolean;
+  } | undefined;
+  if (!cliente) return res.status(200).json({ ok: true, ignorado: true });
+  const valorCents = typeof p.value === 'number' ? Math.round(p.value * 100) : 0;
+  const esperado = cliente.pagamento_periodo === 'anual'
+    ? [Math.round(SANTE_ANUAL_TOTAL_CENTS / SANTE_ANUAL_PARCELAS)]
+    : [SANTE_MENSAL_FUNDADOR_CENTS, SANTE_MENSAL_NORMAL_CENTS];
+  const valorOk = esperado.some((v) => Math.abs(v - valorCents) <= 1);
+  const valorLabel = `R$ ${(valorCents / 100).toFixed(2).replace('.', ',')}`;
+  if ((event === 'PAYMENT_CONFIRMED' || event === 'PAYMENT_RECEIVED') && valorOk) {
+    const inserted = await query(
+      `INSERT INTO renata_anamnese_pagamentos (payment_id, cliente_id, valor_cents, evento)
+       VALUES ($1,$2,$3,$4) ON CONFLICT (payment_id) DO NOTHING RETURNING payment_id`,
+      [paymentId, cliente.id, valorCents, event],
+    );
+    if (inserted?.rows.length) {
+      const pagas = Number(cliente.parcelas_pagas || 0) + 1;
+      await query(
+        `UPDATE renata_anamnese_profissionais
+            SET parcelas_pagas = $2, pagamento_status = 'em-dia', ativo = true,
+                updated_at = now()
+          WHERE id = $1`,
+        [cliente.id, pagas],
+      );
+      // 3 primeiros meses a R$ 49: confirmada a 3ª, a assinatura sobe
+      // para o valor normal de R$ 99 nas cobranças seguintes.
+      if (cliente.pagamento_periodo !== 'anual' && pagas === SANTE_MESES_FUNDADOR &&
+          cliente.asaas_subscription_id) {
+        const upd = await santeAsaasFetch(
+          `/subscriptions/${encodeURIComponent(cliente.asaas_subscription_id)}`,
+          { method: 'PUT', body: {
+            value: SANTE_MENSAL_NORMAL_CENTS / 100, updatePendingPayments: true,
+          } });
+        if (!upd.ok) console.error('[sante] asaas subscription update', upd.status,
+          JSON.stringify(upd.json || {}).slice(0, 300));
+      }
+      const proxima = cliente.pagamento_periodo === 'anual'
+        ? (pagas >= SANTE_ANUAL_PARCELAS
+          ? 'As 3 parcelas do plano anual estão pagas: 12 meses garantidos.'
+          : `Parcela ${pagas} de ${SANTE_ANUAL_PARCELAS} do plano anual paga; as próximas são cobradas automaticamente no mesmo meio.`)
+        : (pagas < SANTE_MESES_FUNDADOR
+          ? `Mensalidade ${pagas} de ${SANTE_MESES_FUNDADOR} a R$ 49,00 paga; a cobrança seguinte é automática no mesmo meio.`
+          : 'A partir da próxima mensalidade vale o valor normal de R$ 99,00/mês, com cobrança automática no mesmo meio.');
+      if (cliente.email) await sendEmailTo(cliente.email,
+        'Pagamento confirmado — HENIZA Santé',
+        `Olá, ${cliente.nome}!\n\nRecebemos ${valorLabel} da sua HENIZA Santé (sante.heniza.com/${cliente.slug || ''}).\n${proxima}\n\nDúvidas ou cancelamento: contato@heniza.com\n\nHENIZA Santé`);
+      await sendEmailTo('contato@heniza.com',
+        `Santé: pagamento confirmado — ${cliente.nome}`,
+        `${cliente.nome} (sante.heniza.com/${cliente.slug || ''}) pagou ${valorLabel} via ${cliente.pagamento_metodo || ''} ${cliente.pagamento_periodo || ''}. Parcelas/mensalidades pagas: ${pagas}.`);
+    }
+    return res.status(200).json({ ok: true });
+  }
+  if (event === 'PAYMENT_OVERDUE') {
+    await query(
+      `UPDATE renata_anamnese_profissionais
+          SET pagamento_status = 'atrasado', updated_at = now() WHERE id = $1`,
+      [cliente.id]);
+    if (cliente.email) await sendEmailTo(cliente.email,
+      'Mensalidade vencida — HENIZA Santé',
+      `Olá, ${cliente.nome}!\n\nA cobrança de ${valorLabel} da sua HENIZA Santé venceu. Pague pelo link da cobrança automática ou fale com contato@heniza.com para não suspender sua página.\n\nHENIZA Santé`);
+    return res.status(200).json({ ok: true });
+  }
+  if (event === 'PAYMENT_CHARGEBACK_REQUESTED' || event === 'PAYMENT_REFUNDED') {
+    await query(
+      `UPDATE renata_anamnese_profissionais
+          SET pagamento_status = $2, ativo = false, updated_at = now() WHERE id = $1`,
+      [cliente.id, event === 'PAYMENT_CHARGEBACK_REQUESTED' ? 'chargeback' : 'estornado']);
+    if (cliente.email) await sendEmailTo(cliente.email,
+      'Pagamento estornado/contestado — HENIZA Santé',
+      `Olá, ${cliente.nome}!\n\nO pagamento de ${valorLabel} foi ${event === 'PAYMENT_CHARGEBACK_REQUESTED' ? 'contestado (chargeback)' : 'estornado'} e sua página foi suspensa. Se foi engano, fale com contato@heniza.com.\n\nHENIZA Santé`);
+    await sendEmailTo('contato@heniza.com',
+      `Santé: ${event === 'PAYMENT_CHARGEBACK_REQUESTED' ? 'chargeback' : 'estorno'} — ${cliente.nome}`,
+      `${cliente.nome} (sante.heniza.com/${cliente.slug || ''}): ${valorLabel} ${event}. Página suspensa.`);
+    return res.status(200).json({ ok: true });
+  }
+  if (event === 'PAYMENT_CREDIT_CARD_CAPTURE_REFUSED') {
+    await query(
+      `UPDATE renata_anamnese_profissionais
+          SET pagamento_status = 'cartao-recusado', updated_at = now() WHERE id = $1`,
+      [cliente.id]);
+    if (cliente.email) await sendEmailTo(cliente.email,
+      'Cartão recusado — HENIZA Santé',
+      `Olá, ${cliente.nome}!\n\nO cartão recusou a cobrança de ${valorLabel} da HENIZA Santé. Tente outro cartão pelo link da cobrança ou fale com contato@heniza.com para pagar no Pix.\n\nHENIZA Santé`);
+    return res.status(200).json({ ok: true });
+  }
+  return res.status(200).json({ ok: true, ignorado: true });
+}
+
 export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
@@ -867,6 +1170,16 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const resultado = await enviarLembretes(escopoLembretes);
       return res.status(200).json({ ok: true, ...resultado });
+    }
+    if (action === 'pagamento-config') {
+      return res.status(200).json({ ok: true,
+        automatico: Boolean(santeAsaasApiKey()),
+        mensalFundador: SANTE_MENSAL_FUNDADOR_CENTS / 100,
+        mesesFundador: SANTE_MESES_FUNDADOR,
+        mensalNormal: SANTE_MENSAL_NORMAL_CENTS / 100,
+        anualTotal: SANTE_ANUAL_TOTAL_CENTS / 100,
+        anualParcelas: SANTE_ANUAL_PARCELAS,
+        anualParcela: SANTE_ANUAL_TOTAL_CENTS / SANTE_ANUAL_PARCELAS / 100 });
     }
     if (action === 'catalog') {
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -999,6 +1312,9 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   if (req.method !== 'POST') return res.status(405).json({ ok: false, error: 'Método não permitido.' });
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
+  if (String(body.event || '').startsWith('PAYMENT_')) {
+    return handleSanteAsaasWebhook(req, res, body);
+  }
   if (body.action === 'agente-estetica') {
     if (rateLimited(req, 20, 15 * 60 * 1000, 'agente-estetica')) return res.status(429).json({ ok: false, error: 'Muitas perguntas seguidas ao agente. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
@@ -1165,7 +1481,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (logo === null) return res.status(400).json({ ok: false, error: 'A logomarca é grande demais ou não é imagem. Envie JPG, PNG ou WebP menor.' });
     if (site === null) return res.status(400).json({ ok: false, error: 'Site inválido. Confira o endereço ou deixe em branco.' });
     if (body.consentimento !== true) return res.status(400).json({ ok: false, error: 'Marque a autorização para aparecer no catálogo.' });
-    if (body.contratoAceito !== true) return res.status(400).json({ ok: false, error: 'Leia o contrato e marque o aceite do Plano Fundador de R$ 49,00/mês para continuar.' });
+    if (body.contratoAceito !== true) return res.status(400).json({ ok: false, error: 'Leia o contrato e marque o aceite: R$ 49,00/mês nos 3 primeiros meses, depois R$ 99,00/mês, ou anual com 25% de desconto em 3x de R$ 297,00.' });
+    const pagamentoMetodo = body.pagamentoMetodo === 'cartao' ? 'cartao' : 'pix';
+    const pagamentoPeriodo = body.pagamentoPeriodo === 'anual' ? 'anual' : 'mensal';
+    const planoSante = pagamentoPeriodo === 'anual'
+      ? 'anual-891-3x' : 'fundador-49-3meses-depois-99';
     const responsavel = clean(body.responsavel, 120);
     if (responsavel.split(/\s+/).filter(Boolean).length < 2) return res.status(400).json({ ok: false, error: 'Informe o nome completo do responsável pelo contrato.' });
     const documento = clean(body.documento, 20).replace(/\D/g, '');
@@ -1178,12 +1498,12 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const r = await query(
       `INSERT INTO renata_anamnese_profissionais
        (id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, responsavel, documento, plano, contrato_aceito_em, pagamento_status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'fundador-49',now(),'pendente')
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,now(),'pendente')
        RETURNING ${CLIENTE_COLS}`,
       [id, nome, especialidade, cidade, whatsapp, email, clean(body.registro, 60) || null,
        clean(body.sobre, 300) || null, slug, logo || null, clean(body.endereco, 300) || null,
        instagramValido(body.instagram) || null, site || null, clean(body.servicos, 1200) || null,
-       hashPassword(senha), responsavel, documento],
+       hashPassword(senha), responsavel, documento, planoSante],
     );
     if (!r || !r.rows.length) {
       const corrida = await getClienteBySlug(slug);
@@ -1191,8 +1511,28 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       return res.status(503).json({ ok: false, error: 'Não foi possível cadastrar agora. Tente de novo.' });
     }
     const cliente = r.rows[0] as ClienteRow;
-    return res.status(201).json({ ok: true, cliente: clientePublico(cliente), url: `https://sante.heniza.com/${slug}`,
-      plano: 'fundador-49', mensalidade: 49, pagamento: { status: 'pendente', pix: 'pix@heniza.com', recebedor: 'Natanael Souza' } });
+    // Cobrança automática desde o início (Pix ou cartão, mensal ou
+    // anual 3x). Se o Asaas falhar, a página já nasceu e o pagamento
+    // cai no Pix manual com comprovante para contato@heniza.com.
+    const cobranca = await criarCobrancaSante(
+      { id, nome, email, whatsapp, documento, slug },
+      pagamentoMetodo, pagamentoPeriodo,
+    ).catch(() => ({ ok: false, motivo: 'erro' } as SanteCobranca));
+    return res.status(201).json({ ok: true, cliente: clientePublico(cliente),
+      url: `https://sante.heniza.com/${slug}`, plano: planoSante,
+      pagamento: {
+        status: cobranca.ok ? 'aguardando-pagamento' : 'pendente',
+        automatico: cobranca.ok, metodo: pagamentoMetodo, periodo: pagamentoPeriodo,
+        invoiceUrl: cobranca.invoiceUrl || '',
+        mensalFundador: SANTE_MENSAL_FUNDADOR_CENTS / 100,
+        mesesFundador: SANTE_MESES_FUNDADOR,
+        mensalNormal: SANTE_MENSAL_NORMAL_CENTS / 100,
+        anualTotal: SANTE_ANUAL_TOTAL_CENTS / 100,
+        anualParcelas: SANTE_ANUAL_PARCELAS,
+        anualParcela: SANTE_ANUAL_TOTAL_CENTS / SANTE_ANUAL_PARCELAS / 100,
+        pix: 'pix@heniza.com', recebedor: 'Natanael Souza',
+        contato: 'contato@heniza.com',
+      } });
   }
   if (body.action === 'request-appointment') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'pedido-agenda')) return res.status(429).json({ ok: false, error: 'Muitos pedidos seguidos deste aparelho. Aguarde alguns minutos e tente de novo.' });

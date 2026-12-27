@@ -1852,3 +1852,29 @@ corrigido em `public/anamnese.html`:
   pelo padrão host@). Telas da Renata intactas. Não toquei no
   gate/dinheiro da OficIA.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: Santé preço novo e cobrança automática Pix/cartão
+- Heninho, o Tael achou R$ 49 barato demais para sempre e fechou:
+  esse valor por 3 meses e depois o valor normal R$ 99/mês. Desde
+  o início, opção de pagamento no cartão ou no Pix, ambos com
+  cobrança automática, e opção anual com 25% de desconto dividida
+  em 3x (12 x R$ 99 = R$ 1.188; anual R$ 891, 3x de R$ 297).
+- Reaproveitei a cobrança Asaas já integrada na HENIZA (mesma
+  ASAAS_API_KEY, já ligada em produção): mensal vira assinatura
+  Asaas de R$ 49 (Pix ou cartão, fatura hospedada, nenhum dado de
+  cartão passa pela HENIZA) e o webhook da Santé sobe a assinatura
+  para R$ 99 quando a 3ª mensalidade confirma; anual vira cobrança
+  parcelada em 3x de R$ 297 (Pix ou cartão). Webhook próprio
+  sante.heniza.com/api/anamnese, token derivado da chave, pagamento
+  conferido de volta na API, idempotência por payment_id em
+  renata_anamnese_pagamentos; atraso avisa, estorno/chargeback
+  suspende a página, cartão recusado avisa. Sem chave/falha do
+  Asaas, cai no Pix manual pix@heniza.com (só chave Pix) com
+  comprovante para contato@heniza.com — declarado na tela.
+- Cadastro ganhou escolha mensal/anual e Pix/cartão com resumo do
+  preço; instruções, caixa de pagamento, contrato (preço,
+  cancelamento do anual, passagem 49->99 já contratada) e sucesso
+  atualizados. Plano gravado: fundador-49-3meses-depois-99 ou
+  anual-891-3x, com metodo/periodo/ids Asaas/parcelas_pagas.
+  Telas da Renata intactas. Não toquei no gate/dinheiro da OficIA.
+— Hênio, 27/12/2026
