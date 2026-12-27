@@ -295,10 +295,80 @@
         }
       ],
       "destination": "/index.html"
+    },
+    {
+      "source": "/catalogo",
+      "has": [
+        {
+          "type": "host",
+          "value": "sante.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html?catalogo=1"
+    },
+    {
+      "source": "/catalogo/",
+      "has": [
+        {
+          "type": "host",
+          "value": "sante.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html?catalogo=1"
+    },
+    {
+      "source": "/cadastrar",
+      "has": [
+        {
+          "type": "host",
+          "value": "sante.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html?cadastrar=1"
+    },
+    {
+      "source": "/cadastrar/",
+      "has": [
+        {
+          "type": "host",
+          "value": "sante.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html?cadastrar=1"
+    },
+    {
+      "source": "/:slug([a-z0-9]+(?:-[a-z0-9]+)*)",
+      "has": [
+        {
+          "type": "host",
+          "value": "sante.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html?cliente=:slug"
+    },
+    {
+      "source": "/:slug([a-z0-9]+(?:-[a-z0-9]+)*)/",
+      "has": [
+        {
+          "type": "host",
+          "value": "sante.heniza.com"
+        }
+      ],
+      "destination": "/anamnese.html?cliente=:slug"
     }
   ],
   "redirects": [
-    {"source": "/:path*", "has": [{"type": "host", "value": "anamnesepo.heniza.com"}], "destination": "https://anamnese.heniza.com/:path*", "permanent": false},
+    {
+      "source": "/:path*",
+      "has": [
+        {
+          "type": "host",
+          "value": "anamnesepo.heniza.com"
+        }
+      ],
+      "destination": "https://anamnese.heniza.com/:path*",
+      "permanent": false
+    },
     {
       "source": "/",
       "has": [

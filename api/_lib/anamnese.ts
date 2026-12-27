@@ -1,8 +1,12 @@
 /**
- * Ficha de anamnese pós-operatório — Esteticista Renata Frenhan.
- * Projeto à parte dentro da função misc (limite Hobby): tabela isolada
- * renata_anamnese no Postgres existente. Dados de saúde: nunca listados
- * publicamente; leitura só com a senha da Renata. Primeiro acesso: código
+ * Santé Clínica / HENIZA Santé — plataforma por cliente.
+ * A Renata Frenhan é a primeira cliente (dados legados, sem cliente_id);
+ * cada nova clínica/profissional que entra ganha endereço próprio
+ * sante.heniza.com/<nome>, logomarca e dados próprios, senha própria e
+ * agenda/fichas só dela (cliente_id em agenda e fichas). Projeto à parte
+ * dentro da função misc (limite Hobby), no Postgres existente. Dados de
+ * saúde: nunca listados publicamente; leitura só com a senha da dona.
+ * Primeiro acesso da Renata: código
  * de 6 dígitos por e-mail (Resend) para o e-mail dela, ela cria a senha
  * (hash scrypt em renata_anamnese_admin, nunca texto puro). O mesmo código
  * serve para redefinir a senha se esquecer. ANAMNESE_ADMIN_PASSWORD (env)
@@ -43,6 +47,13 @@ function verifyPassword(password: string, stored: string): boolean {
 }
 function codeHash(code: string): string {
   return crypto.createHash('sha256').update(RENATA_EMAIL + ':' + code).digest('hex');
+}
+function codeHashFor(email: string, code: string): string {
+  return crypto.createHash('sha256').update(email.trim().toLowerCase() + ':' + code).digest('hex');
+}
+function emailMaskedFor(email: string): string {
+  const [user, domain] = String(email || '').split('@');
+  return (user ? user.slice(0, 2) + '***' : '***') + '@' + (domain || '');
 }
 type AdminRow = {
   email: string; password_hash: string | null; code_hash: string | null;
@@ -99,6 +110,11 @@ type AgendaRow = {
   servico: string; data_hora: string; duracao_min: number; status: string;
   confirmacao_enviada_em: string | null; lembrete_enviado_em: string | null;
   segmento?: string | null;
+  cliente_id?: string | null;
+  cliente_nome?: string | null;
+  cliente_slug?: string | null;
+  cliente_email?: string | null;
+  cliente_whatsapp?: string | null;
 };
 function quandoTexto(dataHora: string | Date): { data: string; hora: string; completo: string } {
   const q = new Date(dataHora);
@@ -153,8 +169,10 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
   );
   let email = false;
   if (!whatsapp && a.email && emailValido(a.email)) {
-    const marca = marcaDoSegmento(a.segmento);
-    const remarcar = (!a.segmento || a.segmento === 'sante') ? 'Se precisar remarcar, avise no WhatsApp (12) 99668-9801.' : 'Se precisar remarcar, avise o profissional pelo WhatsApp.';
+    const marca = a.cliente_nome || marcaDoSegmento(a.segmento);
+    const remarcar = a.cliente_whatsapp
+      ? `Se precisar remarcar, avise no WhatsApp ${a.cliente_whatsapp}.`
+      : (!a.segmento || a.segmento === 'sante') ? 'Se precisar remarcar, avise no WhatsApp (12) 99668-9801.' : 'Se precisar remarcar, avise o profissional pelo WhatsApp.';
     email = await sendEmailTo(
       a.email,
       tipo === 'confirmacao' ? `Horário agendado — ${marca}` : `Lembrete do seu horário — ${marca}`,
@@ -170,28 +188,36 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
 // quando. Só aviso de agendado, sem pedir confirmação dela.
 async function avisarProfissional(a: AgendaRow, origem: 'cliente' | 'profissional'): Promise<boolean> {
   const q = quandoTexto(a.data_hora);
-  const beleza = a.segmento === 'beleza';
-  const marca = marcaDoSegmento(a.segmento);
-  const link = beleza ? 'https://anamnese.heniza.com/?renata=1&beleza=1' : 'https://anamnese.heniza.com/?renata=1';
+  const beleza = a.segmento === 'beleza' && !a.cliente_id;
+  const marca = a.cliente_nome || marcaDoSegmento(a.segmento);
+  const link = a.cliente_slug
+    ? `https://sante.heniza.com/${a.cliente_slug}?area=1`
+    : beleza ? 'https://anamnese.heniza.com/?renata=1&beleza=1' : 'https://anamnese.heniza.com/?renata=1';
   const abertura = origem === 'cliente'
     ? 'Uma cliente agendou um horário livre pelo link. Já está agendado na sua agenda, sem precisar confirmar nada.'
     : 'Horário agendado na sua agenda. Já está registrado, sem precisar confirmar nada.';
-  return sendEmail(
-    beleza ? 'Agenda Beleza: novo horário agendado' : (!a.segmento || a.segmento === 'sante' ? 'Novo horário agendado na agenda' : `${marca}: novo horário agendado`),
+  const enviar = a.cliente_email && emailValido(a.cliente_email)
+    ? (subject: string, text: string) => sendEmailTo(a.cliente_email as string, subject, text, marca)
+    : (subject: string, text: string) => sendEmail(subject, text, marca);
+  return enviar(
+    beleza ? 'Agenda Beleza: novo horário agendado' : (a.cliente_id || !a.segmento || a.segmento === 'sante' ? 'Novo horário agendado na agenda' : `${marca}: novo horário agendado`),
     `Olá!\n\n${abertura}\n\nCliente: ${a.nome}\nWhatsApp da cliente: ${a.whatsapp}${a.email ? `\nE-mail da cliente: ${a.email}` : ''}\nServiço: ${a.servico}\nQuando: ${q.completo} (${a.duracao_min} min)\n\nA cliente também recebeu o aviso de agendado dela. Para ver ou cancelar: ${link}\n\n${marca}`,
-    marca,
   );
 }
-async function enviarLembretes(): Promise<{ enviados: number; semCanal: number; falhas: number }> {
+async function enviarLembretes(escopoClienteId?: string | null): Promise<{ enviados: number; semCanal: number; falhas: number }> {
   // Janela: começa em mais de 1h e em até 36h. O cron roda 1x/dia de manhã
   // (Hobby), então cobre hoje à tarde e amanhã; a trava lembrete_enviado_em
   // impede duplicar se o cron/manual rodar de novo.
   const r = await query(
-    `SELECT id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em, segmento
-     FROM renata_anamnese_agenda
-     WHERE status IN ('agendado','confirmado') AND lembrete_enviado_em IS NULL
-       AND data_hora > now() + interval '1 hour' AND data_hora <= now() + interval '36 hours'
-     ORDER BY data_hora ASC LIMIT 100`,
+    `SELECT a.id, a.nome, a.whatsapp, a.email, a.servico, a.data_hora, a.duracao_min, a.status, a.confirmacao_enviada_em, a.lembrete_enviado_em, a.segmento, a.cliente_id,
+            p.nome AS cliente_nome, p.slug AS cliente_slug, p.email AS cliente_email, p.whatsapp AS cliente_whatsapp
+     FROM renata_anamnese_agenda a
+     LEFT JOIN renata_anamnese_profissionais p ON p.id = a.cliente_id
+     WHERE a.status IN ('agendado','confirmado') AND a.lembrete_enviado_em IS NULL
+       AND a.data_hora > now() + interval '1 hour' AND a.data_hora <= now() + interval '36 hours'
+       ${escopoClienteId === undefined ? '' : escopoClienteId ? 'AND a.cliente_id = $1' : 'AND a.cliente_id IS NULL'}
+     ORDER BY a.data_hora ASC LIMIT 100`,
+    escopoClienteId ? [escopoClienteId] : [],
   );
   if (!r) return { enviados: 0, semCanal: 0, falhas: 1 };
   let enviados = 0; let semCanal = 0; let falhas = 0;
@@ -291,6 +317,26 @@ async function ensureSchema(): Promise<boolean> {
           whatsapp TEXT NOT NULL, email TEXT, registro TEXT, sobre TEXT,
           ativo BOOLEAN NOT NULL DEFAULT true
         )`);
+      // Cliente Santé com endereço próprio: sante.heniza.com/<slug>,
+      // logomarca e dados dela, senha própria. Agenda e fichas levam
+      // cliente_id; NULL = dados legados da Renata (primeira cliente).
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS slug TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS logo TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS endereco TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS instagram TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS site TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS servicos TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS password_hash TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS code_hash TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS code_expires_at TIMESTAMPTZ');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS code_attempts INT NOT NULL DEFAULT 0');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS code_sent_at TIMESTAMPTZ');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now()');
+      if (r) await query('CREATE UNIQUE INDEX IF NOT EXISTS renata_profissionais_slug_idx ON renata_anamnese_profissionais (slug) WHERE slug IS NOT NULL');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cliente_id TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS cliente_id TEXT');
+      if (r) await query('CREATE INDEX IF NOT EXISTS renata_agenda_cliente_idx ON renata_anamnese_agenda (cliente_id, data_hora)');
+      if (r) await query('CREATE INDEX IF NOT EXISTS renata_anamnese_cliente_idx ON renata_anamnese (cliente_id, created_at DESC)');
       return Boolean(r);
     })().catch(() => false);
   }
@@ -336,6 +382,123 @@ const SEGMENTOS: Record<string, { titulo: string; servicos: string[] }> = {
 };
 function segmentoValido(v: unknown): string { const s = clean(v, 30); return s === 'beleza' || SEGMENTOS[s] ? s : 'sante'; }
 function servicosDoSegmento(seg: string): string[] { return seg === 'beleza' ? SERVICOS_BELEZA : SEGMENTOS[seg] ? SEGMENTOS[seg].servicos : SERVICOS_AGENDA; }
+
+// --- Cliente Santé: endereço, logo e dados próprios ---
+// Quem entra (comprando depois, em desenvolvimento agora) escolhe o
+// endereço sante.heniza.com/<slug>, sobe a logomarca e os dados dela e
+// cria a senha dela. Agenda e fichas dela levam cliente_id e só ela vê.
+const SLUGS_RESERVADOS = new Set([
+  'api', 'assets', 'catalogo', 'cadastrar', 'cadastro', 'cursos', 'introducoes',
+  'turma-fundadora', 'utilidade-publica', 'visitacao-oficia', 'oficia', 'oricia',
+  'predicia', 'gestao', 'anamnese', 'radio', 'privacidade', 'termos', 'meta',
+  'covers', 'home', 'sante', 'heniza', 'admin', 'area', 'agendar', 'ficha',
+  'renata', 'beleza', 'medicos', 'odonto', 'psicologia', 'fisioterapia',
+  'fonoaudiologia', 'terapia-ocupacional', 'nutricao', 'terapias', 'podologia',
+  'personal', 'estetica', 'login', 'profissionais', 'cliente', 'clientes',
+  'logo', 'favicon', 'robots', 'sitemap', 'manifest', 'sw', 'avaliacao',
+  'localiza', 'index', '404', 'www', 'tech', 'cult', 'art', 'educa', 'portal',
+  'sonora', 'universidade', 'escola',
+]);
+function slugValido(v: unknown): string {
+  const slug = clean(v, 48).toLowerCase();
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) && slug.length >= 3 && !SLUGS_RESERVADOS.has(slug) ? slug : '';
+}
+type ClienteRow = {
+  id: string; nome: string; especialidade: string; cidade: string;
+  whatsapp: string; email: string | null; registro: string | null;
+  sobre: string | null; slug: string | null; logo: string | null;
+  endereco: string | null; instagram: string | null; site: string | null;
+  servicos: string | null; password_hash: string | null;
+  code_hash: string | null; code_expires_at: string | null;
+  code_attempts: number; code_sent_at: string | null; ativo: boolean;
+};
+const CLIENTE_COLS = 'id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, code_hash, code_expires_at, code_attempts, code_sent_at, ativo';
+function segmentoDoCliente(especialidade: string): string {
+  return especialidade === 'estetica' ? 'sante' : segmentoValido(especialidade);
+}
+function servicosDoCliente(c: Pick<ClienteRow, 'especialidade' | 'servicos'>): string[] {
+  const proprios = String(c.servicos || '').split(/[\n;]+/).map((x) => x.trim().slice(0, 80)).filter(Boolean).slice(0, 30);
+  return proprios.length ? proprios : servicosDoSegmento(segmentoDoCliente(c.especialidade));
+}
+function tituloDoCliente(c: Pick<ClienteRow, 'especialidade'>): string {
+  return c.especialidade === 'estetica' ? 'Santé Clínica (estética)' : (SEGMENTOS[c.especialidade]?.titulo || c.especialidade);
+}
+function clientePublico(c: ClienteRow) {
+  return {
+    nome: c.nome, especialidade: c.especialidade, titulo: tituloDoCliente(c),
+    cidade: c.cidade, whatsapp: c.whatsapp, registro: c.registro || '',
+    sobre: c.sobre || '', slug: c.slug || '', endereco: c.endereco || '',
+    instagram: c.instagram || '', site: c.site || '',
+    servicos: servicosDoCliente(c),
+    logoUrl: c.logo && c.slug ? `/api/anamnese?action=logo&slug=${encodeURIComponent(c.slug)}` : '',
+    url: c.slug ? `https://sante.heniza.com/${c.slug}` : '',
+  };
+}
+async function getClienteBySlug(slug: string): Promise<ClienteRow | null | undefined> {
+  const r = await query(`SELECT ${CLIENTE_COLS} FROM renata_anamnese_profissionais WHERE slug = $1 AND ativo LIMIT 1`, [slug]);
+  if (!r) return undefined;
+  return (r.rows[0] as ClienteRow) || null;
+}
+function logoValida(v: unknown): string | null {
+  const logo = String(v || '');
+  if (!logo) return '';
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(logo) || logo.length > 900_000) return null;
+  return logo;
+}
+function siteValido(v: unknown): string | null {
+  let site = clean(v, 200);
+  if (!site) return '';
+  if (!/^https?:\/\//i.test(site)) site = 'https://' + site;
+  try {
+    const u = new URL(site);
+    if (!['http:', 'https:'].includes(u.protocol) || !u.hostname.includes('.')) return null;
+    return u.toString().slice(0, 200);
+  } catch { return null; }
+}
+function instagramValido(v: unknown): string {
+  return clean(v, 80).replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/\/.*$/, '').replace(/[^a-zA-Z0-9._]/g, '').slice(0, 40);
+}
+type AuthContext = { kind: 'renata' } | { kind: 'cliente'; cliente: ClienteRow };
+async function authContext(req: VercelRequest): Promise<{ status: 'ok'; ctx: AuthContext } | { status: 'bad' | 'unset' | 'db' }> {
+  if (req.headers['x-sante-cliente'] && !slugValido(req.headers['x-sante-cliente'])) return { status: 'bad' };
+  const slug = slugValido(req.headers['x-sante-cliente']);
+  if (slug) {
+    if (!(await ensureSchema())) return { status: 'db' };
+    const cliente = await getClienteBySlug(slug);
+    if (cliente === undefined) return { status: 'db' };
+    if (!cliente?.password_hash) return { status: 'bad' };
+    const given = String(req.headers['x-anamnese-password'] || '');
+    return given && verifyPassword(given, cliente.password_hash)
+      ? { status: 'ok', ctx: { kind: 'cliente', cliente } }
+      : { status: 'bad' };
+  }
+  const legacy = await adminOk(req);
+  return legacy === 'ok' ? { status: 'ok', ctx: { kind: 'renata' } } : { status: legacy };
+}
+async function requireAuth(req: VercelRequest, res: VercelResponse): Promise<AuthContext | null> {
+  const auth = await authContext(req);
+  if (auth.status === 'ok') return auth.ctx;
+  if (auth.status === 'db') res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+  else if (auth.status === 'unset') res.status(503).json({ ok: false, error: 'Primeiro acesso: peça o código por e-mail e crie sua senha nesta tela.' });
+  else res.status(401).json({ ok: false, error: 'Senha incorreta.' });
+  return null;
+}
+function clienteIdDoContexto(ctx: AuthContext): string | null {
+  return ctx.kind === 'cliente' ? ctx.cliente.id : null;
+}
+async function fichaDoContexto(id: string, ctx: AuthContext) {
+  const clienteId = clienteIdDoContexto(ctx);
+  return query(
+    clienteId
+      ? 'SELECT id FROM renata_anamnese WHERE id = $1 AND cliente_id = $2'
+      : 'SELECT id FROM renata_anamnese WHERE id = $1 AND cliente_id IS NULL',
+    clienteId ? [id, clienteId] : [id],
+  );
+}
+function agendaRowDoCliente(base: AgendaRow, c: ClienteRow): AgendaRow {
+  return { ...base, cliente_id: c.id, cliente_nome: c.nome, cliente_slug: c.slug, cliente_email: c.email, cliente_whatsapp: c.whatsapp };
+}
+
 function partesSP(d: Date) {
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', minute: 'numeric', hour12: false }).formatToParts(d);
   const get = (t: string) => parts.find((x) => x.type === t)?.value || '';
@@ -414,6 +577,73 @@ async function authHandler(req: VercelRequest, res: VercelResponse, body: Record
   return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
 }
 
+
+// Senha da cliente Santé: código de 6 dígitos para o e-mail dela,
+// igual ao primeiro acesso da Renata, mas por endereço (slug).
+async function clienteAuthHandler(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  const action = clean(body.action, 40);
+  const slug = slugValido(body.cliente || body.slug);
+  if (!slug) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+  if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
+  const cliente = await getClienteBySlug(slug);
+  if (cliente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+  if (!cliente) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+  const email = String(cliente.email || '').trim().toLowerCase();
+  if (!emailValido(email)) return res.status(400).json({ ok: false, error: 'Este endereço não tem e-mail de recuperação cadastrado.' });
+
+  if (action === 'request-cliente-code') {
+    if (rateLimited(req, 5, 15 * 60 * 1000, 'codigo-cliente')) return res.status(429).json({ ok: false, error: 'Muitos códigos pedidos. Aguarde alguns minutos e tente de novo.' });
+    if (cliente.code_sent_at && Date.now() - new Date(cliente.code_sent_at).getTime() < 60_000) {
+      return res.status(429).json({ ok: false, error: 'Código já enviado há pouco. Confira seu e-mail (e o spam) ou aguarde 1 minuto para pedir outro.' });
+    }
+    const code = String(crypto.randomInt(0, 1_000_000)).padStart(6, '0');
+    const r = await query(
+      `UPDATE renata_anamnese_profissionais
+       SET code_hash = $1, code_expires_at = now() + interval '10 minutes',
+           code_attempts = 0, code_sent_at = now(), updated_at = now()
+       WHERE id = $2`,
+      [codeHashFor(email, code), cliente.id],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o código agora. Tente de novo.' });
+    const sent = await sendEmailTo(
+      email,
+      `Seu código de acesso — ${cliente.nome}`,
+      `Olá!\n\nSeu código para criar (ou redefinir) a senha da sua área em https://sante.heniza.com/${slug}?area=1 é: ${code}\n\nEle vale por 10 minutos.\n\nSe você não pediu este código, ignore este e-mail — ninguém entra sem ele.\n\n${cliente.nome} · HENIZA Santé`,
+      cliente.nome,
+    );
+    if (!sent) return res.status(503).json({ ok: false, error: 'Não foi possível enviar o e-mail com o código agora. Tente de novo em alguns minutos.' });
+    return res.status(200).json({ ok: true, emailMasked: emailMaskedFor(email), message: `Código enviado para ${emailMaskedFor(email)}. Vale por 10 minutos.` });
+  }
+
+  if (action === 'set-cliente-password') {
+    if (rateLimited(req, 10, 15 * 60 * 1000, 'senha-cliente')) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
+    const code = clean(body.code, 10);
+    const password = String(body.password || '');
+    if (!/^\d{6}$/.test(code)) return res.status(400).json({ ok: false, error: 'Digite o código de 6 dígitos que chegou no seu e-mail.' });
+    if (password.length < 8) return res.status(400).json({ ok: false, error: 'Crie uma senha com pelo menos 8 caracteres.' });
+    if (password.length > 200) return res.status(400).json({ ok: false, error: 'Senha longa demais.' });
+    if (!cliente.code_hash || !cliente.code_expires_at) return res.status(400).json({ ok: false, error: 'Nenhum código ativo. Toque em enviar código primeiro.' });
+    if (new Date(cliente.code_expires_at).getTime() < Date.now()) return res.status(400).json({ ok: false, error: 'O código venceu (10 minutos). Peça um código novo.' });
+    if (cliente.code_attempts >= 5) return res.status(429).json({ ok: false, error: 'Muitas tentativas com este código. Peça um código novo.' });
+    const given = Buffer.from(codeHashFor(email, code));
+    const stored = Buffer.from(cliente.code_hash);
+    if (given.length !== stored.length || !crypto.timingSafeEqual(given, stored)) {
+      await query('UPDATE renata_anamnese_profissionais SET code_attempts = code_attempts + 1, updated_at = now() WHERE id = $1', [cliente.id]);
+      return res.status(401).json({ ok: false, error: 'Código incorreto. Confira o e-mail e tente de novo.' });
+    }
+    const r = await query(
+      `UPDATE renata_anamnese_profissionais
+       SET password_hash = $1, code_hash = NULL, code_expires_at = NULL,
+           code_attempts = 0, updated_at = now()
+       WHERE id = $2`,
+      [hashPassword(password), cliente.id],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar a senha agora. Tente de novo.' });
+    return res.status(200).json({ ok: true, message: 'Senha criada! Agora é só entrar com ela.' });
+  }
+
+  return res.status(400).json({ ok: false, error: 'Ação desconhecida.' });
+}
 
 // --- Agente de estética (Santé Clínica) ---
 // Um campo só, só na área da profissional (senha dela): ela escreve a
@@ -615,38 +845,83 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const cronSecret = process.env.CRON_SECRET || '';
       const authHeader = String(req.headers.authorization || '');
       let autorizado = false;
+      let escopoLembretes: string | null | undefined = undefined; // cron: todas
       if (cronSecret && authHeader.startsWith('Bearer ')) {
         const a = Buffer.from(authHeader.slice(7));
         const b = Buffer.from(cronSecret);
         autorizado = a.length === b.length && crypto.timingSafeEqual(a, b);
       }
       if (!autorizado && req.headers['x-anamnese-password']) {
-        autorizado = (await adminOk(req)) === 'ok';
+        const auth = await authContext(req);
+        autorizado = auth.status === 'ok';
+        if (auth.status === 'ok') escopoLembretes = clienteIdDoContexto(auth.ctx);
       }
       if (!autorizado) return res.status(401).json({ ok: false, error: 'Não autorizado.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      const resultado = await enviarLembretes();
+      const resultado = await enviarLembretes(escopoLembretes);
       return res.status(200).json({ ok: true, ...resultado });
     }
     if (action === 'catalog') {
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      const r = await query("SELECT nome, especialidade, cidade, sobre FROM renata_anamnese_profissionais WHERE ativo ORDER BY nome ASC LIMIT 500");
-      const profissionais = (r?.rows || []).map((x: Record<string, unknown>) => ({ nome: x.nome, especialidade: x.especialidade, cidade: x.cidade, sobre: x.sobre || '', titulo: x.especialidade === 'estetica' ? 'Santé Clínica (estética)' : (SEGMENTOS[String(x.especialidade)]?.titulo || String(x.especialidade)) }));
+      const r = await query(`SELECT id, nome, especialidade, cidade, whatsapp, registro, sobre, slug, (logo IS NOT NULL) AS tem_logo, endereco, instagram, site, servicos, ativo FROM renata_anamnese_profissionais WHERE ativo ORDER BY nome ASC LIMIT 500`);
+      if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const profissionais = (r.rows as (ClienteRow & { tem_logo?: boolean })[]).map((x) => ({
+        ...clientePublico({ ...x, logo: x.tem_logo ? 'logo' : null }),
+      }));
       return res.status(200).json({ ok: true, profissionais });
+    }
+    if (action === 'cliente' || action === 'logo') {
+      const slug = slugValido(req.query?.slug);
+      if (!slug) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+      if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const cliente = await getClienteBySlug(slug);
+      if (cliente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      if (!cliente) return res.status(404).json({ ok: false, error: 'Endereço não encontrado. Confira o nome depois de sante.heniza.com/' });
+      if (action === 'logo') {
+        const m = String(cliente.logo || '').match(/^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/);
+        if (!m) return res.status(404).json({ ok: false, error: 'Sem logomarca.' });
+        res.setHeader('Content-Type', m[1]);
+        res.setHeader('Cache-Control', 'public, max-age=3600');
+        return res.status(200).send(Buffer.from(m[2], 'base64'));
+      }
+      return res.status(200).json({ ok: true, cliente: clientePublico(cliente) });
+    }
+    if (action === 'cliente-profile') {
+      const ctx = await requireAuth(req, res);
+      if (!ctx) return;
+      if (ctx.kind !== 'cliente') return res.status(403).json({ ok: false, error: 'Esta área é da cliente Santé com endereço próprio.' });
+      const c = ctx.cliente;
+      return res.status(200).json({
+        ok: true,
+        cliente: { ...clientePublico(c), email: c.email || '', servicosTexto: c.servicos || '' },
+      });
     }
     if (action === 'availability') {
       if (rateLimited(req, 60, 15 * 60 * 1000, 'disponibilidade')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
       const data = clean(req.query?.date, 10);
       if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return res.status(400).json({ ok: false, error: 'Informe a data.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      const segmento = segmentoValido(req.query?.segmento);
+      if (req.query?.cliente && !slugValido(req.query.cliente)) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+      const slug = slugValido(req.query?.cliente);
+      let cliente: ClienteRow | null = null;
+      if (slug) {
+        const achado = await getClienteBySlug(slug);
+        if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+        if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+        cliente = achado;
+      }
+      const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(req.query?.segmento);
       const inicio = new Date(data + 'T00:00:00-03:00');
       const fim = new Date(inicio.getTime() + 24 * 60 * 60 * 1000);
       const r = await query(
-        `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
-         WHERE COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
-         ORDER BY data_hora ASC LIMIT 100`,
-        [inicio.toISOString(), fim.toISOString(), segmento],
+        cliente
+          ? `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
+             WHERE cliente_id = $3 AND status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
+             ORDER BY data_hora ASC LIMIT 100`
+          : `SELECT data_hora, duracao_min FROM renata_anamnese_agenda
+             WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado') AND data_hora < $2 AND $1 < data_hora + (duracao_min * interval '1 minute')
+             ORDER BY data_hora ASC LIMIT 100`,
+        [inicio.toISOString(), fim.toISOString(), cliente ? cliente.id : segmento],
       );
       if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       // Só horários ocupados, sem nome nem qualquer dado da cliente.
@@ -655,29 +930,56 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     if (action === 'list' || action === 'detail' || action === 'agenda') {
       if (rateLimited(req, 30, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
-      const auth = await adminOk(req);
-      if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      if (auth === 'unset') return res.status(503).json({ ok: false, error: 'Primeiro acesso: peça o código por e-mail e crie sua senha nesta tela.' });
-      if (auth === 'bad') return res.status(401).json({ ok: false, error: 'Senha incorreta.' });
+      const ctx = await requireAuth(req, res);
+      if (!ctx) return;
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const clienteId = clienteIdDoContexto(ctx);
       if (action === 'agenda') {
-        const segmento = segmentoValido(req.query?.segmento);
-        const r = await query("SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento FROM renata_anamnese_agenda WHERE COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200", [segmento]);
+        const segmento = ctx.kind === 'cliente' ? segmentoDoCliente(ctx.cliente.especialidade) : segmentoValido(req.query?.segmento);
+        const r = await query(
+          clienteId
+            ? "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id FROM renata_anamnese_agenda WHERE cliente_id = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200"
+            : "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id FROM renata_anamnese_agenda WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200",
+          [clienteId || segmento],
+        );
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, agenda: r.rows });
       }
       if (action === 'list') {
-        const r = await query("SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha, payload->'dados'->>'cpf' AS cpf FROM renata_anamnese ORDER BY created_at DESC LIMIT 200");
+        const r = await query(
+          clienteId
+            ? "SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha, payload->'dados'->>'cpf' AS cpf FROM renata_anamnese WHERE cliente_id = $1 ORDER BY created_at DESC LIMIT 200"
+            : "SELECT id, protocol, created_at, nome, whatsapp, payload->'dados'->>'ficha' AS ficha, payload->'dados'->>'cpf' AS cpf FROM renata_anamnese WHERE cliente_id IS NULL ORDER BY created_at DESC LIMIT 200",
+          clienteId ? [clienteId] : [],
+        );
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         return res.status(200).json({ ok: true, fichas: r.rows });
       }
       const id = clean(req.query?.id, 80);
-      const r = await query('SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash, autorizacao, plano, fotos FROM renata_anamnese WHERE id = $1', [id]);
+      const r = await query(
+        clienteId
+          ? 'SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash, autorizacao, plano, fotos, cliente_id FROM renata_anamnese WHERE id = $1 AND cliente_id = $2'
+          : 'SELECT id, protocol, created_at, nome, whatsapp, payload, signature, integrity_hash, autorizacao, plano, fotos, cliente_id FROM renata_anamnese WHERE id = $1 AND cliente_id IS NULL',
+        clienteId ? [id, clienteId] : [id],
+      );
       if (!r || !r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
       const sess = await query('SELECT id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, medidas, mapa, created_at FROM renata_anamnese_sessoes WHERE ficha_id = $1 ORDER BY created_at ASC', [id]);
       return res.status(200).json({ ok: true, ficha: { ...r.rows[0], sessoes: sess ? sess.rows : [] } });
     }
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (req.query?.cliente && !slugValido(req.query.cliente)) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+    const slugStatus = slugValido(req.query?.cliente);
+    if (slugStatus) {
+      const cliente = await getClienteBySlug(slugStatus);
+      if (cliente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      if (!cliente) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+      return res.status(200).json({
+        ok: true,
+        adminConfigured: Boolean(cliente.password_hash),
+        emailMasked: cliente.email ? emailMaskedFor(cliente.email) : '',
+        cliente: clientePublico(cliente),
+      });
+    }
     const admin = await getAdmin();
     if (admin === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     return res.status(200).json({
@@ -692,9 +994,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
   if (body.action === 'agente-estetica') {
     if (rateLimited(req, 20, 15 * 60 * 1000, 'agente-estetica')) return res.status(429).json({ ok: false, error: 'Muitas perguntas seguidas ao agente. Aguarde alguns minutos.' });
-    const auth = await adminOk(req);
-    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da profissional.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (ctx.kind === 'cliente' && ctx.cliente.especialidade !== 'estetica') {
+      return res.status(403).json({ ok: false, error: 'O agente de estética é da Santé Clínica (estética).' });
+    }
     const pergunta = clean(body.pergunta, 1000);
     if (pergunta.length < 8) return res.status(400).json({ ok: false, error: 'Escreva a dúvida com um pouco mais de detalhe (sem CPF, telefone ou nome completo da cliente).' });
     const segura = mascararDadosPessoais(pergunta);
@@ -713,24 +1017,71 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     });
   }
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
+  if (body.action === 'request-cliente-code' || body.action === 'set-cliente-password') return clienteAuthHandler(req, res, body);
+  if (body.action === 'update-cliente') {
+    if (rateLimited(req, 30, 15 * 60 * 1000, 'editar-cliente')) return res.status(429).json({ ok: false, error: 'Muitas edições seguidas. Aguarde alguns minutos.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (ctx.kind !== 'cliente') return res.status(403).json({ ok: false, error: 'Esta área é da cliente Santé com endereço próprio.' });
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const nome = clean(body.nome, 120), cidade = clean(body.cidade, 80);
+    const whatsapp = clean(body.whatsapp, 20).replace(/[^\d+()\- ]/g, '');
+    const email = clean(body.email, 160).toLowerCase();
+    const logo = body.logo === undefined ? undefined : logoValida(body.logo);
+    const site = siteValido(body.site);
+    const novaSenha = String(body.novaSenha || '');
+    if (nome.length < 3) return res.status(400).json({ ok: false, error: 'Informe seu nome ou o do estabelecimento.' });
+    if (cidade.length < 3) return res.status(400).json({ ok: false, error: 'Informe a cidade / bairro.' });
+    const tel = whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
+    if (tel.length !== 10 && tel.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
+    if (!emailValido(email)) return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: ele recebe os avisos e recupera sua senha.' });
+    if (logo === null) return res.status(400).json({ ok: false, error: 'A logomarca é grande demais ou não é imagem. Envie JPG, PNG ou WebP menor.' });
+    if (site === null) return res.status(400).json({ ok: false, error: 'Site inválido. Confira o endereço ou deixe em branco.' });
+    if (novaSenha && (novaSenha.length < 8 || novaSenha.length > 200)) return res.status(400).json({ ok: false, error: 'A nova senha precisa de pelo menos 8 caracteres.' });
+    const r = await query(
+      `UPDATE renata_anamnese_profissionais
+       SET nome = $1, cidade = $2, whatsapp = $3, email = $4, registro = $5,
+           sobre = $6, endereco = $7, instagram = $8, site = $9, servicos = $10,
+           logo = CASE WHEN $11::boolean THEN $12 ELSE logo END,
+           password_hash = CASE WHEN $13::boolean THEN $14 ELSE password_hash END,
+           updated_at = now()
+       WHERE id = $15
+       RETURNING ${CLIENTE_COLS}`,
+      [nome, cidade, whatsapp, email, clean(body.registro, 60) || null,
+       clean(body.sobre, 300) || null, clean(body.endereco, 300) || null,
+       instagramValido(body.instagram) || null, site || null,
+       clean(body.servicos, 1200) || null,
+       logo !== undefined, logo || null,
+       Boolean(novaSenha), novaSenha ? hashPassword(novaSenha) : null,
+       ctx.cliente.id],
+    );
+    if (!r || !r.rows.length) return res.status(503).json({ ok: false, error: 'Não foi possível salvar seus dados agora. Tente de novo.' });
+    const atualizado = r.rows[0] as ClienteRow;
+    return res.status(200).json({ ok: true, cliente: { ...clientePublico(atualizado), email: atualizado.email || '', servicosTexto: atualizado.servicos || '' } });
+  }
   if (body.action === 'add-appointment' || body.action === 'update-appointment') {
     if (rateLimited(req, 60, 15 * 60 * 1000, 'agenda')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
-    const auth = await adminOk(req);
-    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da profissional.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const clienteId = clienteIdDoContexto(ctx);
     if (body.action === 'update-appointment') {
       const status = clean(body.status, 20);
       if (!['agendado', 'confirmado', 'cancelado', 'realizado'].includes(status)) return res.status(400).json({ ok: false, error: 'Situação inválida.' });
       const r = await query(
-        'UPDATE renata_anamnese_agenda SET status = $1, updated_at = now() WHERE id = $2 RETURNING id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em, segmento',
-        [status, clean(body.id, 80)],
+        clienteId
+          ? 'UPDATE renata_anamnese_agenda SET status = $1, updated_at = now() WHERE id = $2 AND cliente_id = $3 RETURNING id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id'
+          : 'UPDATE renata_anamnese_agenda SET status = $1, updated_at = now() WHERE id = $2 AND cliente_id IS NULL RETURNING id, nome, whatsapp, email, servico, data_hora, duracao_min, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id',
+        clienteId ? [status, clean(body.id, 80), clienteId] : [status, clean(body.id, 80)],
       );
       if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível atualizar agora. Tente de novo.' });
       if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Agendamento não encontrado.' });
       let confirmacao = { whatsapp: false, email: false };
       if (status === 'confirmado' && !r.rows[0].confirmacao_enviada_em) {
-        confirmacao = await avisarCliente(r.rows[0] as AgendaRow, 'confirmacao');
+        const linhaAtualizada = ctx.kind === 'cliente'
+          ? agendaRowDoCliente(r.rows[0] as AgendaRow, ctx.cliente)
+          : r.rows[0] as AgendaRow;
+        confirmacao = await avisarCliente(linhaAtualizada, 'confirmacao');
         if (confirmacao.whatsapp || confirmacao.email) {
           await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [r.rows[0].id]);
         }
@@ -747,31 +1098,38 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
     if (!servico) return res.status(400).json({ ok: false, error: 'Informe o serviço.' });
     if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Informe data e hora válidas.' });
-    const segmento = segmentoValido(body.segmento);
+    const segmento = ctx.kind === 'cliente' ? segmentoDoCliente(ctx.cliente.especialidade) : segmentoValido(body.segmento);
     const fichaId = segmento === 'beleza' ? null : clean(body.fichaId, 80) || null;
     if (fichaId) {
-      const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
+      const existe = await fichaDoContexto(fichaId, ctx);
       if (!existe || !existe.rows.length) return res.status(404).json({ ok: false, error: 'Ficha da cliente não encontrada.' });
     }
     const conflito = await query(
-      `SELECT id FROM renata_anamnese_agenda
-       WHERE COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado')
-         AND data_hora < $1::timestamptz + ($2::int * interval '1 minute')
-         AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
-       LIMIT 1`,
-      [quando.toISOString(), duracao, segmento],
+      clienteId
+        ? `SELECT id FROM renata_anamnese_agenda
+           WHERE cliente_id = $3 AND status IN ('solicitado','agendado','confirmado')
+             AND data_hora < $1::timestamptz + ($2::int * interval '1 minute')
+             AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
+           LIMIT 1`
+        : `SELECT id FROM renata_anamnese_agenda
+           WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $3 AND status IN ('solicitado','agendado','confirmado')
+             AND data_hora < $1::timestamptz + ($2::int * interval '1 minute')
+             AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
+           LIMIT 1`,
+      [quando.toISOString(), duracao, clienteId || segmento],
     );
     if (conflito && conflito.rows.length) return res.status(409).json({ ok: false, error: 'Já existe atendimento nesse horário. Escolha outro horário ou cancele o anterior.' });
     const email = clean(body.email, 160).toLowerCase();
     if (email && !emailValido(email)) return res.status(400).json({ ok: false, error: 'E-mail da cliente inválido. Confira ou deixe em branco.' });
     const id = crypto.randomUUID();
     const r = await query(
-      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'confirmado',$10)`,
-      [id, fichaId, nome, whatsapp, email || null, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null, segmento],
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento, cliente_id)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,'confirmado',$10,$11)`,
+      [id, fichaId, nome, whatsapp, email || null, servico, quando.toISOString(), duracao, clean(body.observacoes, 500) || null, segmento, clienteId],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
-    const linhaManual: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento };
+    const linhaBase: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: duracao, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento, cliente_id: clienteId };
+    const linhaManual = ctx.kind === 'cliente' ? agendaRowDoCliente(linhaBase, ctx.cliente) : linhaBase;
     const confirmacao = await avisarCliente(linhaManual, 'confirmacao');
     const avisoProfissional = await avisarProfissional(linhaManual, 'profissional');
     if (confirmacao.whatsapp || confirmacao.email) {
@@ -784,17 +1142,44 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (clean(body.website)) return res.status(400).json({ ok: false, error: 'Envio recusado.' });
     const nome = clean(body.nome, 120), especialidade = clean(body.especialidade, 30), cidade = clean(body.cidade, 80);
     const whatsapp = clean(body.whatsapp, 20).replace(/[^\d+()\- ]/g, '');
+    const slug = slugValido(body.slug);
+    const email = clean(body.email, 160).toLowerCase();
+    const senha = String(body.senha || '');
+    const logo = logoValida(body.logo);
+    const site = siteValido(body.site);
     if (nome.length < 3) return res.status(400).json({ ok: false, error: 'Informe seu nome ou o do estabelecimento.' });
     if (especialidade !== 'estetica' && !SEGMENTOS[especialidade]) return res.status(400).json({ ok: false, error: 'Escolha a especialidade.' });
+    if (!slug) return res.status(400).json({ ok: false, error: 'Escolha seu endereço: só letras minúsculas, números e hífen, com pelo menos 3 letras. Ex.: sante.heniza.com/clinica-da-ana' });
     if (cidade.length < 3) return res.status(400).json({ ok: false, error: 'Informe a cidade / bairro.' });
     const tel = whatsapp.replace(/\D/g, '').replace(/^55(?=\d{10,11}$)/, '');
     if (tel.length !== 10 && tel.length !== 11) return res.status(400).json({ ok: false, error: 'Informe WhatsApp válido com DDD.' });
+    if (!emailValido(email)) return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: ele recebe os avisos e recupera sua senha. Ele não aparece no catálogo.' });
+    if (senha.length < 8 || senha.length > 200) return res.status(400).json({ ok: false, error: 'Crie uma senha com pelo menos 8 caracteres.' });
+    if (logo === null) return res.status(400).json({ ok: false, error: 'A logomarca é grande demais ou não é imagem. Envie JPG, PNG ou WebP menor.' });
+    if (site === null) return res.status(400).json({ ok: false, error: 'Site inválido. Confira o endereço ou deixe em branco.' });
     if (body.consentimento !== true) return res.status(400).json({ ok: false, error: 'Marque a autorização para aparecer no catálogo.' });
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
-    const r = await query('INSERT INTO renata_anamnese_profissionais (id, nome, especialidade, cidade, whatsapp, email, registro, sobre) VALUES ($1,$2,$3,$4,$5,$6,$7,$8)',
-      [crypto.randomUUID(), nome, especialidade, cidade, whatsapp, clean(body.email, 120) || null, clean(body.registro, 60) || null, clean(body.sobre, 300) || null]);
-    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível cadastrar agora. Tente de novo.' });
-    return res.status(201).json({ ok: true });
+    const existente = await getClienteBySlug(slug);
+    if (existente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (existente) return res.status(409).json({ ok: false, error: `O endereço sante.heniza.com/${slug} já está em uso. Escolha outro nome para o endereço.` });
+    const id = crypto.randomUUID();
+    const r = await query(
+      `INSERT INTO renata_anamnese_profissionais
+       (id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       RETURNING ${CLIENTE_COLS}`,
+      [id, nome, especialidade, cidade, whatsapp, email, clean(body.registro, 60) || null,
+       clean(body.sobre, 300) || null, slug, logo || null, clean(body.endereco, 300) || null,
+       instagramValido(body.instagram) || null, site || null, clean(body.servicos, 1200) || null,
+       hashPassword(senha)],
+    );
+    if (!r || !r.rows.length) {
+      const corrida = await getClienteBySlug(slug);
+      if (corrida) return res.status(409).json({ ok: false, error: `O endereço sante.heniza.com/${slug} já está em uso. Escolha outro nome para o endereço.` });
+      return res.status(503).json({ ok: false, error: 'Não foi possível cadastrar agora. Tente de novo.' });
+    }
+    const cliente = r.rows[0] as ClienteRow;
+    return res.status(201).json({ ok: true, cliente: clientePublico(cliente), url: `https://sante.heniza.com/${slug}` });
   }
   if (body.action === 'request-appointment') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'pedido-agenda')) return res.status(429).json({ ok: false, error: 'Muitos pedidos seguidos deste aparelho. Aguarde alguns minutos e tente de novo.' });
@@ -807,34 +1192,51 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const quando = new Date(clean(body.dataHora, 40));
     if (nome.length < 3 || /\d/.test(nome)) return res.status(400).json({ ok: false, error: 'Informe seu nome.' });
     if (telDigitos.length !== 10 && telDigitos.length !== 11) return res.status(400).json({ ok: false, error: 'Informe seu WhatsApp válido com DDD.' });
-    const segmento = segmentoValido(body.segmento);
-    if (!servicosDoSegmento(segmento).includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
+    if (body.cliente && !slugValido(body.cliente)) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+    const slug = slugValido(body.cliente);
+    let cliente: ClienteRow | null = null;
+    if (slug) {
+      const achado = await getClienteBySlug(slug);
+      if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+      cliente = achado;
+    }
+    const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(body.segmento);
+    const servicosAceitos = cliente ? servicosDoCliente(cliente) : servicosDoSegmento(segmento);
+    if (!servicosAceitos.includes(servico)) return res.status(400).json({ ok: false, error: 'Escolha o serviço.' });
     if (Number.isNaN(quando.getTime())) return res.status(400).json({ ok: false, error: 'Escolha um horário livre.' });
     if (quando.getTime() <= Date.now()) return res.status(400).json({ ok: false, error: 'Esse horário já passou. Escolha outro.' });
     if (quando.getTime() > Date.now() + 60 * 24 * 60 * 60 * 1000) return res.status(400).json({ ok: false, error: 'Escolha uma data dentro dos próximos 60 dias.' });
     const sp = partesSP(quando);
     if (sp.diaSemana === 'Sun' || sp.minuto !== 0 || sp.hora < 8 || sp.hora > 18) return res.status(400).json({ ok: false, error: 'Horários de segunda a sábado, das 8h às 18h. Escolha um horário livre.' });
     const conflito = await query(
-      `SELECT id FROM renata_anamnese_agenda
-       WHERE COALESCE(segmento,'sante') = $2 AND status IN ('solicitado','agendado','confirmado')
-         AND data_hora < $1::timestamptz + interval '60 minutes'
-         AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
-       LIMIT 1`,
-      [quando.toISOString(), segmento],
+      cliente
+        ? `SELECT id FROM renata_anamnese_agenda
+           WHERE cliente_id = $2 AND status IN ('solicitado','agendado','confirmado')
+             AND data_hora < $1::timestamptz + interval '60 minutes'
+             AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
+           LIMIT 1`
+        : `SELECT id FROM renata_anamnese_agenda
+           WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $2 AND status IN ('solicitado','agendado','confirmado')
+             AND data_hora < $1::timestamptz + interval '60 minutes'
+             AND $1::timestamptz < data_hora + (duracao_min * interval '1 minute')
+           LIMIT 1`,
+      [quando.toISOString(), cliente ? cliente.id : segmento],
     );
     if (!conflito) return res.status(503).json({ ok: false, error: 'Não foi possível pedir agora. Tente de novo.' });
     if (conflito.rows.length) return res.status(409).json({ ok: false, error: 'Esse horário acabou de ser ocupado. Escolha outro horário livre.' });
     const email = clean(body.email, 160).toLowerCase();
     if (email && !emailValido(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido. Confira ou deixe em branco.' });
     const id = crypto.randomUUID();
-    const obs = ((segmento === 'beleza' ? 'Agenda Beleza: agendado pela cliente pelo link, agendado automaticamente. ' : 'Agendado pela cliente pelo site, agendado automaticamente. ') + clean(body.observacoes, 400)).trim();
+    const obs = ((segmento === 'beleza' && !cliente ? 'Agenda Beleza: agendado pela cliente pelo link, agendado automaticamente. ' : 'Agendado pela cliente pelo site, agendado automaticamente. ') + clean(body.observacoes, 400)).trim();
     const r = await query(
-      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento)
-       VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado',$8)`,
-      [id, nome, whatsapp, email || null, servico, quando.toISOString(), obs, segmento],
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento, cliente_id)
+       VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado',$8,$9)`,
+      [id, nome, whatsapp, email || null, servico, quando.toISOString(), obs, segmento, cliente?.id || null],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
-    const linha: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: 60, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento };
+    const linhaBase: AgendaRow = { id, nome, whatsapp, email: email || null, servico, data_hora: quando.toISOString(), duracao_min: 60, status: 'confirmado', confirmacao_enviada_em: null, lembrete_enviado_em: null, segmento, cliente_id: cliente?.id || null };
+    const linha = cliente ? agendaRowDoCliente(linhaBase, cliente) : linhaBase;
     const confirmacao = await avisarCliente(linha, 'confirmacao');
     if (confirmacao.whatsapp || confirmacao.email) {
       await query('UPDATE renata_anamnese_agenda SET confirmacao_enviada_em = now(), updated_at = now() WHERE id = $1', [id]);
@@ -846,28 +1248,32 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
   if (body.action === 'save-plan') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
-    const auth = await adminOk(req);
-    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da profissional.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const raw = (body.plano || {}) as Record<string, unknown>;
     const plano = Object.fromEntries(['procedimento', 'regioes', 'frequencia', 'objetivo', 'cuidados'].map((k) => [k, clean(raw[k], 1500)]));
-    const r = await query('UPDATE renata_anamnese SET plano = $1::jsonb WHERE id = $2 RETURNING id', [JSON.stringify(plano), clean(body.fichaId, 80)]);
+    const clienteId = clienteIdDoContexto(ctx);
+    const r = await query(
+      clienteId
+        ? 'UPDATE renata_anamnese SET plano = $1::jsonb WHERE id = $2 AND cliente_id = $3 RETURNING id'
+        : 'UPDATE renata_anamnese SET plano = $1::jsonb WHERE id = $2 AND cliente_id IS NULL RETURNING id',
+      clienteId ? [JSON.stringify(plano), clean(body.fichaId, 80), clienteId] : [JSON.stringify(plano), clean(body.fichaId, 80)],
+    );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo.' });
     if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
     return res.status(200).json({ ok: true });
   }
   if (body.action === 'add-session') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'sessao')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
-    const auth = await adminOk(req);
-    if (auth === 'db') return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-    if (auth !== 'ok') return res.status(401).json({ ok: false, error: 'Senha incorreta. Entre de novo na área da Renata.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const fichaId = clean(body.fichaId, 80);
     const tipo = body.tipo === 'intercorrencia' || body.tipo === 'avaliacao' ? body.tipo : 'sessao';
     const mapa = tipo === 'avaliacao' ? JSON.stringify(cleanObj(body.mapa) || {}) : null;
     if (mapa && mapa.length > 20_000) return res.status(400).json({ ok: false, error: 'Avaliação grande demais. Encurte as observações.' });
-    const existe = await query('SELECT id FROM renata_anamnese WHERE id = $1', [fichaId]);
+    const existe = await fichaDoContexto(fichaId, ctx);
     if (!existe || !existe.rows.length) return res.status(404).json({ ok: false, error: 'Ficha não encontrada.' });
     const r = await query(
       `INSERT INTO renata_anamnese_sessoes (id, ficha_id, tipo, data_sessao, dias_po, avaliacao, procedimento, resposta, intercorrencia, conduta, orientacoes, observacoes, medidas, mapa)
@@ -934,31 +1340,59 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     return res.status(400).json({ ok: false, error: 'Fotos demais para um envio. Remova algumas fotos (elas são opcionais) e tente de novo.' });
   }
 
+  if (!(await ensureSchema())) {
+    return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora (banco indisponível). Tente de novo em alguns minutos ou avise a profissional.' });
+  }
+  if (body.cliente && !slugValido(body.cliente)) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
+  const slugFicha = slugValido(body.cliente);
+  let clienteFicha: ClienteRow | null = null;
+  if (slugFicha) {
+    const achado = await getClienteBySlug(slugFicha);
+    if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+    clienteFicha = achado;
+    if (clienteFicha.especialidade === 'beleza') {
+      return res.status(400).json({ ok: false, error: 'Este endereço é só de agenda (beleza), sem ficha de anamnese.' });
+    }
+    const trilha = clean((body.profissao as Record<string, unknown> | undefined)?.trilha, 80);
+    if (clienteFicha.especialidade === 'estetica' && trilha) {
+      return res.status(400).json({ ok: false, error: 'Ficha não confere com a especialidade deste endereço.' });
+    }
+    if (clienteFicha.especialidade !== 'estetica' && trilha !== SEGMENTOS[clienteFicha.especialidade]?.titulo) {
+      return res.status(400).json({ ok: false, error: 'Ficha não confere com a especialidade deste endereço.' });
+    }
+  }
   const payload = cleanObj({
     dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos, criolipolise: body.criolipolise, contrato: body.contrato, profissao: body.profissao,
     posOperatorio: body.posOperatorio, consentimento: true, veracidade: true,
     assinadoEm: new Date().toISOString(),
   }) as Record<string, unknown>;
-
-  if (!(await ensureSchema())) {
-    return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora (banco indisponível). Tente de novo em alguns minutos ou avise a profissional.' });
+  if (clienteFicha) {
+    payload.cliente = { slug: clienteFicha.slug, nome: clienteFicha.nome, especialidade: clienteFicha.especialidade };
   }
+
   const id = crypto.randomUUID();
-  const protocol = 'RF-' + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
+  const protocol = (clienteFicha ? 'HS-' : 'RF-') + new Date().toISOString().slice(0, 10).replace(/-/g, '') + '-' + crypto.randomBytes(3).toString('hex').toUpperCase();
   const integrity = crypto.createHash('sha256').update(JSON.stringify(payload) + signature + autorizacao + JSON.stringify(fotos)).digest('hex');
   const r = await query(
-    'INSERT INTO renata_anamnese (id, protocol, nome, whatsapp, payload, signature, integrity_hash, autorizacao, fotos) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::jsonb)',
-    [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity, autorizacao || null, JSON.stringify(fotos)],
+    'INSERT INTO renata_anamnese (id, protocol, nome, whatsapp, payload, signature, integrity_hash, autorizacao, fotos, cliente_id) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::jsonb,$10)',
+    [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity, autorizacao || null, JSON.stringify(fotos), clienteFicha?.id || null],
   );
   if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo em alguns minutos.' });
   // aviso à profissional, sem dados de saúde; falha no e-mail não desfaz a ficha
   const trilhaProf = clean((body.profissao as Record<string, unknown> | undefined)?.trilha, 80);
-  const marcaFicha = trilhaProf ? `HENIZA ${trilhaProf}` : 'Estética Renata Frenhan';
-  await sendEmail(
-    trilhaProf ? `Nova ficha ${marcaFicha} preenchida` : 'Nova ficha de anamnese preenchida',
-    `Uma nova ficha foi preenchida.\n\nCliente: ${nome}\nProtocolo: ${protocol}\n\nPara ver: https://anamnese.heniza.com/?renata=1\n\n${marcaFicha}`,
-    marcaFicha,
-  );
+  const marcaFicha = clienteFicha ? clienteFicha.nome : trilhaProf ? `HENIZA ${trilhaProf}` : 'Estética Renata Frenhan';
+  const linkFicha = clienteFicha ? `https://sante.heniza.com/${clienteFicha.slug}?area=1` : 'https://anamnese.heniza.com/?renata=1';
+  const textoFicha = `Uma nova ficha foi preenchida.\n\nCliente: ${nome}\nProtocolo: ${protocol}\n\nPara ver: ${linkFicha}\n\n${marcaFicha}`;
+  if (clienteFicha?.email && emailValido(clienteFicha.email)) {
+    await sendEmailTo(clienteFicha.email, 'Nova ficha de anamnese preenchida', textoFicha, marcaFicha);
+  } else if (!clienteFicha) {
+    await sendEmail(
+      trilhaProf ? `Nova ficha ${marcaFicha} preenchida` : 'Nova ficha de anamnese preenchida',
+      textoFicha,
+      marcaFicha,
+    );
+  }
   return res.status(201).json({ ok: true, protocol, nome });
 }
 
