@@ -54,7 +54,7 @@ async function getAdmin(): Promise<AdminRow | null | undefined> {
   if (!r) return undefined;
   return (r.rows[0] as AdminRow) || null;
 }
-async function sendEmailTo(to: string, subject: string, text: string): Promise<boolean> {
+async function sendEmailTo(to: string, subject: string, text: string, marca = 'HENIZA Santé'): Promise<boolean> {
   const key = process.env.RESEND_API_KEY;
   if (!key || !to) return false;
   try {
@@ -62,7 +62,7 @@ async function sendEmailTo(to: string, subject: string, text: string): Promise<b
       method: 'POST',
       headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
       body: JSON.stringify({
-        from: process.env.ANAMNESE_FROM_EMAIL || 'Estética Renata Frenhan <contato@heniza.com>',
+        from: process.env.ANAMNESE_FROM_EMAIL || `${marca} <contato@heniza.com>`,
         reply_to: 'contato@heniza.com',
         to: [to],
         subject,
@@ -74,8 +74,15 @@ async function sendEmailTo(to: string, subject: string, text: string): Promise<b
     return false;
   }
 }
-function sendEmail(subject: string, text: string): Promise<boolean> {
-  return sendEmailTo(RENATA_EMAIL, subject, text);
+function sendEmail(subject: string, text: string, marca = 'Estética Renata Frenhan'): Promise<boolean> {
+  return sendEmailTo(RENATA_EMAIL, subject, text, marca);
+}
+// Marca por segmento: 'sante' é a agenda da Renata (cliente da HENIZA);
+// beleza e as outras profissões são HENIZA Santé, sem marca/contato dela.
+function marcaDoSegmento(segmento?: string | null): string {
+  if (!segmento || segmento === 'sante') return 'Estética Renata Frenhan';
+  if (segmento === 'beleza') return 'Agenda Beleza HENIZA';
+  return `HENIZA ${SEGMENTOS[segmento]?.titulo || 'Santé'}`;
 }
 
 // --- Agenda automática (Santé Clínica) ---
@@ -146,15 +153,15 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
   );
   let email = false;
   if (!whatsapp && a.email && emailValido(a.email)) {
-    const beleza = a.segmento === 'beleza';
-    const marca = beleza ? 'Agenda Beleza HENIZA' : 'Estética Renata Frenhan';
-    const remarcar = beleza ? 'Se precisar remarcar, avise o estabelecimento pelo WhatsApp.' : 'Se precisar remarcar, avise no WhatsApp (12) 99668-9801.';
+    const marca = marcaDoSegmento(a.segmento);
+    const remarcar = (!a.segmento || a.segmento === 'sante') ? 'Se precisar remarcar, avise no WhatsApp (12) 99668-9801.' : 'Se precisar remarcar, avise o profissional pelo WhatsApp.';
     email = await sendEmailTo(
       a.email,
       tipo === 'confirmacao' ? `Horário agendado — ${marca}` : `Lembrete do seu horário — ${marca}`,
       tipo === 'confirmacao'
         ? `Olá, ${primeiro}!\n\nSeu horário está agendado: ${a.servico}, ${q.completo}.\n\nNão precisa confirmar nada, é só comparecer. ${remarcar}\n\n${marca}`
         : `Olá, ${primeiro}!\n\nLembrete: seu atendimento de ${a.servico} é ${q.completo}.\n\n${remarcar}\n\n${marca}`,
+      marca,
     );
   }
   return { whatsapp, email };
@@ -164,14 +171,15 @@ async function avisarCliente(a: AgendaRow, tipo: 'confirmacao' | 'lembrete'): Pr
 async function avisarProfissional(a: AgendaRow, origem: 'cliente' | 'profissional'): Promise<boolean> {
   const q = quandoTexto(a.data_hora);
   const beleza = a.segmento === 'beleza';
-  const marca = beleza ? 'Agenda Beleza HENIZA' : 'Estética Renata Frenhan';
+  const marca = marcaDoSegmento(a.segmento);
   const link = beleza ? 'https://anamnese.heniza.com/?renata=1&beleza=1' : 'https://anamnese.heniza.com/?renata=1';
   const abertura = origem === 'cliente'
     ? 'Uma cliente agendou um horário livre pelo link. Já está agendado na sua agenda, sem precisar confirmar nada.'
     : 'Horário agendado na sua agenda. Já está registrado, sem precisar confirmar nada.';
   return sendEmail(
-    beleza ? 'Agenda Beleza: novo horário agendado' : 'Novo horário agendado na agenda',
+    beleza ? 'Agenda Beleza: novo horário agendado' : (!a.segmento || a.segmento === 'sante' ? 'Novo horário agendado na agenda' : `${marca}: novo horário agendado`),
     `Olá!\n\n${abertura}\n\nCliente: ${a.nome}\nWhatsApp da cliente: ${a.whatsapp}${a.email ? `\nE-mail da cliente: ${a.email}` : ''}\nServiço: ${a.servico}\nQuando: ${q.completo} (${a.duracao_min} min)\n\nA cliente também recebeu o aviso de agendado dela. Para ver ou cancelar: ${link}\n\n${marca}`,
+    marca,
   );
 }
 async function enviarLembretes(): Promise<{ enviados: number; semCanal: number; falhas: number }> {
@@ -944,9 +952,12 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   );
   if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo em alguns minutos.' });
   // aviso à profissional, sem dados de saúde; falha no e-mail não desfaz a ficha
+  const trilhaProf = clean((body.profissao as Record<string, unknown> | undefined)?.trilha, 80);
+  const marcaFicha = trilhaProf ? `HENIZA ${trilhaProf}` : 'Estética Renata Frenhan';
   await sendEmail(
-    'Nova ficha de anamnese preenchida',
-    `Uma nova ficha foi preenchida.\n\nCliente: ${nome}\nProtocolo: ${protocol}\n\nPara ver: https://anamnese.heniza.com/?renata=1\n\nEstética Renata Frenhan`,
+    trilhaProf ? `Nova ficha ${marcaFicha} preenchida` : 'Nova ficha de anamnese preenchida',
+    `Uma nova ficha foi preenchida.\n\nCliente: ${nome}\nProtocolo: ${protocol}\n\nPara ver: https://anamnese.heniza.com/?renata=1\n\n${marcaFicha}`,
+    marcaFicha,
   );
   return res.status(201).json({ ok: true, protocol, nome });
 }
