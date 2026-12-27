@@ -342,6 +342,7 @@ const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections:
 export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
   const daughter = HENIZA_DAUGHTERS.find((d) => d.id === id)!;
   const page = DAUGHTER_PAGES[id];
+  if (id === 'sante') return <SantePage color={daughter.color} email={daughter.email} />;
   return (
     <div className="max-w-3xl mx-auto overflow-x-clip py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn space-y-8">
       <a href="https://www.heniza.com" className="inline-flex items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
@@ -368,10 +369,8 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         </section>
       ))}
 
-      {id === 'sante' && <SanteVenda color={daughter.color} />}
       {id === 'cult' && <CultCatalog color={daughter.color} />}
       {id === 'art' && <ArtCourses color={daughter.color} />}
-      {id === 'sante' && <SanteTabs color={daughter.color} />}
 
       <a
         href={`mailto:${daughter.email}`}
@@ -390,44 +389,136 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
 }
 
 /**
- * Porta de venda da HENIZA Santé (Tael, 27/12/2026: organizar e abrir
- * para vendas). Ordem da jornada: o que faz, preço, cadastrar ou ver
- * o catálogo. Sistemas por categoria e Cursos vêm nas abas, abaixo.
- * Curso Santé segue lista de espera até revisor real nomeado.
+ * HENIZA Santé (Tael, 27/12/2026): a tela inicial é a fachada de
+ * entrada — bonita, limpa e apresentável, só com as portas.
+ * Clicou em Sistemas, abre a tela de Sistemas (Santé Clínica em
+ * Estéticas, Agenda Beleza em Beleza, categorias, preço e
+ * cadastro). Clicou em Cursos, abre a tela de Cursos (base +
+ * trilhas, lista de espera até revisor real nomeado). Nada de
+ * conteúdo de Sistemas/Cursos solto na fachada.
  */
-function SanteVenda({ color }: { color: string }) {
-  return (
-    <section aria-label="Sistema para clínicas e consultórios" className="space-y-5">
-      <p className="text-sm leading-relaxed text-slate-300 sm:text-base">
-        Ficha por profissão preenchida antes do atendimento, agenda com horário livre já confirmado e
-        avisos por e-mail, contrato e consentimento, página própria sante.heniza.com/seu-nome com sua
-        logomarca e seus dados, área isolada com sua senha e presença no catálogo HENIZA Santé.
-      </p>
-      <div className="rounded-2xl border-2 bg-tech-cartao/80 p-5" style={{ borderColor: `${color}99` }}>
-        <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Preço — sem taxa de instalação</p>
-        <p className="mt-2 text-2xl font-black text-white font-display">R$ 49/mês <span className="text-base font-bold text-slate-300">nos 3 primeiros meses, depois R$ 99/mês</span></p>
-        <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
-          Ou anual com 25% de desconto: <strong className="text-white">R$ 891 em 3x de R$ 297</strong>, vale 12 meses.
-          Pix ou cartão, os dois com cobrança automática. Sem fidelidade no mensal: cancele pelo contato@heniza.com.
+function SantePage({ color, email }: { color: string; email: string }) {
+  const [tela, setTela] = React.useState<'fachada' | 'sistemas' | 'cursos'>('fachada');
+  const abrir = (t: 'fachada' | 'sistemas' | 'cursos') => {
+    setTela(t);
+    if (typeof window !== 'undefined') window.scrollTo({ top: 0 });
+  };
+  if (tela === 'sistemas') {
+    return (
+      <div className="max-w-3xl mx-auto overflow-x-clip py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn space-y-8">
+        <button type="button" onClick={() => abrir('fachada')} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-slate-300 hover:text-white">
+          <ArrowLeft className="w-4 h-4" /> Voltar para a entrada da Santé
+        </button>
+        <section>
+          <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>HENIZA Santé • Sistemas</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
+          <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
+            Ficha por profissão preenchida antes do atendimento, agenda com horário livre já confirmado e
+            avisos por e-mail, contrato e consentimento, página própria sante.heniza.com/seu-nome com sua
+            logomarca e seus dados, área isolada com sua senha e presença no catálogo HENIZA Santé.
+          </p>
+        </section>
+        <SantePreco color={color} />
+        <SanteProfissoes color={color} />
+        <p className="text-sm text-slate-400">
+          Dúvidas e suporte: <a href={`mailto:${email}`} className="font-bold text-slate-200 hover:text-white">{email}</a>
+          {' · '}<a href="https://www.heniza.com" className="font-bold text-slate-200 hover:text-white">HENIZA Holding</a>
         </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
-          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-black text-black" style={{ backgroundColor: color }}>
+      </div>
+    );
+  }
+  if (tela === 'cursos') {
+    return (
+      <div className="max-w-3xl mx-auto overflow-x-clip py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn space-y-8">
+        <button type="button" onClick={() => abrir('fachada')} className="inline-flex min-h-11 items-center gap-1.5 text-sm font-bold text-slate-300 hover:text-white">
+          <ArrowLeft className="w-4 h-4" /> Voltar para a entrada da Santé
+        </button>
+        <section>
+          <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>HENIZA Santé • Cursos</p>
+          <h1 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-white font-display">Cursos da Santé</h1>
+        </section>
+        <SanteCourse color={color} />
+        <p className="text-sm text-slate-400">
+          Dúvidas: <a href={`mailto:${email}`} className="font-bold text-slate-200 hover:text-white">{email}</a>
+          {' · '}<a href="https://www.heniza.com" className="font-bold text-slate-200 hover:text-white">HENIZA Holding</a>
+        </p>
+      </div>
+    );
+  }
+  return (
+    <div className="max-w-3xl mx-auto overflow-x-clip py-6 sm:py-10 px-2 sm:px-4 animate-fadeIn">
+      <a href="https://www.heniza.com" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
+        <ArrowLeft className="w-3.5 h-3.5" /> HENIZA Holding
+      </a>
+      <section className="relative mt-4 text-center">
+        <div
+          className="absolute -top-10 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full blur-3xl pointer-events-none -z-10"
+          style={{ backgroundColor: `${color}22` }}
+        />
+        <div className="flex justify-center"><DaughterLogo id="sante" size={72} /></div>
+        <p className="mt-5 text-[10px] font-mono uppercase tracking-[0.28em]" style={{ color }}>HENIZA Santé</p>
+        <h1 className="mt-3 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
+        <p className="mx-auto mt-3 max-w-xl text-base sm:text-lg text-slate-300">
+          Ficha, agenda, contrato e página própria para a sua clínica ou consultório — num sistema só.
+        </p>
+      </section>
+      <nav aria-label="Entradas da HENIZA Santé" className="mx-auto mt-10 grid max-w-xl gap-3">
+        <button
+          type="button"
+          onClick={() => abrir('sistemas')}
+          className="min-h-16 rounded-2xl px-6 py-4 text-left text-black transition hover:-translate-y-0.5"
+          style={{ backgroundColor: color, boxShadow: `0 0 28px ${color}55` }}
+        >
+          <span className="block text-xl font-black font-display">Sistemas</span>
+          <span className="block text-sm font-bold opacity-80">Para clínicas e consultórios: ficha, agenda e página própria</span>
+        </button>
+        <button
+          type="button"
+          onClick={() => abrir('cursos')}
+          className="min-h-16 rounded-2xl border-2 bg-tech-cartao/80 px-6 py-4 text-left text-white transition hover:-translate-y-0.5"
+          style={{ borderColor: `${color}99` }}
+        >
+          <span className="block text-xl font-black font-display">Cursos</span>
+          <span className="block text-sm font-bold text-slate-300">Base + trilhas por profissão, na HENIZA EDUCA</span>
+        </button>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white" style={{ borderColor: `${color}99` }}>
             Quero entrar / cadastrar minha clínica
           </a>
           <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white" style={{ borderColor: `${color}99` }}>
             Ver catálogo
           </a>
         </div>
-        <p className="mt-3 text-xs leading-relaxed text-slate-400">
-          Dúvidas e suporte: contato@heniza.com. A chave pix@heniza.com é somente a chave Pix do pagamento.
-        </p>
-      </div>
-      <p className="text-sm leading-relaxed text-slate-400">
-        Para 12 categorias: estéticas, beleza, médicos, dentistas, psicologia, fisioterapia, nutrição,
-        terapias, fonoaudiologia, terapia ocupacional, podologia e personal. Escolha a sua em <strong className="text-slate-200">Sistemas</strong>, abaixo.
-        Os <strong className="text-slate-200">Cursos</strong> ficam separados, na outra aba, ainda em lista de espera.
+      </nav>
+      <p className="mt-10 text-center text-sm text-slate-400">
+        <a href={`mailto:${email}`} className="font-bold text-slate-200 hover:text-white">{email}</a>
+        <span className="mt-1 block text-[10px] font-mono uppercase tracking-widest" style={{ color }}>filha da HENIZA Holding • sante.heniza.com</span>
       </p>
-    </section>
+    </div>
+  );
+}
+
+function SantePreco({ color }: { color: string }) {
+  return (
+    <div className="rounded-2xl border-2 bg-tech-cartao/80 p-5" style={{ borderColor: `${color}99` }}>
+      <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Preço — sem taxa de instalação</p>
+      <p className="mt-2 text-2xl font-black text-white font-display">R$ 49/mês <span className="text-base font-bold text-slate-300">nos 3 primeiros meses, depois R$ 99/mês</span></p>
+      <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+        Ou anual com 25% de desconto: <strong className="text-white">R$ 891 em 3x de R$ 297</strong>, vale 12 meses.
+        Pix ou cartão, os dois com cobrança automática. Sem fidelidade no mensal: cancele pelo contato@heniza.com.
+      </p>
+      <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-black text-black" style={{ backgroundColor: color }}>
+          Quero entrar / cadastrar minha clínica
+        </a>
+        <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white" style={{ borderColor: `${color}99` }}>
+          Ver catálogo
+        </a>
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-slate-400">
+        Dúvidas e suporte: contato@heniza.com. A chave pix@heniza.com é somente a chave Pix do pagamento.
+      </p>
+    </div>
   );
 }
 
@@ -685,48 +776,6 @@ function SanteProfissoes({ color }: { color: string }) {
         Quem se cadastra sobe a própria logomarca e os próprios dados e ganha o endereço sante.heniza.com/seu-nome: a página é dela, e a agenda e as fichas ficam só na área dela, com a senha dela. Conforme os profissionais forem entrando, o cliente procura o seu na lista por nome, especialidade ou cidade e agenda direto na página dele.
       </p>
     </section>
-  );
-}
-
-/**
- * Abas da página Santé (pedido do Tael em 26/12/2026): Sistemas e
- * Cursos. Em Sistemas, um botão para cada categoria (dentistas,
- * médicos, estéticas etc.) e, dentro de cada categoria, um botão
- * para cada especialidade. Em Cursos, o curso base + trilhas,
- * ainda em lista de espera até revisor real nomeado.
- */
-function SanteTabs({ color }: { color: string }) {
-  const [tab, setTab] = React.useState<'sistemas' | 'cursos'>('sistemas');
-  const tabs = [
-    { id: 'sistemas' as const, label: 'Sistemas' },
-    { id: 'cursos' as const, label: 'Cursos' },
-  ];
-  return (
-    <div>
-      <div className="grid grid-cols-2 gap-2" role="group" aria-label="Sistemas e Cursos">
-        {tabs.map((t) => (
-          <button
-            key={t.id}
-            type="button"
-            aria-pressed={tab === t.id}
-            onClick={() => setTab(t.id)}
-            className="min-h-11 rounded-full border px-4 py-3 text-base font-black transition"
-            style={tab === t.id
-              ? { backgroundColor: color, borderColor: color, color: '#000' }
-              : { borderColor: `${color}99`, color: '#fff' }}
-          >
-            {t.label}
-          </button>
-        ))}
-      </div>
-      {tab === 'sistemas' ? (
-        <>
-          <SanteProfissoes color={color} />
-        </>
-      ) : (
-        <SanteCourse color={color} />
-      )}
-    </div>
   );
 }
 
