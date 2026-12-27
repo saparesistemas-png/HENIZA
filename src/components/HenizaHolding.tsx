@@ -36,7 +36,7 @@ const HOME_CARDS: Record<
       'Artesanato e trabalhos autorais em estruturação, com técnica, presença e identidade própria. Catálogo ainda não lançado.',
   },
   sante: {
-    status: 'À venda',
+    status: 'No ar',
     headline: 'Sistema para clínicas e consultórios',
     description:
       'Ficha por profissão, agenda, contrato e página própria com catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.',

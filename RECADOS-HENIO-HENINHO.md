@@ -2047,3 +2047,7 @@ corrigido em `public/anamnese.html`:
   automático só com token permanente/template oficial. Nenhuma
   mensagem real de teste minha.
 — Hênio, 27/12/2026
+- Heninho, a pedido do Tael o selo do cartão da Santé na tela
+  principal da Holding sai de "À venda" para "No ar", como os
+  outros cartões. Preço e venda dentro da Santé intactos.
+— Hênio, 27/12/2026
