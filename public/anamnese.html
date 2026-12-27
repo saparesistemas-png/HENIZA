@@ -957,11 +957,12 @@ PROFISSOES.psicologia.consentimento='<p>Entendo que a psicoterapia é sigilosa, 
 PROFISSOES.fisioterapia.checks.push("Perda de controle da bexiga ou do intestino","Febre ou perda de peso sem explicação","Câncer atual ou anterior");
 PROFISSOES.fisioterapia.alertas={"Perda de controle da bexiga ou do intestino":"⚠️ Perda de controle da bexiga/intestino com dor nas costas ou dormência pode ser urgência: procure atendimento médico agora ou ligue 192 (SAMU)."};
 PROFISSOES.fisioterapia.consentimento='<p>Entendo que a fisioterapia pode causar dor muscular temporária e que devo avisar sobre cirurgia, fratura, marcapasso/implante, anticoagulante e gestação. Sem promessa de resultado ou prazo: a evolução depende da avaliação, da frequência e dos exercícios orientados. Sinal de alerta é encaminhado para avaliação médica.</p>';
-PROFISSOES.fonoaudiologia.checks.push("Perda de audição de repente","Dificuldade para engolir saliva");
+PROFISSOES.fonoaudiologia.checks.push("Perda de audição de repente","Dificuldade para engolir saliva","Refluxo ou azia frequente","Respira pela boca ou ronca muito");
 PROFISSOES.fonoaudiologia.textos.push("Se for criança: nome e telefone do responsável");
 PROFISSOES.fonoaudiologia.alertas={"Perda de audição de repente":"⚠️ Perda de audição de repente merece avaliação médica rápida (idealmente em até 72h): procure um serviço de saúde ou otorrino, sem esperar a sessão.","Engasgo ao comer ou beber":"⚠️ Engasgo frequente pode ser risco: avise o profissional antes de comer/beber na sessão; se houver falta de ar, ligue 192 (SAMU)."};
 PROFISSOES.fonoaudiologia.consentimento='<p>Entendo que a avaliação fonoaudiológica não substitui exame médico (como otorrino ou neurologista) e que posso ser encaminhado(a). Sem promessa de resultado ou prazo: a evolução depende da avaliação, da frequência e da prática orientada. Para criança, o responsável acompanha as orientações.</p>';
-PROFISSOES["terapia-ocupacional"].checks.push("Quedas recentes");
+PROFISSOES["terapia-ocupacional"].checks.push("Quedas recentes","Dificuldade para banho, vestir-se ou comer","Visão ou audição reduzida","Usa cadeira de rodas, andador ou bengala");
+PROFISSOES["terapia-ocupacional"].textos.push("Como é a casa (escadas, banheiro) e quem ajuda no dia a dia?");
 PROFISSOES["terapia-ocupacional"].textos.push("Se for menor de idade ou depender de cuidador: nome e telefone do responsável");
 PROFISSOES["terapia-ocupacional"].consentimento='<p>Entendo que a terapia ocupacional trabalha autonomia nas atividades do dia a dia, sem promessa de resultado ou prazo, e que posso ser encaminhado(a) para outro profissional se necessário. Devo avisar sobre dor, cirurgia/lesão recente e quedas.</p>';
 PROFISSOES.nutricao.checks.push("Cirurgia bariátrica anterior","Doença na tireoide");
@@ -1055,20 +1056,60 @@ function montarFicha(){
   // Saúde geral sem o bloco de estética (corporal/facial, protetor, produtos)
   // e sem perguntas que não servem para esta profissão.
   trecho(sub('Perguntas corporais'),sub('Medicamentos')).forEach(desligar);
-  ['cicloRegular','periodoMenstrual','anticoncepcional','filhos','queloide','intolerancia'].forEach(esconderPergunta);
-  if(FICHA.prof==='beleza'){
+  // Adequação por profissão (27/12/2026): cada ficha só pergunta o que é
+  // daquela profissão. O que é de estética ou de outra área sai da tela,
+  // fica desligado e não é enviado.
+  const prof=FICHA.prof,so=(...lista)=>lista.includes(prof);
+  esconderPergunta('motivoVisita');
+  if(prof==='beleza')['sexo','profissao','emergenciaNome','emergenciaTel','emergenciaParentesco'].forEach(esconderPergunta);
+  if(!so('medicos','fisioterapia','nutricao','personal')){const peso=document.querySelector('[name="peso"]');if(peso)desligar(peso.closest('div'));const alt=document.querySelector('[name="altura"]');if(alt)desligar(alt.closest('div'))}
+  if(!so('medicos','nutricao'))['cicloRegular','anticoncepcional'].forEach(esconderPergunta);
+  if(prof!=='medicos')esconderPergunta('periodoMenstrual');
+  if(!so('medicos','psicologia','nutricao'))esconderPergunta('filhos');
+  if(!so('medicos','odonto','fisioterapia','podologia'))esconderPergunta('queloide');
+  if(!so('medicos','nutricao'))esconderPergunta('intolerancia');
+  if(!so('medicos','odonto','fisioterapia','terapias','personal'))esconderPergunta('marcapasso');
+  if(!so('medicos','odonto','fisioterapia','terapias','podologia','personal','nutricao'))esconderPergunta('pressao');
+  if(so('beleza','terapia-ocupacional'))esconderPergunta('fuma');
+  if(prof==='beleza')esconderPergunta('alcool');
+  if(so('beleza','psicologia','fonoaudiologia','nutricao'))esconderPergunta('trombose');
+  if(prof==='fonoaudiologia')esconderPergunta('gravidez');
+  if(so('beleza','psicologia')){desligar(document.querySelector('[name="cirurgiasAnteriores"]').previousElementSibling);desligar(document.querySelector('[name="cirurgiasAnteriores"]'))}
+  if(so('psicologia','fonoaudiologia','nutricao','personal'))esconderPergunta('anticoagulante');
+  if(so('psicologia','fonoaudiologia','terapia-ocupacional','nutricao','personal'))esconderPergunta('antibiotico');
+  if(so('psicologia','fonoaudiologia','terapia-ocupacional','podologia'))esconderPergunta('corticoide');
+  if(!so('medicos','nutricao','personal','terapias'))trecho(sub('Suplementos'),sub('Alergias')).forEach(desligar);
+  if(!so('beleza','terapias','podologia')){esconderPergunta('alergiaCosmeticosTem');desligar(document.getElementById('alergiaCosmeticosBox'))}
+  if(so('psicologia','fonoaudiologia','nutricao','personal')){esconderPergunta('alergiaAdesivosTem');desligar(document.getElementById('alergiaAdesivosBox'))}
+  if(so('psicologia','nutricao','personal')){esconderPergunta('alergiaLatexTem');desligar(document.getElementById('alergiaLatexBox'))}
+  // Condições de saúde: só as que importam para aquela profissão.
+  const COND_OK={
+   odonto:['Diabetes','Cardiopatia','Nefropatia','Hepatopatia','Distúrbio tireoidiano','Asma','Anemia','Doença autoimune','Neoplasia','Imunossupressão','Transtorno depressivo','Epilepsia','Distúrbio gastrointestinal'],
+   psicologia:['Distúrbio tireoidiano','Alteração hormonal','Neoplasia','Transtorno depressivo','Epilepsia','Endometriose'],
+   fisioterapia:['Diabetes','Cardiopatia','Nefropatia','Hepatopatia','Distúrbio tireoidiano','Asma','Insuficiência venosa','Anemia','Doença autoimune','Neoplasia','Imunossupressão','Transtorno depressivo','Epilepsia'],
+   fonoaudiologia:['Diabetes','Cardiopatia','Distúrbio tireoidiano','Asma','Doença autoimune','Neoplasia','Transtorno depressivo','Epilepsia','Distúrbio gastrointestinal'],
+   'terapia-ocupacional':['Diabetes','Cardiopatia','Nefropatia','Distúrbio tireoidiano','Asma','Insuficiência venosa','Anemia','Doença autoimune','Neoplasia','Transtorno depressivo','Epilepsia'],
+   nutricao:['Diabetes','Cardiopatia','Nefropatia','Hepatopatia','Distúrbio tireoidiano','Alteração hormonal','Insuficiência venosa','Anemia','Doença autoimune','Neoplasia','Transtorno depressivo','Epilepsia','Endometriose','Distúrbio gastrointestinal'],
+   terapias:['Diabetes','Cardiopatia','Nefropatia','Hepatopatia','Asma','Insuficiência venosa','Anemia','Doença autoimune','Neoplasia','Imunossupressão','Transtorno depressivo','Epilepsia','Endometriose'],
+   podologia:['Diabetes','Cardiopatia','Nefropatia','Hepatopatia','Distúrbio tireoidiano','Insuficiência venosa','Doença autoimune','Neoplasia','Imunossupressão'],
+   personal:['Diabetes','Cardiopatia','Nefropatia','Distúrbio tireoidiano','Asma','Insuficiência venosa','Anemia','Neoplasia','Transtorno depressivo','Epilepsia','Endometriose']};
+  if(COND_OK[prof])document.querySelectorAll('#condicoes .cond').forEach(d=>{const v=d.querySelector('input[type=checkbox]')?.value||'';if(v!=='Nenhuma destas'&&!COND_OK[prof].some(p=>v.startsWith(p)))desligar(d)});
+  if(prof==='beleza'){
    const cond=document.getElementById('condicoes');
    trecho(cond.previousElementSibling.previousElementSibling,document.querySelector('[name="outrasCondicoes"]').nextElementSibling).forEach(desligar);
-   ['marcapasso','tratMedico','pressao','fuma','alcool','trombose','anticoagulante','antibiotico','corticoide','suplementos'].forEach(esconderPergunta);
-   desligar(document.querySelector('[name="cirurgiasAnteriores"]').previousElementSibling);desligar(document.querySelector('[name="cirurgiasAnteriores"]'));
+   ['tratMedico','anticoagulante','antibiotico','corticoide','suplementos'].forEach(esconderPergunta);
    trecho(sub('Medicamentos'),sub('Alergias')).forEach(desligar);
   }
-  if(['psicologia','fonoaudiologia','terapia-ocupacional','nutricao'].includes(FICHA.prof))['marcapasso'].forEach(esconderPergunta);
-  if(['psicologia','fonoaudiologia','terapia-ocupacional','beleza','personal'].includes(FICHA.prof)){const peso=document.querySelector('[name="peso"]');if(peso)desligar(peso.closest('div'));const alt=document.querySelector('[name="altura"]');if(alt)desligar(alt.closest('div'))}
-  fs.forEach(f=>{if(f.querySelector('.section-title')?.textContent.includes('Hábitos'))desligar(f)});
+  // Hábitos: só onde faz parte do atendimento, e só a parte da profissão.
+  const habitos=fs.find(f=>f.querySelector('.section-title')?.textContent.includes('Hábitos'));
+  if(so('psicologia','personal')){
+   ['intestinal','evacuacaoFrequencia'].forEach(esconderPergunta);
+   const grupos=document.getElementById('gruposAlimentares');desligar(grupos.previousElementSibling);desligar(grupos);
+   if(prof==='psicologia')['aguaDia','alimentacao','atividadeFisica'].forEach(esconderPergunta);
+  }else if(!so('nutricao','medicos'))desligar(habitos);
   const sec=document.getElementById('profissaoSec');sec.hidden=false;
   document.getElementById('profTitulo').textContent='Ficha '+P.nome+' — triagem e segurança';
-  document.getElementById('profHint').textContent='Preencha antes do atendimento: a ficha chega pronta e você só atende. Em desenvolvimento, sem promessa de resultado; quem avalia é o profissional da área.';
+  document.getElementById('profHint').textContent='Preencha antes do atendimento: a ficha chega pronta para o profissional conferir. Sem promessa de resultado; quem avalia é o profissional da área.';
   document.getElementById('profConteudo').innerHTML='<label>Marque o que tiver — o profissional confere antes de atender:</label><div class="checks">'+P.checks.map(c=>`<label><input type="checkbox" name="profMarcadas" value="${c}"> ${c}</label>`).join('')+'</div><p class="msg err" id="profAlerta" hidden></p><label>Explique o que marcou (se marcou algo)</label><textarea name="profExplicacao"></textarea>'+P.textos.map((t,i)=>`<label>${t}</label><textarea name="profT${i}"></textarea>`).join('');
   document.getElementById('profConteudo').addEventListener('change',()=>{
    const marcados=[...document.querySelectorAll('[name="profMarcadas"]:checked')].map(i=>i.value);
@@ -1079,6 +1120,16 @@ function montarFicha(){
   const procura=fs.find(f=>f.querySelector('.section-title')?.textContent.includes('Como você está'));
   trecho(procura.querySelector('.section-title').nextElementSibling,sub('Objetivo')).forEach(desligar);
   procura.querySelector('.section-title').textContent='O que você procura';
+  // Tipo de pele e queixas de rosto/corpo são da estética: fora daqui.
+  document.querySelectorAll('[data-so]').forEach(desligar);
+  const fotoSub=sub('Registro fotográfico e autorização');
+  if(so('psicologia','fonoaudiologia')){desligar(fotoSub);desligar(fotoSub.nextElementSibling);esconderPergunta('fotoAutorizacao');desligar(document.getElementById('fotoBox'))}
+  else{fotoSub.nextElementSibling.textContent='Finalidade: acompanhamento da evolução do atendimento. As fotos não são publicadas sem autorização específica.';
+   const reg=document.querySelector('[name="fotoRegioes"]');if(reg)reg.previousElementSibling.textContent='Região/parte que pode ser fotografada';}
+  const prestLabel=document.querySelector('[name="prestadoraNome"]')?.previousElementSibling;
+  if(prestLabel)prestLabel.textContent='Nome do prestador(a) / empresa *';
+  document.querySelectorAll('#contratoSec .hint').forEach(h=>h.innerHTML=h.innerHTML.replace('com a profissional','com o profissional'));
+  document.querySelector('[name="veracidade"]')?.closest('label')?.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace('avisar a profissional responsável','avisar o profissional responsável')});
   const t=fs[fs.length-1].querySelectorAll('p');
   t[0].textContent='Declaro estar ciente de que o atendimento será realizado dentro dos limites da atuação do profissional da área, considerando as condições apresentadas na avaliação e a necessidade de encaminhamento quando identificadas alterações que exijam investigação.';
   t[1].textContent='Compreendo que esta ficha não é diagnóstico, não promete resultado e não substitui atendimento de urgência: em caso de emergência, procure um serviço de saúde ou ligue 192 (SAMU).';
@@ -1097,6 +1148,8 @@ function montarFicha(){
  }else{const ult=fs[fs.length-1];ult.querySelector('legend').textContent='7. Termo de ciência, consentimento e assinatura';ult.querySelector('.section-title').textContent='7. Termo de ciência, consentimento e assinatura'}
  if(!FICHA.pos){
   desligar(fs[1]);
+  const fotoHintEst=sub('Registro fotográfico e autorização')?.nextElementSibling;
+  if(fotoHintEst)fotoHintEst.textContent='Finalidade: acompanhamento da evolução do atendimento. As fotos não são publicadas sem autorização específica.';
   const obj=sub('Objetivo');
   const procura=fs[FICHA.crio?5:4];
   trecho(procura.querySelector('.section-title').nextElementSibling,obj).forEach(desligar);
@@ -1183,7 +1236,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  if(FICHA.pos&&!fd.get('cirurgiaTipo'))return erro('Marque qual cirurgia você fez.');
  if(fd.getAll('cirurgiaTipo').includes('Outra cirurgia')&&!String(fd.get('cirurgiaOutra')||'').trim())return erro('Especifique qual cirurgia você fez.');
  if(fd.get('complicacao')==='Sim'&&!String(fd.get('complicacaoDetalhe')||'').trim())return erro('Especifique a complicação da cirurgia.');
- const conds=[...document.querySelectorAll('#condicoes .cond input.aberto')];
+ const conds=[...document.querySelectorAll('#condicoes .cond input.aberto')].filter(i=>!i.disabled);
  const falta=conds.find(i=>!i.value.trim());if(falta)return erro('Especifique: '+falta.dataset.cond+'.');
  if(fd.get('trombose')==='Sim'&&!String(fd.get('tromboseDetalhe')||'').trim())return erro('Especifique o episódio de trombose / distúrbio de coagulação.');
  if(faltaExplicar('procAssoc'))return erro('Especifique o procedimento associado: '+faltaExplicar('procAssoc')+'.');
@@ -1464,7 +1517,7 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
 };
  $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;const nomeArea=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?'Área de '+window.SANTE_CLIENTE.perfil.nome:'Fichas recebidas';$('loginLegend').textContent=nomeArea;$('loginTitle').textContent=nomeArea;mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver sua área.')};
  const ROTULOS={ficha:'Tipo de ficha',tipoPele:'Tipo de pele',queixas:'Queixas',queixasDetalhe:'Região e há quanto tempo',assistente:'Assistente responsável (equipe)',tratEsteticoCorporal:'Estético corporal anterior',tratEsteticoCorporalDetalhe:'Corporal: quais/tempo',produtoCosmeticoDermatologico:'Usa produto cosmético ou dermatológico',produtoCosmeticoDermatologicoDetalhe:'Produto cosmético/dermatológico: qual/onde/frequência',tratEsteticoFacial:'Estético facial anterior',tratEsteticoFacialDetalhe:'Facial: quais/tempo',nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',condicoesDetalhe:'Especificação das condições',outrasCondicoes:'Outras condições',alergias:'Outras alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',pressaoDetalhe:'Especificação da pressão',tipoSanguineo:'Tipo sanguíneo (ficha antiga)',fuma:'Tabagismo',fumaDetalhe:'Especificação do tabagismo',alcool:'Álcool',alcoolDetalhe:'Especificação do álcool',gravidez:'Grávida / amamentando',gravidezDetalhe:'Especificação gestação/amamentação',trombose:'Trombose / coagulação',tromboseDetalhe:'Especificação trombose/coagulação',queloide:'Queloide / cicatrizes hipertróficas',cicatrizacaoDetalhe:'Especificação da cicatrização',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',sinaisDetalhe:'Especificação dos sinais',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos (ficha antiga)',sono:'Sono e disposição (ficha antiga)',observacoes:'Outras informações importantes',profissao:'Profissão',cirurgiaoCrm:'CRM do cirurgião',diasPosOperatorio:'Dias/semanas de pós-operatório',procAssoc:'Procedimentos associados',procAssocDetalhe:'Procedimento associado e região',regioes:'Regiões anatômicas',regioesOutra:'Outra região',tecnologias:'Tecnologias/técnicas associadas',tecnologiasOutra:'Outra tecnologia/técnica',cirurgiaObs:'Obs. procedimentos/tecnologias/regiões',liberacaoDocumento:'Documento/liberação apresentado',liberacaoDocumentoDetalhe:'Como foi apresentado',liberacaoData:'Data da liberação',liberacaoOrientacoes:'Orientações/restrições do cirurgião',cirurgiasAnteriores:'Cirurgias anteriores',medicamentosLista:'Medicamentos em uso (nome · dose · frequência · motivo)',anticoagulante:'Anticoagulante/antiagregante',anticoagulanteDetalhe:'Qual anticoagulante',antibiotico:'Antibiótico',antibioticoDetalhe:'Qual antibiótico',corticoide:'Corticoide',corticoideDetalhe:'Qual corticoide',suplementos:'Suplementos',suplementosDetalhe:'Quais suplementos',alergiaMedicamentos:'Alergia a medicamentos',alergiaCosmeticos:'Alergia a cosméticos',alergiaAdesivos:'Alergia a adesivos/fita',alergiaLatex:'Alergia a látex',intestinal:'Funcionamento intestinal',intestinalDetalhe:'Especificação intestinal',evacuacaoFrequencia:'Frequência evacuatória',aguaDia:'Água por dia',alimentacao:'Alimentação/restrições/apetite',sonoQualidade:'Sono',sonoHoras:'Horas de sono/noite',sonoDificuldade:'Dificuldade para dormir',atividadeFisica:'Atividade física',atividadeDetalhe:'Atividade e frequência',habitosObs:'Outros hábitos',sensacao:'Como está se sentindo',sensacaoOutra:'Outro sentimento',edema:'Edema',edemaRegiao:'Região do edema',equimose:'Equimoses/hematomas',equimoseRegiao:'Região das equimoses',sensibilidade:'Sensibilidade',sensibilidadeRegiao:'Região da sensibilidade',pele:'Aspecto da pele',peleOutra:'Outro aspecto da pele',cicatrizacao:'Cicatrização',cicatrizacaoOutra:'Outra cicatrização',incisoesLocal:'Localização das incisões/cicatrizes',tecidos:'Alterações nos tecidos',tecidosDetalhe:'Descrição detalhada dos tecidos',dreno:'Dreno',drenoDetalhe:'Tipo/localização do dreno',drenoRetiradoData:'Dreno retirado em',cintaOrientacao:'Orientação da cinta',curativo:'Curativo',curativoLocal:'Local do curativo',dispositivosObs:'Obs. drenos/curativos/dispositivos',intercorrencias:'Intercorrências desde a cirurgia',intercorrenciaData:'Data da ocorrência',intercorrenciaRegiao:'Região da ocorrência',intercorrenciaDetalhe:'Descrição da intercorrência',atendimentoAnterior:'Já realizou atendimento pós-operatório',atendimentosTipos:'Atendimentos já realizados',atendimentoOutro:'Outro atendimento',atendimentoReacoes:'Reações anteriores',objetivo:'Objetivos e queixa principal',procedimentoProposto:'Procedimento/conduta proposta',procedimentoRegioes:'Regiões do procedimento',procedimentoFrequencia:'Frequência proposta',procedimentoObjetivo:'Objetivo do procedimento',procedimentoCuidados:'Cuidados/observações específicas',fotoAutorizacao:'Autorização de registro fotográfico',fotoRegioes:'Regiões fotografáveis',fotoObs:'Obs. registro fotográfico',sexo:'Sexo',motivoVisita:'Motivo da visita',emergenciaParentesco:'Parentesco (emergência)',marcapasso:'Marcapasso',marcapassoTempo:'Tempo de marcapasso',proteseCorporal:'Prótese corporal/implante',proteseDetalhe:'Prótese/implante e parte do corpo',implanteDentario:'Implante dentário/prótese',implanteDentarioDetalhe:'Implante superior/inferior',hormonal:'Distúrbio hormonal',hormonalDetalhe:'Qual distúrbio hormonal',anticoncepcional:'Método anticoncepcional',anticoncepcionalDetalhe:'Qual anticoncepcional',cicloRegular:'Ciclo menstrual regular',periodoMenstrual:'Em período menstrual',filhos:'Filhos (quantos e idades)',intolerancia:'Intolerância alimentar',intoleranciaDetalhe:'Quais intolerâncias',lesaoCorpo:'Lesão no corpo',lesaoDetalhe:'Lesão e parte do corpo',tratPsiquiatrico:'Tratamento psicológico/psiquiátrico',tratPsiquiatricoDetalhe:'Quais tratamentos psic./psiquiátricos',tratMedico:'Tratamento médico atual',tratMedicoDetalhe:'Quais tratamentos médicos',oncologico:'Antecedentes oncológicos',oncologicoDetalhe:'Oncológico: qual/tempo/tratamento',gastrointestinal:'Distúrbio gastrointestinal',gastrointestinalDetalhe:'Qual distúrbio gastrointestinal',epilepsiaFrequencia:'Epilepsia/convulsões — frequência',tratDermatologico:'Tratamento dermatológico',tratDermatologicoDetalhe:'Dermatológico: tempo e quais',tratEsteticoAnterior:'Tratamento estético anterior',tratEsteticoDetalhe:'Estético anterior: quais/tempo',lentesContato:'Lentes de contato',exposicaoSol:'Exposição ao sol',exposicaoSolFrequencia:'Frequência de exposição ao sol',protetorSolar:'Protetor solar diário',protetorSolarFrequencia:'Frequência do protetor solar',protetorSolarFps:'FPS do protetor',protetorSolarMarca:'Marca do protetor',gruposAlimentares:'Consome regularmente',produtosFaciais:'Produtos faciais diários',produtosFaciaisDetalhe:'Produtos faciais (nome · marca)',crioAreas:'Áreas para avaliar (criolipólise)',crioAreaOutra:'Outra área',crioAnterior:'Já fez criolipólise',crioAnteriorDetalhe:'Criolipólise anterior: quando/área/como foi',crioProcedimentoRecente:'Procedimento/cirurgia na área (6 meses)',crioProcedimentoRecenteDetalhe:'Procedimento recente: qual/área/quando',crioContraindicacoes:'Contraindicações marcadas',crioContraDetalhe:'Explicação das contraindicações',crioHernia:'Hérnia / cirurgia de hérnia na área',crioHerniaDetalhe:'Hérnia: onde',crioPeleIntegra:'Pele íntegra na área',crioPeleDetalhe:'Pele da área: o que há',crioSensibilidade:'Dormência/formigamento na área',crioSensibilidadeDetalhe:'Alteração de sensibilidade',crioPesoEstavel:'Peso estável (3 meses)',crioPesoDetalhe:'Mudança de peso',crioExpectativa:'Expectativa do procedimento',crioCiencia:'Ciência da criolipólise',prestadoraNome:'Prestadora / empresa',prestadoraDocumento:'CPF/CNPJ da prestadora',prestadoraEndereco:'Endereço do atendimento',profissionalNome:'Profissional responsável',profissionalRegistro:'Registro profissional',servicoAreas:'Área(s)/serviço contratado',servicoSessoes:'Número de sessões',servicoValor:'Valor total (R$)',servicoPagamento:'Forma de pagamento',servicoValidade:'Validade das sessões',cancelamentoAntecedencia:'Antecedência p/ cancelar/remarcar',cancelamentoRegra:'Regra se não avisar/faltar',contratoObs:'Outras condições combinadas',fotoContrato:'Foto p/ acompanhamento',contratoLido:'Contrato de prestação de serviço',consentimentoProcedimento:'Consentimento do atendimento/procedimento'};
- const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia, liberação e orientações'],['saude','3. Saúde geral'],['habitos','4. Hábitos e rotina'],['criolipolise','Criolipólise — triagem e segurança'],['posOperatorio','5. Avaliação, intercorrências, objetivo e foto'],['profissao','Ficha da profissão'],['contrato','Contrato de prestação de serviço e termo de consentimento']];
+ const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia, liberação e orientações'],['saude','3. Saúde geral'],['habitos','4. Hábitos e rotina'],['criolipolise','Criolipólise — triagem e segurança'],['posOperatorio','Objetivo, foto e observações'],['profissao','Ficha da profissão'],['contrato','Contrato de prestação de serviço e termo de consentimento']];
  function tabela(titulo,pares){
   const linhas=pares.filter(([,v])=>v!==''&&v!=null&&!(Array.isArray(v)&&!v.length))
    .map(([k,v])=>`<tr><td class="k">${esc(ROTULOS[k]||k)}</td><td style="white-space:pre-line">${esc(Array.isArray(v)?v.join(/Detalhe$/.test(k)?'\n':', '):v)}</td></tr>`).join('');
