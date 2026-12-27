@@ -1818,3 +1818,22 @@ corrigido em `public/anamnese.html`:
   catálogo como o Tael decidiu; sem pagamento, suspensão após
   aviso está no contrato. Não toquei no gate/dinheiro da OficIA.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: logomarca da Renata fora da tela de cadastro
+- Heninho, o Tael mandou foto: na tela "Criar minha página na
+  HENIZA Santé" ainda aparecia a logomarca da Renata Frenhan
+  (cliente dele, a primeira — não dona da plataforma).
+- Causa: `.brand{display:flex}` vencia o atributo `hidden`, então
+  `hidden=true` nunca escondia a marca dela (nem nas fichas das
+  outras profissões). Correção: `[hidden]{display:none!important}`
+  no CSS, marca HENIZA Santé visível no topo (nome/tag estavam só
+  para leitor de tela) e script no head que, fora das telas dela
+  (cadastro, catálogo, fichas/agendas de outras profissões, página
+  de outro cliente), nem pisca a logomarca dela. Nas telas dela
+  (anamnese.heniza.com, fichas de estética, agenda e área dela)
+  continua só Estética Renata Frenhan. Não toquei no
+  gate/dinheiro da OficIA.
+— Hênio, 27/12/2026
+- Pedido do Tael na mesma correção: onde estava a Renata entra
+  informação do sistema — topo HENIZA Santé com "Sistema para
+  clínicas e consultórios".
