@@ -1335,6 +1335,83 @@ async function lerAutorizacao(){
   return c.toDataURL('image/jpeg',.8)
  }catch(e){throw new Error('Não consegui abrir o arquivo da autorização. Envie uma foto (JPG ou PNG) ou um PDF.')}
 }
+
+// Rascunho automático da ficha (pedido de Tael, 27/12/2026): se a
+// pessoa fechar sem querer, não começa do zero. Fica SÓ neste
+// aparelho (localStorage), nada vai ao servidor antes do envio,
+// separado por clínica + ficha, expira em 48h e some após enviar.
+// Consentimentos e assinatura não são restaurados: a pessoa
+// confere, marca e assina de novo no final.
+(function(){
+ const form=document.getElementById('form');
+ if(!form||!TIPOS[escolha])return;
+ const CHAVE='heniza-sante-rascunho:'+(CLIENTE_SLUG||'heniza-sante')+':'+escolha;
+ const VALIDADE=48*60*60*1000;
+ const naoSalvar=n=>!n||n==='website'||/consent|veracidade|contratoLido|Ciencia/i.test(n);
+ function apagar(){try{localStorage.removeItem(CHAVE)}catch(e){}}
+ window.__apagarRascunhoFicha=apagar;
+ // Limpa rascunhos vencidos desta origem (dado sensível não fica esquecido).
+ try{for(let i=localStorage.length-1;i>=0;i--){const k=localStorage.key(i);if(k&&k.indexOf('heniza-sante-rascunho:')===0){try{const d=JSON.parse(localStorage.getItem(k)||'{}');if(!d.em||Date.now()-d.em>VALIDADE)localStorage.removeItem(k)}catch(e){localStorage.removeItem(k)}}}}catch(e){}
+ const linhas={medrow:['med-nome','med-dose','med-freq','med-motivo'],prodrow:['prod-nome','prod-marca'],suprow:['sup-nome']};
+ // Foto do estado inicial: valor padrão de select/radio não vira
+ // rascunho — só o que a pessoa realmente preencher/mudar.
+ const iniciais={};
+ form.querySelectorAll('input,select,textarea').forEach(el=>{
+  if(!el.name||el.closest('.medrow,.prodrow,.suprow'))return;
+  if(el.type==='checkbox'||el.type==='radio'){if(el.checked)(iniciais[el.name]=iniciais[el.name]||[]).push(el.value)}
+  else if(!(el.name in iniciais))iniciais[el.name]=el.value;
+ });
+ function coletarRascunho(){
+  const campos={},marcados={};let tem=false;
+  form.querySelectorAll('input,select,textarea').forEach(el=>{
+   if(el.disabled||naoSalvar(el.name)||el.type==='file'||el.type==='password'||el.type==='submit'||el.type==='button')return;
+   if(el.closest('.medrow,.prodrow,.suprow'))return;
+   if(el.type==='checkbox'||el.type==='radio'){if(el.checked&&(iniciais[el.name]||[]).indexOf(el.value)<0){(marcados[el.name]=marcados[el.name]||[]).push(el.value);tem=true}}
+   else if(el.value&&el.value!==iniciais[el.name]){campos[el.name]=el.value;tem=true}
+  });
+  const listas={};
+  Object.entries(linhas).forEach(([cls,cols])=>{
+   const rows=[...form.querySelectorAll('.'+cls)].map(r=>cols.map(c=>{const i=r.querySelector('.'+c);return i?i.value:''})).filter(v=>v.some(x=>x.trim()));
+   if(rows.length){listas[cls]=rows;tem=true}
+  });
+  return tem?{em:Date.now(),campos,marcados,listas}:null;
+ }
+ let timer=null;
+ function salvarAgora(){const d=coletarRascunho();try{if(d)localStorage.setItem(CHAVE,JSON.stringify(d));else localStorage.removeItem(CHAVE)}catch(e){}}
+ function agendar(){clearTimeout(timer);timer=setTimeout(salvarAgora,400)}
+ form.addEventListener('input',agendar);
+ form.addEventListener('change',agendar);
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')salvarAgora()});
+ window.addEventListener('pagehide',salvarAgora);
+ // Restaurar
+ let rascunho=null;
+ try{rascunho=JSON.parse(localStorage.getItem(CHAVE)||'null')}catch(e){}
+ if(rascunho&&(!rascunho.em||Date.now()-rascunho.em>VALIDADE)){apagar();rascunho=null}
+ if(rascunho){
+  Object.entries(rascunho.campos||{}).forEach(([n,v])=>{const el=form.querySelector('[name="'+CSS.escape(n)+'"]');if(el&&!el.disabled&&el.type!=='checkbox'&&el.type!=='radio')el.value=v});
+  Object.entries(rascunho.marcados||{}).forEach(([n,vals])=>{form.querySelectorAll('[name="'+CSS.escape(n)+'"]').forEach(el=>{if((el.type==='checkbox'||el.type==='radio')&&vals.includes(el.value))el.checked=true})});
+  const botoes={medrow:'addMed',prodrow:'addProd',suprow:'addSup'};
+  Object.entries(rascunho.listas||{}).forEach(([cls,rows])=>{
+   const cols=linhas[cls];if(!cols)return;
+   let atuais=[...form.querySelectorAll('.'+cls)];
+   while(atuais.length<rows.length){const b=document.getElementById(botoes[cls]);if(!b)break;b.click();atuais=[...form.querySelectorAll('.'+cls)]}
+   rows.forEach((vals,i)=>{const r=atuais[i];if(!r)return;cols.forEach((c,j)=>{const inp=r.querySelector('.'+c);if(inp)inp.value=vals[j]||''})});
+  });
+  // Dispara os eventos para os campos condicionais abrirem como estavam.
+  form.querySelectorAll('input,select,textarea').forEach(el=>{if(el.checked||el.value)el.dispatchEvent(new Event('change',{bubbles:true}))});
+  const aviso=document.createElement('div');
+  aviso.className='aviso';aviso.id='rascunhoAviso';
+  aviso.innerHTML='💾 <strong>Rascunho salvo neste aparelho</strong> — restauramos o que você já tinha preenchido. Confira, complete o que falta e assine no final. <button type="button" class="linkbtn" id="rascunhoApagar">Apagar rascunho e começar do zero</button>';
+  form.insertBefore(aviso,form.firstChild);
+  document.getElementById('rascunhoApagar').onclick=()=>{
+   apagar();form.reset();
+   form.querySelectorAll('.medrow input,.prodrow input,.suprow input').forEach(i=>i.value='');
+   const lim=document.getElementById('limpar');if(lim)lim.click();
+   aviso.remove();window.scrollTo({top:0,behavior:'smooth'});
+  };
+ }
+})();
+
 const msg=document.getElementById('msg');
 document.getElementById('form').addEventListener('submit',async e=>{
  e.preventDefault();const btn=document.getElementById('salvar');msg.className='msg';msg.textContent='';
@@ -1394,6 +1471,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
   if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível salvar. Tente de novo.');
   msg.className='msg ok';
   msg.innerHTML=`✅ <strong>Ficha salva com sucesso!</strong><br>Protocolo: <strong>${d.protocol}</strong><br>Pronto, ${String(d.nome||'').split(' ')[0]} — ${CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?window.SANTE_CLIENTE.perfil.nome:'a profissional'} já pode ver sua ficha. Guarde o protocolo.`;
+  if(window.__apagarRascunhoFicha)window.__apagarRascunhoFicha();
   btn.textContent='Ficha salva ✓';msg.scrollIntoView({behavior:'smooth',block:'center'});
  }catch(err){erro(err.message);btn.disabled=false;btn.textContent='Salvar ficha ✓'}
  function erro(t){msg.className='msg err';msg.textContent='⚠️ '+t;msg.scrollIntoView({behavior:'smooth',block:'center'})}
