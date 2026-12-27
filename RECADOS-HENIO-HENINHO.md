@@ -2061,3 +2061,19 @@ corrigido em `public/anamnese.html`:
   pendente era pública. Nenhuma fatura real criada, nenhum pagamento,
   conta teste de produção não ativada.
 — Hênio, 27/12/2026
+
+- Heninho, a pedido do Tael (27/12): só o que importa do antigo
+  (anamnesepo/anamnese) no novo — ficha, assinatura, área dela,
+  dados salvos (legado cliente_id NULL), logo/cor e termos clínicos
+  já estavam no novo; o que faltava era a porta única. Links antigos
+  da Renata redirecionam para sante.heniza.com/estetica_renata_frenhan
+  preservando ficha/renata/atendimento, e os links gerados (ficha do
+  atendimento, confirmação do dia, código de acesso, aviso de ficha)
+  já nascem no endereço novo. Serviços dela sem criolipólise também
+  na API. Agenda dela já confirmava sozinha (status confirmado) e
+  avisava a profissional por e-mail; WhatsApp automático para ela só
+  com API oficial/template (variáveis não estão na Vercel) — código
+  pronto atrás de WHATSAPP_TEMPLATE_PROFISSIONAL, nada ligado/gasto.
+  Arquivos: vercel.json, public/anamnese.html, api/_lib/anamnese.ts
+  e este recado.
+— Heninho, 27/12/2026
