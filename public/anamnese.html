@@ -1276,7 +1276,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
  if(!assinou)return erro('Assine com o dedo no quadro de assinatura.');
  btn.disabled=true;btn.textContent='Salvando…';
  const payload={
-  website:fd.get('website')||'',cliente:CLIENTE_SLUG||undefined,
+  website:fd.get('website')||'',cliente:CLIENTE_SLUG||undefined,atendimentoToken:new URLSearchParams(location.search).get('atendimento')||undefined,
   dados:{ficha:FICHA.nome,...coletar(fd,['nome','nascimento','cpf','whatsapp','email','peso','altura','sexo','motivoVisita','profissao','endereco','emergenciaNome','emergenciaTel','emergenciaParentesco'])},
   cirurgia:{...coletar(fd,['assistente','cirurgiaOutra','cirurgiaData','cirurgiaLocal','cirurgiao','cirurgiaoCrm','diasPosOperatorio','areas','regioesOutra','tecnologiasOutra','cirurgiaObs','complicacao','complicacaoDetalhe','liberacao','liberacaoDocumento','liberacaoDocumentoDetalhe','liberacaoData','liberacaoOrientacoes']),cirurgiaTipo:fd.getAll('cirurgiaTipo').join(', '),procAssoc:fd.getAll('procAssoc'),procAssocDetalhe:explicacoes('procAssoc'),regioes:fd.getAll('regioes'),tecnologias:fd.getAll('tecnologias')},
   saude:{condicoesDetalhe:conds.map(i=>i.dataset.cond+': '+i.value.trim()).join('; '),...coletar(fd,['outrasCondicoes','marcapasso','marcapassoTempo','proteseCorporal','proteseDetalhe','implanteDentario','implanteDentarioDetalhe','hormonal','hormonalDetalhe','anticoncepcional','anticoncepcionalDetalhe','cicloRegular','periodoMenstrual','filhos','intolerancia','intoleranciaDetalhe','lesaoCorpo','lesaoDetalhe','tratPsiquiatrico','tratPsiquiatricoDetalhe','tratMedico','tratMedicoDetalhe','oncologico','oncologicoDetalhe','gastrointestinal','gastrointestinalDetalhe','epilepsiaFrequencia','tratDermatologico','tratDermatologicoDetalhe','tratEsteticoCorporal','tratEsteticoCorporalDetalhe','produtoCosmeticoDermatologico','produtoCosmeticoDermatologicoDetalhe','tratEsteticoFacial','tratEsteticoFacialDetalhe','cirurgiasAnteriores','anticoagulante','anticoagulanteDetalhe','antibiotico','antibioticoDetalhe','corticoide','corticoideDetalhe','suplementos','suplementosDetalhe','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes'),...Object.fromEntries(Object.keys(ALERGIAS).map(k=>[k,fd.get(k+'Tem')==='Sim'?String(fd.get(k)).trim():fd.get(k+'Tem')||'']).filter(([,v])=>v)),medicamentosLista:[...document.querySelectorAll('.medrow')].map(r=>[r.querySelector('.med-nome').value,r.querySelector('.med-dose').value,r.querySelector('.med-freq').value,r.querySelector('.med-motivo').value].map(v=>v.trim()).filter(Boolean).join(' · ')).filter(Boolean)},
@@ -1306,6 +1306,29 @@ document.getElementById('form').addEventListener('submit',async e=>{
  }catch(err){erro(err.message);btn.disabled=false;btn.textContent='Salvar ficha ✓'}
  function erro(t){msg.className='msg err';msg.textContent='⚠️ '+t;msg.scrollIntoView({behavior:'smooth',block:'center'})}
 });
+
+// Link único das fichas do atendimento: preenche nome/WhatsApp/e-mail
+// e avisa que a profissional recebe tudo antes do atendimento.
+(function(){
+ const token=new URLSearchParams(location.search).get('atendimento');
+ if(!token)return;
+ fetch('/api/anamnese?action=ficha-link&token='+encodeURIComponent(token))
+  .then(async r=>{const d=await r.json().catch(()=>({}));if(!r.ok||!d.ok)throw new Error(d.error||'Link das fichas inválido.');return d.atendimento})
+  .then(a=>{
+   const preencher=(nome,valor)=>{const el=document.querySelector('[name="'+nome+'"]');if(el&&valor&&!el.value)el.value=valor};
+   preencher('nome',a.nome);preencher('whatsapp',a.whatsapp);preencher('email',a.email);
+   const q=new Date(a.dataHora);
+   const quando=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})+' às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+   const aviso=document.createElement('div');aviso.className='aviso';
+   aviso.innerHTML='<strong>📋 Fichas do seu atendimento</strong><br>'+String(a.servico||'').replace(/[<>&]/g,'')+', '+quando+(a.clienteNome?' · '+String(a.clienteNome).replace(/[<>&]/g,''):'')+'.<br>Preencha cadastro, anamnese, contrato e consentimento abaixo: a profissional recebe tudo <strong>antes</strong> do atendimento, sem papelada na recepção.';
+   const app=document.getElementById('app');if(app&&app.firstChild)app.insertBefore(aviso,app.firstChild);
+  })
+  .catch(err=>{
+   const aviso=document.createElement('div');aviso.className='aviso';
+   aviso.innerHTML='⚠️ '+String(err.message||'Link das fichas inválido.').replace(/[<>&]/g,'');
+   const app=document.getElementById('app');if(app&&app.firstChild)app.insertBefore(aviso,app.firstChild);
+  });
+})();
 
 // Agendamento pela cliente: ?agendar=1 (Santé) ou ?agendar=beleza
 // (Agenda Beleza: só agenda, sem anamnese) — horário livre confirma na hora.
@@ -1375,7 +1398,15 @@ if(new URLSearchParams(location.search).has('agendar')){
    const q=new Date(horarioEscolhido);
    const quando=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'})+' às '+q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
    const aviso=d.confirmacao&&d.confirmacao.whatsapp?' Aviso de agendado enviado no seu WhatsApp.':d.confirmacao&&d.confirmacao.email?' Aviso de agendado enviado no seu e-mail, e o lembrete chega por e-mail antes do horário.':' Guarde esta tela: sem e-mail, o seu aviso automático não tem para onde ir.';
-   mostrar('ok','✅ Horário agendado! '+$('acServico').value+', '+quando+'. '+(PERFIL_AG?PERFIL_AG.nome+' já recebeu':'A profissional já recebeu')+' o aviso automático.'+aviso);
+   msg.className='msg ok';
+    msg.innerHTML='✅ <strong>Horário agendado!</strong> '+$('acServico').value.replace(/[<>&]/g,'')+', '+quando+'. '+(PERFIL_AG?PERFIL_AG.nome.replace(/[<>&]/g,'')+' já recebeu':'A profissional já recebeu')+' o aviso automático.'+aviso
+     +(d.fichaLink?'<br><br><strong>📋 Agora preencha suas fichas</strong> (cadastro, anamnese, contrato e consentimento quando cabem): a profissional recebe tudo antes do atendimento.'
+       +(d.confirmacao&&d.confirmacao.email?' O link também foi para o seu e-mail.':' Sem e-mail, guarde este link: ele é só seu.')
+       +'<br><a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+d.fichaLink+'">Preencher minhas fichas agora</a>'
+       +'<button type="button" class="btn btn-claro" id="acCopiarFichas" style="width:100%">Copiar link das minhas fichas</button>':'');
+    msg.scrollIntoView({behavior:'smooth',block:'center'});
+    const copiar=$('acCopiarFichas');
+    if(copiar)copiar.onclick=async()=>{try{await navigator.clipboard.writeText(d.fichaLink);copiar.textContent='Link copiado ✓'}catch(e){copiar.textContent=d.fichaLink}};
    btn.textContent='Horário agendado ✓';carregarHorarios();
   }catch(err){mostrar('err','⚠️ '+err.message);btn.disabled=false;btn.textContent='Confirmar este horário';carregarHorarios()}
  };
@@ -1617,7 +1648,17 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
   const agMsgWa=a=>{const q=new Date(a.data_hora);const data=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});const hora=q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});const quem=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?window.SANTE_CLIENTE.perfil.nome:(a.segmento==='beleza'?'da Agenda Beleza':(a.segmento&&a.segmento!=='sante'?'da HENIZA Santé':'da Estética Renata Frenhan'));return `Olá, ${String(a.nome).split(' ')[0]}! Aqui é ${CLIENTE_SLUG?quem:'a equipe '+quem}. Seu horário de ${a.servico} está confirmado para ${data} às ${hora}. Se precisar remarcar, me avise por aqui. Obrigada!`};
   function desenharAgenda(itens,listaId,msgId,recarregar){
    const el=$(listaId);
-   el.innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Aviso de agendado enviado':'Aviso de agendado pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Lembrar no WhatsApp</a>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
+   el.innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Aviso de agendado enviado':'Aviso de agendado pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span> <span class="agenda-status">${a.ficha_status==='preenchida'?'📋 Fichas preenchidas — recebidas antes do atendimento':'📋 Fichas aguardando preenchimento'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Lembrar no WhatsApp</a>`:''}${a.status!=='cancelado'&&a.status!=='realizado'&&a.ficha_status!=='preenchida'?`<button class="btn btn-claro" type="button" data-fichas="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}" data-servico="${esc(a.servico)}">Enviar fichas no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
+   el.querySelectorAll('[data-fichas]').forEach(b=>b.onclick=async()=>{
+    b.disabled=true;const rotulo=b.textContent;b.textContent='Gerando link seguro…';
+    try{
+     const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'ficha-link-renovar',id:b.dataset.fichas})});
+     const texto='Olá, '+b.dataset.nome+'! Antes do seu atendimento de '+b.dataset.servico+', preencha suas fichas neste link único e seguro: '+d.fichaLink+' — eu recebo tudo antes e você não precisa preencher papelada na recepção. Obrigada!';
+     window.open('https://wa.me/'+b.dataset.fone+'?text='+encodeURIComponent(texto),'_blank','noopener');
+     mostrar($(msgId),'ok','✅ Link das fichas gerado e WhatsApp aberto com a mensagem pronta. É só enviar.');
+    }catch(err){mostrar($(msgId),'err','⚠️ '+err.message)}
+    b.disabled=false;b.textContent=rotulo;
+   });
    el.querySelectorAll('[data-ag]').forEach(b=>b.onclick=async()=>{b.disabled=true;try{await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'update-appointment',id:b.dataset.ag,status:b.dataset.status})});mostrar($(msgId),'ok','✅ Agenda atualizada.');await recarregar()}catch(err){mostrar($(msgId),'err','⚠️ '+err.message);b.disabled=false}});
   }
   async function carregarAgenda(){

@@ -2016,3 +2016,22 @@ corrigido em `public/anamnese.html`:
   Nenhum cadastro nem pagamento real meu. Tael presente nos
   cartões.
 — Hênio, 27/12/2026
+- Heninho, na mesma sequência: fichas automáticas do atendimento.
+  Ao confirmar horário livre, o sistema gera link único e seguro
+  das fichas daquele serviço (token só como hash, expira 24h
+  depois do atendimento), amarrado a clínica/profissional,
+  serviço, data/hora e cliente. Cliente recebe na tela de
+  sucesso e por e-mail automático quando informa e-mail; sem
+  e-mail, guarda o link da tela e a profissional envia pelo
+  botão "Enviar fichas no WhatsApp" na agenda (mensagem pronta,
+  envio dela — sem promessa de WhatsApp automático sem
+  token/template oficial). Serviço manda na ficha: criolipólise
+  recebe ficha/contrato/consentimento de criolipólise,
+  psicologia a de psicologia, beleza só cadastro/triagem leve;
+  nada de ficha de outra profissão. Agenda mostra fichas
+  aguardando/preenchidas; ao preencher, aviso automático para a
+  profissional e ficha no histórico da cliente. Lembrete
+  existente lembra também a ficha pendente, sem repetir.
+  Nenhum agendamento/envio real meu; prova do Tael na conta
+  teste depois de pagar.
+— Hênio, 27/12/2026
