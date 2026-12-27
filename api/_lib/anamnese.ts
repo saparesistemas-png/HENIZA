@@ -337,6 +337,13 @@ async function ensureSchema(): Promise<boolean> {
       if (r) await query('ALTER TABLE renata_anamnese ADD COLUMN IF NOT EXISTS cliente_id TEXT');
       if (r) await query('CREATE INDEX IF NOT EXISTS renata_agenda_cliente_idx ON renata_anamnese_agenda (cliente_id, data_hora)');
       if (r) await query('CREATE INDEX IF NOT EXISTS renata_anamnese_cliente_idx ON renata_anamnese (cliente_id, created_at DESC)');
+      // Cadastro de profissional novo: contrato aceito, plano e
+      // pagamento. Documento/responsável nunca vão para o catálogo.
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS responsavel TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS documento TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS plano TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS contrato_aceito_em TIMESTAMPTZ');
+      if (r) await query("ALTER TABLE renata_anamnese_profissionais ADD COLUMN IF NOT EXISTS pagamento_status TEXT NOT NULL DEFAULT 'pendente'");
       return Boolean(r);
     })().catch(() => false);
   }
@@ -1158,6 +1165,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (logo === null) return res.status(400).json({ ok: false, error: 'A logomarca é grande demais ou não é imagem. Envie JPG, PNG ou WebP menor.' });
     if (site === null) return res.status(400).json({ ok: false, error: 'Site inválido. Confira o endereço ou deixe em branco.' });
     if (body.consentimento !== true) return res.status(400).json({ ok: false, error: 'Marque a autorização para aparecer no catálogo.' });
+    if (body.contratoAceito !== true) return res.status(400).json({ ok: false, error: 'Leia o contrato e marque o aceite do Plano Fundador de R$ 49,00/mês para continuar.' });
+    const responsavel = clean(body.responsavel, 120);
+    if (responsavel.split(/\s+/).filter(Boolean).length < 2) return res.status(400).json({ ok: false, error: 'Informe o nome completo do responsável pelo contrato.' });
+    const documento = clean(body.documento, 20).replace(/\D/g, '');
+    if (documento.length !== 11 && documento.length !== 14) return res.status(400).json({ ok: false, error: 'Informe CPF (11 números) ou CNPJ (14 números) do responsável, para o contrato e o pagamento.' });
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento. Tente de novo em alguns minutos.' });
     const existente = await getClienteBySlug(slug);
     if (existente === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -1165,13 +1177,13 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const id = crypto.randomUUID();
     const r = await query(
       `INSERT INTO renata_anamnese_profissionais
-       (id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15)
+       (id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, responsavel, documento, plano, contrato_aceito_em, pagamento_status)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,'fundador-49',now(),'pendente')
        RETURNING ${CLIENTE_COLS}`,
       [id, nome, especialidade, cidade, whatsapp, email, clean(body.registro, 60) || null,
        clean(body.sobre, 300) || null, slug, logo || null, clean(body.endereco, 300) || null,
        instagramValido(body.instagram) || null, site || null, clean(body.servicos, 1200) || null,
-       hashPassword(senha)],
+       hashPassword(senha), responsavel, documento],
     );
     if (!r || !r.rows.length) {
       const corrida = await getClienteBySlug(slug);
@@ -1179,7 +1191,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       return res.status(503).json({ ok: false, error: 'Não foi possível cadastrar agora. Tente de novo.' });
     }
     const cliente = r.rows[0] as ClienteRow;
-    return res.status(201).json({ ok: true, cliente: clientePublico(cliente), url: `https://sante.heniza.com/${slug}` });
+    return res.status(201).json({ ok: true, cliente: clientePublico(cliente), url: `https://sante.heniza.com/${slug}`,
+      plano: 'fundador-49', mensalidade: 49, pagamento: { status: 'pendente', pix: 'pix@heniza.com', recebedor: 'Natanael Souza' } });
   }
   if (body.action === 'request-appointment') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'pedido-agenda')) return res.status(429).json({ ok: false, error: 'Muitos pedidos seguidos deste aparelho. Aguarde alguns minutos e tente de novo.' });

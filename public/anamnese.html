@@ -139,13 +139,22 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 </section>
 
 <fieldset id="catalogoSec" hidden><legend>Catálogo HENIZA Santé</legend><h2 class="section-title">🔎 Catálogo HENIZA Santé</h2>
-<p class="hint"><strong>Este catálogo é da HENIZA Santé</strong>, com profissionais e clínicas clientes de várias especialidades — estética, médicos, dentistas, terapeutas, beleza e mais. Cada clínica listada é uma cliente da plataforma, com sua própria agenda; nenhuma clínica é dona do catálogo. Procure seu profissional por nome, especialidade ou cidade e agende direto. É profissional? <a href="?cadastrar=1">Cadastre-se no catálogo</a>.</p>
+<p class="hint"><strong>Este catálogo é da HENIZA Santé</strong>, com profissionais e clínicas clientes de várias especialidades — estética, médicos, dentistas, terapeutas, beleza e mais. Cada clínica listada é uma cliente da plataforma, com sua própria agenda; nenhuma clínica é dona do catálogo. Procure seu profissional por nome, especialidade ou cidade e agende direto. É profissional? <a href="https://sante.heniza.com/cadastrar">Cadastre-se no catálogo</a>.</p>
 <label>Buscar</label><input type="search" id="catBusca" placeholder="Nome, especialidade ou cidade">
 <label>Especialidade</label><select id="catEsp"><option value="">Todas</option></select>
 <div id="catLista" style="margin-top:12px"></div><p class="msg" id="catMsg"></p></fieldset>
 
 <fieldset id="cadastroSec" hidden><legend>Cadastro na HENIZA Santé</legend><h2 class="section-title">📇 Criar minha página na HENIZA Santé</h2>
-<p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Ao concluir, você já aparece no catálogo da HENIZA Santé. Em desenvolvimento, sem preço e sem promessa de venda.</p>
+<p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Ao concluir, você já aparece no catálogo da HENIZA Santé.</p>
+<div class="aviso"><strong>Como funciona — instruções</strong><ol style="margin:8px 0 0;padding-left:20px;line-height:1.55">
+<li>Preencha o cadastro abaixo: nome, endereço próprio, logomarca, especialidade, cidade, WhatsApp, e-mail e senha.</li>
+<li>Leia o contrato, marque o aceite e faça o pagamento da primeira mensalidade no Pix.</li>
+<li>Envie o comprovante para <strong>pix@heniza.com</strong> com seu nome e seu endereço (ex.: sante.heniza.com/clinica-da-ana).</li>
+<li>Sua página já nasce no cadastro e aparece no catálogo. A conferência do pagamento é manual, em até 1 dia útil.</li>
+<li>Divulgue seu link para seus clientes agendarem e preencherem a ficha antes do atendimento. Entre na sua área com seu endereço + <strong>?area=1</strong> e sua senha para ver agenda e fichas.</li>
+</ol></div>
+<div class="aviso"><strong>Pagamento — Plano Fundador HENIZA Santé</strong><p style="margin:8px 0 0;line-height:1.55"><strong>R$ 49,00/mês</strong> por profissional/clínica, sem taxa de instalação e sem fidelidade. Pague a primeira mensalidade no Pix para a chave <strong>pix@heniza.com</strong> (recebedor: <strong>Natanael Souza</strong>), confira o nome antes de confirmar e envie o comprovante para o mesmo e-mail. As mensalidades seguintes são cobradas por Pix, sem cobrança automática no cartão. Sem pagamento, a HENIZA pode suspender a página após aviso por e-mail/WhatsApp. Cancele quando quiser pelo e-mail pix@heniza.com; o cancelamento vale para o mês seguinte e não há multa.</p>
+<button type="button" class="btn btn-claro" id="cadCopiarPix" style="width:100%">Copiar chave Pix: pix@heniza.com</button><p class="msg" id="cadPixMsg" role="status"></p></div>
 <label>Nome completo ou do estabelecimento *</label><input type="text" id="cadNome" maxlength="120" placeholder="Ex.: Clínica da Ana">
 <label>Seu endereço na Santé *</label><input type="text" id="cadSlug" maxlength="48" placeholder="clinica-da-ana" autocomplete="off">
 <p class="hint">Seu link fica: <strong class="endereco-preview" id="cadSlugPreview">sante.heniza.com/seu-nome</strong><br>Use só letras minúsculas, números e hífen. Depois de cadastrar, o endereço não muda.</p>
@@ -158,6 +167,9 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <div class="grid"><div><label>E-mail * (não aparece no catálogo)</label><input type="email" id="cadEmail" maxlength="160" placeholder="voce@exemplo.com"></div>
 <div><label>Registro profissional (CRM, CRO, CRP etc., se tiver)</label><input type="text" id="cadRegistro" maxlength="60"></div></div>
 <p class="hint">O e-mail recebe o aviso de cada agendamento/ficha e recupera sua senha se você esquecer.</p>
+<div class="grid"><div><label>Responsável pelo contrato *</label><input type="text" id="cadResponsavel" maxlength="120" placeholder="Nome completo de quem assina"></div>
+<div><label>CPF ou CNPJ do responsável *</label><input type="text" id="cadDocumento" maxlength="20" inputmode="numeric" placeholder="Só para contrato e pagamento"></div></div>
+<p class="hint">Responsável e documento não aparecem no catálogo: ficam só no contrato e na conferência do pagamento.</p>
 <label>Endereço completo</label><input type="text" id="cadEndereco" maxlength="300" placeholder="Rua, número, bairro, cidade">
 <div class="grid"><div><label>Instagram (@)</label><input type="text" id="cadInstagram" maxlength="60" placeholder="@suaclinica"></div>
 <div><label>Site</label><input type="text" id="cadSite" maxlength="200" placeholder="www.suaclinica.com.br"></div></div>
@@ -165,9 +177,22 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 <label>Serviços (um por linha; deixe vazio para usar os serviços da especialidade)</label><textarea id="cadServicos" maxlength="1200" placeholder="Avaliação&#10;Retorno"></textarea>
 <div class="grid"><div><label>Crie sua senha * (pelo menos 8 caracteres)</label><input type="password" id="cadSenha" autocomplete="new-password"></div>
 <div><label>Repita a senha *</label><input type="password" id="cadSenha2" autocomplete="new-password"></div></div>
+<fieldset style="margin-top:14px"><legend>Contrato HENIZA Santé</legend><h2 class="section-title">Contrato de prestação de serviço — HENIZA Santé</h2>
+<div style="line-height:1.6;font-size:15px">
+<p><strong>Partes.</strong> De um lado, a HENIZA Santé, plataforma de agenda, fichas/anamnese, documentos e catálogo de profissionais, representada por Natanael Souza. Do outro, o profissional/clínica identificado neste cadastro, pelo responsável informado acima.</p>
+<p><strong>Objeto.</strong> A HENIZA Santé disponibiliza página própria em sante.heniza.com/seu-nome, com logomarca e dados do profissional, agenda com horário livre já confirmado e avisos automáticos, fichas/anamnese da especialidade, histórico, documentos/consentimento e presença no catálogo público. Cada profissional é um cliente da plataforma, com login, agenda e fichas separados dos demais.</p>
+<p><strong>Preço e pagamento.</strong> Plano Fundador de <strong>R$ 49,00 por mês</strong>, sem taxa de instalação. A primeira mensalidade é paga no Pix para pix@heniza.com (recebedor Natanael Souza), com comprovante enviado para o mesmo e-mail. As seguintes são pagas por Pix mensal, sem cobrança automática. Atraso pode suspender a página e o catálogo após aviso; regularizado o pagamento, o acesso volta.</p>
+<p><strong>Prazo e cancelamento.</strong> Sem fidelidade e sem multa: qualquer parte pode cancelar pelo e-mail pix@heniza.com, valendo para o mês seguinte ao pedido. Mensalidade já paga não é devolvida pelo mês em curso, salvo falha da plataforma que impeça o uso.</p>
+<p><strong>Responsabilidade do profissional.</strong> O atendimento, a avaliação, o diagnóstico (quando cabível à profissão), os preços dos seus serviços e o cumprimento das normas do seu conselho/licença são de responsabilidade exclusiva do profissional. A plataforma não promete clientes, agenda cheia nem resultado. Dados, registro profissional, logomarca e serviços publicados devem ser verdadeiros e de direito do profissional.</p>
+<p><strong>Dados e LGPD.</strong> Fichas e dados dos clientes do profissional ficam na área dele e são usados só para o atendimento dele. A HENIZA Santé guarda esses dados para operar a plataforma, não vende dados e adota medidas de segurança compatíveis com o serviço. O profissional é responsável por coletar e usar os dados dos seus clientes conforme a LGPD (Lei nº 13.709/2018) e por atender pedidos de exclusão dos seus clientes.</p>
+<p><strong>Catálogo.</strong> Com a autorização marcada abaixo, nome, especialidade, cidade, WhatsApp, logomarca e dados públicos preenchidos aparecem no catálogo HENIZA Santé para clientes procurarem e agendarem. E-mail, documento do responsável e senha nunca aparecem no catálogo.</p>
+<p><strong>Suporte e mudanças.</strong> Suporte por e-mail em pix@heniza.com. Melhorias da plataforma podem ser incluídas sem custo extra; mudança de preço do Plano Fundador só vale com aviso prévio de 30 dias e nunca retroativa.</p>
+<p class="hint">Modelo simples de contrato de adesão da plataforma. Ao marcar o aceite abaixo e concluir o cadastro, o responsável declara que leu, entendeu e aceita este contrato.</p>
+</div></fieldset>
+<label class="check"><input type="checkbox" id="cadContrato"> Li e aceito o contrato acima e o Plano Fundador de R$ 49,00/mês, com pagamento no Pix para pix@heniza.com. *</label>
 <label class="check"><input type="checkbox" id="cadConsent"> Autorizo aparecer no catálogo público da HENIZA Santé com nome, especialidade, cidade, WhatsApp e os dados que eu preencher acima.</label>
 <input type="text" id="cadWebsite" style="display:none" tabindex="-1" autocomplete="off">
-<button type="button" class="btn btn-wa" id="cadEnviar" style="width:100%">Cadastrar e criar meu endereço</button>
+<button type="button" class="btn btn-wa" id="cadEnviar" style="width:100%">Aceitar, cadastrar e criar meu endereço</button>
 <p class="msg" id="cadMsg" role="status"></p><div id="cadSucesso" hidden></div></fieldset>
 
 <div id="app" hidden>
@@ -638,7 +663,10 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
 // fichas são só dela, separadas no servidor pelo cliente_id.
 (function(){
  const q=new URLSearchParams(location.search);
- const bruto=(q.get('cliente')||'').trim().toLowerCase();
+ const caminho=location.pathname.replace(/\/+$/,'');
+ const reservados=['cadastrar','catalogo','anamnese','radio','cursos','introducoes','turma-fundadora','oficia','oricia','predicia','gestao','utilidade-publica','visitacao-oficia'];
+ const slugCaminho=/^\/[a-z0-9]+(?:-[a-z0-9]+)*$/.test(caminho)&&!reservados.includes(caminho.slice(1))?caminho.slice(1):'';
+ const bruto=(q.get('cliente')||slugCaminho).trim().toLowerCase();
  const slug=/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(bruto)&&bruto.length>=3&&bruto.length<=48?bruto:'';
  const caminhoBonito=slug&&location.pathname.replace(/\/+$/,'')==='/'+slug;
  function link(params){
@@ -1549,14 +1577,17 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
 // profissional se cadastra, sobe logo/dados e ganha sante.heniza.com/<nome>.
 (function(){
  const q=new URLSearchParams(location.search);
- if(!q.has('catalogo')&&!q.has('cadastrar'))return;
+ const caminho=location.pathname.replace(/\/+$/,'');
+ const querCadastrar=q.has('cadastrar')||caminho==='/cadastrar';
+ const querCatalogo=q.has('catalogo')||caminho==='/catalogo';
+ if(!querCatalogo&&!querCadastrar)return;
  document.getElementById('app').hidden=true;document.getElementById('entrada').hidden=true;
  document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const r=document.getElementById('rodapeRenata');if(r)r.hidden=true;const md=document.querySelector('meta[name="description"]');if(md)md.content='Catálogo HENIZA Santé de profissionais e clínicas: procure por nome, especialidade ou cidade e agende direto.';
  const esp=document.getElementById('catEsp'),cad=document.getElementById('cadEsp');
  const opcoes=Object.entries(PROFISSOES).map(([k,v])=>`<option value="${k}">${v.titulo}</option>`).join('')+'<option value="estetica">Santé Clínica (estética)</option>';
  esp.innerHTML='<option value="">Todas</option>'+opcoes;cad.innerHTML='<option value="">Escolha a especialidade</option>'+opcoes;
  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
- if(q.has('cadastrar')){
+ if(querCadastrar){
   document.getElementById('titulo').textContent='📇 Criar minha página na HENIZA Santé';document.title='Criar minha página — HENIZA Santé';
   document.getElementById('cadastroSec').hidden=false;
   let logoCadastro='';
@@ -1572,23 +1603,30 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
    try{logoCadastro=await window.comprimirLogo(f);cadLogoPreview.src=logoCadastro;cadLogoPreview.hidden=false;msg.textContent='Logomarca pronta ✓'}
    catch(e){logoCadastro='';cadLogoPreview.hidden=true;msg.className='msg err';msg.textContent='⚠️ Não consegui abrir essa imagem. Tente outra foto da logo ou cadastre sem logo.'}
   };
+  const copiarPix=document.getElementById('cadCopiarPix');
+  if(copiarPix)copiarPix.onclick=async()=>{const m=document.getElementById('cadPixMsg');try{await navigator.clipboard.writeText('pix@heniza.com');m.className='msg ok';m.textContent='Chave Pix copiada: pix@heniza.com — confira o recebedor Natanael Souza antes de pagar R$ 49,00.'}catch(e){m.className='msg err';m.textContent='Copie manualmente: pix@heniza.com'}};
   document.getElementById('cadEnviar').onclick=async()=>{
    const btn=document.getElementById('cadEnviar'),msg=document.getElementById('cadMsg');
    if(cadSenha.value.length<8){msg.className='msg err';msg.textContent='⚠️ Crie uma senha com pelo menos 8 caracteres.';return}
    if(cadSenha.value!==cadSenha2.value){msg.className='msg err';msg.textContent='⚠️ As senhas não conferem. Digite a mesma senha nos dois campos.';return}
-   const dados={action:'register-professional',nome:cadNome.value,slug:cadSlug.value.trim(),especialidade:cadEsp.value,cidade:cadCidade.value,whatsapp:cadWhats.value,email:cadEmail.value,registro:cadRegistro.value,endereco:cadEndereco.value,instagram:cadInstagram.value,site:cadSite.value,sobre:cadSobre.value,servicos:cadServicos.value,logo:logoCadastro,senha:cadSenha.value,consentimento:cadConsent.checked,website:cadWebsite.value};
+   if(!cadResponsavel.value.trim()||cadResponsavel.value.trim().split(/\s+/).length<2){msg.className='msg err';msg.textContent='⚠️ Informe o nome completo do responsável pelo contrato.';return}
+   const docDigitos=cadDocumento.value.replace(/\D/g,'');
+   if(docDigitos.length!==11&&docDigitos.length!==14){msg.className='msg err';msg.textContent='⚠️ Informe CPF (11 números) ou CNPJ (14 números) do responsável, para o contrato e o pagamento.';return}
+   if(!cadContrato.checked){msg.className='msg err';msg.textContent='⚠️ Leia o contrato e marque o aceite do Plano Fundador de R$ 49,00/mês para continuar.';return}
+   if(!cadConsent.checked){msg.className='msg err';msg.textContent='⚠️ Marque a autorização para aparecer no catálogo público.';return}
+   const dados={action:'register-professional',nome:cadNome.value,slug:cadSlug.value.trim(),especialidade:cadEsp.value,cidade:cadCidade.value,whatsapp:cadWhats.value,email:cadEmail.value,registro:cadRegistro.value,endereco:cadEndereco.value,instagram:cadInstagram.value,site:cadSite.value,sobre:cadSobre.value,servicos:cadServicos.value,logo:logoCadastro,senha:cadSenha.value,consentimento:cadConsent.checked,contratoAceito:cadContrato.checked,plano:'fundador-49',responsavel:cadResponsavel.value,documento:cadDocumento.value,website:cadWebsite.value};
    btn.disabled=true;btn.textContent='Criando sua página…';msg.className='msg';msg.textContent='';
    try{const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});const d=await r.json().catch(()=>({}));
     if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível cadastrar. Tente de novo.');
     const url=d.url||('https://sante.heniza.com/'+d.cliente.slug);
-    msg.className='msg ok';msg.innerHTML='✅ <strong>Sua página foi criada!</strong> Você já aparece no catálogo HENIZA Santé.';
+    msg.className='msg ok';msg.innerHTML='✅ <strong>Sua página foi criada e o contrato foi aceito!</strong> Você já aparece no catálogo HENIZA Santé. Falta só o pagamento: <strong>R$ 49,00 no Pix para pix@heniza.com</strong> (recebedor Natanael Souza) e o comprovante para o mesmo e-mail, com seu nome e endereço. Conferência manual em até 1 dia útil.';
     const sucesso=document.getElementById('cadSucesso');sucesso.hidden=false;
     sucesso.innerHTML='<p class="hint">Seu endereço é <strong class="endereco-preview">'+esc(url.replace('https://',''))+'</strong>. Divulgue esse link: é a sua página, com sua logomarca, sua agenda e suas fichas.</p>'
      +'<a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+esc(url)+'">Abrir minha página</a>'
      +'<a class="btn btn-claro" style="text-align:center;text-decoration:none" href="'+esc(url+'?area=1')+'">Entrar na minha área (agenda e fichas)</a>'
      +'<a class="btn btn-claro" style="text-align:center;text-decoration:none" href="https://sante.heniza.com/catalogo">Ver o catálogo</a>';
     btn.textContent='Página criada ✓';sucesso.scrollIntoView({behavior:'smooth',block:'center'});
-   }catch(e){msg.className='msg err';msg.textContent='⚠️ '+e.message;btn.disabled=false;btn.textContent='Cadastrar e criar meu endereço'}
+   }catch(e){msg.className='msg err';msg.textContent='⚠️ '+e.message;btn.disabled=false;btn.textContent='Aceitar, cadastrar e criar meu endereço'}
   };
   return;
  }
