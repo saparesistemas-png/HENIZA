@@ -202,12 +202,12 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 
 <nav id="navCadastro" hidden aria-label="Voltar e avançar"><a class="voltar" href="https://sante.heniza.com">← Sistema para clínicas e consultórios</a> · <a class="voltar" href="https://sante.heniza.com/catalogo">Ver catálogo →</a></nav>
 <fieldset id="cadastroSec" hidden><legend>Cadastro na HENIZA Santé</legend><h2 class="section-title">📇 Criar minha página na HENIZA Santé</h2>
-<p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Ao concluir, você já aparece no catálogo da HENIZA Santé. Dúvidas? Fale com a gente: <a href="mailto:contato@heniza.com"><strong>contato@heniza.com</strong></a>.</p>
+<p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Agenda, fichas, página pública e catálogo liberam após a confirmação do primeiro pagamento. Dúvidas? Fale com a gente: <a href="mailto:contato@heniza.com"><strong>contato@heniza.com</strong></a>.</p>
 <div class="aviso"><strong>Como funciona — instruções</strong><ol style="margin:8px 0 0;padding-left:20px;line-height:1.55">
 <li>Preencha o cadastro abaixo: nome, endereço próprio, logomarca, especialidade, cidade, WhatsApp, e-mail e senha.</li>
 <li>Escolha como pagar: <strong>mensal</strong> (R$ 49,00/mês nos 3 primeiros meses, depois R$ 99,00/mês) ou <strong>anual com 25% de desconto</strong> (3x de R$ 297,00), no <strong>Pix ou no cartão</strong> — os dois com cobrança automática.</li>
 <li>Leia o contrato, marque o aceite e conclua o cadastro: você recebe o link de pagamento automático (Pix ou cartão, na página segura do Asaas). Não precisa enviar comprovante — a confirmação é automática. Dúvidas: <strong>contato@heniza.com</strong>.</li>
-<li>Sua página já nasce no cadastro e aparece no catálogo. No mensal, a cobrança repete todo mês no mesmo meio (R$ 49,00 nos 3 primeiros meses, R$ 99,00 a partir do 4º); no anual, são 3 parcelas de R$ 297,00.</li>
+<li>Seu cadastro nasce <strong>aguardando pagamento</strong>: agenda, fichas, página pública e catálogo só liberam após a confirmação automática do pagamento. No mensal, a cobrança repete todo mês no mesmo meio (R$ 49,00 nos 3 primeiros meses, R$ 99,00 a partir do 4º); no anual, são 3 parcelas de R$ 297,00.</li>
 <li>Divulgue seu link para seus clientes agendarem e preencherem a ficha antes do atendimento. Entre na sua área com seu endereço + <strong>?area=1</strong> e sua senha para ver agenda e fichas.</li>
 </ol></div>
 <div class="aviso"><strong>Pagamento — HENIZA Santé</strong>
@@ -616,6 +616,11 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 <button class="btn" id="entrar" type="button">Entrar e ver fichas</button>
 <button class="linkbtn" id="esqueci" type="button">Esqueci minha senha</button>
 </div>
+<fieldset id="assinaturaSec" hidden><legend>Assinatura</legend><h2 class="section-title">💳 Assinatura</h2>
+<div id="assinaturaCorpo"></div>
+<p class="msg" id="assinaturaMsg" role="status"></p>
+<button class="btn btn2" id="assinaturaSair" type="button">Sair</button>
+</fieldset>
 <div id="painel" hidden>
 <p style="margin-top:2px" id="painelIntro"><strong>Você entrou ✓</strong> Suas fichas salvas no banco aparecem abaixo. Toque numa ficha para abrir e imprimir.</p>
 <fieldset id="meusDadosSec" hidden><legend>Minha página</legend><h3 class="subsec" style="margin-top:2px">🪪 Minha página: logomarca e dados</h3>
@@ -777,7 +782,16 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
   preencher('prestadoraNome',p.nome);preencher('profissionalNome',p.nome);
   preencher('profissionalRegistro',p.registro);preencher('prestadoraEndereco',p.endereco);
   const ficha=q.get('ficha');
-  if(!ficha&&!q.has('agendar')&&!q.has('area')&&!q.has('renata')){
+  if(p.aguardandoAtivacao&&!q.has('area')&&!q.has('renata')){
+    document.title=p.nome+' — aguardando ativação';
+    $('titulo').textContent=p.nome;
+    $('app').hidden=true;$('agendarCliente').hidden=true;$('admin').hidden=true;
+    const n=$('entrada');
+    n.innerHTML='<p class="msg" style="display:block">⏳ <strong>Esta página está aguardando ativação.</strong><br>O cadastro foi criado e o atendimento abre após a confirmação do pagamento da assinatura.</p>'
+     +'<a class="btn btn-claro" href="'+esc(link({area:'1'}))+'">🔒 Área da profissional</a>'
+     +'<a class="btn btn-claro" href="https://sante.heniza.com/catalogo">Ver o catálogo HENIZA Santé</a>';
+    n.hidden=false;
+   }else if(!ficha&&!q.has('agendar')&&!q.has('area')&&!q.has('renata')){
    document.title=p.nome+' — agendamento e anamnese';
    $('titulo').textContent=p.nome;
    const n=$('entrada');
@@ -1519,7 +1533,7 @@ const aviso=document.createElement('p');aviso.className='hint';aviso.textContent
 prev.scrollIntoView({behavior:'smooth',block:'start'});
 setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
 };
- $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('loginControls').hidden=false;const nomeArea=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?'Área de '+window.SANTE_CLIENTE.perfil.nome:'Fichas recebidas';$('loginLegend').textContent=nomeArea;$('loginTitle').textContent=nomeArea;mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver sua área.')};
+ $('sair').onclick=()=>{senhaAtual='';$('senha').value='';$('lista').innerHTML='';$('detalhe').innerHTML='';$('painel').hidden=true;$('assinaturaSec').hidden=true;$('loginControls').hidden=false;const nomeArea=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?'Área de '+window.SANTE_CLIENTE.perfil.nome:'Fichas recebidas';$('loginLegend').textContent=nomeArea;$('loginTitle').textContent=nomeArea;mostrar($('amsg'),'ok','Você saiu. Entre com sua senha para ver sua área.')};
  const ROTULOS={ficha:'Tipo de ficha',tipoPele:'Tipo de pele',queixas:'Queixas',queixasDetalhe:'Região e há quanto tempo',assistente:'Assistente responsável (equipe)',tratEsteticoCorporal:'Estético corporal anterior',tratEsteticoCorporalDetalhe:'Corporal: quais/tempo',produtoCosmeticoDermatologico:'Usa produto cosmético ou dermatológico',produtoCosmeticoDermatologicoDetalhe:'Produto cosmético/dermatológico: qual/onde/frequência',tratEsteticoFacial:'Estético facial anterior',tratEsteticoFacialDetalhe:'Facial: quais/tempo',nome:'Nome completo',nascimento:'Data de nascimento',cpf:'CPF',whatsapp:'WhatsApp',email:'E-mail',peso:'Peso (kg)',altura:'Altura',endereco:'Endereço',emergenciaNome:'Contato de emergência',emergenciaTel:'Telefone de emergência',cirurgiaTipo:'Cirurgia',cirurgiaOutra:'Outra cirurgia',cirurgiaData:'Data da cirurgia',cirurgiaLocal:'Local / hospital',cirurgiao:'Médico(a) cirurgião(ã)',areas:'Áreas operadas',complicacao:'Complicação',complicacaoDetalhe:'Detalhe da complicação',liberacao:'Liberação médica p/ drenagem',sessoesAnteriores:'Sessões anteriores',condicoes:'Condições de saúde',condicoesDetalhe:'Especificação das condições',outrasCondicoes:'Outras condições',alergias:'Outras alergias',medicamentos:'Medicamentos',pressao:'Pressão arterial',pressaoDetalhe:'Especificação da pressão',tipoSanguineo:'Tipo sanguíneo (ficha antiga)',fuma:'Tabagismo',fumaDetalhe:'Especificação do tabagismo',alcool:'Álcool',alcoolDetalhe:'Especificação do álcool',gravidez:'Grávida / amamentando',gravidezDetalhe:'Especificação gestação/amamentação',trombose:'Trombose / coagulação',tromboseDetalhe:'Especificação trombose/coagulação',queloide:'Queloide / cicatrizes hipertróficas',cicatrizacaoDetalhe:'Especificação da cicatrização',dor:'Dor hoje (0–10)',dorLocal:'Onde dói mais',sinais:'Sinais do pós-operatório',sinaisDetalhe:'Especificação dos sinais',cinta:'Cinta compressiva',curativos:'Drenos, curativos e pontos (ficha antiga)',sono:'Sono e disposição (ficha antiga)',observacoes:'Outras informações importantes',profissao:'Profissão',cirurgiaoCrm:'CRM do cirurgião',diasPosOperatorio:'Dias/semanas de pós-operatório',procAssoc:'Procedimentos associados',procAssocDetalhe:'Procedimento associado e região',regioes:'Regiões anatômicas',regioesOutra:'Outra região',tecnologias:'Tecnologias/técnicas associadas',tecnologiasOutra:'Outra tecnologia/técnica',cirurgiaObs:'Obs. procedimentos/tecnologias/regiões',liberacaoDocumento:'Documento/liberação apresentado',liberacaoDocumentoDetalhe:'Como foi apresentado',liberacaoData:'Data da liberação',liberacaoOrientacoes:'Orientações/restrições do cirurgião',cirurgiasAnteriores:'Cirurgias anteriores',medicamentosLista:'Medicamentos em uso (nome · dose · frequência · motivo)',anticoagulante:'Anticoagulante/antiagregante',anticoagulanteDetalhe:'Qual anticoagulante',antibiotico:'Antibiótico',antibioticoDetalhe:'Qual antibiótico',corticoide:'Corticoide',corticoideDetalhe:'Qual corticoide',suplementos:'Suplementos',suplementosDetalhe:'Quais suplementos',alergiaMedicamentos:'Alergia a medicamentos',alergiaCosmeticos:'Alergia a cosméticos',alergiaAdesivos:'Alergia a adesivos/fita',alergiaLatex:'Alergia a látex',intestinal:'Funcionamento intestinal',intestinalDetalhe:'Especificação intestinal',evacuacaoFrequencia:'Frequência evacuatória',aguaDia:'Água por dia',alimentacao:'Alimentação/restrições/apetite',sonoQualidade:'Sono',sonoHoras:'Horas de sono/noite',sonoDificuldade:'Dificuldade para dormir',atividadeFisica:'Atividade física',atividadeDetalhe:'Atividade e frequência',habitosObs:'Outros hábitos',sensacao:'Como está se sentindo',sensacaoOutra:'Outro sentimento',edema:'Edema',edemaRegiao:'Região do edema',equimose:'Equimoses/hematomas',equimoseRegiao:'Região das equimoses',sensibilidade:'Sensibilidade',sensibilidadeRegiao:'Região da sensibilidade',pele:'Aspecto da pele',peleOutra:'Outro aspecto da pele',cicatrizacao:'Cicatrização',cicatrizacaoOutra:'Outra cicatrização',incisoesLocal:'Localização das incisões/cicatrizes',tecidos:'Alterações nos tecidos',tecidosDetalhe:'Descrição detalhada dos tecidos',dreno:'Dreno',drenoDetalhe:'Tipo/localização do dreno',drenoRetiradoData:'Dreno retirado em',cintaOrientacao:'Orientação da cinta',curativo:'Curativo',curativoLocal:'Local do curativo',dispositivosObs:'Obs. drenos/curativos/dispositivos',intercorrencias:'Intercorrências desde a cirurgia',intercorrenciaData:'Data da ocorrência',intercorrenciaRegiao:'Região da ocorrência',intercorrenciaDetalhe:'Descrição da intercorrência',atendimentoAnterior:'Já realizou atendimento pós-operatório',atendimentosTipos:'Atendimentos já realizados',atendimentoOutro:'Outro atendimento',atendimentoReacoes:'Reações anteriores',objetivo:'Objetivos e queixa principal',procedimentoProposto:'Procedimento/conduta proposta',procedimentoRegioes:'Regiões do procedimento',procedimentoFrequencia:'Frequência proposta',procedimentoObjetivo:'Objetivo do procedimento',procedimentoCuidados:'Cuidados/observações específicas',fotoAutorizacao:'Autorização de registro fotográfico',fotoRegioes:'Regiões fotografáveis',fotoObs:'Obs. registro fotográfico',sexo:'Sexo',motivoVisita:'Motivo da visita',emergenciaParentesco:'Parentesco (emergência)',marcapasso:'Marcapasso',marcapassoTempo:'Tempo de marcapasso',proteseCorporal:'Prótese corporal/implante',proteseDetalhe:'Prótese/implante e parte do corpo',implanteDentario:'Implante dentário/prótese',implanteDentarioDetalhe:'Implante superior/inferior',hormonal:'Distúrbio hormonal',hormonalDetalhe:'Qual distúrbio hormonal',anticoncepcional:'Método anticoncepcional',anticoncepcionalDetalhe:'Qual anticoncepcional',cicloRegular:'Ciclo menstrual regular',periodoMenstrual:'Em período menstrual',filhos:'Filhos (quantos e idades)',intolerancia:'Intolerância alimentar',intoleranciaDetalhe:'Quais intolerâncias',lesaoCorpo:'Lesão no corpo',lesaoDetalhe:'Lesão e parte do corpo',tratPsiquiatrico:'Tratamento psicológico/psiquiátrico',tratPsiquiatricoDetalhe:'Quais tratamentos psic./psiquiátricos',tratMedico:'Tratamento médico atual',tratMedicoDetalhe:'Quais tratamentos médicos',oncologico:'Antecedentes oncológicos',oncologicoDetalhe:'Oncológico: qual/tempo/tratamento',gastrointestinal:'Distúrbio gastrointestinal',gastrointestinalDetalhe:'Qual distúrbio gastrointestinal',epilepsiaFrequencia:'Epilepsia/convulsões — frequência',tratDermatologico:'Tratamento dermatológico',tratDermatologicoDetalhe:'Dermatológico: tempo e quais',tratEsteticoAnterior:'Tratamento estético anterior',tratEsteticoDetalhe:'Estético anterior: quais/tempo',lentesContato:'Lentes de contato',exposicaoSol:'Exposição ao sol',exposicaoSolFrequencia:'Frequência de exposição ao sol',protetorSolar:'Protetor solar diário',protetorSolarFrequencia:'Frequência do protetor solar',protetorSolarFps:'FPS do protetor',protetorSolarMarca:'Marca do protetor',gruposAlimentares:'Consome regularmente',produtosFaciais:'Produtos faciais diários',produtosFaciaisDetalhe:'Produtos faciais (nome · marca)',crioAreas:'Áreas para avaliar (criolipólise)',crioAreaOutra:'Outra área',crioAnterior:'Já fez criolipólise',crioAnteriorDetalhe:'Criolipólise anterior: quando/área/como foi',crioProcedimentoRecente:'Procedimento/cirurgia na área (6 meses)',crioProcedimentoRecenteDetalhe:'Procedimento recente: qual/área/quando',crioContraindicacoes:'Contraindicações marcadas',crioContraDetalhe:'Explicação das contraindicações',crioHernia:'Hérnia / cirurgia de hérnia na área',crioHerniaDetalhe:'Hérnia: onde',crioPeleIntegra:'Pele íntegra na área',crioPeleDetalhe:'Pele da área: o que há',crioSensibilidade:'Dormência/formigamento na área',crioSensibilidadeDetalhe:'Alteração de sensibilidade',crioPesoEstavel:'Peso estável (3 meses)',crioPesoDetalhe:'Mudança de peso',crioExpectativa:'Expectativa do procedimento',crioCiencia:'Ciência da criolipólise',prestadoraNome:'Prestadora / empresa',prestadoraDocumento:'CPF/CNPJ da prestadora',prestadoraEndereco:'Endereço do atendimento',profissionalNome:'Profissional responsável',profissionalRegistro:'Registro profissional',servicoAreas:'Área(s)/serviço contratado',servicoSessoes:'Número de sessões',servicoValor:'Valor total (R$)',servicoPagamento:'Forma de pagamento',servicoValidade:'Validade das sessões',cancelamentoAntecedencia:'Antecedência p/ cancelar/remarcar',cancelamentoRegra:'Regra se não avisar/faltar',contratoObs:'Outras condições combinadas',fotoContrato:'Foto p/ acompanhamento',contratoLido:'Contrato de prestação de serviço',consentimentoProcedimento:'Consentimento do atendimento/procedimento'};
  const SECOES=[['dados','1. Dados da cliente'],['cirurgia','2. Cirurgia, liberação e orientações'],['saude','3. Saúde geral'],['habitos','4. Hábitos e rotina'],['criolipolise','Criolipólise — triagem e segurança'],['posOperatorio','Objetivo, foto e observações'],['profissao','Ficha da profissão'],['contrato','Contrato de prestação de serviço e termo de consentimento']];
  function tabela(titulo,pares){
@@ -1543,7 +1557,51 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
    return tabela(titulo,pares.filter(([k])=>!grupo(k)))+['Medicamentos','Suplementos','Alergias'].map(g=>tabela(g,pares.filter(([k])=>grupo(k)===g))).join('');
   }).join('');
  }
+ function desenharAssinatura(a){
+  const sec=$('assinaturaSec'),corpo=$('assinaturaCorpo');
+  if(!a||a.status==='piloto'){sec.hidden=true;return}
+  sec.hidden=false;
+  const statusTxt=a.liberado
+   ?(a.status==='atrasado'?'⚠️ <strong>Mensalidade vencida.</strong> Sua página segue no ar por enquanto: pague a cobrança para não suspender.':'✅ <strong>Assinatura em dia.</strong> Agenda, fichas, página e catálogo liberados.')
+   :'⏳ <strong>Aguardando pagamento.</strong> Agenda, fichas, página pública e catálogo só liberam após a confirmação automática do pagamento.';
+  corpo.innerHTML='<p style="line-height:1.55">'+statusTxt+'</p>'
+   +'<p style="line-height:1.55"><strong>Mensal: R$ 49,00/mês nos 3 primeiros meses, depois R$ 99,00/mês.</strong><br><strong>Anual com 25% de desconto: R$ 891,00 em 3x de R$ 297,00</strong> (12 meses).<br>Pix ou cartão, cobrança automática na página segura do Asaas — nenhum dado de cartão passa pela HENIZA.</p>'
+   +(a.liberado&&a.status==='em-dia'?'':
+     '<p style="margin:10px 0 4px"><strong>Como você quer pagar?</strong></p>'
+     +'<label class="check"><input type="radio" name="assPeriodo" value="mensal"'+(a.periodo!=='anual'?' checked':'')+'> Mensal — R$ 49,00/mês nos 3 primeiros meses, depois R$ 99,00/mês</label>'
+     +'<label class="check"><input type="radio" name="assPeriodo" value="anual"'+(a.periodo==='anual'?' checked':'')+'> Anual — 3x de R$ 297,00 (total R$ 891,00)</label>'
+     +'<label class="check"><input type="radio" name="assMetodo" value="pix"'+(a.metodo!=='cartao'?' checked':'')+'> Pix automático</label>'
+     +'<label class="check"><input type="radio" name="assMetodo" value="cartao"'+(a.metodo==='cartao'?' checked':'')+'> Cartão de crédito automático</label>'
+     +'<button type="button" class="btn btn-wa" id="assPagar" style="width:100%">Pagar agora — abrir fatura segura do Asaas</button>'
+     +'<p class="hint">Se a cobrança automática falhar, reserva manual: Pix para <strong>pix@heniza.com</strong> (recebedor Natanael Souza) e comprovante para <strong>contato@heniza.com</strong>. A liberação manual é conferida pela HENIZA, não é automática.</p>');
+  const btn=$('assPagar');
+  if(btn)btn.onclick=async()=>{
+   const periodo=document.querySelector('input[name="assPeriodo"]:checked')?.value||'mensal';
+   const metodo=document.querySelector('input[name="assMetodo"]:checked')?.value||'pix';
+   btn.disabled=true;btn.textContent='Abrindo fatura segura…';mostrar($('assinaturaMsg'),'','');
+   try{
+    const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'criar-cobranca',metodo,periodo})});
+    if(d.automatico&&d.invoiceUrl){mostrar($('assinaturaMsg'),'ok','Fatura aberta: pague lá e volte aqui. A liberação é automática após a confirmação.');location.href=d.invoiceUrl;return}
+    mostrar($('assinaturaMsg'),'err','⚠️ A cobrança automática não abriu agora. Reserva manual: Pix de '+(periodo==='anual'?'R$ 297,00':'R$ 49,00')+' para pix@heniza.com (recebedor Natanael Souza) e comprovante para contato@heniza.com. Nada libera sozinho.');
+   }catch(err){mostrar($('assinaturaMsg'),'err','⚠️ '+err.message)}
+   btn.disabled=false;btn.textContent='Pagar agora — abrir fatura segura do Asaas';
+  };
+ }
+ $('assinaturaSair').onclick=()=>$('sair').click();
  async function carregarFichas(senha){
+  if(CLIENTE_SLUG&&CLIENTE_SLUG!=='estetica_renata_frenhan'){
+   const da=await api('/api/anamnese?action=assinatura',{headers:cabecalhosSenha(senha)});
+   senhaAtual=senha;
+   desenharAssinatura(da.assinatura);
+   if(!da.assinatura.liberado){
+    $('loginControls').hidden=true;$('painel').hidden=true;
+    const nomeArea=window.SANTE_CLIENTE.perfil?'Área de '+window.SANTE_CLIENTE.perfil.nome:'Área da profissional';
+    $('loginLegend').textContent=nomeArea;$('loginTitle').textContent=nomeArea;
+    mostrar($('amsg'),'ok','Entrada confirmada. Falta só o pagamento para liberar agenda e fichas.');
+    $('assinaturaSec').scrollIntoView({behavior:'smooth',block:'start'});
+    return;
+   }
+  }
   const d=await api('/api/anamnese?action=list',{headers:cabecalhosSenha(senha)});
   senhaAtual=senha;
   $('loginControls').hidden=true;$('painel').hidden=false;
@@ -1754,7 +1812,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
     if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível cadastrar. Tente de novo.');
     const url=d.url||('https://sante.heniza.com/'+d.cliente.slug);
     const pg=d.pagamento||{};const anual=pg.periodo==='anual';const meio=pg.metodo==='cartao'?'cartão':'Pix';
-    msg.className='msg ok';msg.innerHTML='✅ <strong>Sua página foi criada e o contrato foi aceito!</strong> Você já aparece no catálogo HENIZA Santé. '+(pg.automatico&&pg.invoiceUrl?('Falta só pagar a primeira '+(anual?'parcela de <strong>R$ 297,00</strong> do anual (3x, 25% de desconto)':'mensalidade de <strong>R$ 49,00</strong> (depois R$ 99,00/mês a partir do 4º mês)')+' no '+meio+' automático, no botão abaixo. A confirmação é automática, sem comprovante.'):'Falta só o pagamento: <strong>'+(anual?'R$ 297,00 (1ª parcela do anual)':'R$ 49,00')+' no Pix para pix@heniza.com</strong> (recebedor Natanael Souza) e o comprovante para <strong>contato@heniza.com</strong>, com seu nome e endereço.');
+    msg.className='msg ok';msg.innerHTML='✅ <strong>Sua página foi criada e o contrato foi aceito!</strong> Sua agenda, fichas, página e catálogo liberam após a confirmação do pagamento. '+(pg.automatico&&pg.invoiceUrl?('Falta só pagar a primeira '+(anual?'parcela de <strong>R$ 297,00</strong> do anual (3x, 25% de desconto)':'mensalidade de <strong>R$ 49,00</strong> (depois R$ 99,00/mês a partir do 4º mês)')+' no '+meio+' automático, no botão abaixo. A confirmação é automática, sem comprovante.'):'Falta só o pagamento: <strong>'+(anual?'R$ 297,00 (1ª parcela do anual)':'R$ 49,00')+' no Pix para pix@heniza.com</strong> (recebedor Natanael Souza) e o comprovante para <strong>contato@heniza.com</strong>, com seu nome e endereço.');
     const sucesso=document.getElementById('cadSucesso');sucesso.hidden=false;
     sucesso.innerHTML='<p class="hint">Seu endereço é <strong class="endereco-preview">'+esc(url.replace('https://',''))+'</strong>. Divulgue esse link: é a sua página, com sua logomarca, sua agenda e suas fichas.</p>'
       +(pg.automatico&&pg.invoiceUrl?'<a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+esc(pg.invoiceUrl)+'">Pagar agora no '+(pg.metodo==='cartao'?'cartão':'Pix')+' automático</a>':'')

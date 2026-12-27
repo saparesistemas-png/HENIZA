@@ -1991,3 +1991,28 @@ corrigido em `public/anamnese.html`:
   fichas, agenda e dados da Renata intactos; nenhum cadastro
   nem pagamento real. Tael presente aprovando os cartões.
 — Hênio, 27/12/2026
+- Heninho, prova real da Santé achou furo: o Tael cadastrou
+  "Teste heniza", entrou na área e liberou agenda/fichas SEM
+  pagamento, sem bloco Assinatura. Corrigi o gate: cadastro novo
+  nasce pendente/inativo; agenda, fichas, página pública e
+  catálogo só liberam após o webhook confirmar na API do Asaas
+  (R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês; anual
+  R$ 891 em 3x de R$ 297; Pix/cartão cobrança automática, fatura
+  hospedada, nenhum dado de cartão na HENIZA). Área mostra no
+  topo o bloco Assinatura com preço, escolha mensal/anual e
+  Pix/cartão e botão para a fatura; a conta de teste já criada
+  fica pendente, sem apagar dados, para o Tael pagar nela.
+  Renata/piloto segue ativa, sem cobrança por esta correção.
+  Atraso avisa; estorno/chargeback suspende. Se o Asaas falhar,
+  reserva manual honesta: Pix pix@heniza.com (só chave Pix) e
+  comprovante para contato@heniza.com, sem liberar sozinho.
+  Contrato/aceite conferidos: suporte/comprovante em
+  contato@heniza.com e cobrança automática declarada.
+  Na sequência, pedido do Tael: demonstração interativa no
+  início de Sistemas (cliente agenda → sistema envia fichas →
+  profissional recebe antes → atendimento), tocável no celular,
+  dados fictícios rotulados, nada enviado de verdade, sem
+  promessa de WhatsApp automático; fachada continua limpa.
+  Nenhum cadastro nem pagamento real meu. Tael presente nos
+  cartões.
+— Hênio, 27/12/2026

@@ -410,6 +410,98 @@ function SanteFoto({ src, alt, className }: { src: string; alt: string; classNam
   return <img src={src} alt={alt} loading="lazy" onError={() => setFalhou(true)} className={className} />;
 }
 
+
+/**
+ * Demonstração tocável (Tael, 27/12/2026): passo a passo no início
+ * da apresentação em Sistemas — cliente agenda, sistema envia as
+ * fichas, profissional recebe antes, atendimento. Dados fictícios
+ * rotulados como exemplo, nada é enviado de verdade e sem promessa
+ * de WhatsApp automático (avisos são por e-mail).
+ */
+function SanteDemo({ color }: { color: string }) {
+  const passos = [
+    {
+      titulo: '1. A cliente agenda pelo celular',
+      texto: 'Ela abre a página da clínica, escolhe o serviço e um horário livre. Horário livre já nasce confirmado, sem a profissional precisar confirmar nada.',
+      foto: '/home/sante-clinica.jpg',
+      alt: 'Recepção de clínica moderna em verde e dourado',
+      cartao: ['Clínica Exemplo', 'Avaliação — amanhã, 10h', '✅ Horário confirmado'],
+    },
+    {
+      titulo: '2. O sistema envia as fichas necessárias',
+      texto: 'Logo depois do agendamento, a cliente recebe o link da ficha da especialidade — anamnese, contrato e consentimento — para preencher em casa, com calma, e assinar com o dedo.',
+      foto: '/home/sante-cursos.jpg',
+      alt: 'Profissional estudando com caderno e tablet',
+      cartao: ['Ficha de anamnese (exemplo)', 'Saúde, medicamentos, alergias', '✍️ Assinatura no celular'],
+    },
+    {
+      titulo: '3. A profissional recebe tudo antes',
+      texto: 'A ficha preenchida e o agendamento chegam na área da profissional, com aviso por e-mail. Ela lê antes, já sabe o que esperar e nada fica para a recepção.',
+      foto: '/home/sante-sistemas.jpg',
+      alt: 'Profissional organizando o dia no computador',
+      cartao: ['Área da profissional (exemplo)', 'Maria Exemplo — ficha recebida ✓', 'Amanhã, 10h · Avaliação'],
+    },
+    {
+      titulo: '4. Atendimento sem papelada',
+      texto: 'A cliente chega, a profissional já tem ficha, contrato e histórico na mão e só atende. Depois, registra a sessão e o próximo retorno na mesma área.',
+      foto: '/home/sante-clinica.jpg',
+      alt: 'Recepção de clínica moderna em verde e dourado',
+      cartao: ['Atendimento (exemplo)', 'Ficha lida antes ✓', 'Sessão registrada no histórico'],
+    },
+  ];
+  const [passo, setPasso] = React.useState(0);
+  const atual = passos[passo];
+  return (
+    <section aria-label="Demonstração: como funciona, passo a passo" className="overflow-hidden rounded-3xl border" style={{ borderColor: 'rgba(212,175,55,0.55)', background: 'linear-gradient(160deg, rgba(0,255,102,0.10), rgba(6,9,7,0.92) 62%)' }}>
+      <div className="p-4 sm:p-6">
+        <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Demonstração interativa · dados fictícios de exemplo</p>
+        <h2 className="mt-2 text-2xl font-black text-white font-display">Como funciona, passo a passo</h2>
+        <p className="mt-1 text-sm text-slate-300">Toque em Próximo e veja a jornada inteira. Nada aqui envia de verdade.</p>
+      </div>
+      <SanteFoto src={atual.foto} alt={atual.alt} className="h-44 w-full object-cover sm:h-56" />
+      <div className="p-4 sm:p-6">
+        <div className="mx-auto max-w-sm rounded-2xl border border-white/15 bg-black/50 p-4" aria-label="Tela de exemplo">
+          <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Exemplo</p>
+          <p className="mt-1 font-black text-white">{atual.cartao[0]}</p>
+          <p className="mt-1 text-sm text-slate-300">{atual.cartao[1]}</p>
+          <p className="mt-2 inline-block rounded-full px-3 py-1 text-xs font-black text-black" style={{ backgroundColor: '#00FF66' }}>{atual.cartao[2]}</p>
+        </div>
+        <h3 className="mt-5 text-xl font-black text-white font-display">{atual.titulo}</h3>
+        <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-300">{atual.texto}</p>
+        <div className="mt-4 flex items-center justify-center gap-2" role="group" aria-label="Passos da demonstração">
+          {passos.map((p, i) => (
+            <button key={p.titulo} type="button" aria-label={`Ir para o passo ${i + 1}`} aria-current={i === passo}
+              onClick={() => setPasso(i)}
+              className="h-3 rounded-full transition-all"
+              style={{ width: i === passo ? 28 : 12, backgroundColor: i === passo ? '#00FF66' : 'rgba(255,255,255,0.35)' }} />
+          ))}
+        </div>
+        <div className="mt-4 grid grid-cols-2 gap-3">
+          <button type="button" disabled={passo === 0} onClick={() => setPasso(passo - 1)}
+            className="min-h-12 rounded-full border px-4 py-3 text-sm font-black text-white transition disabled:opacity-35"
+            style={{ borderColor: 'rgba(212,175,55,0.7)' }}>
+            ← Anterior
+          </button>
+          {passo < passos.length - 1 ? (
+            <button type="button" onClick={() => setPasso(passo + 1)}
+              className="min-h-12 rounded-full px-4 py-3 text-sm font-black text-black transition hover:-translate-y-0.5"
+              style={{ backgroundColor: '#00FF66', boxShadow: '0 0 24px rgba(0,255,102,0.35)' }}>
+              Próximo passo →
+            </button>
+          ) : (
+            <a href="https://sante.heniza.com/cadastrar"
+              className="inline-flex min-h-12 items-center justify-center rounded-full px-4 py-3 text-center text-sm font-black text-black transition hover:-translate-y-0.5"
+              style={{ backgroundColor: '#00FF66', boxShadow: '0 0 24px rgba(0,255,102,0.35)' }}>
+              Quero esse sistema na minha clínica
+            </a>
+          )}
+        </div>
+        <p className="mt-3 text-center text-xs text-slate-400">Passo {passo + 1} de {passos.length} · avisos automáticos por e-mail</p>
+      </div>
+    </section>
+  );
+}
+
 /**
  * HENIZA Santé (Tael, 27/12/2026): a tela inicial é a fachada de
  * entrada — bonita, limpa e apresentável, só com as portas.
@@ -440,6 +532,7 @@ function SantePage({ color, email }: { color: string; email: string }) {
             logomarca e seus dados, área isolada com sua senha e presença no catálogo HENIZA Santé.
           </p>
         </section>
+        <SanteDemo color={color} />
         <SantePreco color={color} />
         <SanteProfissoes color={color} />
         <p className="text-sm text-slate-400">

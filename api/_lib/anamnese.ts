@@ -440,8 +440,11 @@ type ClienteRow = {
   servicos: string | null; password_hash: string | null;
   code_hash: string | null; code_expires_at: string | null;
   code_attempts: number; code_sent_at: string | null; ativo: boolean;
+  pagamento_status?: string | null; pagamento_metodo?: string | null;
+  pagamento_periodo?: string | null; asaas_invoice_url?: string | null;
+  parcelas_pagas?: number | null; documento?: string | null;
 };
-const CLIENTE_COLS = 'id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, code_hash, code_expires_at, code_attempts, code_sent_at, ativo';
+const CLIENTE_COLS = 'id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, code_hash, code_expires_at, code_attempts, code_sent_at, ativo, pagamento_status, pagamento_metodo, pagamento_periodo, asaas_invoice_url, parcelas_pagas, documento';
 function segmentoDoCliente(especialidade: string): string {
   return especialidade === 'estetica' ? 'sante' : segmentoValido(especialidade);
 }
@@ -452,7 +455,41 @@ function servicosDoCliente(c: Pick<ClienteRow, 'especialidade' | 'servicos'>): s
 function tituloDoCliente(c: Pick<ClienteRow, 'especialidade'>): string {
   return c.especialidade === 'estetica' ? 'Esteticistas · pós-operatório' : (SEGMENTOS[c.especialidade]?.titulo || c.especialidade);
 }
+// Gate de pagamento (prova real 2026-12-27): cadastro novo nasce
+// pendente e só libera agenda/fichas/página/catálogo após o webhook
+// confirmar na API do Asaas. Atraso só avisa; estorno/chargeback
+// suspende. Renata é piloto ativa, sem cobrança por esta regra.
+function clienteLiberado(c: ClienteRow): boolean {
+  if (c.slug === RENATA_SLUG) return true;
+  const st = String(c.pagamento_status || 'pendente');
+  if (st === 'estornado' || st === 'chargeback') return false;
+  return st === 'em-dia' || Number(c.parcelas_pagas || 0) > 0;
+}
+function assinaturaPublica(c: ClienteRow) {
+  return {
+    status: c.slug === RENATA_SLUG ? 'piloto' : String(c.pagamento_status || 'pendente'),
+    liberado: clienteLiberado(c),
+    metodo: c.pagamento_metodo || 'pix',
+    periodo: c.pagamento_periodo || 'mensal',
+    invoiceUrl: c.asaas_invoice_url || '',
+    parcelasPagas: Number(c.parcelas_pagas || 0),
+    mensalFundador: 49, mesesFundador: 3, mensalNormal: 99,
+    anualTotal: 891, anualParcelas: 3, anualParcela: 297,
+    pix: 'pix@heniza.com', recebedor: 'Natanael Souza',
+    contato: 'contato@heniza.com',
+  };
+}
 function clientePublico(c: ClienteRow) {
+  if (!clienteLiberado(c)) {
+    // Página pública pendente: sem dados de atendimento.
+    return {
+      nome: c.nome, especialidade: c.especialidade, titulo: tituloDoCliente(c),
+      cidade: '', whatsapp: '', registro: '', sobre: '', slug: c.slug || '',
+      endereco: '', instagram: '', site: '', servicos: [] as string[],
+      logoUrl: '', url: c.slug ? `https://sante.heniza.com/${c.slug}` : '',
+      aguardandoAtivacao: true,
+    };
+  }
   return {
     nome: c.nome, especialidade: c.especialidade, titulo: tituloDoCliente(c),
     cidade: c.cidade, whatsapp: c.whatsapp, registro: c.registro || '',
@@ -475,11 +512,12 @@ function renataCliente(): ClienteRow {
     instagram: 'estetica.renatafrenhan', site: null, servicos: null,
     password_hash: null, code_hash: null, code_expires_at: null,
     code_attempts: 0, code_sent_at: null, ativo: true,
+    pagamento_status: 'piloto', parcelas_pagas: 0,
   };
 }
 async function getClienteBySlug(slug: string): Promise<ClienteRow | null | undefined> {
   if (slug === RENATA_SLUG) return renataCliente();
-  const r = await query(`SELECT ${CLIENTE_COLS} FROM renata_anamnese_profissionais WHERE slug = $1 AND ativo LIMIT 1`, [slug]);
+  const r = await query(`SELECT ${CLIENTE_COLS} FROM renata_anamnese_profissionais WHERE slug = $1 LIMIT 1`, [slug]);
   if (!r) return undefined;
   return (r.rows[0] as ClienteRow) || null;
 }
@@ -526,6 +564,12 @@ async function requireAuth(req: VercelRequest, res: VercelResponse): Promise<Aut
   else if (auth.status === 'unset') res.status(503).json({ ok: false, error: 'Primeiro acesso: peça o código por e-mail e crie sua senha nesta tela.' });
   else res.status(401).json({ ok: false, error: 'Senha incorreta.' });
   return null;
+}
+function requireLiberado(ctx: AuthContext, res: VercelResponse): boolean {
+  if (ctx.kind === 'renata' || clienteLiberado(ctx.cliente)) return true;
+  res.status(403).json({ ok: false, codigo: 'pagamento-pendente',
+    error: 'Assinatura aguardando pagamento: agenda e fichas liberam após a confirmação do pagamento. Toque em Assinatura, no topo da sua área, para pagar.' });
+  return false;
 }
 function clienteIdDoContexto(ctx: AuthContext): string | null {
   return ctx.kind === 'cliente' ? ctx.cliente.id : null;
@@ -1141,7 +1185,7 @@ async function handleSanteAsaasWebhook(req: VercelRequest, res: VercelResponse, 
       `Olá, ${cliente.nome}!\n\nA cobrança de ${valorLabel} da sua HENIZA Santé venceu. Pague pelo link da cobrança automática ou fale com contato@heniza.com para não suspender sua página.\n\nHENIZA Santé`);
     return res.status(200).json({ ok: true });
   }
-  if (event === 'PAYMENT_CHARGEBACK_REQUESTED' || event === 'PAYMENT_REFUNDED') {
+  if (event === 'PAYMENT_CHARGEBACK_REQUESTED' || event === 'PAYMENT_REFUNDED' || event === 'PAYMENT_PARTIALLY_REFUNDED') {
     await query(
       `UPDATE renata_anamnese_profissionais
           SET pagamento_status = $2, ativo = false, updated_at = now() WHERE id = $1`,
@@ -1208,7 +1252,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     if (action === 'catalog') {
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
-      const r = await query(`SELECT id, nome, especialidade, cidade, whatsapp, registro, sobre, slug, (logo IS NOT NULL) AS tem_logo, endereco, instagram, site, servicos, ativo FROM renata_anamnese_profissionais WHERE ativo ORDER BY nome ASC LIMIT 500`);
+      const r = await query(`SELECT id, nome, especialidade, cidade, whatsapp, registro, sobre, slug, (logo IS NOT NULL) AS tem_logo, endereco, instagram, site, servicos, ativo FROM renata_anamnese_profissionais WHERE ativo AND (pagamento_status = 'em-dia' OR parcelas_pagas > 0) AND pagamento_status NOT IN ('estornado','chargeback') ORDER BY nome ASC LIMIT 500`);
       if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const profissionais = (r.rows as (ClienteRow & { tem_logo?: boolean })[]).map((x) => ({
         ...clientePublico({ ...x, logo: x.tem_logo ? 'logo' : null }),
@@ -1234,6 +1278,14 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       }
       return res.status(200).json({ ok: true, cliente: clientePublico(cliente) });
     }
+    if (action === 'assinatura') {
+      const ctx = await requireAuth(req, res);
+      if (!ctx) return;
+      if (ctx.kind === 'renata') {
+        return res.status(200).json({ ok: true, assinatura: assinaturaPublica(renataCliente()) });
+      }
+      return res.status(200).json({ ok: true, assinatura: assinaturaPublica(ctx.cliente) });
+    }
     if (action === 'cliente-profile') {
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
@@ -1248,7 +1300,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const c = ctx.cliente;
       return res.status(200).json({
         ok: true,
-        cliente: { ...clientePublico(c), email: c.email || '', servicosTexto: c.servicos || '' },
+        cliente: { ...clientePublico(c), nome: c.nome, especialidade: c.especialidade, email: c.email || '', servicosTexto: c.servicos || '' },
+        assinatura: assinaturaPublica(c),
       });
     }
     if (action === 'availability') {
@@ -1263,6 +1316,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         const achado = await getClienteBySlug(slug);
         if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+        if (!clienteLiberado(achado)) return res.status(403).json({ ok: false, codigo: 'pagamento-pendente', error: 'Esta página está aguardando ativação.' });
         cliente = achado;
       }
       const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(req.query?.segmento);
@@ -1288,6 +1342,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (rateLimited(req, 30, 15 * 60 * 1000)) return res.status(429).json({ ok: false, error: 'Muitas tentativas. Aguarde alguns minutos.' });
       const ctx = await requireAuth(req, res);
       if (!ctx) return;
+      if (!requireLiberado(ctx, res)) return;
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const clienteId = clienteIdDoContexto(ctx);
       if (action === 'agenda') {
@@ -1364,6 +1419,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (rateLimited(req, 20, 15 * 60 * 1000, 'agente-estetica')) return res.status(429).json({ ok: false, error: 'Muitas perguntas seguidas ao agente. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
     if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
     if (ctx.kind === 'cliente' && ctx.cliente.especialidade !== 'estetica') {
       return res.status(403).json({ ok: false, error: 'O agente de estética é da Santé Clínica (estética).' });
     }
@@ -1386,6 +1442,37 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
   if (body.action === 'request-cliente-code' || body.action === 'set-cliente-password') return clienteAuthHandler(req, res, body);
+  if (body.action === 'criar-cobranca') {
+    if (rateLimited(req, 10, 15 * 60 * 1000, 'criar-cobranca')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (ctx.kind !== 'cliente') return res.status(400).json({ ok: false, error: 'A Renata é piloto ativa: sem cobrança por aqui.' });
+    const c = ctx.cliente;
+    if (clienteLiberado(c) && c.pagamento_status === 'em-dia') {
+      return res.status(200).json({ ok: true, assinatura: assinaturaPublica(c) });
+    }
+    const metodo = body.metodo === 'cartao' ? 'cartao' : 'pix';
+    const periodo = body.periodo === 'anual' ? 'anual' : 'mensal';
+    if (c.asaas_invoice_url && (c.pagamento_periodo || 'mensal') === periodo &&
+        (c.pagamento_metodo || 'pix') === metodo) {
+      return res.status(200).json({ ok: true, automatico: true, invoiceUrl: c.asaas_invoice_url, assinatura: assinaturaPublica(c) });
+    }
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const cobranca = await criarCobrancaSante(
+      { id: c.id, nome: c.nome, email: c.email || '', whatsapp: c.whatsapp,
+        documento: String(c.documento || ''), slug: c.slug || '' },
+      metodo, periodo,
+    ).catch(() => ({ ok: false, motivo: 'erro' } as SanteCobranca));
+    if (!cobranca.ok || !cobranca.invoiceUrl) {
+      // Reserva manual honesta: não libera sozinho.
+      return res.status(200).json({ ok: true, automatico: false, invoiceUrl: '',
+        assinatura: { ...assinaturaPublica(c), metodo, periodo },
+        manual: { pix: 'pix@heniza.com', recebedor: 'Natanael Souza', contato: 'contato@heniza.com',
+          valor: periodo === 'anual' ? 297 : 49 } });
+    }
+    return res.status(200).json({ ok: true, automatico: true, invoiceUrl: cobranca.invoiceUrl,
+      assinatura: { ...assinaturaPublica(c), status: 'aguardando-pagamento', metodo, periodo, invoiceUrl: cobranca.invoiceUrl } });
+  }
   if (body.action === 'update-cliente') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'editar-cliente')) return res.status(429).json({ ok: false, error: 'Muitas edições seguidas. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
@@ -1432,6 +1519,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (rateLimited(req, 60, 15 * 60 * 1000, 'agenda')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
     if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const clienteId = clienteIdDoContexto(ctx);
     if (body.action === 'update-appointment') {
@@ -1543,8 +1631,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const id = crypto.randomUUID();
     const r = await query(
       `INSERT INTO renata_anamnese_profissionais
-       (id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, responsavel, documento, plano, contrato_aceito_em, pagamento_status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,now(),'pendente')
+       (id, nome, especialidade, cidade, whatsapp, email, registro, sobre, slug, logo, endereco, instagram, site, servicos, password_hash, responsavel, documento, plano, contrato_aceito_em, pagamento_status, ativo)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,now(),'pendente',false)
        RETURNING ${CLIENTE_COLS}`,
       [id, nome, especialidade, cidade, whatsapp, email, clean(body.registro, 60) || null,
        clean(body.sobre, 300) || null, slug, logo || null, clean(body.endereco, 300) || null,
@@ -1558,8 +1646,10 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     }
     const cliente = r.rows[0] as ClienteRow;
     // Cobrança automática desde o início (Pix ou cartão, mensal ou
-    // anual 3x). Se o Asaas falhar, a página já nasceu e o pagamento
-    // cai no Pix manual com comprovante para contato@heniza.com.
+    // anual 3x). Cadastro nasce pendente/inativo: agenda, fichas,
+    // página pública e catálogo só liberam após o webhook confirmar.
+    // Se o Asaas falhar, cai no Pix manual (comprovante para
+    // contato@heniza.com), sem liberar sozinho.
     const cobranca = await criarCobrancaSante(
       { id, nome, email, whatsapp, documento, slug },
       pagamentoMetodo, pagamentoPeriodo,
@@ -1598,6 +1688,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       const achado = await getClienteBySlug(slug);
       if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+      if (!clienteLiberado(achado)) return res.status(403).json({ ok: false, codigo: 'pagamento-pendente', error: 'Esta página está aguardando ativação e ainda não recebe agendamentos.' });
       cliente = achado;
     }
     const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(body.segmento);
@@ -1650,6 +1741,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
     if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const raw = (body.plano || {}) as Record<string, unknown>;
     const plano = Object.fromEntries(['procedimento', 'regioes', 'frequencia', 'objetivo', 'cuidados'].map((k) => [k, clean(raw[k], 1500)]));
@@ -1668,6 +1760,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'sessao')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
     if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
     if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     const fichaId = clean(body.fichaId, 80);
     const tipo = body.tipo === 'intercorrencia' || body.tipo === 'avaliacao' ? body.tipo : 'sessao';
@@ -1750,6 +1843,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     const achado = await getClienteBySlug(slugFicha);
     if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
     if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
+    if (!clienteLiberado(achado)) return res.status(403).json({ ok: false, codigo: 'pagamento-pendente', error: 'Esta página está aguardando ativação e ainda não recebe fichas.' });
     clienteFicha = achado;
     if (clienteFicha.especialidade === 'beleza') {
       return res.status(400).json({ ok: false, error: 'Este endereço é só de agenda (beleza), sem ficha de anamnese.' });
