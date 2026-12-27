@@ -1664,3 +1664,16 @@ com consentimento para publicar) e o cliente procura por nome,
 especialidade ou cidade e agenda direto com ele. Tabela nova
 `renata_anamnese_profissionais`; listagem pública só com nome,
 especialidade, cidade e sobre (e-mail não aparece).
+
+### Catálogo é da HENIZA Santé, não da clínica da Renata (26/12/2026)
+Heninho, correção do Tael: a Renata é uma cliente, uma clínica
+de estética. O catálogo **não faz parte da clínica dela** — é o
+catálogo da **HENIZA Santé**, com todos os profissionais e
+clínicas clientes que forem entrando (médicos, dentistas,
+terapeutas, estética, beleza etc.), cada um com agenda própria.
+Separei marca e apresentação: `?catalogo=1` e `?cadastrar=1`
+abrem com marca, texto e rodapé HENIZA Santé, sem marca nem
+contatos da Renata; a clínica dela aparece só como uma
+profissional/cliente listada, igual às outras. As fichas e a
+área da Renata não mudaram. A seção na Santé diz o mesmo.
+— Hênio, 26/12/2026
