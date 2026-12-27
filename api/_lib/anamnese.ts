@@ -470,6 +470,21 @@ async function ensureSchema(): Promise<boolean> {
           evento TEXT NOT NULL DEFAULT '',
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
+      // Convite de ficha enviado pela profissional (Tael, 27/12/2026):
+      // ficha só abre após o agendamento (link do atendimento) ou por
+      // link que a profissional gera na área dela e envia à cliente.
+      // Token só como hash; vale 30 dias e para uma ficha daquele endereço.
+      if (r) await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_convites_ficha (
+          id TEXT PRIMARY KEY,
+          token_hash TEXT UNIQUE NOT NULL,
+          cliente_id TEXT,
+          slug TEXT,
+          ficha TEXT NOT NULL,
+          expira_em TIMESTAMPTZ NOT NULL,
+          usado_em TIMESTAMPTZ,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
       return Boolean(r);
     })().catch(() => false);
   }
@@ -1485,6 +1500,21 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         clienteNome: a.cliente_nome || '', clienteSlug: a.cliente_slug || '',
       } });
     }
+    if (action === 'convite-ficha') {
+      if (rateLimited(req, 30, 15 * 60 * 1000, 'convite-ficha')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
+      const token = clean(req.query?.token, 80);
+      if (!/^[a-f0-9]{48}$/.test(token)) return res.status(400).json({ ok: false, error: 'Link da ficha inválido.' });
+      if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const r = await query(
+        `SELECT c.ficha, c.slug, p.nome AS cliente_nome
+           FROM renata_anamnese_convites_ficha c
+           LEFT JOIN renata_anamnese_profissionais p ON p.id = c.cliente_id
+          WHERE c.token_hash = $1 AND c.expira_em > now() LIMIT 1`, [hashTokenFicha(token)]);
+      if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const c = r.rows[0] as Record<string, unknown> | undefined;
+      if (!c) return res.status(404).json({ ok: false, error: 'Este link da ficha venceu ou não vale mais. Peça um link novo para a profissional.' });
+      return res.status(200).json({ ok: true, convite: { ficha: c.ficha, slug: c.slug || '', clienteNome: c.cliente_nome || '' } });
+    }
     if (action === 'confirmacao-dia') {
       if (rateLimited(req, 30, 15 * 60 * 1000, 'confirmacao-dia')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
       const token = clean(req.query?.token, 80);
@@ -1668,6 +1698,30 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   }
   if (body.action === 'request-code' || body.action === 'set-password') return authHandler(req, res, body);
   if (body.action === 'request-cliente-code' || body.action === 'set-cliente-password') return clienteAuthHandler(req, res, body);
+  if (body.action === 'gerar-link-ficha') {
+    // A profissional gera, na área dela, o link da ficha para enviar à
+    // cliente (WhatsApp/copiar). Sem esse link (ou o do agendamento),
+    // a ficha não abre nem envia.
+    if (rateLimited(req, 60, 15 * 60 * 1000, 'gerar-link-ficha')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const ficha = clean(body.ficha, 40);
+    const esp = ctx.kind === 'cliente' ? ctx.cliente.especialidade : 'estetica';
+    const slug = ctx.kind === 'cliente' ? ctx.cliente.slug : RENATA_SLUG;
+    const permitidas = esp === 'estetica'
+      ? (slug === RENATA_SLUG ? ['facial', 'corporal', 'pos-facial', 'pos-corporal'] : ['facial', 'corporal', 'criolipolise', 'pos-facial', 'pos-corporal'])
+      : esp === 'beleza' ? [] : [esp];
+    if (!permitidas.includes(ficha)) return res.status(400).json({ ok: false, error: 'Esta ficha não existe neste endereço.' });
+    const t = novoTokenFicha();
+    const r = await query(
+      `INSERT INTO renata_anamnese_convites_ficha (id, token_hash, cliente_id, slug, ficha, expira_em)
+       VALUES ($1, $2, $3, $4, $5, now() + interval '30 days')`,
+      [crypto.randomUUID(), t.hash, clienteIdDoContexto(ctx), slug, ficha]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o link agora. Tente de novo.' });
+    return res.status(200).json({ ok: true, fichaLink: `https://sante.heniza.com/${slug}?ficha=${encodeURIComponent(ficha)}&convite=${t.token}` });
+  }
   if (body.action === 'ficha-link-renovar') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'ficha-renovar')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
     const ctx = await requireAuth(req, res);
@@ -2160,6 +2214,25 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (!ra.rows.length) return res.status(410).json({ ok: false, error: 'Este link das fichas venceu. Peça um link novo para a profissional.' });
     atendimento = ra.rows[0] as typeof atendimento;
   }
+  const conviteToken = clean(body.conviteToken, 80);
+  let convite: { id: string; cliente_id: string | null; slug: string | null; ficha: string } | null = null;
+  if (conviteToken) {
+    if (!/^[a-f0-9]{48}$/.test(conviteToken)) return res.status(400).json({ ok: false, error: 'Link da ficha inválido. Peça um link novo para a profissional.' });
+    const rc = await query(
+      `SELECT id, cliente_id, slug, ficha FROM renata_anamnese_convites_ficha
+        WHERE token_hash = $1 AND expira_em > now() LIMIT 1`, [hashTokenFicha(conviteToken)]);
+    if (!rc) return res.status(503).json({ ok: false, error: 'Não foi possível conferir o link da ficha agora.' });
+    if (!rc.rows.length) return res.status(410).json({ ok: false, error: 'Este link da ficha venceu. Peça um link novo para a profissional.' });
+    convite = rc.rows[0] as typeof convite;
+    if (slugFicha && convite.slug && convite.slug !== slugFicha) {
+      return res.status(400).json({ ok: false, error: 'Este link da ficha é de outro endereço. Peça um link novo para a profissional.' });
+    }
+  }
+  // Regra do Tael (27/12/2026): ficha só após o agendamento ou por
+  // link enviado pela profissional — visitante sem link não envia.
+  if (!atendimento && !convite) {
+    return res.status(403).json({ ok: false, codigo: 'ficha-so-com-link', error: 'A ficha abre pelo link do seu agendamento ou pelo link que a profissional envia. Agende um horário ou peça o link para ela.' });
+  }
   let clienteFicha: ClienteRow | null = null;
   if (slugFicha) {
     const achado = await getClienteBySlug(slugFicha);
@@ -2195,9 +2268,12 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   const integrity = crypto.createHash('sha256').update(JSON.stringify(payload) + signature + autorizacao + JSON.stringify(fotos)).digest('hex');
   const r = await query(
     'INSERT INTO renata_anamnese (id, protocol, nome, whatsapp, payload, signature, integrity_hash, autorizacao, fotos, cliente_id) VALUES ($1,$2,$3,$4,$5::jsonb,$6,$7,$8,$9::jsonb,$10)',
-    [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity, autorizacao || null, JSON.stringify(fotos), clienteFicha?.id || atendimento?.cliente_id || null],
+    [id, protocol, nome, whatsapp, JSON.stringify(payload), signature, integrity, autorizacao || null, JSON.stringify(fotos), clienteFicha?.id || atendimento?.cliente_id || convite?.cliente_id || null],
   );
   if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar agora. Tente de novo em alguns minutos.' });
+  if (convite) {
+    await query('UPDATE renata_anamnese_convites_ficha SET usado_em = now() WHERE id = $1', [convite.id]);
+  }
   if (atendimento) {
     await query(
       `UPDATE renata_anamnese_agenda SET ficha_id = $2, ficha_status = 'preenchida',
