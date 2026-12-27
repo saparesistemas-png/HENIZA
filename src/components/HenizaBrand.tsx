@@ -498,9 +498,9 @@ export const HENIZA_DAUGHTERS: HenizaDaughter[] = [
     id: 'sante',
     name: 'HENIZA SANTÉ',
     label: 'SANTÉ',
-    headline: 'Tecnologia em prol da saúde',
+    headline: 'Sistema para clínicas e consultórios',
     description:
-      'Em desenvolvimento. Tecnologia em prol da saúde, com precisão, rastreabilidade e decisão baseada em dados.',
+      'À venda: ficha por profissão, agenda, contrato, página própria e catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.',
     color: '#2DD4BF',
     url: 'https://sante.heniza.com',
     email: 'contato@heniza.com',

@@ -193,12 +193,14 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 </fieldset>
 </section>
 
+<nav id="navCatalogo" hidden aria-label="Voltar e avançar"><a class="voltar" href="https://sante.heniza.com">← Sistema para clínicas e consultórios</a> · <a class="voltar" href="https://sante.heniza.com/cadastrar">Quero entrar / cadastrar minha clínica →</a></nav>
 <fieldset id="catalogoSec" hidden><legend>Catálogo HENIZA Santé</legend><h2 class="section-title">🔎 Catálogo HENIZA Santé</h2>
 <p class="hint"><strong>Este catálogo é da HENIZA Santé</strong>, com profissionais e clínicas clientes de várias especialidades — estética, médicos, dentistas, terapeutas, beleza e mais. Cada clínica listada é uma cliente da plataforma, com sua própria agenda; nenhuma clínica é dona do catálogo. Procure seu profissional por nome, especialidade ou cidade e agende direto. É profissional? <a href="https://sante.heniza.com/cadastrar">Cadastre-se no catálogo</a>.</p>
 <label>Buscar</label><input type="search" id="catBusca" placeholder="Nome, especialidade ou cidade">
 <label>Especialidade</label><select id="catEsp"><option value="">Todas</option></select>
 <div id="catLista" style="margin-top:12px"></div><p class="msg" id="catMsg"></p></fieldset>
 
+<nav id="navCadastro" hidden aria-label="Voltar e avançar"><a class="voltar" href="https://sante.heniza.com">← Sistema para clínicas e consultórios</a> · <a class="voltar" href="https://sante.heniza.com/catalogo">Ver catálogo →</a></nav>
 <fieldset id="cadastroSec" hidden><legend>Cadastro na HENIZA Santé</legend><h2 class="section-title">📇 Criar minha página na HENIZA Santé</h2>
 <p class="hint">Você sobe sua <strong>logomarca</strong>, coloca seus dados e ganha seu endereço próprio: <strong>sante.heniza.com/seu-nome</strong>. Sua agenda e suas fichas ficam só na sua área, com sua senha. Ao concluir, você já aparece no catálogo da HENIZA Santé. Dúvidas? Fale com a gente: <a href="mailto:contato@heniza.com"><strong>contato@heniza.com</strong></a>.</p>
 <div class="aviso"><strong>Como funciona — instruções</strong><ol style="margin:8px 0 0;padding-left:20px;line-height:1.55">
@@ -673,7 +675,7 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 <div class="msg" id="agMsg" role="status"></div>
 <h3 class="subsec">Próximos atendimentos</h3><button class="btn btn-claro" id="agLembretes" type="button">Enviar lembretes automáticos agora</button><p class="hint">O lembrete também roda sozinho todo dia de manhã para atendimentos das próximas 36 horas, sem repetir.</p><div id="agLista"><p>Carregando agenda…</p></div>
 <div id="belezaAdmin" hidden><h3 class="subsec" id="agendaBeleza">💇 Agenda Beleza — HENIZA Santé</h3>
-<p class="hint">Somente agenda para cabeleireiros, manicures, barbearias e afins — separada da Santé Clínica completa, sem anamnese. Em desenvolvimento, ainda não está à venda. A cliente agenda pelo link <strong>anamnese.heniza.com/?agendar=beleza</strong>: horário livre já entra agendado, sem confirmar nada, com aviso automático para a profissional e para a cliente e lembrete por e-mail quando ela informa o e-mail. Os horários daqui não se misturam com os da agenda acima.</p>
+<p class="hint">Somente agenda para cabeleireiros, manicures, barbearias e afins — separada da Santé Clínica completa, sem anamnese. A cliente agenda pelo link <strong>anamnese.heniza.com/?agendar=beleza</strong>: horário livre já entra agendado, sem confirmar nada, com aviso automático para a profissional e para a cliente e lembrete por e-mail quando ela informa o e-mail. Os horários daqui não se misturam com os da agenda acima.</p>
 <label for="abNome">Nome da cliente *</label><input type="text" id="abNome" placeholder="Nome da cliente">
 <label for="abWhats">WhatsApp da cliente (com DDD) *</label><input type="tel" id="abWhats" placeholder="(12) 99999-9999">
 <label for="abEmail">E-mail da cliente (opcional, para aviso de agendado e lembrete automáticos)</label><input type="email" id="abEmail" placeholder="cliente@exemplo.com">
@@ -706,7 +708,7 @@ footer{color:var(--mint)}footer a{color:#d4af37}
 
 <footer id="rodapeCliente" hidden></footer>
 <footer id="henizaFooter" hidden>
-Catálogo HENIZA Santé · profissionais e clínicas clientes da plataforma · <a href="https://sante.heniza.com">sante.heniza.com</a>
+<a href="https://sante.heniza.com">Sistema para clínicas e consultórios</a> · <a href="https://sante.heniza.com/catalogo">Catálogo</a> · <a href="https://sante.heniza.com/cadastrar">Quero entrar / cadastrar minha clínica</a> · <a href="https://www.heniza.com">HENIZA Holding</a> · <a href="mailto:contato@heniza.com">contato@heniza.com</a>
 </footer>
 <footer id="rodapeRenata">
 <nav class="contatos" aria-label="Contatos da Renata Frenhan">
@@ -1034,10 +1036,12 @@ function montarFicha(){
    }else{
     document.querySelector('.brand').hidden=true;document.getElementById('henizaBrand').hidden=false;document.getElementById('henizaFooter').hidden=false;const rr=document.getElementById('rodapeRenata');if(rr)rr.hidden=true;
     titulo.textContent='HENIZA Santé';document.title='HENIZA Santé — agendamento, anamnese, contratos e termos';
-    n.innerHTML='<p class="hint" style="margin:14px 0 6px;text-align:center">Agendamento, anamnese, contratos e termos para clínicas e consultórios.<br>Procure sua profissional ou crie a página da sua clínica.</p>'
-     +'<a class="btn" href="https://sante.heniza.com/catalogo" style="text-align:center;text-decoration:none">🔎 Catálogo de profissionais</a>'
-     +'<a class="btn btn-claro" href="https://sante.heniza.com/cadastrar">Criar minha página na HENIZA Santé</a>'
-     +'<a class="btn btn-claro" href="https://sante.heniza.com/estetica_renata_frenhan">Estética Renata Frenhan</a>';
+    n.innerHTML='<p class="hint" style="margin:14px 0 6px;text-align:center">Sistema para clínicas e consultórios: ficha por profissão, agenda, contrato, página própria e catálogo.<br><strong>R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês</strong> — ou anual R$ 891 em 3x de R$ 297. Pix ou cartão, cobrança automática.</p>'
+     +'<a class="btn" href="https://sante.heniza.com/cadastrar" style="text-align:center;text-decoration:none">Quero entrar / cadastrar minha clínica</a>'
+     +'<a class="btn btn-claro" href="https://sante.heniza.com/catalogo">Ver catálogo</a>'
+     +'<a class="btn btn-claro" href="https://sante.heniza.com">Conhecer o sistema</a>'
+     +'<a class="btn btn-claro" href="https://sante.heniza.com/estetica_renata_frenhan">Ver uma página de cliente: Estética Renata Frenhan</a>'
+     +'<p class="hint" style="text-align:center;margin-top:10px"><a href="https://www.heniza.com">← Voltar para a HENIZA Holding</a> · Dúvidas: <a href="mailto:contato@heniza.com">contato@heniza.com</a></p>';
    }
   n.hidden=false;return;
  }
@@ -1716,7 +1720,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
  const esc=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  if(querCadastrar){
   document.getElementById('titulo').textContent='📇 Criar minha página na HENIZA Santé';document.title='Criar minha página — HENIZA Santé';
-  document.getElementById('cadastroSec').hidden=false;
+  document.getElementById('cadastroSec').hidden=false;document.getElementById('navCadastro').hidden=false;
   let logoCadastro='';
   const slugDeNome=nome=>String(nome||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,48).replace(/-+$/,'');
   let slugManual=false;
@@ -1763,7 +1767,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
   return;
  }
  document.getElementById('titulo').textContent='🔎 Catálogo HENIZA Santé';document.title='Catálogo de profissionais — HENIZA Santé';
- document.getElementById('catalogoSec').hidden=false;
+ document.getElementById('catalogoSec').hidden=false;document.getElementById('navCatalogo').hidden=false;
  let lista=[];
  const semAcento=v=>String(v||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
  function desenhar(){
@@ -1774,7 +1778,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
    const agendar=pagina?pagina+'?agendar=1':('?agendar='+(p.especialidade==='estetica'?'1':p.especialidade)+'&profissional='+encodeURIComponent(p.nome));
    return '<div class="catalogo-card">'
     +((p.logoUrl||(p.slug==='estetica_renata_frenhan'?(document.querySelector('#renataBrand .brand-logo img')||{}).src:''))?'<img class="catalogo-logo" src="'+esc(p.logoUrl||document.querySelector('#renataBrand .brand-logo img').src)+'" alt="Logomarca de '+esc(p.nome)+'">':'')
-    +'<strong>'+esc(p.nome)+'</strong><br><span>'+esc(p.titulo)+' · '+esc(p.cidade)+'</span>'
+    +'<strong>'+esc(p.nome)+'</strong><br><span>'+esc([p.titulo,p.cidade].filter(Boolean).join(' · '))+'</span>'
     +(p.endereco?'<br><span>'+esc(p.endereco)+'</span>':'')
     +(p.sobre?'<br><span>'+esc(p.sobre)+'</span>':'')
     +(pagina?'<br><span class="endereco-preview">'+esc(pagina.replace('https://',''))+'</span>':'')

@@ -264,7 +264,7 @@ function AppMain() {
       tech: 'HENIZA TECH — plataforma de tecnologia da HENIZA',
       cult: 'HENIZA Cult — Conteúdo que conecta',
       art: 'HENIZA Art — Expressão que transforma, em desenvolvimento',
-      sante: 'HENIZA SANTÉ — Tecnologia em prol da saúde',
+      sante: 'HENIZA Santé — Sistema para clínicas e consultórios',
       oficia: 'OficIA — Oficina por setores',
     } as const;
     document.title = translateString(
@@ -277,7 +277,7 @@ function AppMain() {
       tech: 'HENIZA TECH, plataforma filha da HENIZA: ferramentas próprias com IA especialista. Produtos: OficIA, OricIA e PredicIA. tech@heniza.com',
       cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Natanael Souza. cult@heniza.com',
       art: 'HENIZA Art — em desenvolvimento. Artesanatos e correlatos. art@heniza.com',
-      sante: 'HENIZA SANTÉ — tecnologia em prol da saúde, em desenvolvimento. contato@heniza.com',
+      sante: 'HENIZA Santé — sistema para clínicas e consultórios à venda: ficha, agenda, contrato, página própria e catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês. contato@heniza.com',
       oficia: 'OficIA — recepção, triagem, diagnóstico, orçamento, execução e entrega, cada setor com seu login.',
     } as const;
     const setMeta = (selector: string, value: string) =>

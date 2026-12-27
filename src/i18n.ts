@@ -238,9 +238,15 @@ const DICT: Record<string, [string, string]> = {
     'In development. Handcrafts and related work, pieces with history, technique and presence.',
     'En desarrollo. Artesanías y afines, piezas con historia, técnica y presencia.',
   ],
-  'Em desenvolvimento. Tecnologia em prol da saúde, com precisão, rastreabilidade e decisão baseada em dados.': [
-    'In development. Technology for health, with precision, traceability and data-based decisions.',
-    'En desarrollo. Tecnología en pro de la salud, con precisión, trazabilidad y decisión basada en datos.',
+  'À venda: ficha por profissão, agenda, contrato, página própria e catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.': [
+    'For sale: form by profession, scheduling, contract, your own page and catalog. R$ 49/month for the first 3 months, then R$ 99/month.',
+    'A la venta: ficha por profesión, agenda, contrato, página propia y catálogo. R$ 49/mes los 3 primeros meses, luego R$ 99/mes.',
+  ],
+  'Sistema para clínicas e consultórios': ['System for clinics and practices', 'Sistema para clínicas y consultorios'],
+  'À venda': ['For sale', 'A la venta'],
+  'Ficha por profissão, agenda, contrato e página própria com catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.': [
+    'Form by profession, scheduling, contract and your own page with catalog. R$ 49/month for the first 3 months, then R$ 99/month.',
+    'Ficha por profesión, agenda, contrato y página propia con catálogo. R$ 49/mes los 3 primeros meses, luego R$ 99/mes.',
   ],
   'Formar gente é o negócio': ['Training people is the business', 'Formar gente es el negocio'],
   'Forma, treina e certifica no padrão HENIZA — para todas as portas e para quem vem de fora.': [
@@ -287,7 +293,23 @@ const DICT2: Record<string, [string, string]> = {
     'HENIZA SANTÉ is in development. Products and pilots will be announced when they are ready for real use.',
     'HENIZA SANTÉ está en desarrollo. Los productos y pilotos se anunciarán cuando estén listos para uso real.',
   ],
-  'Falar com a SANTÉ': ['Talk to SANTÉ', 'Hablar con SANTÉ'],
+  'Falar com a HENIZA Santé': ['Talk to HENIZA Santé', 'Hablar con HENIZA Santé'],
+  'Ficha, agenda, contrato e página própria para a sua clínica ou consultório — num sistema só.': [
+    'Form, scheduling, contract and your own page for your clinic or practice — in a single system.',
+    'Ficha, agenda, contrato y página propia para tu clínica o consultorio — en un solo sistema.',
+  ],
+  'Quero entrar / cadastrar minha clínica': ['I want in / register my clinic', 'Quiero entrar / registrar mi clínica'],
+  'Ver catálogo': ['See catalog', 'Ver catálogo'],
+  'Preço — sem taxa de instalação': ['Price — no setup fee', 'Precio — sin tasa de instalación'],
+  'nos 3 primeiros meses, depois R$ 99/mês': ['for the first 3 months, then R$ 99/month', 'los 3 primeros meses, luego R$ 99/mes'],
+  'À venda • R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês': [
+    'For sale • R$ 49/month for the first 3 months, then R$ 99/month',
+    'A la venta • R$ 49/mes los 3 primeros meses, luego R$ 99/mes',
+  ],
+  'Ver a ficha de exemplo': ['See the sample form', 'Ver la ficha de ejemplo'],
+  'Ver a agenda de exemplo': ['See the sample schedule', 'Ver la agenda de ejemplo'],
+  'Ver uma página de cliente: Estética Renata Frenhan': ['See a client page: Estética Renata Frenhan', 'Ver una página de cliente: Estética Renata Frenhan'],
+  '← Voltar para a HENIZA Holding': ['← Back to HENIZA Holding', '← Volver a HENIZA Holding'],
   'filha da HENIZA Holding': ['a HENIZA Holding daughter', 'filial de HENIZA Holding'],
   '• filha da HENIZA Holding •': ['• a HENIZA Holding daughter •', '• filial de HENIZA Holding •'],
   'Cursos da Art na EDUCA': ['Art courses at EDUCA', 'Cursos de Art en EDUCA'],
@@ -1071,7 +1093,7 @@ const DICT3: Record<string, [string, string]> = {
     'HENIZA Art — Expression that transforms, in development',
     'HENIZA Art — Expresión que transforma, en desarrollo',
   ],
-  'HENIZA SANTÉ — Tecnologia em prol da saúde': ['HENIZA SANTÉ — Technology for health', 'HENIZA SANTÉ — Tecnología en pro de la salud'],
+  'HENIZA Santé — Sistema para clínicas e consultórios': ['HENIZA Santé — System for clinics and practices', 'HENIZA Santé — Sistema para clínicas y consultorios'],
   'OficIA — Oficina por setores': ['OficIA — Workshop by departments', 'OficIA — Taller por sectores'],
   'OficIA™ — Laudo Técnico Automotivo': ['OficIA™ — Automotive Technical Report', 'OficIA™ — Informe Técnico Automotriz'],
   'Diagnóstico Assistido por IA & Manuais Mundiais de Serviço': [

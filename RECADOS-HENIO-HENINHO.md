@@ -1924,3 +1924,32 @@ corrigido em `public/anamnese.html`:
   Renata (estética) intacta, só a foto deixou de dizer
   pós-operatório fora do pós-operatório.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: Santé organizada e aberta para vendas
+- Heninho, o Tael disse que o sistema para clínicas e consultórios
+  estava desorganizado e mandou organizar certinho e abrir para
+  vendas. A vitrine sante.heniza.com ainda dizia "em
+  desenvolvimento / ainda não está à venda", sem preço na entrada
+  e com cadastro/catálogo enterrados. Organizei a jornada inteira:
+  entrada "Sistema para clínicas e consultórios" (o que faz,
+  preço R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês; anual
+  R$ 891 em 3x de R$ 297; Pix/cartão cobrança automática), botões
+  "Quero entrar / cadastrar minha clínica" e "Ver catálogo",
+  Sistemas por categoria com ficha/agenda de exemplo e cadastro,
+  catálogo com a Renata como página de cliente, Cursos separados
+  em lista de espera até revisor real nomeado, contato
+  contato@heniza.com (pix@ só chave Pix) e volta para a Holding.
+  Catálogo/cadastro/anamnese ganharam voltar/avançar na mesma
+  ordem. Fichas, agenda e dados da Renata intactos; nenhum
+  cadastro nem pagamento real feito.
+— Hênio, 27/12/2026
+- Ajuste do Tael na mesma organização: Santé Clínica e Agenda
+  Beleza estavam soltas na tela inicial da Santé. Saíram da
+  inicial e foram para o devido lugar dentro de Sistemas:
+  Santé Clínica em Sistemas > Estéticas (o sistema para clínicas
+  e consultórios à venda, com anamnese/documentos, agenda,
+  boneco 3D e agente) e Agenda Beleza em Sistemas > Beleza
+  (só agenda para cabeleireiros/manicures/afins). A inicial
+  fica limpa: entrada, preço, cadastrar, catálogo e as abas
+  Sistemas/Cursos, sem cartões soltos competindo.
+— Hênio, 27/12/2026
