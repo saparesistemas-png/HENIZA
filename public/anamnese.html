@@ -818,11 +818,17 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
  function aplicar(p){
   window.SANTE_CLIENTE.perfil=p;
   $('clienteNome').textContent=p.nome;
-  $('clienteSub').textContent=[p.titulo,p.cidade].filter(Boolean).join(' · ');
+  // Página da Renata (27/12/2026, pedido de Tael): sem a frase
+  // “Esteticistas · pós-operatório” abaixo do logo (isso é a categoria
+  // dela no catálogo, não a vitrine dela) e sem os botõezinhos de
+  // serviços (Facial, Corporal, Criolipólise etc.).
+  const ehRenata=p.slug==='estetica_renata_frenhan';
+  $('clienteSub').textContent=ehRenata?(p.cidade||''):[p.titulo,p.cidade].filter(Boolean).join(' · ');
+  $('clienteSub').hidden=ehRenata&&!p.cidade;
   if(p.logoUrl){$('clienteLogo').src=p.logoUrl;$('clienteLogo').alt='Logomarca de '+p.nome;$('clienteLogo').hidden=false}
   else if(p.slug==='estetica_renata_frenhan'){const img=document.querySelector('#renataBrand .brand-logo img');if(img){$('clienteLogo').src=img.src;$('clienteLogo').alt='Logomarca de '+p.nome;$('clienteLogo').hidden=false}}
   if(p.sobre){$('clienteSobre').textContent=p.sobre;$('clienteSobre').hidden=false}
-  const servicos=Array.isArray(p.servicos)?p.servicos:[];
+  const servicos=ehRenata?[]:(Array.isArray(p.servicos)?p.servicos:[]);
   if(servicos.length){$('clienteServicos').innerHTML=servicos.map(x=>'<li>'+esc(x)+'</li>').join('');$('clienteServicos').hidden=false}
   const wa=String(p.whatsapp||'').replace(/\D/g,'');
   const waFull=wa.startsWith('55')?wa:'55'+wa;
@@ -859,7 +865,7 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
    const n=$('entrada');
    let opcoes='';
    if(p.especialidade==='estetica'){
-    opcoes=[['facial','Facial'],['corporal','Corporal'],['criolipolise','Criolipólise'],['pos-facial','Pós-operatório facial'],['pos-corporal','Pós-operatório corporal']]
+    opcoes=[['facial','Facial'],['corporal','Corporal'],['criolipolise','Criolipólise'],['pos-facial','Pós-operatório facial'],['pos-corporal','Pós-operatório corporal']].filter(([v])=>!(ehRenata&&v==='criolipolise'))
      .map(([v,t])=>'<a class="btn btn-claro" href="'+esc(link({ficha:v}))+'">'+t+'</a>').join('');
    }else if(p.especialidade!=='beleza'){
     opcoes='<a class="btn btn-claro" href="'+esc(link({ficha:p.especialidade}))+'">Preencher ficha de anamnese</a>';
@@ -1099,6 +1105,15 @@ function aplicarContrato(servico,consentimentoHTML){
 }
 function montarFicha(){
  const titulo=document.getElementById('titulo');
+ if(CLIENTE_SLUG==='estetica_renata_frenhan'&&escolha==='criolipolise'){
+  // Criolipólise retirada da página da Renata (27/12/2026): o link
+  // direto da ficha não abre mais nela; nada de dados é apagado.
+  titulo.textContent='Estética Renata Frenhan';document.title=titulo.textContent;
+  const n=document.getElementById('entrada');
+  n.innerHTML='<p class="hint" style="text-align:center">Esta ficha não está disponível nesta página.</p>'
+   +'<a class="btn btn-claro" href="https://sante.heniza.com/estetica_renata_frenhan">← Voltar para a Estética Renata Frenhan</a>';
+  n.hidden=false;return;
+ }
  if(!TIPOS[escolha]){
   const pos=escolha==='pos',n=document.getElementById('entrada');
   if(CLIENTE_SLUG&&!pos){
@@ -1258,6 +1273,7 @@ function montarFicha(){
  fs.filter(f=>!f.hidden).forEach((f,k)=>{const h=f.querySelector('.section-title');h.textContent=(k+1)+'. '+h.textContent.replace(/^\d+\.?\s*/,'');const lg=f.querySelector('legend');if(lg)lg.textContent=h.textContent});
 }
 montarFicha();
+if(CLIENTE_SLUG==='estetica_renata_frenhan'){const tl=document.getElementById('tipoLink');if(tl){const op=tl.querySelector('option[value="criolipolise"]');if(op)op.remove()}}
 
 
 // Conferência em tempo real: nome, CPF (dígito verificador), telefone e endereço.
@@ -1455,7 +1471,7 @@ if(new URLSearchParams(location.search).has('agendar')){
   document.getElementById('titulo').textContent='📅 Agendar — '+PERFIL_AG.nome;document.title='Agendar — '+PERFIL_AG.nome;
   document.getElementById('acLegend').textContent='Agendar — '+PERFIL_AG.nome;document.getElementById('acTituloSecao').textContent='📅 Agendar — '+PERFIL_AG.nome;
   document.getElementById('acHint').innerHTML='Escolha o serviço, o dia e um horário livre. O horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e '+PERFIL_AG.nome.replace(/[<>&]/g,'')+' recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail.';
-  document.getElementById('acServico').innerHTML='<option value="">Escolha o serviço</option>'+(PERFIL_AG.servicos||[]).map(x=>'<option>'+String(x).replace(/[<>&"]/g,'')+'</option>').join('');
+  document.getElementById('acServico').innerHTML='<option value="">Escolha o serviço</option>'+(PERFIL_AG.servicos||[]).filter(x=>!(CLIENTE_SLUG==='estetica_renata_frenhan'&&/criolip/i.test(String(x)))).map(x=>'<option>'+String(x).replace(/[<>&"]/g,'')+'</option>').join('');
  }
  const sec=document.getElementById('agendarCliente');sec.hidden=false;const PROF_NOME=new URLSearchParams(location.search).get('profissional');if(PROF_NOME){document.getElementById('acObs').value='Profissional: '+PROF_NOME;document.getElementById('titulo').textContent+=' — '+PROF_NOME}
  const $=id=>document.getElementById(id);
