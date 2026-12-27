@@ -344,7 +344,7 @@
           "value": "sante.heniza.com"
         }
       ],
-      "destination": "/anamnese.html?cliente=:slug"
+      "destination": "/api/misc?r=sante-page&cliente=:slug"
     },
     {
       "source": "/:slug([a-z0-9]+(?:[-_][a-z0-9]+)*)/",
@@ -354,7 +354,7 @@
           "value": "sante.heniza.com"
         }
       ],
-      "destination": "/anamnese.html?cliente=:slug"
+      "destination": "/api/misc?r=sante-page&cliente=:slug"
     }
   ],
   "redirects": [

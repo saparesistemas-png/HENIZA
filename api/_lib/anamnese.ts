@@ -1327,6 +1327,72 @@ async function handleSanteAsaasWebhook(req: VercelRequest, res: VercelResponse, 
   return res.status(200).json({ ok: true, ignorado: true });
 }
 
+// ---------------------------------------------------------------------------
+// Prévia de compartilhamento da página da profissional (WhatsApp etc.):
+// o título da mensagem é o nome da empresa dela (ex.: "Estética Renata
+// Frenhan"), não o da plataforma. A rota sante.heniza.com/<slug> passa por
+// aqui, que entrega o mesmo anamnese.html com <title>, descrição e Open
+// Graph trocados pelos dados públicos daquela profissional. Fachada,
+// catálogo e cadastro seguem servindo o HTML original HENIZA Santé.
+// Só dado público entra na prévia (nome, sobre, cidade, logomarca pública);
+// nada de cliente, ficha ou token. Sem profissional liberada/encontrada,
+// entrega o HTML original sem inventar nome.
+// ---------------------------------------------------------------------------
+function escaparHtml(v: string): string {
+  return v.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+}
+export async function santeClientePageHandler(req: VercelRequest, res: VercelResponse) {
+  const host = String(req.headers.host || 'sante.heniza.com').split(',')[0].trim();
+  const proto = host.startsWith('localhost') || host.startsWith('127.') ? 'http' : 'https';
+  let html = '';
+  try {
+    const r = await fetch(`${proto}://${host}/anamnese.html`, { headers: { 'x-sante-previa': '1' } });
+    if (r.ok) html = await r.text();
+  } catch { /* cai no erro abaixo */ }
+  if (!html) {
+    res.setHeader('Cache-Control', 'no-store');
+    return res.status(503).send('Página indisponível no momento. Tente de novo em instantes.');
+  }
+  const slug = slugValido(req.query?.cliente);
+  let cliente: ClienteRow | null = null;
+  if (slug === RENATA_SLUG) cliente = renataCliente();
+  else if (slug && await ensureSchema()) {
+    const achado = await getClienteBySlug(slug);
+    if (achado) cliente = achado;
+  }
+  const sensivel = Boolean(req.query?.token || req.query?.area);
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.setHeader('X-Robots-Tag', 'noindex, nofollow');
+  res.setHeader('Cache-Control', sensivel ? 'no-store' : 'public, max-age=0, s-maxage=60, stale-while-revalidate=300');
+  if (!cliente || !cliente.nome) return res.status(200).send(html);
+  const nome = clean(cliente.nome, 120);
+  const liberado = clienteLiberado(cliente);
+  const descricao = liberado
+    ? clean(cliente.sobre || '', 220) ||
+      `${nome}: agendamento, anamnese, contratos e termos pelo celular.${cliente.cidade ? ' ' + clean(cliente.cidade, 80) + '.' : ''}`
+    : `${nome}: página em ativação.`;
+  const url = `https://sante.heniza.com/${cliente.slug || slug}`;
+  const imagem = liberado && cliente.logo && cliente.slug
+    ? `https://sante.heniza.com/api/anamnese?action=logo&slug=${encodeURIComponent(cliente.slug)}`
+    : '';
+  const meta = [
+    `<meta property="og:type" content="website">`,
+    `<meta property="og:site_name" content="${escaparHtml(nome)}">`,
+    `<meta property="og:title" content="${escaparHtml(nome)}">`,
+    `<meta property="og:description" content="${escaparHtml(descricao)}">`,
+    `<meta property="og:url" content="${escaparHtml(url)}">`,
+    imagem ? `<meta property="og:image" content="${escaparHtml(imagem)}">` : '',
+    `<meta name="twitter:card" content="${imagem ? 'summary_large_image' : 'summary'}">`,
+    `<meta name="twitter:title" content="${escaparHtml(nome)}">`,
+    `<meta name="twitter:description" content="${escaparHtml(descricao)}">`,
+  ].filter(Boolean).join('\n');
+  html = html
+    .replace(/<title>[^<]*<\/title>/, `<title>${escaparHtml(nome)}</title>`)
+    .replace(/<meta name="description" content="[^"]*">/,
+      `<meta name="description" content="${escaparHtml(descricao)}">\n${meta}`);
+  return res.status(200).send(html);
+}
 export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   res.setHeader('Cache-Control', 'no-store');
   res.setHeader('X-Robots-Tag', 'noindex, nofollow');
