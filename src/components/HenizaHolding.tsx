@@ -36,10 +36,10 @@ const HOME_CARDS: Record<
       'Artesanato e trabalhos autorais em estruturação, com técnica, presença e identidade própria. Catálogo ainda não lançado.',
   },
   sante: {
-    status: 'Em desenvolvimento',
-    headline: 'Tecnologia em prol da saúde',
+    status: 'À venda',
+    headline: 'Sistema para clínicas e consultórios',
     description:
-      'Frente em estruturação para organizar informação, rastreabilidade e apoio à decisão, sem promessas antes da entrega.',
+      'Ficha por profissão, agenda, contrato e página própria com catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.',
   },
   educa: {
     status: 'No ar',
@@ -332,18 +332,9 @@ const DAUGHTER_PAGES: Record<'cult' | 'art' | 'sante', { lead: string; sections:
     cta: 'Falar com a Art',
   },
   sante: {
-    lead: 'Tecnologia em prol da saúde. Precisão, rastreabilidade e decisão baseada em dados.',
-    sections: [
-      {
-        title: 'Tecnologia em prol da saúde',
-        body: 'A SANTÉ nasce para colocar tecnologia a favor de quem cuida e de quem é cuidado: clareza de informação, rastreabilidade e suporte à decisão, sem prometer o que ainda não foi entregue.',
-      },
-      {
-        title: 'Em desenvolvimento',
-        body: 'A HENIZA SANTÉ está em desenvolvimento. A Santé Clínica, abaixo, é o produto em construção; ainda não está à venda.',
-      },
-    ],
-    cta: 'Falar com a SANTÉ',
+    lead: 'Ficha, agenda, contrato e página própria para a sua clínica ou consultório — num sistema só.',
+    sections: [],
+    cta: 'Falar com a HENIZA Santé',
   },
 };
 
@@ -363,7 +354,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
           style={{ backgroundColor: `${daughter.color}22` }}
         />
         <DaughterLogo id={id} size={56} />
-        <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{daughter.headline}</h1>
+        <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{id === 'sante' ? 'Sistema para clínicas e consultórios' : daughter.headline}</h1>
         <p className="mt-3 text-base sm:text-lg text-slate-300 max-w-xl">{page.lead}</p>
         <p className="mt-2 text-[10px] font-mono uppercase tracking-widest" style={{ color: daughter.color }}>
           {daughter.name} • filha da HENIZA Holding • <span className="normal-case">{id === 'art' ? 'Art' : id}.heniza.com</span>
@@ -377,6 +368,7 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         </section>
       ))}
 
+      {id === 'sante' && <SanteVenda color={daughter.color} />}
       {id === 'cult' && <CultCatalog color={daughter.color} />}
       {id === 'art' && <ArtCourses color={daughter.color} />}
       {id === 'sante' && <SanteTabs color={daughter.color} />}
@@ -388,7 +380,63 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
       >
         <Mail className="w-4 h-4" /> {page.cta} — {daughter.email}
       </a>
+      {id === 'sante' && (
+        <p className="text-sm text-slate-400">
+          <a href="https://www.heniza.com" className="font-bold text-slate-200 hover:text-white">← Voltar para a HENIZA Holding</a>
+        </p>
+      )}
     </div>
+  );
+}
+
+/**
+ * Porta de venda da HENIZA Santé (Tael, 27/12/2026: organizar e abrir
+ * para vendas). Ordem da jornada: o que faz, preço, cadastrar ou ver
+ * o catálogo. Sistemas por categoria e Cursos vêm nas abas, abaixo.
+ * Curso Santé segue lista de espera até revisor real nomeado.
+ */
+function SanteVenda({ color }: { color: string }) {
+  const parts = [
+    { title: 'Ficha antes do atendimento', body: 'Anamnese própria de cada profissão, preenchida pelo cliente antes de chegar, com contrato e consentimento.' },
+    { title: 'Agenda que já confirma', body: 'Horário livre entra confirmado, com aviso e lembrete automáticos por e-mail para cliente e profissional.' },
+    { title: 'Sua página, sua logomarca', body: 'Endereço próprio sante.heniza.com/seu-nome, com seus dados, sua agenda e suas fichas numa área só sua, com sua senha.' },
+    { title: 'Catálogo HENIZA Santé', body: 'Sua clínica aparece no catálogo por especialidade para o cliente procurar e agendar direto na sua página.' },
+  ];
+  return (
+    <section aria-label="Sistema para clínicas e consultórios" className="space-y-5">
+      <div className="grid gap-3 sm:grid-cols-2">
+        {parts.map((part) => (
+          <div key={part.title} className="rounded-2xl border border-tech-borda bg-tech-cartao/80 p-4">
+            <p className="text-sm font-black text-white font-display">{part.title}</p>
+            <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{part.body}</p>
+          </div>
+        ))}
+      </div>
+      <div className="rounded-2xl border-2 bg-tech-cartao/80 p-5" style={{ borderColor: `${color}99` }}>
+        <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Preço — sem taxa de instalação</p>
+        <p className="mt-2 text-2xl font-black text-white font-display">R$ 49/mês <span className="text-base font-bold text-slate-300">nos 3 primeiros meses, depois R$ 99/mês</span></p>
+        <p className="mt-1.5 text-sm leading-relaxed text-slate-300">
+          Ou anual com 25% de desconto: <strong className="text-white">R$ 891 em 3x de R$ 297</strong>, vale 12 meses.
+          Pix ou cartão, os dois com cobrança automática. Sem fidelidade no mensal: cancele pelo contato@heniza.com.
+        </p>
+        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-black text-black" style={{ backgroundColor: color }}>
+            Quero entrar / cadastrar minha clínica
+          </a>
+          <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white" style={{ borderColor: `${color}99` }}>
+            Ver catálogo
+          </a>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-slate-400">
+          Dúvidas e suporte: contato@heniza.com. A chave pix@heniza.com é somente a chave Pix do pagamento.
+        </p>
+      </div>
+      <p className="text-sm leading-relaxed text-slate-400">
+        Para 12 categorias: estéticas, beleza, médicos, dentistas, psicologia, fisioterapia, nutrição,
+        terapias, fonoaudiologia, terapia ocupacional, podologia e personal. Escolha a sua em <strong className="text-slate-200">Sistemas</strong>, abaixo.
+        Os <strong className="text-slate-200">Cursos</strong> ficam separados, na outra aba, ainda em lista de espera.
+      </p>
+    </section>
   );
 }
 
@@ -464,8 +512,8 @@ function ArtCourses({ color }: { color: string }) {
  * Santé Clínica: produto da HENIZA SANTÉ, integração de documentos
  * e agenda para clínicas e estéticas. Tudo é um só: anamnese
  * e documentos, agenda, boneco 3D e agente de estética. Em
- * desenvolvimento, sem preço e sem promessa de venda (decisão do
- * Tael em 26/12/2026).
+ * À venda desde 27/12/2026: R$ 49/mês nos 3 primeiros meses,
+ * depois R$ 99/mês; anual R$ 891 em 3x de R$ 297.
  */
 function SanteClinica({ color }: { color: string }) {
   const parts = [
@@ -515,7 +563,7 @@ function SanteClinica({ color }: { color: string }) {
           ))}
         </div>
         <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
+          À venda • R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês
         </p>
       </div>
     </section>
@@ -527,8 +575,7 @@ function SanteClinica({ color }: { color: string }) {
  * Agenda Beleza: somente agenda para cabeleireiros, manicures,
  * barbearias e afins, separada da Santé Clínica completa e sem
  * anamnese. Cliente agenda pelo link, com confirmação e lembrete
- * automáticos. Em desenvolvimento, sem preço e sem promessa de
- * venda (decisão do Tael em 26/12/2026).
+ * automáticos. À venda no mesmo cadastro da Santé.
  */
 function AgendaBeleza({ color }: { color: string }) {
   return (
@@ -554,10 +601,17 @@ function AgendaBeleza({ color }: { color: string }) {
           className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
           style={{ backgroundColor: color }}
         >
-          Ver a Agenda Beleza
+          Ver a Agenda Beleza de exemplo
+        </a>
+        <a
+          href="https://sante.heniza.com/cadastrar"
+          className="mt-4 ml-2 inline-block rounded-full border px-5 py-2.5 text-sm font-black text-white"
+          style={{ borderColor: `${color}99` }}
+        >
+          Quero entrar / cadastrar minha clínica
         </a>
         <p className="mt-4 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
+          À venda • R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês
         </p>
       </div>
     </section>
@@ -570,8 +624,8 @@ function AgendaBeleza({ color }: { color: string }) {
  * ficha/anamnese preenchida antes do atendimento, agenda com
  * horário livre já confirmado, documentos/consentimento, histórico
  * e agente de dúvidas sem diagnosticar — com a ficha própria de
- * cada profissão. Funcionando em desenvolvimento (ficha e agenda de cada profissão), sem preço e
- * sem promessa de venda. Cada clínica/profissional sobe a própria
+ * cada profissão. À venda: R$ 49/mês nos 3 primeiros meses, depois
+ * R$ 99/mês. Cada clínica/profissional sobe a própria
  * logomarca e os próprios dados e ganha sante.heniza.com/<nome>,
  * com agenda e fichas só dela (pedido do Tael em 27/12/2026).
  */
@@ -703,14 +757,15 @@ function SanteProfissoes({ color }: { color: string }) {
           ))}
         </div>
         <p className="mt-3 text-sm text-slate-300 leading-relaxed">
-          Por enquanto a ficha e a agenda são as da categoria; a ficha própria de cada especialidade entra depois da revisão de um profissional real da área.
+          A ficha e a agenda são as da categoria escolhida; a especialidade entra no seu cadastro e no catálogo.
         </p>
         <p className="mt-3 flex flex-wrap gap-2">
-          <a href={`https://anamnese.heniza.com/?ficha=${current.ficha}`} className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a ficha</a>
-          <a href={`https://anamnese.heniza.com/?agendar=${current.agenda}`} className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Abrir a agenda</a>
+          <a href={`https://anamnese.heniza.com/?ficha=${current.ficha}`} className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Ver a ficha de exemplo</a>
+          <a href={`https://anamnese.heniza.com/?agendar=${current.agenda}`} className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Ver a agenda de exemplo</a>
+          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-black text-black" style={{ backgroundColor: color }}>Quero entrar / cadastrar minha clínica</a>
         </p>
         <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-          Produto HENIZA SANTÉ • em desenvolvimento • ainda não está à venda
+          À venda • R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês
         </p>
       </div>
       <h3 className="mt-8 text-base font-black text-white font-display">Catálogo de profissionais por especialidade</h3>
@@ -721,8 +776,9 @@ function SanteProfissoes({ color }: { color: string }) {
         Mesma base em todas: ficha própria da profissão, agenda, documentos e consentimento, histórico e agente de dúvidas sem diagnosticar.
       </p>
       <p className="mt-4 flex flex-wrap gap-2">
-        <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>🔎 Catálogo HENIZA Santé</a>
-        <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>📇 Sou profissional, quero entrar</a>
+        <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Ver catálogo</a>
+        <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-11 items-center rounded-full px-4 py-2 text-sm font-black text-black" style={{ backgroundColor: color }}>Quero entrar / cadastrar minha clínica</a>
+        <a href="https://sante.heniza.com/estetica_renata_frenhan" className="inline-flex min-h-11 items-center rounded-full border px-4 py-2 text-sm font-bold text-white" style={{ borderColor: `${color}99` }}>Ver uma página de cliente: Estética Renata Frenhan</a>
       </p>
       <p className="mt-3 text-sm text-slate-300 leading-relaxed">
         Quem se cadastra sobe a própria logomarca e os próprios dados e ganha o endereço sante.heniza.com/seu-nome: a página é dela, e a agenda e as fichas ficam só na área dela, com a senha dela. Conforme os profissionais forem entrando, o cliente procura o seu na lista por nome, especialidade ou cidade e agenda direto na página dele.
@@ -735,8 +791,8 @@ function SanteProfissoes({ color }: { color: string }) {
  * Abas da página Santé (pedido do Tael em 26/12/2026): Sistemas e
  * Cursos. Em Sistemas, um botão para cada categoria (dentistas,
  * médicos, estéticas etc.) e, dentro de cada categoria, um botão
- * para cada especialidade. Em Cursos, o curso base + trilhas.
- * Sem preço e sem promessa de venda; em desenvolvimento.
+ * para cada especialidade. Em Cursos, o curso base + trilhas,
+ * ainda em lista de espera até revisor real nomeado.
  */
 function SanteTabs({ color }: { color: string }) {
   const [tab, setTab] = React.useState<'sistemas' | 'cursos'>('sistemas');
