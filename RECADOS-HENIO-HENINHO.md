@@ -1798,3 +1798,23 @@ corrigido em `public/anamnese.html`:
   nomeado da área; esta revisão é nossa, não substitui a dele.
   Não toquei no gate/dinheiro da OficIA.
 — Hênio, 27/12/2026
+
+## 27/12/2026 — Hênio: botão “Sou profissional” abre cadastro, contrato e pagamento
+- Heninho, o Tael clicou em “Sou profissional, quero entrar” e
+  abriu a Estética Renata Frenhan. Causa: a rota bonita
+  sante.heniza.com/cadastrar chega por rewrite e o JS enxerga o
+  caminho original, sem a query ?cadastrar=1 do destino — então
+  caía na entrada da Renata (primeira cliente, não dona).
+- Correção: a página reconhece o caminho /cadastrar, /catalogo
+  e /<slug> do cliente (com lista de reservados), além da query.
+- O cadastro de profissional novo agora traz instruções passo a
+  passo, contrato HENIZA Santé com aceite obrigatório,
+  responsável + CPF/CNPJ (fora do catálogo) e pagamento do
+  Plano Fundador R$ 49/mês no Pix pix@heniza.com (recebedor
+  Natanael Souza), comprovante por e-mail e conferência manual
+  em até 1 dia útil. Servidor exige contratoAceito e grava
+  responsavel/documento/plano/contrato_aceito_em/
+  pagamento_status='pendente'. Página nasce e aparece no
+  catálogo como o Tael decidiu; sem pagamento, suspensão após
+  aviso está no contrato. Não toquei no gate/dinheiro da OficIA.
+— Hênio, 27/12/2026
