@@ -166,6 +166,8 @@ html.tema-renata .servicos li,html.tema-renata .cliente-servicos li{color:#ecfef
 html.tema-renata .linkbtn{color:var(--rose2)}
 html.tema-renata footer{color:var(--mint)}html.tema-renata footer a{color:#f3d9a4}
 html.tema-renata .voltar{color:var(--cream)}
+html.tema-renata .voltar-profissional{display:block;box-sizing:border-box;width:100%;min-height:54px;margin:12px 0;padding:16px 14px;background:#fff;color:var(--rose2);border:2px solid var(--rose);border-radius:14px;font-size:17px;font-weight:700;line-height:1.25;text-align:center;text-decoration:none}
+html.tema-renata .voltar-profissional:active{background:#e0f7f5}
 html.tema-renata .endereco-preview{color:var(--rose2)}
 html.tema-renata #sig{background:#fff;border-color:#14b8a6}
 /* Logo da Renata reforçado: as linhas e letras dela são douradas e
@@ -659,6 +661,7 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 </div>
 
 <div id="admin" hidden>
+<a class="voltar" id="voltarAdmin" href="https://sante.heniza.com/estetica_renata_frenhan" hidden>← Voltar para a página da profissional</a>
 <div class="aviso" id="adminAviso"><strong>Área da Renata.</strong> As fichas contêm dados de saúde — não compartilhe sua senha.</div>
 
 <fieldset id="primeiro" hidden><legend>Primeiro acesso — crie sua senha</legend><h2 class="section-title" id="primeiroTitle">Primeiro acesso — crie sua senha</h2>
@@ -1274,6 +1277,17 @@ function montarFicha(){
 }
 montarFicha();
 if(CLIENTE_SLUG==='estetica_renata_frenhan'){const tl=document.getElementById('tipoLink');if(tl){const op=tl.querySelector('option[value="criolipolise"]');if(op)op.remove()}}
+// Botão de voltar para a página inicial da profissional nos fluxos
+// dela (ficha, agendamento e área): botão largo e claro no celular,
+// apontando para a página dela — não para a fachada HENIZA Santé.
+if(document.documentElement.classList.contains('tema-renata')){
+ ['voltarFicha','voltarAgendar','voltarAdmin'].forEach(id=>{
+  const a=document.getElementById(id);if(!a)return;
+  a.textContent='← Voltar para a página da profissional';
+  a.classList.add('voltar-profissional');a.hidden=false;
+  if(!CLIENTE_SLUG)a.href='https://sante.heniza.com/estetica_renata_frenhan';
+ });
+}
 
 
 // Conferência em tempo real: nome, CPF (dígito verificador), telefone e endereço.
