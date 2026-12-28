@@ -359,7 +359,7 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 </fieldset>
 
 <fieldset><legend>2. Sua cirurgia</legend><h2 class="section-title">2. Sua cirurgia</h2>
-<label>Assistente responsável (equipe)</label><input type="text" name="assistente">
+<label hidden>Assistente responsável (equipe)</label><input type="text" name="assistente" hidden readonly>
 <label>Qual cirurgia você fez? *</label>
 <p class="hint">Pode marcar mais de uma.</p>
 <div class="checks" id="cirurgias"></div>
@@ -617,17 +617,17 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 </fieldset>
 
 <fieldset id="contratoSec"><legend>6. Contrato de prestação de serviço e termo de consentimento — criolipólise</legend><h2 class="section-title" id="contratoTitulo">6. Contrato de prestação de serviço e termo de consentimento — criolipólise</h2>
-<p class="hint">Leia com calma e preencha os campos em branco com a profissional <strong>antes de assinar</strong>. Nada aqui promete resultado.</p>
-<h3 class="subsec">Quem presta o serviço (preencher)</h3>
-<label>Nome da prestadora / empresa *</label><input type="text" name="prestadoraNome" placeholder="Preencher">
-<div class="grid"><div><label>CPF ou CNPJ da prestadora</label><input type="text" name="prestadoraDocumento" placeholder="Preencher"></div><div><label>Endereço do atendimento</label><input type="text" name="prestadoraEndereco" placeholder="Preencher"></div></div>
-<div class="grid"><div><label>Profissional responsável</label><input type="text" name="profissionalNome" placeholder="Preencher"></div><div><label>Registro profissional (se houver)</label><input type="text" name="profissionalRegistro" placeholder="Preencher"></div></div>
-<h3 class="subsec">Serviço contratado (preencher)</h3>
-<label>Área(s) e serviço contratado *</label><input type="text" name="servicoAreas" placeholder="Ex.: criolipólise no abdômen">
-<div class="grid"><div><label>Número de sessões *</label><input type="text" name="servicoSessoes" inputmode="numeric" placeholder="Preencher"></div><div><label>Valor total (R$) *</label><input type="text" name="servicoValor" inputmode="decimal" placeholder="Preencher"></div></div>
-<div class="grid"><div><label>Forma de pagamento *</label><input type="text" name="servicoPagamento" placeholder="Ex.: Pix, cartão, parcelas"></div><div><label>Validade para usar as sessões</label><input type="text" name="servicoValidade" placeholder="Ex.: 90 dias da compra"></div></div>
-<div class="grid"><div><label>Cancelamento/remarcação: avisar com antecedência de *</label><input type="text" name="cancelamentoAntecedencia" placeholder="Ex.: 24 horas"></div><div><label>Regra se não avisar / faltar</label><input type="text" name="cancelamentoRegra" placeholder="Preencher a regra combinada"></div></div>
-<label>Outras condições combinadas</label><textarea name="contratoObs" placeholder="Preencher, se houver"></textarea>
+<p class="hint">Leia com calma <strong>antes de assinar</strong>. Os dados da profissional já vêm preenchidos da página dela — você só preenche os seus dados nesta ficha. Nada aqui promete resultado.</p>
+<h3 class="subsec">Quem presta o serviço</h3>
+<label>Nome da prestadora / empresa</label><input type="text" name="prestadoraNome" readonly>
+<div class="grid"><div hidden><label>CPF ou CNPJ da prestadora</label><input type="text" name="prestadoraDocumento" readonly hidden></div><div><label>Endereço do atendimento</label><input type="text" name="prestadoraEndereco" readonly placeholder="A profissional completa na área dela"></div></div>
+<div class="grid"><div><label>Profissional responsável</label><input type="text" name="profissionalNome" readonly></div><div><label>Registro profissional (se houver)</label><input type="text" name="profissionalRegistro" readonly placeholder="A profissional completa na área dela"></div></div>
+<h3 class="subsec">Serviço contratado</h3><p class="hint">Serviço, sessões, valor e regras são combinados com a profissional — não é você quem preenche aqui.</p>
+<label>Área(s) e serviço contratado</label><input type="text" name="servicoAreas" readonly placeholder="A combinar com a profissional">
+<div class="grid"><div><label>Número de sessões</label><input type="text" name="servicoSessoes" inputmode="numeric" readonly placeholder="A combinar com a profissional"></div><div><label>Valor total (R$)</label><input type="text" name="servicoValor" inputmode="decimal" readonly placeholder="A combinar com a profissional"></div></div>
+<div class="grid"><div><label>Forma de pagamento</label><input type="text" name="servicoPagamento" readonly placeholder="A combinar com a profissional"></div><div><label>Validade para usar as sessões</label><input type="text" name="servicoValidade" readonly placeholder="A combinar com a profissional"></div></div>
+<div class="grid"><div><label>Cancelamento/remarcação: avisar com antecedência de</label><input type="text" name="cancelamentoAntecedencia" readonly placeholder="A combinar com a profissional"></div><div><label>Regra se não avisar / faltar</label><input type="text" name="cancelamentoRegra" readonly placeholder="A combinar com a profissional"></div></div>
+<label>Outras condições combinadas</label><textarea name="contratoObs" readonly placeholder="A combinar com a profissional"></textarea>
 <div class="contrato">
 <h3 class="subsec">Contrato — em linguagem simples</h3>
 <ol>
@@ -856,9 +856,14 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
   // Consentimento LGPD e contrato com o nome dela, não da Renata.
   const consent=document.querySelector('label.consent input[name=consentimento]')?.closest('label');
   if(consent)consent.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=' Autorizo '+p.nome+' a guardar e usar meus dados desta ficha somente para o meu atendimento, conforme a LGPD (Lei nº 13.709/2018). Posso pedir a exclusão dos meus dados a qualquer momento. *'});
-  const preencher=(nome,valor)=>{const el=document.querySelector('[name="'+nome+'"]');if(el&&valor&&!el.value)el.value=valor};
+  // Dados da profissional vêm da página dela e não são editáveis
+  // pela cliente (Tael, 28/12/2026).
+  const preencher=(nome,valor)=>{const el=document.querySelector('[name="'+nome+'"]');if(!el)return;el.readOnly=true;if(valor)el.value=valor;else if(nome==='profissionalRegistro'||nome==='prestadoraEndereco'){const cx=el.closest('div');if(cx)cx.hidden=true}};
   preencher('prestadoraNome',p.nome);preencher('profissionalNome',p.nome);
   preencher('profissionalRegistro',p.registro);preencher('prestadoraEndereco',p.endereco);
+  ['prestadoraDocumento','assistente'].forEach(n=>{const el=document.querySelector('[name="'+n+'"]');if(el)el.readOnly=true});
+  ['servicoSessoes','servicoValor','servicoPagamento','servicoValidade','cancelamentoAntecedencia','cancelamentoRegra','contratoObs'].forEach(n=>{const el=document.querySelector('[name="'+n+'"]');if(el){el.readOnly=true;if(!el.value)el.value='A combinar com a profissional'}});
+  const servEl=document.querySelector('[name="servicoAreas"]');if(servEl)servEl.readOnly=true;
   const ficha=q.get('ficha');
   if(p.aguardandoAtivacao&&!q.has('area')&&!q.has('renata')){
     document.title=p.nome+' — aguardando ativação';
@@ -1104,9 +1109,10 @@ function aplicarContrato(servico,consentimentoHTML){
  const foto=document.querySelector('[name="fotoContrato"]')?.closest('.radio');
  if(foto){const rot=foto.previousElementSibling;if(rot)desligar(rot);desligar(foto)}
  const campo=document.querySelector('[name="servicoAreas"]');
- if(campo&&!campo.value)campo.value=servico;
+ if(campo){campo.value=servico;campo.readOnly=true}
+ ['servicoSessoes','servicoValor','servicoPagamento','servicoValidade','cancelamentoAntecedencia','cancelamentoRegra','contratoObs'].forEach(n=>{const el=document.querySelector('[name="'+n+'"]');if(el){el.readOnly=true;if(!el.value)el.value='A combinar com a profissional'}});
  const areas=document.querySelector('[name="servicoAreas"]')?.previousElementSibling;
- if(areas)areas.textContent='Serviço/atendimento contratado *';
+ if(areas)areas.textContent='Serviço/atendimento contratado';
 }
 function montarFicha(){
  const titulo=document.getElementById('titulo');
@@ -1255,7 +1261,7 @@ function montarFicha(){
   else{fotoSub.nextElementSibling.textContent='Finalidade: acompanhamento da evolução do atendimento. As fotos não são publicadas sem autorização específica.';
    const reg=document.querySelector('[name="fotoRegioes"]');if(reg)reg.previousElementSibling.textContent='Região/parte que pode ser fotografada';}
   const prestLabel=document.querySelector('[name="prestadoraNome"]')?.previousElementSibling;
-  if(prestLabel)prestLabel.textContent='Nome do prestador(a) / empresa *';
+  if(prestLabel)prestLabel.textContent='Nome do prestador(a) / empresa';
   document.querySelectorAll('#contratoSec .hint').forEach(h=>h.innerHTML=h.innerHTML.replace('com a profissional','com o profissional'));
   document.querySelector('[name="veracidade"]')?.closest('label')?.childNodes.forEach(n=>{if(n.nodeType===3)n.textContent=n.textContent.replace('avisar a profissional responsável','avisar o profissional responsável')});
   const t=fs[fs.length-1].querySelectorAll('p');
@@ -1272,6 +1278,8 @@ function montarFicha(){
   aplicarContrato(FICHA.nome,consentEstetica);
   const prest=document.querySelector('[name="prestadoraNome"]');
   if(prest&&!prest.value&&!CLIENTE_SLUG)prest.value='Estética Renata Frenhan';
+  const profNome=document.querySelector('[name="profissionalNome"]');if(profNome&&!profNome.value)profNome.value=(window.SANTE_CLIENTE&&window.SANTE_CLIENTE.perfil&&window.SANTE_CLIENTE.perfil.nome)||'Estética Renata Frenhan';
+  ['prestadoraNome','profissionalNome','profissionalRegistro','prestadoraEndereco'].forEach(n=>{const el=document.querySelector('[name="'+n+'"]');if(el){el.readOnly=true;if(!el.value&&(n==='profissionalRegistro'||n==='prestadoraEndereco')){const cx=el.closest('div');if(cx)cx.hidden=true}}});
  }else{const ult=fs[fs.length-1];ult.querySelector('legend').textContent='7. Termo de ciência, consentimento e assinatura';ult.querySelector('.section-title').textContent='7. Termo de ciência, consentimento e assinatura'}
  if(!FICHA.pos){
   desligar(fs[1]);
@@ -1376,7 +1384,7 @@ async function lerAutorizacao(){
  if(!form||!TIPOS[escolha])return;
  const CHAVE='heniza-sante-rascunho:'+(CLIENTE_SLUG||'heniza-sante')+':'+escolha;
  const VALIDADE=48*60*60*1000;
- const naoSalvar=n=>!n||n==='website'||/consent|veracidade|contratoLido|Ciencia/i.test(n);
+ const naoSalvar=n=>!n||n==='website'||/consent|veracidade|contratoLido|Ciencia/i.test(n)||['prestadoraNome','prestadoraDocumento','prestadoraEndereco','profissionalNome','profissionalRegistro','servicoAreas','servicoSessoes','servicoValor','servicoPagamento','servicoValidade','cancelamentoAntecedencia','cancelamentoRegra','contratoObs','assistente'].includes(n);
  function apagar(){try{localStorage.removeItem(CHAVE)}catch(e){}}
  window.__apagarRascunhoFicha=apagar;
  // Limpa rascunhos vencidos desta origem (dado sensível não fica esquecido).
@@ -1417,7 +1425,7 @@ async function lerAutorizacao(){
  try{rascunho=JSON.parse(localStorage.getItem(CHAVE)||'null')}catch(e){}
  if(rascunho&&(!rascunho.em||Date.now()-rascunho.em>VALIDADE)){apagar();rascunho=null}
  if(rascunho){
-  Object.entries(rascunho.campos||{}).forEach(([n,v])=>{const el=form.querySelector('[name="'+CSS.escape(n)+'"]');if(el&&!el.disabled&&el.type!=='checkbox'&&el.type!=='radio')el.value=v});
+  Object.entries(rascunho.campos||{}).forEach(([n,v])=>{const el=form.querySelector('[name="'+CSS.escape(n)+'"]');if(el&&!el.disabled&&!el.readOnly&&el.type!=='checkbox'&&el.type!=='radio')el.value=v});
   Object.entries(rascunho.marcados||{}).forEach(([n,vals])=>{form.querySelectorAll('[name="'+CSS.escape(n)+'"]').forEach(el=>{if((el.type==='checkbox'||el.type==='radio')&&vals.includes(el.value))el.checked=true})});
   const botoes={medrow:'addMed',prodrow:'addProd',suprow:'addSup'};
   Object.entries(rascunho.listas||{}).forEach(([cls,rows])=>{
@@ -1464,9 +1472,8 @@ document.getElementById('form').addEventListener('submit',async e=>{
  if(FICHA.crio&&!fd.get('crioAreas'))return erro('Marque ao menos uma área para avaliar na criolipólise.');
  if(FICHA.crio&&fd.getAll('crioContraindicacoes').some(v=>v!=='Nenhuma destas')&&!String(fd.get('crioContraDetalhe')||'').trim())return erro('Explique o que marcou nas contraindicações da criolipólise.');
  if(FICHA.crio&&!fd.get('crioCiencia'))return erro('Marque a ciência da criolipólise (sem promessa de resultado).');
- {const exigidos=[['prestadoraNome','o nome da prestadora/empresa no contrato'],['servicoAreas','o serviço contratado'],['cancelamentoAntecedencia','a antecedência para cancelar/remarcar']];
- if(FICHA.crio)exigidos.push(['servicoSessoes','o número de sessões'],['servicoValor','o valor total'],['servicoPagamento','a forma de pagamento']);
- for(const [k,m] of exigidos)if(!String(fd.get(k)||'').trim())return erro('Preencha no contrato: '+m+'.');
+ { // Dados da profissional/serviço vêm preenchidos e travados:
+ // a cliente não preenche nem é cobrada por eles (28/12/2026).
  if(!fd.get('contratoLido'))return erro('Marque que leu e concorda com o contrato de prestação de serviço.');
  if(!fd.get('consentimentoProcedimento'))return erro(FICHA.crio?'Marque o consentimento para a criolipólise.':'Marque o consentimento do atendimento.');}
  if(!fd.get('veracidade'))return erro('Marque a declaração de veracidade.');
