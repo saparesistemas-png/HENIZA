@@ -485,6 +485,32 @@ async function ensureSchema(): Promise<boolean> {
           usado_em TIMESTAMPTZ,
           created_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
+      // Pagamento da cliente para a profissional (Tael, 28/12/2026):
+      // Pix/cartão automáticos na conta Asaas DA PROFISSIONAL. A conta
+      // HENIZA hoje é CPF e conta CPF não cria subconta no Asaas (só
+      // conta-pai CNPJ), então cada profissional conecta a conta Asaas
+      // dela na área dela; a chave fica criptografada e o dinheiro cai
+      // direto nela, sem passar pela HENIZA. Sem ativação, pagamento
+      // automático desligado e serviço sem preço agenda como hoje.
+      if (r) await query(`
+        CREATE TABLE IF NOT EXISTS renata_anamnese_recebimento (
+          chave TEXT PRIMARY KEY,
+          cliente_id TEXT,
+          slug TEXT,
+          precos JSONB NOT NULL DEFAULT '{}'::jsonb,
+          asaas_api_key_enc TEXT,
+          asaas_conta_nome TEXT,
+          webhook_token_hash TEXT,
+          ativo BOOLEAN NOT NULL DEFAULT false,
+          created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+        )`);
+      if (r) await query("ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_status TEXT NOT NULL DEFAULT 'sem-cobranca'");
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_valor_cents INT');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_metodo TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_payment_id TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_invoice_url TEXT');
+      if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_pago_em TIMESTAMPTZ');
       return Boolean(r);
     })().catch(() => false);
   }
@@ -612,7 +638,7 @@ function clientePublico(c: ClienteRow) {
       cidade: '', whatsapp: '', registro: '', sobre: '', slug: c.slug || '',
       endereco: '', instagram: '', site: '', servicos: [] as string[],
       logoUrl: '', url: c.slug ? `https://sante.heniza.com/${c.slug}` : '',
-      aguardandoAtivacao: true,
+      aguardandoAtivacao: true, precos: {} as Record<string, number>, pagamentoOnline: false,
     };
   }
   return {
@@ -623,6 +649,7 @@ function clientePublico(c: ClienteRow) {
     servicos: servicosDoCliente(c),
     logoUrl: c.logo && c.slug ? `/api/anamnese?action=logo&slug=${encodeURIComponent(c.slug)}` : '',
     url: c.slug ? `https://sante.heniza.com/${c.slug}` : '',
+    precos: {} as Record<string, number>, pagamentoOnline: false,
   };
 }
 function renataCliente(): ClienteRow {
@@ -1342,6 +1369,234 @@ async function handleSanteAsaasWebhook(req: VercelRequest, res: VercelResponse, 
   return res.status(200).json({ ok: true, ignorado: true });
 }
 
+
+/* -------- Pagamento da cliente para a profissional (Asaas dela) --------
+ * Tael fechou (28/12/2026): cliente paga a profissional no agendamento,
+ * Pix ou cartão automáticos desde o início. O dinheiro é da
+ * profissional: subconta/split pela conta HENIZA não serve hoje porque
+ * a conta Asaas da HENIZA é CPF e, pelas regras do Asaas/Banco Central,
+ * só conta-pai CNPJ cria subcontas. Caminho honesto: a profissional
+ * conecta a conta Asaas DELA na área dela (cadastro guiado), a chave
+ * fica criptografada no servidor, o webhook é criado na conta dela e a
+ * cobrança nasce na conta dela — cai direto nela, com as taxas dela.
+ * Nunca cobramos para a conta da HENIZA fingindo que é dela. Enquanto
+ * não ativa, pagamento automático fica desligado com explicação clara;
+ * serviço sem preço agenda sem pagamento, como hoje. Confirmação só
+ * pelo webhook conferido de volta na API da conta dela.
+ */
+type RecebimentoRow = {
+  chave: string; cliente_id: string | null; slug: string | null;
+  precos: Record<string, number> | null; asaas_api_key_enc: string | null;
+  asaas_conta_nome: string | null; webhook_token_hash: string | null;
+  ativo: boolean;
+};
+function chaveRecebimento(cliente: ClienteRow | null): string {
+  if (!cliente || cliente.slug === RENATA_SLUG) return RENATA_SLUG;
+  return String(cliente.id || cliente.slug || '');
+}
+function precosLimpos(raw: unknown, servicos: string[]): Record<string, number> {
+  const out: Record<string, number> = {};
+  if (!raw || typeof raw !== 'object') return out;
+  for (const servico of servicos.slice(0, 30)) {
+    const v = Number((raw as Record<string, unknown>)[servico]);
+    if (Number.isFinite(v) && v > 0) out[servico] = Math.min(1000000, Math.round(v));
+  }
+  return out;
+}
+function segredoRecebimento(): string {
+  return String(process.env.SANTE_RECEBIMENTO_SECRET || process.env.ASAAS_API_KEY || '').trim();
+}
+function cifrarChaveAsaas(chave: string): string {
+  const segredo = segredoRecebimento();
+  if (!segredo) return '';
+  const key = crypto.createHash('sha256').update('heniza-sante-recebimento:' + segredo).digest();
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const enc = Buffer.concat([cipher.update(chave, 'utf8'), cipher.final()]);
+  return [iv, cipher.getAuthTag(), enc].map((b) => b.toString('base64')).join(':');
+}
+function decifrarChaveAsaas(enc: string | null): string {
+  const segredo = segredoRecebimento();
+  if (!segredo || !enc) return '';
+  try {
+    const [iv, tag, data] = enc.split(':').map((x) => Buffer.from(x, 'base64'));
+    const key = crypto.createHash('sha256').update('heniza-sante-recebimento:' + segredo).digest();
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    return Buffer.concat([decipher.update(data), decipher.final()]).toString('utf8');
+  } catch { return ''; }
+}
+async function getRecebimento(chave: string): Promise<RecebimentoRow | null> {
+  if (!chave) return null;
+  const r = await query(
+    'SELECT chave, cliente_id, slug, precos, asaas_api_key_enc, asaas_conta_nome, webhook_token_hash, ativo FROM renata_anamnese_recebimento WHERE chave = $1 LIMIT 1',
+    [chave]);
+  return (r?.rows[0] as RecebimentoRow) || null;
+}
+function recebimentoPublico(rec: RecebimentoRow | null) {
+  return {
+    ativo: Boolean(rec?.ativo && rec?.asaas_api_key_enc),
+    contaNome: rec?.asaas_conta_nome || '',
+    precos: (rec?.precos || {}) as Record<string, number>,
+  };
+}
+async function asaasDaProfissional(apiKey: string, path: string, init: { method?: string; body?: unknown } = {}) {
+  const base = apiKey.includes('_hmlg_') ? 'https://api-sandbox.asaas.com/v3' : 'https://api.asaas.com/v3';
+  const res = await fetch(`${base}${path}`, {
+    method: init.method || 'GET',
+    headers: { access_token: apiKey, 'User-Agent': 'HENIZA-SANTE', 'Content-Type': 'application/json' },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+  });
+  const json = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+  return { ok: res.ok, status: res.status, json };
+}
+async function ativarRecebimento(chave: string, clienteId: string | null, slug: string, apiKey: string, precos: Record<string, number>) {
+  if (!segredoRecebimento()) return { ok: false as const, error: 'Pagamento automático ainda não está configurado no servidor da HENIZA. Fale com contato@heniza.com.' };
+  if (!/^\$aact_[A-Za-z0-9_\-]{20,}$/.test(apiKey)) {
+    return { ok: false as const, error: 'Essa não parece uma chave de API do Asaas. No Asaas, abra Integrações > Chave de API, gere a chave e cole aqui — nunca mande a chave por chat ou WhatsApp.' };
+  }
+  const conta = await asaasDaProfissional(apiKey, '/myAccount/commercialInfo');
+  const conta2 = conta.ok ? conta : await asaasDaProfissional(apiKey, '/myAccount');
+  if (!conta2.ok) {
+    return { ok: false as const, error: 'O Asaas recusou essa chave. Confira se a conta já foi aprovada e se a chave é da conta certa, e tente de novo.' };
+  }
+  const nome = clean(conta2.json?.name || conta2.json?.companyName || conta2.json?.tradingName || '', 120);
+  const url = `https://sante.heniza.com/api/anamnese?recebimento=${encodeURIComponent(chave)}`;
+  const token = crypto.randomBytes(32).toString('hex');
+  const lista = await asaasDaProfissional(apiKey, '/webhooks?limit=100');
+  const existentes = ((lista.json?.data || []) as Record<string, unknown>[])
+    .filter((w) => String(w.url || '') === url);
+  for (const w of existentes) {
+    if (w.id) await asaasDaProfissional(apiKey, `/webhooks/${encodeURIComponent(String(w.id))}`, { method: 'DELETE' });
+  }
+  const criado = await asaasDaProfissional(apiKey, '/webhooks', {
+    method: 'POST',
+    body: {
+      name: 'HENIZA Santé — pagamento de agendamento', url,
+      email: 'contato@heniza.com', enabled: true, interrupted: false,
+      apiVersion: 3, authToken: token, sendType: 'SEQUENTIALLY',
+      events: SANTE_ASAAS_EVENTS,
+    },
+  });
+  if (!criado.ok) {
+    console.error('[sante] webhook da profissional', criado.status, JSON.stringify(criado.json || {}).slice(0, 300));
+    return { ok: false as const, error: 'A chave foi aceita, mas o Asaas não deixou criar o aviso automático de pagamento. Confira as permissões da chave e tente de novo.' };
+  }
+  const enc = cifrarChaveAsaas(apiKey);
+  const r = await query(
+    `INSERT INTO renata_anamnese_recebimento (chave, cliente_id, slug, precos, asaas_api_key_enc, asaas_conta_nome, webhook_token_hash, ativo, updated_at)
+     VALUES ($1,$2,$3,$4::jsonb,$5,$6,$7,true,now())
+     ON CONFLICT (chave) DO UPDATE SET cliente_id = $2, slug = $3, precos = $4::jsonb,
+       asaas_api_key_enc = $5, asaas_conta_nome = $6, webhook_token_hash = $7, ativo = true, updated_at = now()`,
+    [chave, clienteId, slug, JSON.stringify(precos), enc, nome || null,
+     crypto.createHash('sha256').update(token).digest('hex')]);
+  if (!r) return { ok: false as const, error: 'Não foi possível salvar a ativação agora. Tente de novo.' };
+  return { ok: true as const, contaNome: nome };
+}
+async function criarCobrancaCliente(rec: RecebimentoRow, dados: {
+  agendamentoId: string; nome: string; whatsapp: string; email: string;
+  servico: string; valorCents: number; metodo: 'pix' | 'cartao';
+  quando: Date; slug: string; nomeProfissional: string;
+}) {
+  const apiKey = decifrarChaveAsaas(rec.asaas_api_key_enc);
+  if (!apiKey) return { ok: false as const };
+  const customer = await asaasDaProfissional(apiKey, '/customers', {
+    method: 'POST',
+    body: {
+      name: dados.nome, email: dados.email || undefined,
+      mobilePhone: dados.whatsapp.replace(/\D/g, ''),
+      externalReference: `sante-agenda:${dados.agendamentoId}`,
+    },
+  });
+  const customerId = String(customer.json?.id || '');
+  if (!customer.ok || !customerId) {
+    console.error('[sante] customer da profissional', customer.status, JSON.stringify(customer.json || {}).slice(0, 300));
+    return { ok: false as const };
+  }
+  const vencimento = dados.quando.toISOString().slice(0, 10);
+  const pay = await asaasDaProfissional(apiKey, '/payments', {
+    method: 'POST',
+    body: {
+      customer: customerId,
+      billingType: dados.metodo === 'cartao' ? 'CREDIT_CARD' : 'PIX',
+      value: dados.valorCents / 100, dueDate: vencimento,
+      description: `${dados.servico} — ${dados.nomeProfissional} (agendamento HENIZA Santé)`,
+      externalReference: `sante-agenda:${dados.agendamentoId}`,
+      callback: { successUrl: `https://sante.heniza.com/${dados.slug}`, autoRedirect: true },
+    },
+  });
+  const invoiceUrl = String(pay.json?.invoiceUrl || '');
+  const paymentId = String(pay.json?.id || '');
+  if (!pay.ok || !invoiceUrl || !paymentId) {
+    console.error('[sante] cobranca da profissional', pay.status, JSON.stringify(pay.json || {}).slice(0, 300));
+    return { ok: false as const };
+  }
+  return { ok: true as const, invoiceUrl, paymentId };
+}
+async function handleRecebimentoWebhook(req: VercelRequest, res: VercelResponse, body: Record<string, unknown>) {
+  const chave = clean(req.query?.recebimento, 80);
+  const rec = chave ? await getRecebimento(chave) : null;
+  const header = req.headers['asaas-access-token'];
+  const recebido = String(Array.isArray(header) ? header[0] : header || '');
+  const hashRecebido = crypto.createHash('sha256').update(recebido).digest('hex');
+  if (!rec?.webhook_token_hash || hashRecebido !== rec.webhook_token_hash) {
+    return res.status(401).json({ ok: false, error: 'Não autorizado.' });
+  }
+  const event = String(body.event || '');
+  const paymentId = String(((body.payment || {}) as Record<string, unknown>).id || '');
+  if (!paymentId) return res.status(200).json({ ok: true, ignorado: true });
+  const apiKey = decifrarChaveAsaas(rec.asaas_api_key_enc);
+  if (!apiKey) return res.status(503).json({ ok: false, error: 'Conta de recebimento indisponível.' });
+  // Confere de volta na API da conta dela: corpo sozinho não marca pago.
+  const check = await asaasDaProfissional(apiKey, `/payments/${encodeURIComponent(paymentId)}`);
+  if (!check.ok || !check.json || String(check.json.id || '') !== paymentId) {
+    return res.status(503).json({ ok: false, error: 'Não foi possível conferir o pagamento agora.' });
+  }
+  const p = check.json;
+  const ref = String(p.externalReference || '');
+  if (!ref.startsWith('sante-agenda:')) return res.status(200).json({ ok: true, ignorado: true });
+  const agendamentoId = ref.slice('sante-agenda:'.length);
+  const valorCents = typeof p.value === 'number' ? Math.round(p.value * 100) : 0;
+  const statusMap: Record<string, string> = {
+    PAYMENT_CONFIRMED: 'pago', PAYMENT_RECEIVED: 'pago',
+    PAYMENT_REFUNDED: 'estornado', PAYMENT_PARTIALLY_REFUNDED: 'estornado',
+    PAYMENT_CHARGEBACK_REQUESTED: 'chargeback',
+    PAYMENT_OVERDUE: 'vencido', PAYMENT_CREDIT_CARD_CAPTURE_REFUSED: 'recusado',
+  };
+  const novo = statusMap[event];
+  if (!novo) return res.status(200).json({ ok: true, ignorado: true });
+  const r = await query(
+    `UPDATE renata_anamnese_agenda
+        SET cobranca_status = $2, cobranca_payment_id = $3,
+            cobranca_pago_em = CASE WHEN $2 = 'pago' THEN COALESCE(cobranca_pago_em, now()) ELSE cobranca_pago_em END,
+            updated_at = now()
+      WHERE id = $1 AND cobranca_valor_cents IS NOT NULL
+        AND ABS(cobranca_valor_cents - $4) <= 1
+      RETURNING id, nome, email, servico, data_hora, cliente_id, cobranca_valor_cents, cobranca_metodo`,
+    [agendamentoId, novo, paymentId, valorCents]);
+  if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível.' });
+  if (!r.rows.length) return res.status(200).json({ ok: true, ignorado: true });
+  const a = r.rows[0] as AgendaRow & { cobranca_valor_cents: number; cobranca_metodo: string };
+  const valor = `R$ ${(Number(a.cobranca_valor_cents) / 100).toFixed(2).replace('.', ',')}`;
+  const rotulo = novo === 'pago' ? 'Pagamento confirmado ✅'
+    : novo === 'chargeback' ? 'Pagamento contestado (chargeback) ⚠️'
+    : novo === 'estornado' ? 'Pagamento estornado ⚠️'
+    : novo === 'vencido' ? 'Cobrança vencida sem pagamento ⚠️' : 'Cartão recusado ⚠️';
+  const corpo = `${rotulo}\n\nCliente: ${a.nome}\nServiço: ${a.servico}\nValor: ${valor} (${a.cobranca_metodo === 'cartao' ? 'cartão' : 'Pix'})\n\nO estado já está na sua agenda. O dinheiro cai na sua conta Asaas, pelas regras e taxas dela.`;
+  if (a.cliente_id) {
+    const rp = await query('SELECT email, nome FROM renata_anamnese_profissionais WHERE id = $1 LIMIT 1', [a.cliente_id]);
+    const emailProf = String(rp?.rows[0]?.email || '');
+    if (emailProf && emailValido(emailProf)) await sendEmailTo(emailProf, rotulo + ' — agendamento', corpo, 'HENIZA Santé');
+  } else {
+    await sendEmail(rotulo + ' — agendamento', corpo, 'Estética Renata Frenhan');
+  }
+  if (novo === 'pago' && a.email && emailValido(a.email)) {
+    await sendEmailTo(a.email, 'Pagamento confirmado — seu agendamento',
+      `Olá, ${a.nome}!\n\nPagamento de ${valor} confirmado para ${a.servico}. Seu horário segue agendado.\n\nHENIZA Santé`);
+  }
+  return res.status(200).json({ ok: true });
+}
+
 // ---------------------------------------------------------------------------
 // Prévia de compartilhamento da página da profissional (WhatsApp etc.):
 // o título da mensagem é o nome da empresa dela (ex.: "Estética Renata
@@ -1474,7 +1729,9 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         res.setHeader('Cache-Control', 'public, max-age=3600');
         return res.status(200).send(Buffer.from(m[2], 'base64'));
       }
-      return res.status(200).json({ ok: true, cliente: clientePublico(cliente) });
+      const rec = clienteLiberado(cliente) ? await getRecebimento(chaveRecebimento(cliente)) : null;
+      const pub = recebimentoPublico(rec);
+      return res.status(200).json({ ok: true, cliente: { ...clientePublico(cliente), precos: pub.precos, pagamentoOnline: pub.ativo } });
     }
     if (action === 'ficha-link') {
       if (rateLimited(req, 30, 15 * 60 * 1000, 'ficha-link')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
@@ -1533,6 +1790,14 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         nome: a.nome, servico: a.servico, dataHora: a.data_hora,
         clienteNome: a.cliente_nome || '', mudancaStatus: a.mudanca_status || 'aguardando',
       } });
+    }
+    if (action === 'recebimento') {
+      const ctx = await requireAuth(req, res);
+      if (!ctx) return;
+      if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+      const cliente = ctx.kind === 'cliente' ? ctx.cliente : renataCliente();
+      const rec = await getRecebimento(chaveRecebimento(cliente));
+      return res.status(200).json({ ok: true, recebimento: recebimentoPublico(rec), servicos: servicosDoCliente(cliente) });
     }
     if (action === 'assinatura') {
       const ctx = await requireAuth(req, res);
@@ -1605,8 +1870,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         const segmento = ctx.kind === 'cliente' ? segmentoDoCliente(ctx.cliente.especialidade) : segmentoValido(req.query?.segmento);
         const r = await query(
           clienteId
-            ? "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id, mudanca_status, mudanca_texto FROM renata_anamnese_agenda WHERE cliente_id = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200"
-            : "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id, mudanca_status, mudanca_texto FROM renata_anamnese_agenda WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200",
+            ? "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id, mudanca_status, mudanca_texto, cobranca_status, cobranca_valor_cents, cobranca_metodo, cobranca_invoice_url FROM renata_anamnese_agenda WHERE cliente_id = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200"
+            : "SELECT id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, confirmacao_enviada_em, lembrete_enviado_em, segmento, cliente_id, ficha_status, ficha_id, mudanca_status, mudanca_texto, cobranca_status, cobranca_valor_cents, cobranca_metodo, cobranca_invoice_url FROM renata_anamnese_agenda WHERE cliente_id IS NULL AND COALESCE(segmento,'sante') = $1 AND data_hora >= now() - interval '1 day' ORDER BY data_hora ASC LIMIT 200",
           [clienteId || segmento],
         );
         if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
@@ -1669,6 +1934,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
 
   const body = (typeof req.body === 'string' ? safeParse(req.body) : req.body || {}) as Record<string, unknown>;
   if (String(body.event || '').startsWith('PAYMENT_')) {
+    if (req.query?.recebimento) return handleRecebimentoWebhook(req, res, body);
     return handleSanteAsaasWebhook(req, res, body);
   }
   if (body.action === 'agente-estetica') {
@@ -1800,6 +2066,42 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o link agora.' });
     if (!r.rows.length) return res.status(404).json({ ok: false, error: 'Atendimento não encontrado.' });
     return res.status(200).json({ ok: true, confirmacaoLink: linkConfirmacaoDia(ctx.kind === 'cliente' ? ctx.cliente.slug : RENATA_SLUG, t.token) });
+  }
+  if (body.action === 'recebimento-salvar') {
+    if (rateLimited(req, 10, 15 * 60 * 1000, 'recebimento')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const cliente = ctx.kind === 'cliente' ? ctx.cliente : renataCliente();
+    const chave = chaveRecebimento(cliente);
+    const precos = precosLimpos(body.precos, servicosDoCliente(cliente));
+    const apiKey = clean(body.apiKey, 300);
+    if (apiKey) {
+      const ativado = await ativarRecebimento(chave, clienteIdDoContexto(ctx), String(cliente.slug || ''), apiKey, precos)
+        .catch(() => ({ ok: false as const, error: 'Não foi possível falar com o Asaas agora. Tente de novo.' }));
+      if (!ativado.ok) return res.status(400).json({ ok: false, error: ativado.error });
+      const rec = await getRecebimento(chave);
+      return res.status(200).json({ ok: true, recebimento: recebimentoPublico(rec) });
+    }
+    const atual = await getRecebimento(chave);
+    const r = await query(
+      `INSERT INTO renata_anamnese_recebimento (chave, cliente_id, slug, precos, ativo, updated_at)
+       VALUES ($1,$2,$3,$4::jsonb,false,now())
+       ON CONFLICT (chave) DO UPDATE SET precos = $4::jsonb, updated_at = now()`,
+      [chave, clienteIdDoContexto(ctx), String(cliente.slug || ''), JSON.stringify(precos)]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível salvar os preços agora.' });
+    const rec = await getRecebimento(chave);
+    return res.status(200).json({ ok: true, recebimento: recebimentoPublico(rec), jaAtivo: Boolean(atual?.ativo) });
+  }
+  if (body.action === 'recebimento-desativar') {
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const cliente = ctx.kind === 'cliente' ? ctx.cliente : renataCliente();
+    await query('UPDATE renata_anamnese_recebimento SET ativo = false, asaas_api_key_enc = NULL, webhook_token_hash = NULL, updated_at = now() WHERE chave = $1',
+      [chaveRecebimento(cliente)]);
+    return res.status(200).json({ ok: true, recebimento: { ativo: false, contaNome: '', precos: {} } });
   }
   if (body.action === 'criar-cobranca') {
     if (rateLimited(req, 10, 15 * 60 * 1000, 'criar-cobranca')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
@@ -2081,11 +2383,35 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     if (email && !emailValido(email)) return res.status(400).json({ ok: false, error: 'E-mail inválido. Confira ou deixe em branco.' });
     const id = crypto.randomUUID();
     const tokenFicha = novoTokenFicha();
+    // Pagamento da cliente para a profissional: só quando ela ativou a
+    // conta Asaas dela E definiu preço para este serviço. Sem preço ou
+    // sem ativação, agenda sem pagamento, como hoje — nunca cobramos
+    // para a conta da HENIZA no lugar dela.
+    const rec = cliente ? await getRecebimento(chaveRecebimento(cliente)) : null;
+    const precoCents = rec?.ativo && rec.asaas_api_key_enc
+      ? Number((rec.precos || {})[servico] || 0) : 0;
+    const metodo = body.pagamentoMetodo === 'cartao' ? 'cartao' : body.pagamentoMetodo === 'pix' ? 'pix' : '';
+    let cobranca: { invoiceUrl: string; paymentId: string } | null = null;
+    if (precoCents > 0) {
+      if (!metodo) return res.status(400).json({ ok: false, error: 'Este serviço tem pagamento online: escolha Pix ou cartão para concluir o agendamento.' });
+      const criada = await criarCobrancaCliente(rec!, {
+        agendamentoId: id, nome, whatsapp, email, servico,
+        valorCents: precoCents, metodo, quando,
+        slug: String(cliente?.slug || RENATA_SLUG),
+        nomeProfissional: String(cliente?.nome || 'profissional'),
+      }).catch(() => ({ ok: false as const }));
+      if (!criada.ok) {
+        return res.status(502).json({ ok: false, error: 'O horário não foi agendado porque a cobrança não abriu na conta da profissional. Tente de novo ou fale com ela pelo WhatsApp.' });
+      }
+      cobranca = criada;
+    }
     const obs = ((segmento === 'beleza' && !cliente ? 'Agenda Beleza: agendado pela cliente pelo link, agendado automaticamente. ' : 'Agendado pela cliente pelo site, agendado automaticamente. ') + clean(body.observacoes, 400)).trim();
     const r = await query(
-      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento, cliente_id, ficha_token_hash, ficha_status)
-       VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado',$8,$9,$10,'aguardando')`,
-      [id, nome, whatsapp, email || null, servico, quando.toISOString(), obs, segmento, cliente?.id || null, tokenFicha.hash],
+      `INSERT INTO renata_anamnese_agenda (id, ficha_id, nome, whatsapp, email, servico, data_hora, duracao_min, observacoes, status, segmento, cliente_id, ficha_token_hash, ficha_status, cobranca_status, cobranca_valor_cents, cobranca_metodo, cobranca_payment_id, cobranca_invoice_url)
+       VALUES ($1,NULL,$2,$3,$4,$5,$6,60,$7,'confirmado',$8,$9,$10,'aguardando',$11,$12,$13,$14,$15)`,
+      [id, nome, whatsapp, email || null, servico, quando.toISOString(), obs, segmento, cliente?.slug === RENATA_SLUG ? null : (cliente?.id || null), tokenFicha.hash,
+       cobranca ? 'aguardando' : 'sem-cobranca', cobranca ? precoCents : null,
+       cobranca ? metodo : null, cobranca?.paymentId || null, cobranca?.invoiceUrl || null],
     );
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível agendar agora. Tente de novo.' });
     const fichaLink = linkFichas(cliente?.slug, fichaDoServico(cliente?.especialidade || segmento, servico), tokenFicha.token);
@@ -2098,7 +2424,8 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     // A profissional recebe a mensagem específica dela na hora, sem
     // precisar confirmar nada; a cliente já recebeu a dela acima.
     const avisoProfissional = await avisarProfissional(linha, 'cliente', confirmacao.whatsapp || confirmacao.email);
-    return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao, avisoProfissional, fichaLink, fichaStatus: 'aguardando' });
+    return res.status(201).json({ ok: true, id, status: 'confirmado', confirmacao, avisoProfissional, fichaLink, fichaStatus: 'aguardando',
+      pagamento: cobranca ? { status: 'aguardando', valorCents: precoCents, metodo, invoiceUrl: cobranca.invoiceUrl } : null });
   }
   if (body.action === 'save-plan') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'plano')) return res.status(429).json({ ok: false, error: 'Muitos registros seguidos. Aguarde alguns minutos.' });

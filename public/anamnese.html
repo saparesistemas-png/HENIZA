@@ -241,6 +241,13 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 <label for="acServico">Serviço *</label><select id="acServico"><option value="">Escolha o serviço</option><option>Facial</option><option>Corporal</option><option>Criolipólise</option><option>Pós-operatório facial</option><option>Pós-operatório corporal</option><option>Avaliação</option><option>Outro</option></select>
 <label for="acData">Dia *</label><input type="date" id="acData">
 <label>Horário livre *</label><div class="horarios" id="acHorarios"><p class="hint">Escolha o dia para ver os horários livres.</p></div>
+<div id="acPagamento" hidden>
+<p style="margin:12px 0 4px"><strong id="acPagamentoTitulo">Pagamento</strong></p>
+<p class="hint" id="acPagamentoHint"></p>
+<label class="check"><input type="radio" name="acMetodo" value="pix" checked> Pix</label>
+<label class="check"><input type="radio" name="acMetodo" value="cartao"> Cartão de crédito</label>
+<p class="hint">Você paga na página segura do Asaas, direto para a profissional. Nenhum dado de cartão passa pela HENIZA.</p>
+</div>
 <label for="acObs">Observação (opcional)</label><input type="text" id="acObs" placeholder="Ex.: primeira vez, indicação de alguém">
 <input class="hp" id="acWebsite" tabindex="-1" autocomplete="off" aria-hidden="true">
 <button class="btn" id="acPedir" type="button">Confirmar este horário</button>
@@ -717,6 +724,11 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 <div class="acoes"><a class="btn btn-claro" id="mdVerPagina" href="#" target="_blank" rel="noopener">Ver minha página</a><a class="btn btn-claro" id="mdVerCatalogo" href="https://sante.heniza.com/catalogo" target="_blank" rel="noopener">Ver catálogo</a></div>
 </fieldset>
 <button class="btn-avaliacao" id="irAvaliacao" type="button">🧍 Avaliação pós-atendimento<small>Abrir o boneco 3D</small></button><div id="avaliacaoPreview"></div>
+<fieldset id="recebimentoSec"><legend>Receber pagamentos</legend><h3 class="subsec" style="margin-top:2px">💰 Receber pagamentos das clientes (Pix e cartão)</h3>
+<p class="hint">O dinheiro cai <strong>direto na sua conta Asaas</strong>, com as taxas dela — a HENIZA não segura nem repassa. Serviço com preço definido aqui cobra no agendamento; serviço sem preço agenda sem pagamento, como hoje.</p>
+<div id="recCorpo"><p class="hint">Carregando…</p></div>
+<p class="msg" id="recMsg" role="status"></p>
+</fieldset>
 <div class="agente-est" id="agenteEstetica">
 <h3 class="subsec" style="margin-top:2px">💬 Agente de estética</h3>
 <p class="hint">Um campo só: escreva a dúvida (sua ou da cliente) e o agente devolve um rascunho em linguagem simples, sem diagnosticar e sem prometer resultado. <strong>Nada é enviado sozinho</strong> — você Aprova, Ajusta ou Recusa, e só depois copia para mandar. Não cole CPF, telefone ou nome completo da cliente aqui.</p>
@@ -1601,7 +1613,20 @@ if(new URLSearchParams(location.search).has('agendar')){
   document.getElementById('acHint').innerHTML='Escolha o serviço, o dia e um horário livre. O horário já fica <strong>agendado na hora</strong>, sem precisar confirmar nada. Você e '+PERFIL_AG.nome.replace(/[<>&]/g,'')+' recebem o aviso automático de agendado; se informar seu e-mail, o seu aviso e o lembrete vão por e-mail.';
   document.getElementById('acServico').innerHTML='<option value="">Escolha o serviço</option>'+(PERFIL_AG.servicos||[]).filter(x=>!(CLIENTE_SLUG==='estetica_renata_frenhan'&&/criolip/i.test(String(x)))).map(x=>'<option>'+String(x).replace(/[<>&"]/g,'')+'</option>').join('');
  }
- const sec=document.getElementById('agendarCliente');sec.hidden=false;const PROF_NOME=new URLSearchParams(location.search).get('profissional');if(PROF_NOME){document.getElementById('acObs').value='Profissional: '+PROF_NOME;document.getElementById('titulo').textContent+=' — '+PROF_NOME}
+ const sec=document.getElementById('agendarCliente');sec.hidden=false;
+ const fmtPreco=c=>'R$ '+(c/100).toFixed(2).replace('.',',');
+ const atualizarPagamento=()=>{
+  const box=document.getElementById('acPagamento');
+  const precos=(PERFIL_AG&&PERFIL_AG.precos)||{};
+  const preco=PERFIL_AG&&PERFIL_AG.pagamentoOnline?Number(precos[document.getElementById('acServico').value]||0):0;
+  box.hidden=!preco;
+  if(preco){
+   document.getElementById('acPagamentoTitulo').textContent='Pagamento — '+fmtPreco(preco);
+   document.getElementById('acPagamentoHint').textContent='Este serviço é pago online no agendamento, direto para '+(PERFIL_AG.nome||'a profissional')+'. Escolha como pagar:';
+   document.getElementById('acPedir').textContent='Confirmar horário e pagar '+fmtPreco(preco);
+  }else document.getElementById('acPedir').textContent='Confirmar este horário';
+ };
+ document.getElementById('acServico').addEventListener('change',atualizarPagamento);atualizarPagamento();const PROF_NOME=new URLSearchParams(location.search).get('profissional');if(PROF_NOME){document.getElementById('acObs').value='Profissional: '+PROF_NOME;document.getElementById('titulo').textContent+=' — '+PROF_NOME}
  const $=id=>document.getElementById(id);
  let horarioEscolhido='';
  const hoje=new Date();const iso=d=>d.toISOString().slice(0,10);
@@ -1635,7 +1660,7 @@ if(new URLSearchParams(location.search).has('agendar')){
   if(!$('acNome').value.trim()||!$('acWhats').value.trim()||!$('acServico').value||!horarioEscolhido){mostrar('err','⚠️ Preencha nome, WhatsApp, serviço, dia e toque num horário livre.');return}
   btn.disabled=true;btn.textContent='Confirmando…';mostrar('','');
   try{
-   const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request-appointment',cliente:CLIENTE_SLUG||undefined,segmento:(AG&&AG!=='1')?AG:'sante',nome:$('acNome').value,whatsapp:$('acWhats').value,email:$('acEmail').value,servico:$('acServico').value,dataHora:horarioEscolhido,observacoes:$('acObs').value,website:$('acWebsite').value})});
+   const r=await fetch('/api/anamnese',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({action:'request-appointment',cliente:CLIENTE_SLUG||undefined,segmento:(AG&&AG!=='1')?AG:'sante',nome:$('acNome').value,whatsapp:$('acWhats').value,email:$('acEmail').value,servico:$('acServico').value,dataHora:horarioEscolhido,observacoes:$('acObs').value,pagamentoMetodo:document.querySelector('input[name="acMetodo"]:checked')?.value||undefined,website:$('acWebsite').value})});
    const d=await r.json().catch(()=>({}));
    if(!r.ok||!d.ok)throw new Error(d.error||'Não foi possível pedir agora. Tente de novo.');
    const q=new Date(horarioEscolhido);
@@ -1643,6 +1668,8 @@ if(new URLSearchParams(location.search).has('agendar')){
    const aviso=d.confirmacao&&d.confirmacao.whatsapp?' Aviso de agendado enviado no seu WhatsApp.':d.confirmacao&&d.confirmacao.email?' Aviso de agendado enviado no seu e-mail, e o lembrete chega por e-mail antes do horário.':' Guarde esta tela: sem e-mail, o seu aviso automático não tem para onde ir.';
    msg.className='msg ok';
     msg.innerHTML='✅ <strong>Horário agendado e confirmado!</strong> '+$('acServico').value.replace(/[<>&]/g,'')+', '+quando+'. '+(d.avisoProfissional?(PERFIL_AG?PERFIL_AG.nome.replace(/[<>&]/g,'')+' já recebeu':'A profissional já recebeu')+' o aviso automático do novo agendamento.':'O horário está confirmado na agenda da profissional.')+aviso
+     +(d.pagamento&&d.pagamento.invoiceUrl?'<br><br><strong>💰 Falta pagar para concluir:</strong> '+fmtPreco(d.pagamento.valorCents)+' no '+(d.pagamento.metodo==='cartao'?'cartão':'Pix')+', direto para a profissional, na página segura do Asaas. O horário já está guardado na agenda dela; o pagamento confirma sozinho.'
+       +'<br><a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+d.pagamento.invoiceUrl+'">Pagar agora — abrir página segura do Asaas</a>':'')
      +(d.fichaLink?'<br><br><strong>📋 Agora preencha suas fichas</strong> (cadastro, anamnese, contrato e consentimento quando cabem): a profissional recebe tudo antes do atendimento.'
        +(d.confirmacao&&d.confirmacao.email?' O link também foi para o seu e-mail.':' Sem e-mail, guarde este link: ele é só seu.')
        +'<br><a class="btn btn-wa" style="text-align:center;text-decoration:none" href="'+d.fichaLink+'">Preencher minhas fichas agora</a>'
@@ -1873,6 +1900,44 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
   };
  }
  $('assinaturaSair').onclick=()=>$('sair').click();
+
+ async function carregarRecebimento(){
+  const corpo=$('recCorpo');if(!corpo)return;
+  try{
+   const d=await api('/api/anamnese?action=recebimento',{headers:cabecalhosSenha(senhaAtual)});
+   const r=d.recebimento||{};const servicos=d.servicos||[];
+   const fmt=c=>'R$ '+(c/100).toFixed(2).replace('.',',');
+   corpo.innerHTML=
+    (r.ativo
+      ? '<p style="line-height:1.55">✅ <strong>Pagamento automático ativo</strong>'+(r.contaNome?' na conta Asaas de <strong>'+esc(r.contaNome)+'</strong>':'')+'. Serviço com preço cobra Pix ou cartão no agendamento e o estado aparece na agenda (pago/aguardando). Estorno ou chargeback avisam você por e-mail.</p>'
+      : '<p style="line-height:1.55">⏸️ <strong>Pagamento automático desligado.</strong> Para ligar, você conecta a <strong>sua conta Asaas</strong> — o dinheiro cai direto nela. Ainda não tem? Abra grátis em <a href="https://www.asaas.com" target="_blank" rel="noopener">asaas.com</a>, aprove o cadastro e volte aqui. Depois, no Asaas, abra <strong>Integrações &gt; Chave de API</strong>, gere a chave e cole abaixo. <strong>Nunca mande a chave por chat ou WhatsApp.</strong></p>')
+    +'<p style="margin:12px 0 4px"><strong>Preço de cada serviço</strong> (deixe vazio para agendar sem pagamento)</p>'
+    +servicos.map(sv=>'<label>'+esc(sv)+' — R$</label><input type="number" min="0" step="0.01" inputmode="decimal" data-preco="'+esc(sv)+'" value="'+(r.precos&&r.precos[sv]?(r.precos[sv]/100).toFixed(2):'')+'" placeholder="Sem pagamento online">').join('')
+    +(r.ativo?'':'<label>Chave de API da sua conta Asaas</label><input type="password" id="recApiKey" autocomplete="off" placeholder="Cole a chave gerada no Asaas">')
+    +'<p class="hint">Taxas do Asaas na sua conta (tabela pública, confira na sua conta): Pix por cobrança recebida; cartão de crédito R$ 0,49 + percentual, com recebimento em até 32 dias sem antecipação. A HENIZA não cobra taxa sobre esse pagamento.</p>'
+    +'<button type="button" class="btn" id="recSalvar" style="width:100%">'+(r.ativo?'Salvar preços':'Ativar pagamento automático')+'</button>'
+    +(r.ativo?'<button type="button" class="btn btn2" id="recDesativar" style="width:100%">Desativar pagamento automático</button>':'');
+   $('recSalvar').onclick=async()=>{
+    const btn=$('recSalvar');btn.disabled=true;btn.textContent='Salvando…';mostrar($('recMsg'),'','');
+    const precos={};
+    corpo.querySelectorAll('[data-preco]').forEach(inp=>{const v=parseFloat(String(inp.value).replace(',','.'));if(v>0)precos[inp.dataset.preco]=Math.round(v*100)});
+    try{
+     const chaveEl=$('recApiKey');
+     const dd=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'recebimento-salvar',precos,apiKey:chaveEl?chaveEl.value.trim():undefined})});
+     mostrar($('recMsg'),'ok',dd.recebimento&&dd.recebimento.ativo?'✅ Pagamento automático ativo! Serviço com preço já cobra no agendamento.':'✅ Preços salvos. O pagamento automático liga quando você conectar sua conta Asaas acima.');
+     await carregarRecebimento();
+    }catch(err){mostrar($('recMsg'),'err','⚠️ '+err.message);btn.disabled=false;btn.textContent=r.ativo?'Salvar preços':'Ativar pagamento automático'}
+   };
+   const des=$('recDesativar');
+   if(des)des.onclick=async()=>{
+    des.disabled=true;
+    try{await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'recebimento-desativar'})});
+     mostrar($('recMsg'),'ok','Pagamento automático desativado e chave apagada. Agendamentos seguem sem pagamento online.');
+     await carregarRecebimento();
+    }catch(err){mostrar($('recMsg'),'err','⚠️ '+err.message);des.disabled=false}
+   };
+  }catch(err){corpo.innerHTML='<p class="hint">⚠️ Não foi possível carregar: '+esc(err.message)+'</p>'}
+ }
  async function carregarFichas(senha){
   if(CLIENTE_SLUG&&CLIENTE_SLUG!=='estetica_renata_frenhan'){
    const da=await api('/api/anamnese?action=assinatura',{headers:cabecalhosSenha(senha)});
@@ -1893,6 +1958,7 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
   const nomeArea=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?'Área de '+window.SANTE_CLIENTE.perfil.nome:'Área da Renata — fichas salvas';
   $('loginLegend').textContent=nomeArea;$('loginTitle').textContent=nomeArea;
   if(CLIENTE_SLUG)carregarMeusDados();
+  carregarRecebimento();
   mostrar($('amsg'),'ok','✅ Entrada confirmada. '+d.fichas.length+' ficha(s) salva(s) no banco.');
 if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAvaliacao').scrollIntoView({behavior:'smooth',block:'center'}),400);
   window._fichasCache=d.fichas;
@@ -1902,7 +1968,7 @@ if(new URLSearchParams(location.search).has('avaliacao'))setTimeout(()=>$('irAva
   const agMsgWa=a=>{const q=new Date(a.data_hora);const data=q.toLocaleDateString('pt-BR',{weekday:'long',day:'2-digit',month:'2-digit'});const hora=q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});const quem=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?window.SANTE_CLIENTE.perfil.nome:(a.segmento==='beleza'?'da Agenda Beleza':(a.segmento&&a.segmento!=='sante'?'da HENIZA Santé':'da Estética Renata Frenhan'));return `Olá, ${String(a.nome).split(' ')[0]}! Aqui é ${CLIENTE_SLUG?quem:'a equipe '+quem}. Seu horário de ${a.servico} está confirmado para ${data} às ${hora}. Se precisar remarcar, me avise por aqui. Obrigada!`};
   function desenharAgenda(itens,listaId,msgId,recarregar){
    const el=$(listaId);
-   el.innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Aviso de agendado enviado':'Aviso de agendado pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span> <span class="agenda-status">${a.ficha_status==='preenchida'?'📋 Fichas preenchidas — recebidas antes do atendimento':'📋 Fichas aguardando preenchimento'}</span> <span class="agenda-status">${a.mudanca_status==='algo-mudou'?'⚠️ Algo mudou: '+esc(a.mudanca_texto||''):a.mudanca_status==='nada-mudou'?'✅ Nada mudou (confirmação do dia)':'Confirmação do dia aguardando'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Lembrar no WhatsApp</a>`:''}${a.status!=='cancelado'&&a.status!=='realizado'&&a.ficha_status!=='preenchida'?`<button class="btn btn-claro" type="button" data-fichas="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}" data-servico="${esc(a.servico)}">Enviar fichas no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-conf="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}">Perguntar se algo mudou no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
+   el.innerHTML=itens.length?itens.map(a=>{const q=new Date(a.data_hora);return `<div class="agenda-item"><span class="quando">${esc(q.toLocaleDateString('pt-BR',{weekday:'short',day:'2-digit',month:'2-digit'}))} às ${esc(q.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))}</span> · ${esc(a.duracao_min)} min<br><strong>${esc(a.nome)}</strong> — ${esc(a.servico)}<br>WhatsApp: ${esc(a.whatsapp)}${a.email?'<br>E-mail: '+esc(a.email):''}${a.observacoes?'<br>'+esc(a.observacoes):''}<br><span class="agenda-status">${esc(agStatus[a.status]||a.status)}</span> <span class="agenda-status">${a.confirmacao_enviada_em?'✉️ Aviso de agendado enviado':'Aviso de agendado pendente'}</span> <span class="agenda-status">${a.lembrete_enviado_em?'🔔 Lembrete enviado':'Lembrete pendente'}</span> <span class="agenda-status">${a.ficha_status==='preenchida'?'📋 Fichas preenchidas — recebidas antes do atendimento':'📋 Fichas aguardando preenchimento'}</span> ${a.cobranca_status&&a.cobranca_status!=='sem-cobranca'?`<span class="agenda-status">${{pago:'💰 Pago',aguardando:'💰 Aguardando pagamento',estornado:'⚠️ Pagamento estornado',chargeback:'⚠️ Chargeback',vencido:'⚠️ Cobrança vencida',recusado:'⚠️ Cartão recusado'}[a.cobranca_status]||a.cobranca_status}${a.cobranca_valor_cents?' · R$ '+(a.cobranca_valor_cents/100).toFixed(2).replace('.',','):''} (${a.cobranca_metodo==='cartao'?'cartão':'Pix'})</span> `:''}<span class="agenda-status">${a.mudanca_status==='algo-mudou'?'⚠️ Algo mudou: '+esc(a.mudanca_texto||''):a.mudanca_status==='nada-mudou'?'✅ Nada mudou (confirmação do dia)':'Confirmação do dia aguardando'}</span><div class="agenda-acoes">${a.status!=='cancelado'&&a.status!=='realizado'?`<a class="btn btn-wa" target="_blank" rel="noopener" href="https://wa.me/${agFone(a.whatsapp)}?text=${encodeURIComponent(agMsgWa(a))}">Lembrar no WhatsApp</a>`:''}${a.status!=='cancelado'&&a.status!=='realizado'&&a.ficha_status!=='preenchida'?`<button class="btn btn-claro" type="button" data-fichas="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}" data-servico="${esc(a.servico)}">Enviar fichas no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-conf="${esc(a.id)}" data-fone="${esc(agFone(a.whatsapp))}" data-nome="${esc(String(a.nome).split(' ')[0])}">Perguntar se algo mudou no WhatsApp</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="realizado">Marcar realizado</button>`:''}${a.status!=='cancelado'&&a.status!=='realizado'?`<button class="btn btn-claro" type="button" data-ag="${esc(a.id)}" data-status="cancelado">Cancelar</button>`:''}</div></div>`}).join(''):'<p>Nenhum atendimento agendado ainda.</p>';
    el.querySelectorAll('[data-fichas]').forEach(b=>b.onclick=async()=>{
     b.disabled=true;const rotulo=b.textContent;b.textContent='Gerando link seguro…';
     try{
