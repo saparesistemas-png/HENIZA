@@ -22,6 +22,11 @@ import { DaughterLogo } from './HenizaBrand';
  * depoimento ou número inventado. Agente financeiro confere o
  * comprovante enviado aqui e libera na hora; ambíguo vai para
  * conferência da HENIZA em até 1 dia útil.
+ * 2026-12-28 (Tael): R$ 97 só para os primeiros 100 alunos da
+ * Turma Fundadora; depois dos 100, preço regular (sem valor novo
+ * publicado). Vagas restantes vêm da contagem real de matrículas
+ * aprovadas do produto turma-fundadora (ação turma-vagas); sem
+ * resposta do servidor, a página mostra só a regra, sem número.
  */
 
 const PIX_KEY = 'pix@heniza.com';
@@ -70,6 +75,7 @@ export default function EducaTurmaFundadora() {
   const [cardBusy, setCardBusy] = useState(false);
   const [cardMsg, setCardMsg] = useState('');
   const [cardReturn, setCardReturn] = useState<string | null>(null);
+  const [vagasRestantes, setVagasRestantes] = useState<number | null>(null);
   const integral = bolsa?.percent === 100;
   const finalLabel = bolsa
     ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}` : 'R$ 97,00';
@@ -105,6 +111,12 @@ export default function EducaTurmaFundadora() {
       body: JSON.stringify({ action: 'card-config' }),
     }).then((r) => r.json()).then((j) => setCardEnabled(Boolean(j?.cardEnabled)))
       .catch(() => setCardEnabled(false));
+    fetch('/api/educa-finance', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ action: 'turma-vagas' }),
+    }).then((r) => r.json()).then((j) => {
+      if (j?.ok && Number.isFinite(j.remaining)) setVagasRestantes(Math.max(0, Number(j.remaining)));
+    }).catch(() => setVagasRestantes(null));
   }, []);
 
   async function payByCard() {
@@ -299,6 +311,16 @@ export default function EducaTurmaFundadora() {
             <p className="mt-1 text-sm text-slate-300">
               Pagamento único · 12 meses de acesso · garantia de 7 dias
               {bolsa ? ` · com a bolsa aplicada, o valor final é ${finalLabel}` : ''}
+            </p>
+            <p className="mt-2 text-sm font-bold leading-relaxed text-[#FACC15]">
+              R$ 97 só para os primeiros 100 alunos da Turma Fundadora.
+              Depois dos 100 alunos, entra o preço regular.
+              {vagasRestantes !== null && vagasRestantes > 0
+                ? ` Restam ${vagasRestantes} ${vagasRestantes === 1 ? 'vaga' : 'vagas'} neste preço.`
+                : ''}
+              {vagasRestantes === 0
+                ? ' As 100 vagas neste preço foram preenchidas.'
+                : ''}
             </p>
             <a
               href="#pagamento"
@@ -526,6 +548,10 @@ export default function EducaTurmaFundadora() {
               : 'O pagamento é no Pix.'} No Pix, o comprovante enviado nesta página é conferido na hora:
               batendo valor, recebedor e data, o acesso libera imediatamente para o e-mail
               informado; caso contrário, a HENIZA confere à mão em até 1 dia útil.
+            </p>
+            <p>
+              O preço de R$ 97 vale só para os primeiros 100 alunos da Turma
+              Fundadora. Depois dos 100 alunos, vale o preço regular do curso.
             </p>
             <p>
               O acesso dura 12 meses a partir da liberação, sem mensalidade e sem renovação
