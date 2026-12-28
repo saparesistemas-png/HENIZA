@@ -68,7 +68,7 @@ export const EDUCA_FINANCE_ACTIONS = new Set([
   'submit', 'redeem', 'login', 'queue', 'approve', 'reject',
   'bank-pair-activate', 'bank-pair-revoke', 'bank-pair-start', 'bank-confirm',
   'scholarship-create', 'scholarship-cancel', 'scholarship-check',
-  'feedback-submit', 'feedback-resolve', 'card-config', 'card-checkout',
+  'feedback-submit', 'feedback-resolve', 'card-config', 'card-checkout', 'turma-vagas',
 ]);
 export function isKnownEducaFinanceAction(action: string): boolean {
   return EDUCA_FINANCE_ACTIONS.has(action);
@@ -1525,6 +1525,27 @@ export async function educaFinanceHandler(
       message: bolsa.percent === 100
         ? 'Bolsa integral aplicada — você não paga nada.'
         : `Bolsa de ${bolsa.percent}% aplicada — de R$ 97,00 por R$ ${(scholarshipFinalCents(bolsa.percent) / 100).toFixed(2).replace('.', ',')} no Pix.` });
+  }
+
+  if (action === 'turma-vagas') {
+    // Contagem pública e real da Turma Fundadora (Tael, 2026-12-28):
+    // R$ 97 só para os primeiros 100 alunos. Conta e-mails distintos
+    // com matrícula aprovada do produto turma-fundadora (registros
+    // antigos sem product_id contam pelo course_id da turma). Só
+    // devolve números agregados, nenhum dado de aluno. Banco fora do
+    // ar: ok=false e a página mostra só a regra, sem inventar vaga.
+    const r = await query(
+      `SELECT COUNT(DISTINCT lower(email))::int AS n
+         FROM heniza_educa_enrollments
+        WHERE status = 'approved'
+          AND (product_id = 'turma-fundadora'
+               OR (product_id IS NULL AND course_id = $1))`,
+      [TURMA_COURSE_ID],
+    );
+    if (!r) return res.status(503).json({ ok: false, error: 'Contagem indisponível agora.' });
+    const enrolled = Number(r.rows[0]?.n || 0);
+    return res.status(200).json({ ok: true, limit: 100, enrolled,
+      remaining: Math.max(0, 100 - enrolled) });
   }
 
   if (action === 'card-config') {

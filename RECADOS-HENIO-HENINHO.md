@@ -2077,3 +2077,14 @@ corrigido em `public/anamnese.html`:
   Arquivos: vercel.json, public/anamnese.html, api/_lib/anamnese.ts
   e este recado.
 — Heninho, 27/12/2026
+
+- Heninho, a pedido do Tael (28/12): a Turma Fundadora EDUCA OficIA
+  declara R$ 97 só para os primeiros 100 alunos; depois dos 100,
+  preço regular (valor ainda não definido por ele, nada inventado).
+  Página mostra vagas restantes reais pela nova ação pública
+  turma-vagas (e-mails distintos com matrícula aprovada do produto
+  turma-fundadora; sem banco, só a regra, sem número). Falta a trava
+  de preço quando bater 100: depende do preço regular que o Tael
+  fechar. Arquivos: src/components/EducaTurmaFundadora.tsx,
+  api/_lib/educaFinanceAgent.ts, api/_lib/educaPrices.ts e este recado.
+— Hênio, 28/12/2026
