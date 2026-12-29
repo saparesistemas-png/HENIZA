@@ -164,6 +164,10 @@ const DICT: Record<string, [string, string]> = {
     'One identity · five connected fronts',
     'Una identidad · cinco frentes conectados',
   ],
+  'Uma identidade · cinco frentes conectadas — toque num sinal para entrar': [
+    'One identity · five connected fronts — tap a sign to enter',
+    'Una identidad · cinco frentes conectados — toca una señal para entrar',
+  ],
   'Estrutura do grupo': ['Group structure', 'Estructura del grupo'],
   'Uma holding,': ['One holding,', 'Un holding,'],
   'cinco frentes.': ['five fronts.', 'cinco frentes.'],
@@ -247,6 +251,10 @@ const DICT: Record<string, [string, string]> = {
   'Ficha por profissão, agenda, contrato e página própria com catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.': [
     'Form by profession, scheduling, contract and your own page with catalog. R$ 49/month for the first 3 months, then R$ 99/month.',
     'Ficha por profesión, agenda, contrato y página propia con catálogo. R$ 49/mes los 3 primeros meses, luego R$ 99/mes.',
+  ],
+  'Ficha por profissão, agenda, contrato e página própria com catálogo para clínicas e consultórios.': [
+    'Form by profession, scheduling, contract and your own page with catalog for clinics and practices.',
+    'Ficha por profesión, agenda, contrato y página propia con catálogo para clínicas y consultorios.',
   ],
   'Formar gente é o negócio': ['Training people is the business', 'Formar gente es el negocio'],
   'Forma, treina e certifica no padrão HENIZA — para todas as portas e para quem vem de fora.': [

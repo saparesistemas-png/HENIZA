@@ -39,7 +39,7 @@ const HOME_CARDS: Record<
     status: 'No ar',
     headline: 'Sistema para clínicas e consultórios',
     description:
-      'Ficha por profissão, agenda, contrato e página própria com catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês.',
+      'Ficha por profissão, agenda, contrato e página própria com catálogo para clínicas e consultórios.',
     image: '/home/sante-clinica.jpg',
     imageAlt: 'Recepção de clínica moderna em verde e dourado, com plantas e luz natural',
   },
@@ -153,7 +153,17 @@ export function HoldingHome() {
           className="relative min-h-[430px] overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[500px]"
           aria-label="H icônico da HENIZA conectado às cinco empresas do grupo"
         >
-          <div className="absolute left-1/2 top-[46%] h-[315px] w-[315px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-dashed border-tech-destaque/30 sm:h-[390px] sm:w-[390px]" />
+          {/* Circuitos em transparência nas bordas, fora da leitura */}
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.16]" viewBox="0 0 400 500" preserveAspectRatio="none" fill="none">
+            <path d="M0 70h70l24 24h56M400 60h-64l-24 24h-48M0 430h84l24-24h52M400 440h-78l-24-24h-44M24 0v92l20 20M376 500v-88l-20-20" stroke="#00FF66" strokeWidth="1.4" />
+            <circle cx="70" cy="70" r="3.5" fill="#00FF66" /><circle cx="336" cy="60" r="3.5" fill="#00FF66" />
+            <circle cx="84" cy="430" r="3.5" fill="#00FF66" /><circle cx="322" cy="440" r="3.5" fill="#00FF66" />
+            <circle cx="24" cy="92" r="3" fill="#FACC15" /><circle cx="376" cy="412" r="3" fill="#2DD4BF" />
+          </svg>
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-tech-destaque/10 blur-3xl" />
+          <div aria-hidden="true" className="absolute left-1/2 top-[46%] h-[315px] w-[315px] -translate-x-1/2 -translate-y-1/2 sm:h-[390px] sm:w-[390px]">
+            <div className="h-full w-full rounded-full border border-dashed border-tech-destaque/30 motion-safe:animate-[spin_70s_linear_infinite]" />
+          </div>
           <div className="absolute left-1/2 top-[46%] h-[235px] w-[235px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/15 sm:h-[285px] sm:w-[285px]" />
           <img
             src="/home/h-iconico.jpg"
@@ -169,20 +179,24 @@ export function HoldingHome() {
               'left-1/2 bottom-8 -translate-x-1/2',
             ][i];
             return (
-              <span
+              <a
                 key={d.id}
-                className={`absolute ${pos} inline-flex items-center gap-1.5 rounded-full border border-tech-borda bg-[#050c08]/90 px-2.5 py-1.5 text-[10px] font-black tracking-widest text-white sm:px-3 sm:text-[11px]`}
+                href={d.url}
+                aria-label={`Entrar na ${d.name} (${d.id}.heniza.com)`}
+                className={`absolute ${pos} z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-tech-borda bg-[#050c08]/85 px-3.5 py-2.5 text-[11px] font-black tracking-widest text-white backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#0a1a10]/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-destaque active:scale-90 sm:px-4 sm:text-xs`}
+                style={{ boxShadow: `0 0 0 1px ${d.color}55, 0 6px 18px rgba(0,0,0,0.35)` }}
               >
                 <span
-                  className="h-2 w-2 rounded-full"
+                  className="h-2 w-2 shrink-0 rounded-full motion-safe:animate-pulse"
                   style={{ backgroundColor: d.color, boxShadow: `0 0 10px ${d.color}` }}
                 />
                 {d.label.toUpperCase()}
-              </span>
+                <span aria-hidden="true" style={{ color: d.color }}>›</span>
+              </a>
             );
           })}
           <p className="absolute inset-x-4 bottom-[4.5rem] text-center text-[9px] uppercase tracking-[0.18em] text-slate-400 sm:text-[11px]">
-            Uma identidade · cinco frentes conectadas
+            Uma identidade · cinco frentes conectadas — toque num sinal para entrar
           </p>
         </div>
       </section>
@@ -261,23 +275,6 @@ export function HoldingHome() {
               </a>
             );
           })}
-        </div>
-      </section>
-
-      {/* Utilidade pública */}
-      <section id="utilidade-publica" aria-label="Utilidade pública" className="scroll-mt-24 py-8">
-        <div className="rounded-3xl border border-tech-borda bg-tech-cartao/70 p-6">
-          <p className="text-[11px] font-black uppercase tracking-[0.26em] text-tech-destaque">Utilidade pública</p>
-          <h2 className="mt-2 font-display text-2xl font-black leading-tight text-white sm:text-3xl">
-            A Reforma Tributária, explicada sem juridiquês
-          </h2>
-          <p className="mt-2 max-w-2xl text-sm leading-relaxed text-slate-400">
-            Explicação gratuita do que muda no preço, na nota e no caixa — da quitanda à empresa
-            grande. Não é curso, sem certificado e sem substituir seu contador.
-          </p>
-          <a href="/utilidade-publica/reforma-tributaria" className="mt-4 inline-flex items-center gap-1.5 text-sm font-black text-tech-destaque hover:underline">
-            Ler a explicação gratuita <ArrowRight className="h-4 w-4" />
-          </a>
         </div>
       </section>
 
