@@ -31,7 +31,7 @@ export function HoldingHome() {
   return (
     <div className="mx-auto w-full max-w-6xl overflow-x-clip px-2 py-3 animate-fadeIn sm:px-4 sm:py-6 md:py-8">
       {/* Hero */}
-      <section className="grid items-center gap-8 py-6 sm:py-10 lg:grid-cols-2 lg:gap-12">
+      <section className="grid items-center gap-6 py-4 sm:py-6 lg:grid-cols-[minmax(300px,0.85fr)_1.6fr] lg:gap-10">
         <div>
           <p className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.28em] text-tech-destaque">
             <span className="h-px w-8 bg-tech-destaque shadow-[0_0_10px_rgba(0,255,102,0.8)]" />
@@ -62,7 +62,7 @@ export function HoldingHome() {
         </div>
 
         <div
-          className="relative min-h-[430px] overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[500px]"
+          className="relative h-[min(78svh,820px)] min-h-[480px] w-full overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[560px] lg:h-[min(84svh,900px)]"
           aria-label="H icônico da HENIZA conectado às cinco empresas do grupo"
         >
           {/* Circuitos em transparência nas bordas, fora da leitura */}
@@ -73,14 +73,14 @@ export function HoldingHome() {
             <circle cx="24" cy="92" r="3" fill="#FACC15" /><circle cx="376" cy="412" r="3" fill="#2DD4BF" />
           </svg>
           <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-tech-destaque/10 blur-3xl" />
-          <div aria-hidden="true" className="absolute left-1/2 top-[46%] h-[315px] w-[315px] -translate-x-1/2 -translate-y-1/2 sm:h-[390px] sm:w-[390px]">
+          <div aria-hidden="true" className="absolute left-1/2 top-[46%] h-[min(72vw,62vh)] w-[min(72vw,62vh)] max-h-[560px] max-w-[560px] -translate-x-1/2 -translate-y-1/2">
             <div className="h-full w-full rounded-full border border-dashed border-tech-destaque/30 motion-safe:animate-[spin_70s_linear_infinite]" />
           </div>
-          <div className="absolute left-1/2 top-[46%] h-[235px] w-[235px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/15 sm:h-[285px] sm:w-[285px]" />
+          <div className="absolute left-1/2 top-[46%] h-[min(56vw,48vh)] w-[min(56vw,48vh)] max-h-[430px] max-w-[430px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/15" />
           <img
             src="/home/h-iconico.jpg"
             alt="H icônico da HENIZA, verde tecnológico e prata, com nó de conexão"
-            className="absolute left-1/2 top-[46%] h-48 w-48 -translate-x-1/2 -translate-y-1/2 rounded-[28px] border border-tech-destaque/40 object-cover shadow-[0_0_55px_rgba(0,255,102,0.3)] sm:h-60 sm:w-60"
+            className="absolute left-1/2 top-[46%] h-[min(44vw,36vh)] w-[min(44vw,36vh)] max-h-[340px] max-w-[340px] -translate-x-1/2 -translate-y-1/2 rounded-[28px] border border-tech-destaque/40 object-cover shadow-[0_0_55px_rgba(0,255,102,0.3)]"
           />
           {HENIZA_DAUGHTERS.map((d, i) => {
             const pos = [
