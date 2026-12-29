@@ -204,6 +204,12 @@ const DICT: Record<string, [string, string]> = {
     'Open courses, practical tracks, living parts and our own certificate to train people inside and outside the group.',
     'Cursos libres, rutas prácticas, piezas vivas y certificado propio para formar personas dentro y fuera del grupo.',
   ],
+  'Contato': ['Contact', 'Contacto'],
+  'Falar com a HENIZA Holding': ['Talk to HENIZA Holding', 'Hablar con HENIZA Holding'],
+  'Para entrar numa frente, toque num sinal no topo. Para falar com a Holding, escreva para:': [
+    'To enter a front, tap a sign at the top. To talk to the Holding, write to:',
+    'Para entrar en un frente, toca una señal arriba. Para hablar con el Holding, escribe a:',
+  ],
   'Método HENIZA': ['HENIZA Method', 'Método HENIZA'],
   'Construir com': ['Build with', 'Construir con'],
   'responsabilidade.': ['responsibility.', 'responsabilidad.'],
