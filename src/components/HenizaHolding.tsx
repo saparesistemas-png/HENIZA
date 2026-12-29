@@ -28,6 +28,9 @@ const PRINCIPLES = [
 ];
 
 export function HoldingHome() {
+  const [metodoAberto, setMetodoAberto] = React.useState(
+    () => typeof window !== 'undefined' && window.location.hash === '#como-construimos',
+  );
   return (
     <div className="mx-auto w-full max-w-6xl overflow-x-clip px-2 py-3 animate-fadeIn sm:px-4 sm:py-6 md:py-8">
       {/* Hero */}
@@ -103,18 +106,23 @@ export function HoldingHome() {
             casa, com transparência sobre o que já está no ar e o que ainda está em desenvolvimento.
           </p>
           <div className="mt-7 flex flex-wrap justify-center gap-3">
-            <a
-              href="#como-construimos"
-              className="inline-flex items-center gap-2 rounded-full bg-tech-destaque px-5 py-3 text-sm font-black text-black shadow-[0_0_28px_rgba(0,255,102,0.3)] transition hover:-translate-y-0.5"
+            <button
+              type="button"
+              onClick={() => setMetodoAberto((aberto) => !aberto)}
+              aria-expanded={metodoAberto}
+              aria-controls="como-construimos"
+              className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-tech-destaque px-5 py-3 text-sm font-black text-black shadow-[0_0_28px_rgba(0,255,102,0.3)] transition hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white active:scale-95"
             >
-              Como construímos <ArrowRight className="h-4 w-4" />
-            </a>
+              Como construímos{' '}
+              <ArrowRight className={`h-4 w-4 transition-transform duration-300 ${metodoAberto ? 'rotate-90' : ''}`} />
+            </button>
           </div>
         </div>
       </section>
 
-      {/* Método */}
-      <section id="como-construimos" aria-label="Método HENIZA" className="scroll-mt-24 py-8">
+      {/* Método — dentro do botão “Como construímos”, fechado por padrão */}
+      {metodoAberto && (
+      <section id="como-construimos" aria-label="Método HENIZA" className="scroll-mt-24 py-8 animate-fadeIn">
         <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
           <div>
             <p className="text-[11px] font-black uppercase tracking-[0.26em] text-tech-destaque">Método HENIZA</p>
@@ -139,6 +147,7 @@ export function HoldingHome() {
           ))}
         </div>
       </section>
+      )}
       {/* Contato da Holding */}
       <section aria-label="Contato da HENIZA Holding" className="py-8">
         <div className="rounded-3xl border border-tech-destaque/30 bg-gradient-to-br from-[#101b13] to-[#050a07] p-6 text-center sm:p-8">
