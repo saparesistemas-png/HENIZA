@@ -1,0 +1,65 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Confere Antes — HENIZA</title><meta name="description" content="Antes do Pix, confira sinais de golpe no WhatsApp. Grátis, sem guardar seus dados.">
+<style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:#06231a;color:#eafff3}main{max-width:640px;margin:auto;padding:20px 16px 48px}h1{font-size:34px;margin:8px 0}.sub{color:#b7e4c7;line-height:1.5}.card{background:#0b3d2c;border:1px solid #1b6a4a;border-radius:18px;padding:18px;margin:16px 0}textarea{width:100%;min-height:130px;border-radius:12px;border:1px solid #2d8a62;background:#052e21;color:#fff;padding:12px;font-size:16px}label{display:flex;gap:10px;padding:10px 0;line-height:1.4}input[type=checkbox]{width:22px;height:22px;flex:none}button{width:100%;padding:16px;border:0;border-radius:14px;background:#22c55e;color:#052e16;font-size:18px;font-weight:800}button:active{transform:scale(.99)}#resultado{display:none}#risco{font-size:26px;font-weight:900}.alto{color:#fca5a5}.medio{color:#fcd34d}.baixo{color:#86efac}li{margin:8px 0;line-height:1.45}.priv{font-size:14px;color:#b7e4c7}.timer{font-size:42px;font-weight:900;text-align:center}</style></head>
+<body><main>
+<div>💚 HENIZA</div><h1>Confere Antes</h1>
+<p class="sub">Recebeu pedido de Pix no WhatsApp? <b>Para 2 minutos.</b> Cole a mensagem ou descreva o print/áudio. A gente aponta sinais de golpe — sem guardar nada.</p>
+
+<section class="card"><h2>1. Cole a mensagem</h2>
+<textarea id="texto" placeholder="Ex.: Oi mãe, troquei de número, preciso de um Pix urgente pra pagar uma conta..."></textarea>
+<p class="priv">🔒 Privacidade: o texto fica só no seu celular. Nada é enviado nem salvo.</p></section>
+
+<section class="card"><h2>2. Marque o que aconteceu</h2><div id="checks"></div></section>
+
+<button id="btn">Conferir agora</button>
+
+<section class="card" id="resultado"><div id="risco"></div><p id="resumo"></p><h3>Sinais encontrados</h3><ul id="sinais"></ul>
+<h3>Faça agora, nesta ordem</h3><ol>
+<li><b>Não faça o Pix ainda.</b></li>
+<li><b>Ligue para o número antigo/conhecido</b> da pessoa ou empresa — não responda só na conversa nova.</li>
+<li>Peça a <b>senha da família</b> ou uma pergunta que só a pessoa real sabe.</li>
+<li>Se for banco/empresa: ligue no número oficial do cartão/app, nunca no número da mensagem.</li>
+<li>Confira nome e CPF/CNPJ de quem vai receber antes de confirmar.</li></ol>
+<div class="timer" id="timer">2:00</div><p style="text-align:center">Respire. Golpe vive de pressa.</p>
+<p class="priv">Isto é um alerta por sinais, não uma certeza. Na dúvida, não pague e confirme por outro canal.</p></section>
+</main>
+<script>
+const perguntas=[
+["numero-novo","A pessoa diz que trocou de número"],
+["urgencia","Pede urgência / diz que é pra agora"],
+["segredo","Pede segredo ou pra não ligar pra ninguém"],
+["pix-terceiro","Pix vai para outra pessoa/empresa desconhecida"],
+["codigo","Pede código recebido por SMS/WhatsApp"],
+["link","Mandou link pra clicar ou baixar aplicativo"],
+["banco","Diz ser banco/central e pede senha ou transferência pra 'conta segura'"],
+["audio","Mandou áudio/vídeo curto e não aceita ligação de vídeo"],
+["valor","Valor alto ou vários Pix seguidos"],
+["historia","História de emergência: hospital, acidente, conta vencendo, celular quebrado"]];
+const checks=document.getElementById('checks');
+perguntas.forEach(([id,t])=>{const l=document.createElement('label');l.innerHTML=`<input type="checkbox" id="${id}"> <span>${t}</span>`;checks.appendChild(l)});
+const regras=[
+[/troquei de n[uú]mero|novo n[uú]mero|esse [eé] meu novo/i,"Diz que trocou de número"],
+[/urgente|agora|imediat|rapid|r[aá]pido|hoje ainda/i,"Pressa/urgência na mensagem"],
+[/n[aã]o conta|segredo|n[aã]o liga/i,"Pede segredo ou impede confirmação"],
+[/c[oó]digo|senha|token/i,"Pede código ou senha"],
+[/https?:|bit\.ly|link/i,"Contém link"],
+[/conta segura|central|banco|gerente/i,"Se apresenta como banco/central"],
+[/pix/i,"Pedido envolve Pix"]];
+let intervalo;
+document.getElementById('btn').onclick=()=>{
+ const texto=document.getElementById('texto').value;
+ const sinais=[];
+ regras.forEach(([re,nome])=>{if(re.test(texto))sinais.push(nome)});
+ perguntas.forEach(([id,t])=>{if(document.getElementById(id).checked&&!sinais.includes(t))sinais.push(t)});
+ let pontos=sinais.length;
+ const risco=document.getElementById('risco'),resumo=document.getElementById('resumo');
+ if(pontos>=4){risco.textContent='🔴 RISCO ALTO — não pague';risco.className='alto';resumo.textContent='Vários sinais clássicos de golpe juntos. Confirme por ligação no número conhecido antes de qualquer Pix.'}
+ else if(pontos>=2){risco.textContent='🟡 RISCO MÉDIO — confira antes';risco.className='medio';resumo.textContent='Tem sinal de alerta. Faça a pausa e confirme por outro canal.'}
+ else{risco.textContent='🟢 Poucos sinais — mesmo assim confira';risco.className='baixo';resumo.textContent='Não achamos sinais fortes no que você contou, mas isso não garante que é seguro.'}
+ document.getElementById('sinais').innerHTML=sinais.length?sinais.map(s=>`<li>${s}</li>`).join(''):'<li>Nenhum sinal marcado/encontrado.</li>';
+ const r=document.getElementById('resultado');r.style.display='block';r.scrollIntoView({behavior:'smooth'});
+ clearInterval(intervalo);let seg=120;const t=document.getElementById('timer');
+ const mostra=()=>t.textContent=Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');mostra();
+ intervalo=setInterval(()=>{seg--;if(seg<=0){clearInterval(intervalo);t.textContent='✓ Pausa feita'}else mostra()},1000);
+};
+</script></body></html>

@@ -11,6 +11,24 @@
   },
   "rewrites": [
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "confere.heniza.com"
+        }
+      ],
+      "destination": "/confere.html"
+    },
+    {
+      "source": "/confere",
+      "destination": "/confere.html"
+    },
+    {
+      "source": "/confere/",
+      "destination": "/confere.html"
+    },
+    {
       "source": "/og.png",
       "destination": "/api/misc?r=og"
     },
