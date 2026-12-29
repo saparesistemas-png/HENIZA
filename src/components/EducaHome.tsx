@@ -38,7 +38,7 @@ const TRAILS = [
     color: '#00FF66',
     ready: true,
     badge: 'OficIA e IA Tech à venda',
-    text: 'OficIA — da recepção à entrega, curso livre complementar para sua empresa mecânica, está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) foi reconstruída para o mesmo padrão e está à venda no Pix, com introdução gratuita aberta.',
+    text: 'OficIA | Gestão & Operação, curso livre complementar para sua empresa mecânica, está no ar no padrão HENIZA (aperfeiçoamento em método e processo de oficina, 16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada evidenciada à parte). A escada IA Tech (começando sem mito, do prompt ao projeto, arquitetura e governança) foi reconstruída para o mesmo padrão e está à venda no Pix, com introdução gratuita aberta.',
   },
   {
     door: 'Cult · Música, Teoria e instrumentos',
@@ -109,7 +109,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               href="/turma-fundadora"
               className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(0,255,102,0.30)] transition hover:opacity-90"
             >
-              OficIA — da recepção à entrega · R$ 97 no Pix
+              OficIA | Gestão & Operação · R$ 97 no Pix
             </a>
           </div>
           <div className="mt-3">

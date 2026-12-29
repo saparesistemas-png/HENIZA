@@ -34,7 +34,7 @@ const RECEIVER = 'Natanael Souza';
 const SUPPORT_EMAIL = 'contato@heniza.com';
 
 const INCLUDES = [
-  'Curso OficIA completo — da recepção à entrega, com 57 lições',
+  'OficIA | Gestão & Operação — da recepção à entrega, com 57 lições',
   'Peças vivas dos 6 sistemas (alternador, motor turbo, câmbio, freio, direção e suspensão) que giram e desmontam peça por peça',
   'Apostila ilustrada de 333 páginas',
   '16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada à parte',
@@ -572,7 +572,7 @@ export default function EducaTurmaFundadora() {
         </section>
 
         <p className="mt-10 text-center text-[11px] font-bold uppercase tracking-[0.25em] text-slate-600">
-          HENIZA EDUCA · OficIA — da recepção à entrega · educa.heniza.com
+          HENIZA EDUCA · OficIA | Gestão & Operação · educa.heniza.com
         </p>
         <p className="mt-3 text-center text-xs text-slate-400">
           <a href="https://www.heniza.com/privacidade.html" className="underline">Privacidade</a>

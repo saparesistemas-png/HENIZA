@@ -32,17 +32,17 @@ export default function EducaCursoMecanico() {
         </h1>
         <p className="mt-4 text-base leading-relaxed text-slate-200">
           Procurando um curso de mecânica automotiva para trabalhar melhor na oficina?
-          A trilha <strong>Mecânica e Elétrica</strong> da HENIZA EDUCA é só a parte técnica:
+          A trilha <strong>OficIA | Mecânica - Elétrica & Tecnologias aplicadas</strong> da HENIZA EDUCA é só a parte técnica:
           diagnóstico com prova, elétrica, scanner, freios, suspensão, motor e câmbio —
           sem recepção, finanças e gestão. Quem quiser o método inteiro faz o curso
-          completo OficIA, da recepção à entrega.
+          completo OficIA | Gestão & Operação, da recepção à entrega.
         </p>
 
         <div className="mt-6 grid gap-3 sm:grid-cols-3">
           <div className="rounded-2xl border border-emerald-900 bg-emerald-950/40 p-4">
             <Wrench className="h-5 w-5 text-emerald-300" />
             <p className="mt-2 font-black">38 lições só técnicas</p>
-            <p className="text-sm text-slate-300">11 seções de mecânica e elétrica do curso completo de 57 lições, com peças vivas que giram e desmontam.</p>
+            <p className="text-sm text-slate-300">11 seções de mecânica e elétrica do OficIA | Gestão & Operação, curso completo de 57 lições, com peças vivas que giram e desmontam.</p>
           </div>
           <div className="rounded-2xl border border-emerald-900 bg-emerald-950/40 p-4">
             <Zap className="h-5 w-5 text-emerald-300" />
@@ -56,7 +56,7 @@ export default function EducaCursoMecanico() {
           </div>
         </div>
 
-        <h2 className="mt-10 text-2xl font-black">O que a trilha Mecânica e Elétrica ensina</h2>
+        <h2 className="mt-10 text-2xl font-black">O que o OficIA | Mecânica - Elétrica & Tecnologias aplicadas ensina</h2>
         <ul className="mt-4 space-y-2">
           {secoes.map((s) => (
             <li key={s} className="flex gap-2 text-slate-200">
