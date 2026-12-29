@@ -271,7 +271,7 @@ const legacyModule = (courseId: string, index: number, title?: string): CourseMo
  */
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
 export const COMPLETE_COURSE: FreeCourse = {
-  id: COMPLETE_COURSE_ID, title: 'OficIA - da recepção à entrega',
+  id: COMPLETE_COURSE_ID, title: 'OficIA | Gestão & Operação',
   subtitle: 'Curso livre complementar para sua empresa mecânica',
   system: 'Método e processo de oficina', hours: 0, published: true,
   category: 'Curso livre complementar de aperfeiçoamento profissional em método e processo de oficina',
@@ -372,11 +372,11 @@ COMPLETE_COURSE.modules = COMPLETE_COURSE.modules.map((m, i) => ({ ...m, intro: 
 export const MECHANIC_COURSE_ID = 'mecanica-eletrica-oficia';
 export const MECHANIC_SECTION_INDEXES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 17];
 export const MECHANIC_COURSE: FreeCourse = {
-  id: MECHANIC_COURSE_ID, title: 'Mecânica e Elétrica — trilha do mecânico OficIA',
+  id: MECHANIC_COURSE_ID, title: 'OficIA | Mecânica - Elétrica & Tecnologias aplicadas',
   subtitle: 'Só a parte técnica: diagnóstico, elétrica, freios, suspensão, motor e câmbio',
   system: 'Mecânica e elétrica automotiva', hours: 0, published: true,
   category: 'Curso livre complementar de aperfeiçoamento profissional em mecânica e elétrica automotiva',
-  objective: 'Aperfeiçoar o mecânico e o eletricista na parte técnica da oficina: triagem e diagnóstico com prova, elétrica e scanner, freios, suspensão e direção, motor e câmbio, prova da peça, elétrica moderna e sistemas completos. Sem recepção, finanças e gestão — quem quiser o método inteiro faz o curso completo da recepção à entrega. Não é formação completa de mecânico nem diploma técnico.',
+  objective: 'Aperfeiçoar o mecânico e o eletricista na parte técnica da oficina: triagem e diagnóstico com prova, elétrica e scanner, freios, suspensão e direção, motor e câmbio, prova da peça, elétrica moderna e sistemas completos. Sem recepção, finanças e gestão — quem quiser o método inteiro faz o OficIA | Gestão & Operação, da recepção à entrega. Não é formação completa de mecânico nem diploma técnico.',
   audience: 'Mecânico e eletricista de oficina',
   prerequisite: 'Nenhum para começar; noção de multímetro ajuda nos módulos de elétrica',
   modules: MECHANIC_SECTION_INDEXES.map((i) => COMPLETE_COURSE.modules[i]),
@@ -794,7 +794,7 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
   const build = (base: FreeCourse) => {
     const override = overrides[base.id] || {};
     const { hours: _ignoredHours, title: overrideTitle, ...restOverride } = override;
-    const cleanOverride = overrideTitle && overrideTitle !== 'Diagnóstico Automotivo Essencial'
+    const cleanOverride = overrideTitle && !['Diagnóstico Automotivo Essencial', 'OficIA - da recepção à entrega', 'OficIA — da recepção à entrega'].includes(overrideTitle)
       ? { ...restOverride, title: overrideTitle } : restOverride;
     return enrichCourse({ ...base, ...cleanOverride, id: base.id, modules: base.modules });
   };
