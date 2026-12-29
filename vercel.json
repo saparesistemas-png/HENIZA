@@ -414,6 +414,17 @@
       "permanent": false
     },
     {
+      "source": "/",
+      "has": [
+        {
+          "type": "host",
+          "value": "confia.heniza.com"
+        }
+      ],
+      "destination": "/confere.html",
+      "permanent": false
+    },
+    {
       "source": "/:path((?!api/).*)",
       "has": [
         {
