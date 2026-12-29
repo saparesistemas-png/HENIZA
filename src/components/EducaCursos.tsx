@@ -46,6 +46,8 @@ export default function EducaCursos() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const trilha = params.get('trilha');
+    if (trilha && ['Tech','Cult','Art','SANTÉ'].includes(trilha)) setTrailFilter(trilha);
     const curso = params.get('curso');
     if (curso && sellable.some((p) => p.id === curso)) setSelectedId(curso);
     if (params.get('cartao') === 'ok') {
