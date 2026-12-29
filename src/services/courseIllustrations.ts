@@ -269,6 +269,13 @@ export const sectionSlug = (sectionTitle: string): string =>
   sectionTitle.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
     .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
 
+// Trilha Mecânica e Elétrica: mesmas seções técnicas do curso completo,
+// mesma arte por identidade da seção.
+ENTRIES['mecanica-eletrica-oficia'] = Object.fromEntries(
+  ['triagem-e-diagnostico-do-relato-ao-plano-de-teste','eletrica-base-que-decide-diagnostico','scanner-e-injecao-com-metodo','freios-diagnostico-do-sistema','freios-servico-bem-feito-e-prova','suspensao-e-direcao-encontrar-o-defeito','suspensao-e-direcao-troca-e-entrega','motor-e-cambio-nocoes-essenciais-sem-condenar-no-palpite','prova-da-peca-condenar-so-com-prova','eletrica-moderna-e-injecao-flex-a-frota-de-hoje','sistemas-e-operacao-freio-completo-motor-cambio-e-equipe']
+    .map((slug) => [slug, ENTRIES['diagnostico-automotivo-essencial'][slug]]),
+);
+
 export function illustrationForSection(
   courseId: string, sectionTitle: string, sectionIndex: number,
 ): CourseIllustrationSpec {

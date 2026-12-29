@@ -19,10 +19,11 @@ const HOST_SURFACE: Record<string, string> = {
 const EDUCA_PATH_SURFACE: Record<string, string> = {
   '/turma-fundadora': 'turma-fundadora',
   '/introducoes': 'introducoes',
+  '/curso-de-mecanico': 'curso-de-mecanico',
 };
 
 export const config = {
-  matcher: ['/', '/turma-fundadora', '/introducoes'],
+  matcher: ['/', '/turma-fundadora', '/introducoes', '/curso-de-mecanico'],
 };
 
 export default async function middleware(req: Request): Promise<Response | undefined> {

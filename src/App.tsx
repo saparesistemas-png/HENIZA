@@ -36,6 +36,7 @@ const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
 const EducaHome = React.lazy(() => import('./components/EducaHome'));
 const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
 const EducaTurmaFundadora = React.lazy(() => import('./components/EducaTurmaFundadora'));
+const EducaCursoMecanico = React.lazy(() => import('./components/EducaCursoMecanico'));
 const EducaCursos = React.lazy(() => import('./components/EducaCursos'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
@@ -151,6 +152,13 @@ export default function App() {
         return (
           <Suspense fallback={<LoadingFallback />}>
             <EducaCursos />
+          </Suspense>
+        );
+      }
+      if (/^\/curso-de-mecanico\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <EducaCursoMecanico />
           </Suspense>
         );
       }

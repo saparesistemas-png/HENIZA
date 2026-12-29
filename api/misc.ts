@@ -478,9 +478,14 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   if (!session) return;
   // Aluno EDUCA vê só os cursos comprados (avulso, combo ou várias
   // matrículas); sem lista, vale o curso único legado.
-  const educaIds = session.educaCourseIds?.length
+  const educaIdsBase = session.educaCourseIds?.length
     ? session.educaCourseIds
     : (session.educaCourseId ? [session.educaCourseId] : null);
+  // Quem tem o curso completo também entra na trilha só Mecânica e
+  // Elétrica (mesmas lições técnicas, certificado próprio).
+  const educaIds = educaIdsBase?.includes('diagnostico-automotivo-essencial')
+    && !educaIdsBase.includes('mecanica-eletrica-oficia')
+    ? [...educaIdsBase, 'mecanica-eletrica-oficia'] : educaIdsBase;
   const educaAllowed = (id: string) => !educaIds || educaIds.includes(id);
 
   if (req.method === 'POST') {
