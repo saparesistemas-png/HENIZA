@@ -104,6 +104,86 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
     description: 'Curso de mecânica automotiva online: trilha OficIA | Mecânica - Elétrica & Tecnologias aplicadas, diagnóstico com prova, scanner, freios, suspensão, motor e câmbio. Curso livre com certificado verificável, R$ 97 para os primeiros 100 alunos.',
     url: 'https://educa.heniza.com/curso-de-mecanico',
   },
+  cursos: {
+    title: 'Cursos livres HENIZA EDUCA — Tech, Cult, Art e SANTÉ',
+    description: 'Cursos livres da HENIZA EDUCA com certificado de conclusão verificável: OficIA, IA Tech, Cult, Art e SANTÉ. Introdução gratuita antes de comprar.',
+    url: 'https://educa.heniza.com/cursos',
+  },
+  'introducoes-diagnostico-automotivo-essencial': {
+    title: 'OficIA | Gestão & Operação — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso OficIA | Gestão & Operação na HENIZA EDUCA. Aperfeiçoar quem já trabalha ou está entrando na oficina no método HENIZA: receber, diagnosticar com prova,',
+    url: 'https://educa.heniza.com/introducoes/diagnostico-automotivo-essencial',
+  },
+  'introducoes-musica-cult-da-ideia-ao-lancamento': {
+    title: 'Música Cult — da ideia ao lançamento — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Música Cult — da ideia ao lançamento na HENIZA EDUCA. Formar quem cria música de verdade assumindo a base da Teoria Musical Cult: ideia e intenção, mel',
+    url: 'https://educa.heniza.com/introducoes/musica-cult-da-ideia-ao-lancamento',
+  },
+  'introducoes-pintura-art-do-olhar-a-obra': {
+    title: 'Pintura Art — do olhar à obra — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Pintura Art — do olhar à obra na HENIZA EDUCA. Formar quem pinta de verdade com custo baixo: olhar e desenho, materiais baratos com segurança, cor, luz',
+    url: 'https://educa.heniza.com/introducoes/pintura-art-do-olhar-a-obra',
+  },
+  'introducoes-fotografia-art-do-olhar-ao-portfolio': {
+    title: 'Fotografia Art — do olhar ao portfólio — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Fotografia Art — do olhar ao portfólio na HENIZA EDUCA. Formar quem fotografa com intenção e vende com honestidade: olhar e composição, luz, celular e ',
+    url: 'https://educa.heniza.com/introducoes/fotografia-art-do-olhar-ao-portfolio',
+  },
+  'introducoes-teoria-musical-cult-do-som-ao-arranjo': {
+    title: 'Teoria Musical Cult — do som ao arranjo — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Teoria Musical Cult — do som ao arranjo na HENIZA EDUCA. Formar ouvido e entendimento musical de verdade: som e notas, ritmo e compasso, intervalos, es',
+    url: 'https://educa.heniza.com/introducoes/teoria-musical-cult-do-som-ao-arranjo',
+  },
+  'introducoes-bordado-art-do-risco-a-peca': {
+    title: 'Bordado Art — do risco à peça — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Bordado Art — do risco à peça na HENIZA EDUCA. Formar quem borda peça completa e vendável: material barato bem escolhido, risco original, pontos essenc',
+    url: 'https://educa.heniza.com/introducoes/bordado-art-do-risco-a-peca',
+  },
+  'introducoes-croche-art-do-fio-a-peca': {
+    title: 'Crochê Art — do fio à peça — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Crochê Art — do fio à peça na HENIZA EDUCA. Formar quem faz crochê de verdade e vende com segurança: materiais e tensão, pontos base, leitura de receit',
+    url: 'https://educa.heniza.com/introducoes/croche-art-do-fio-a-peca',
+  },
+  'introducoes-ia-tech-comecando-sem-mito': {
+    title: 'IA Tech — começando sem mito — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso IA Tech — começando sem mito na HENIZA EDUCA. Dar o primeiro passo de verdade na inteligência artificial, em linguagem simples: o que a IA é sem mito, ',
+    url: 'https://educa.heniza.com/introducoes/ia-tech-comecando-sem-mito',
+  },
+  'introducoes-ia-tech-do-prompt-ao-projeto': {
+    title: 'IA Tech — do prompt ao projeto — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso IA Tech — do prompt ao projeto na HENIZA EDUCA. Levar quem já usa IA no básico a construir com método: prompts avançados e reutilizáveis, avaliação de ',
+    url: 'https://educa.heniza.com/introducoes/ia-tech-do-prompt-ao-projeto',
+  },
+  'introducoes-ia-tech-arquitetura-e-governanca': {
+    title: 'IA Tech — arquitetura e governança — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso IA Tech — arquitetura e governança na HENIZA EDUCA. Formar quem projeta e governa sistemas de IA de ponta a ponta: arquitetura em camadas, avaliação e ',
+    url: 'https://educa.heniza.com/introducoes/ia-tech-arquitetura-e-governanca',
+  },
+  'introducoes-gestao-clinicas-estetica-sante-do-portao-ao-lixo': {
+    title: 'Gestão para Clínicas de Estética SANTÉ — do portão ao lixo — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Gestão para Clínicas de Estética SANTÉ — do portão ao lixo na HENIZA EDUCA. Curso base SANTÉ + trilhas por profissão: a base comum (agenda, ficha e ana',
+    url: 'https://educa.heniza.com/introducoes/gestao-clinicas-estetica-sante-do-portao-ao-lixo',
+  },
+  'introducoes-violao-cult-da-madeira-ao-som': {
+    title: 'Violão Cult — da madeira ao som — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Violão Cult — da madeira ao som na HENIZA EDUCA. Formar quem toca violão conhecendo o instrumento da madeira ao som: madeiras e peças, nylon ou aço, en',
+    url: 'https://educa.heniza.com/introducoes/violao-cult-da-madeira-ao-som',
+  },
+  'introducoes-cavaquinho-cult-da-madeira-a-roda': {
+    title: 'Cavaquinho Cult — da madeira à roda — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Cavaquinho Cult — da madeira à roda na HENIZA EDUCA. Formar quem toca cavaquinho da madeira à roda: madeiras e peças, afinação D-G-B-D, encordoamentos,',
+    url: 'https://educa.heniza.com/introducoes/cavaquinho-cult-da-madeira-a-roda',
+  },
+  'introducoes-piano-cult-da-madeira-ao-som': {
+    title: 'Piano Cult — da madeira ao som — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Piano Cult — da madeira ao som na HENIZA EDUCA. Formar quem toca piano conhecendo o instrumento da madeira ao som: tampo e cordas, anatomia, acústico o',
+    url: 'https://educa.heniza.com/introducoes/piano-cult-da-madeira-ao-som',
+  },
+  'introducoes-viola-caipira-cult-da-madeira-ao-som': {
+    title: 'Viola Caipira Cult — da madeira ao som — introdução gratuita | HENIZA EDUCA',
+    description: 'Introdução gratuita do curso Viola Caipira Cult — da madeira ao som na HENIZA EDUCA. Formar quem toca viola caipira da madeira ao som, com todas as afinações num curso só: madeiras',
+    url: 'https://educa.heniza.com/introducoes/viola-caipira-cult-da-madeira-ao-som',
+  },
   introducoes: {
     title: 'Introduções gratuitas dos cursos | HENIZA EDUCA',
     description: 'Conheça grátis, sem login, as introduções dos 15 cursos livres da HENIZA EDUCA: Tech, Cult, Art e SANTÉ.',
