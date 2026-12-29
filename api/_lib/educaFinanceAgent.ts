@@ -3,7 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPostgresEnabled, query } from './pg.js';
 import { AI_TIMEOUT_MS, GEMINI_MODELS, extractJson, getGenAIClient, isQuotaError, withTimeout } from './gemini.js';
 import { signToken } from './authTokens.js';
-import { findEducaProduct, type EducaProduct } from './educaPrices.js';
+import { findEducaProduct, isOficiaProduct, type EducaProduct } from './educaPrices.js';
 
 /**
  * Agente financeiro do curso OficIA EDUCA (pedido do Tael,
@@ -673,8 +673,45 @@ async function claimBankConfirmation(enrollmentId: string, buyerName: string, pa
  * obrigatória, uso registrado. Nenhum agente concede sozinho.
  */
 
-export function scholarshipFinalCents(percent: number): number {
-  return Math.round(TURMA_PRICE_CENTS * (100 - percent) / 100);
+export function scholarshipFinalCents(percent: number, priceCents = TURMA_PRICE_CENTS): number {
+  return Math.round(priceCents * (100 - percent) / 100);
+}
+
+/** Alunos aprovados da opção técnica (regra dos primeiros 100 a R$ 97). */
+async function tecnicaEnrolledCount(): Promise<number | null> {
+  const r = await query(
+    `SELECT COUNT(DISTINCT lower(email))::int AS n
+       FROM heniza_educa_enrollments
+      WHERE status = 'approved' AND product_id = 'oficia-mecanica-eletrica'`);
+  if (!r) return null;
+  return Number(r.rows[0]?.n || 0);
+}
+
+/** R$ 97 da técnica só para os primeiros 100: depois disso a venda
+ *  da técnica pausa até Tael definir o preço regular — nada de
+ *  desconto ou preço inventado. Bolsa concedida por Tael não pausa:
+ *  quem tem código usa o código. Completa (179 promo) e gestão
+ *  (97 promo) não têm regra dos 100. */
+/** Já tem tudo que o item libera, contando as opções do OficIA:
+ *  completa cobre técnica e gestão; técnica + gestão cobre a completa. */
+function ownsProduct(owned: string[], product: EducaProduct): boolean {
+  const ids = new Set(owned);
+  if (ids.has('diagnostico-automotivo-essencial')) {
+    ids.add('mecanica-eletrica-oficia'); ids.add('gestao-operacao-oficia');
+  }
+  if (ids.has('mecanica-eletrica-oficia') && ids.has('gestao-operacao-oficia')) {
+    ids.add('diagnostico-automotivo-essencial');
+  }
+  return product.courseIds.every((id) => ids.has(id));
+}
+
+async function tecnicaPromoBlock(product: EducaProduct, hasBolsa: boolean): Promise<string | null> {
+  if (product.id !== 'oficia-mecanica-eletrica' || hasBolsa) return null;
+  const n = await tecnicaEnrolledCount();
+  if (n !== null && n >= 100) {
+    return 'As 100 vagas da técnica a R$ 97 foram preenchidas e o preço regular ainda não foi definido. Fale com contato@heniza.com — a completa promocional de R$ 179 e a gestão de R$ 97 seguem abertas.';
+  }
+  return null;
 }
 
 function newScholarshipCode(): string {
@@ -726,7 +763,7 @@ async function settleScholarshipForEnrollment(
   enrollmentId: string
 ): Promise<{ ok: boolean; reason?: string }> {
   const r = await query(
-    `SELECT email, name, scholarship_code, created_at, status
+    `SELECT email, name, scholarship_code, created_at, status, expected_amount_cents
        FROM heniza_educa_enrollments WHERE id = $1 LIMIT 1`, [enrollmentId]);
   const row = r?.rows[0] as Record<string, unknown> | undefined;
   if (!row || !row.scholarship_code) return { ok: true };
@@ -746,7 +783,8 @@ async function settleScholarshipForEnrollment(
      VALUES ($1,$2,$3,$4,$5,$6,$7)
      ON CONFLICT (enrollment_id) DO NOTHING RETURNING id`,
     [claimId, bolsa.id, enrollmentId, String(row.email), String(row.name),
-     bolsa.percent, scholarshipFinalCents(bolsa.percent)]);
+     bolsa.percent, row.expected_amount_cents == null
+      ? scholarshipFinalCents(bolsa.percent) : Number(row.expected_amount_cents)]);
   if (!claim) {
     return { ok: false, reason: 'Banco indisponível ao fechar a vaga da bolsa; nada liberado, tente de novo.' };
   }
@@ -915,15 +953,17 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   let bolsa: Scholarship | null = null;
   let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
-  if (scholarshipCode && product.id !== 'turma-fundadora') {
-    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para o curso OficIA — da recepção à entrega.' });
+  if (scholarshipCode && !isOficiaProduct(product.id)) {
+    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
   }
   if (scholarshipCode) {
     bolsa = await findScholarship(scholarshipCode);
     const problem = scholarshipProblem(bolsa, email);
     if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
-    expectedCents = scholarshipFinalCents(bolsa.percent);
+    expectedCents = scholarshipFinalCents(bolsa.percent, product.priceCents);
   }
+  const promoBlock = await tecnicaPromoBlock(product, Boolean(bolsa));
+  if (promoBlock) return res.status(409).json({ ok: false, error: promoBlock });
   if (expectedCents <= 0) {
     return res.status(400).json({ ok: false, error: 'Bolsa integral não paga nada: use o botão de liberar aqui em cima.' });
   }
@@ -931,7 +971,7 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
     return res.status(400).json({ ok: false, error: 'Valor final muito baixo para cartão. Pague no Pix aqui em cima.' });
   }
   const owned = await activeEducaCourseIds(email);
-  if (product.courseIds.every((id) => owned.includes(id))) {
+  if (ownsProduct(owned, product)) {
     return res.status(409).json({ ok: false,
       error: 'Este e-mail já tem acesso ativo a tudo que este item libera. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }
@@ -973,7 +1013,7 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
     description: `HENIZA EDUCA — ${product.title} (curso livre, 12 meses)`,
     externalReference: id,
     callback: {
-      successUrl: product.id === 'turma-fundadora'
+      successUrl: isOficiaProduct(product.id)
         ? 'https://educa.heniza.com/turma-fundadora?cartao=ok'
         : 'https://educa.heniza.com/cursos?cartao=ok',
       autoRedirect: true,
@@ -1427,13 +1467,12 @@ export async function educaFinanceHandler(
            boundEmail, reason, adminEmail]);
         const row = inserted?.rows[0] as Record<string, unknown> | undefined;
         if (row) {
-          const finalCents = scholarshipFinalCents(percent);
           return res.status(200).json({ ok: true, code: String(row.code),
-            percent, finalCents,
+            percent,
             link: `https://educa.heniza.com/turma-fundadora?bolsa=${String(row.code)}`,
             message: percent === 100
-              ? `Bolsa integral criada: ${String(row.code)} — a pessoa entra sem pagar.`
-              : `Bolsa de ${percent}% criada: ${String(row.code)} — a pessoa paga R$ ${(finalCents / 100).toFixed(2).replace('.', ',')} no Pix.` });
+              ? `Bolsa integral criada: ${String(row.code)} — a pessoa entra sem pagar, em qualquer opção do OficIA.`
+              : `Bolsa de ${percent}% criada: ${String(row.code)} — o desconto vale sobre a opção escolhida (técnica ou gestão R$ 97, completa promocional R$ 179).` });
         }
       }
       return res.status(503).json({ ok: false, error: 'Não consegui gerar o código agora. Tente de novo.' });
@@ -1520,30 +1559,27 @@ export async function educaFinanceHandler(
     const bolsa = await findScholarship(String(body.code || ''));
     const problem = scholarshipProblem(bolsa, email);
     if (problem || !bolsa) return res.status(200).json({ ok: false, error: problem });
+    const product = findEducaProduct(String(body.productId || 'turma-fundadora'));
+    if (!product || !isOficiaProduct(product.id)) {
+      return res.status(200).json({ ok: false,
+        error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
+    }
+    const finalCents = scholarshipFinalCents(bolsa.percent, product.priceCents);
     return res.status(200).json({ ok: true, code: bolsa.code, percent: bolsa.percent,
-      finalCents: scholarshipFinalCents(bolsa.percent),
+      finalCents, productId: product.id,
       message: bolsa.percent === 100
         ? 'Bolsa integral aplicada — você não paga nada.'
-        : `Bolsa de ${bolsa.percent}% aplicada — de R$ 97,00 por R$ ${(scholarshipFinalCents(bolsa.percent) / 100).toFixed(2).replace('.', ',')} no Pix.` });
+        : `Bolsa de ${bolsa.percent}% aplicada em ${product.title} — de R$ ${(product.priceCents / 100).toFixed(2).replace('.', ',')} por R$ ${(finalCents / 100).toFixed(2).replace('.', ',')}.` });
   }
 
   if (action === 'turma-vagas') {
-    // Contagem pública e real da Turma Fundadora (Tael, 2026-12-28):
-    // R$ 97 só para os primeiros 100 alunos. Conta e-mails distintos
-    // com matrícula aprovada do produto turma-fundadora (registros
-    // antigos sem product_id contam pelo course_id da turma). Só
-    // devolve números agregados, nenhum dado de aluno. Banco fora do
-    // ar: ok=false e a página mostra só a regra, sem inventar vaga.
-    const r = await query(
-      `SELECT COUNT(DISTINCT lower(email))::int AS n
-         FROM heniza_educa_enrollments
-        WHERE status = 'approved'
-          AND (product_id = 'turma-fundadora'
-               OR (product_id IS NULL AND course_id = $1))`,
-      [TURMA_COURSE_ID],
-    );
-    if (!r) return res.status(503).json({ ok: false, error: 'Contagem indisponível agora.' });
-    const enrolled = Number(r.rows[0]?.n || 0);
+    // Contagem pública e real da opção técnica (Tael, 2026-12-28):
+    // R$ 97 só para os primeiros 100 alunos dela. Conta e-mails
+    // distintos com matrícula aprovada da técnica. Só devolve
+    // números agregados, nenhum dado de aluno. Banco fora do ar:
+    // ok=false e a página mostra só a regra, sem inventar vaga.
+    const enrolled = await tecnicaEnrolledCount();
+    if (enrolled === null) return res.status(503).json({ ok: false, error: 'Contagem indisponível agora.' });
     return res.status(200).json({ ok: true, limit: 100, enrolled,
       remaining: Math.max(0, 100 - enrolled) });
   }
@@ -1668,19 +1704,21 @@ export async function educaFinanceHandler(
   let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
   if (scholarshipCode) {
-    if (product.id !== 'turma-fundadora') {
-      return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para o curso OficIA — da recepção à entrega.' });
+    if (!isOficiaProduct(product.id)) {
+      return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
     }
     bolsa = await findScholarship(scholarshipCode);
     const problem = scholarshipProblem(bolsa, email);
     if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
-    expectedCents = scholarshipFinalCents(bolsa.percent);
+    expectedCents = scholarshipFinalCents(bolsa.percent, product.priceCents);
   }
+  const promoBlockSubmit = await tecnicaPromoBlock(product, Boolean(bolsa));
+  if (promoBlockSubmit) return res.status(409).json({ ok: false, error: promoBlockSubmit });
   const integral = Boolean(bolsa && bolsa.percent === 100);
 
   if (integral && bolsa) {
     const ownedIntegral = await activeEducaCourseIds(email);
-    if (product.courseIds.every((id) => ownedIntegral.includes(id))) {
+    if (ownsProduct(ownedIntegral, product)) {
       return res.status(409).json({ ok: false,
         error: 'Este e-mail já tem acesso ativo a este curso. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
     }
@@ -1720,7 +1758,7 @@ export async function educaFinanceHandler(
       error: 'Este comprovante já foi enviado. Se o acesso não chegou, fale com contato@heniza.com.' });
   }
   const ownedCard = await activeEducaCourseIds(email);
-  if (product.courseIds.every((id) => ownedCard.includes(id))) {
+  if (ownsProduct(ownedCard, product)) {
     return res.status(409).json({ ok: false,
       error: 'Este e-mail já tem acesso ativo a tudo que este item libera. Entre em educa.heniza.com com seu e-mail e senha, ou peça ajuda em contato@heniza.com.' });
   }

@@ -402,6 +402,8 @@ export const FINAL_EXAMS: Record<string, ExamQuestion[]> = {
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
 export const MECHANIC_COURSE_ID = 'mecanica-eletrica-oficia';
 const MECHANIC_SECTION_INDEXES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 17];
+export const GESTAO_COURSE_ID = 'gestao-operacao-oficia';
+const GESTAO_SECTION_INDEXES = [0, 10, 11, 12, 13, 14, 15];
 
 /** Bancos das seções novas da auditoria (15-21 questões; sorteia 5). */
 type RawQ = { id: string; q: string; options: readonly string[]; answer: number; explain: string };
@@ -492,6 +494,17 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
     const source = COMPLETE_SECTION_SOURCES[MECHANIC_SECTION_INDEXES[sectionIndex]];
     if (!source) return [];
     return AUDIT_BANKS[source] || NEW_SECTION_EXAMS[source] || SECTION_EXAMS[source] || [];
+  }
+  if (courseId === GESTAO_COURSE_ID) {
+    // Gestão sem técnica: provas das seções de recepção, aprovação,
+    // execução, entrega, vídeo, finanças/gestão e comercial. A final
+    // sorteia só desse banco — nenhuma questão de mecânica/elétrica.
+    const banks = GESTAO_SECTION_INDEXES.map((i) => {
+      const source = COMPLETE_SECTION_SOURCES[i];
+      return AUDIT_BANKS[source] || NEW_SECTION_EXAMS[source] || SECTION_EXAMS[source] || [];
+    });
+    if (kind === 'final') return banks.flat();
+    return banks[sectionIndex] || [];
   }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;

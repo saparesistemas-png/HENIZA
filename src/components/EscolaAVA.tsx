@@ -58,7 +58,7 @@ const STEP_LABELS = ['Sintoma', 'Teste', 'Prova', 'Causa'];
  *  Só agrupa a lista com cabeçalho: não muda acesso nem ordem dentro
  *  da trilha. Curso fora do mapa cai em "Outros cursos", nunca some. */
 const COURSE_TRAILS: { label: string; color: string; ids: string[] }[] = [
-  { label: 'Tech · Oficina e IA', color: '#00FF66', ids: ['diagnostico-automotivo-essencial', 'mecanica-eletrica-oficia', 'ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto', 'ia-tech-arquitetura-e-governanca'] },
+  { label: 'Tech · Oficina e IA', color: '#00FF66', ids: ['diagnostico-automotivo-essencial', 'mecanica-eletrica-oficia', 'gestao-operacao-oficia', 'ia-tech-comecando-sem-mito', 'ia-tech-do-prompt-ao-projeto', 'ia-tech-arquitetura-e-governanca'] },
   { label: 'Cult · Música, Teoria e instrumentos', color: '#E879F9', ids: ['musica-cult-da-ideia-ao-lancamento', 'teoria-musical-cult-do-som-ao-arranjo', 'violao-cult-da-madeira-ao-som', 'cavaquinho-cult-da-madeira-a-roda', 'piano-cult-da-madeira-ao-som', 'viola-caipira-cult-da-madeira-ao-som'] },
   { label: 'Art · Pintura, Fotografia, Bordado e Crochê', color: '#FB923C', ids: ['pintura-art-do-olhar-a-obra', 'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca', 'croche-art-do-fio-a-peca'] },
   { label: 'SANTÉ · Gestão de clínicas de estética', color: '#2DD4BF', ids: ['gestao-clinicas-estetica-sante-do-portao-ao-lixo'] },
@@ -1350,13 +1350,14 @@ export default function EscolaAVA() {
                     <p className="text-sm font-black text-white">Bolsas de estudo</p>
                     <p className="mt-1 text-xs leading-relaxed text-slate-300">
                       Arraste a barra: 100% é bolsa integral (entra sem pagar);
-                      menos que isso, a pessoa paga só o resto no Pix.
+                      menos que isso, a pessoa paga só o resto da opção escolhida
+                      (técnica ou gestão R$ 97, completa promocional R$ 179).
                       Só você cria bolsa — nenhum agente concede sozinho.
                     </p>
                     <label className="mt-3 block text-xs font-black uppercase tracking-wide text-slate-400">
                       Bolsa de {bolsaPercent}%{bolsaPercent === 100
                         ? ' · integral, não paga nada'
-                        : ` · paga R$ ${(97 * (100 - bolsaPercent) / 100).toFixed(2).replace('.', ',')} de R$ 97,00`}
+                        : ` · paga R$ ${(97 * (100 - bolsaPercent) / 100).toFixed(2).replace('.', ',')} nas separadas ou R$ ${(179 * (100 - bolsaPercent) / 100).toFixed(2).replace('.', ',')} na completa`}
                       <input type="range" min={0} max={100} step={1} value={bolsaPercent}
                         onChange={(e) => setBolsaPercent(Number(e.target.value))}
                         aria-label="Porcentagem da bolsa"

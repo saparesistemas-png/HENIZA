@@ -31,11 +31,37 @@ export type EducaProduct = {
 };
 
 export const OFICIA_COURSE_ID = 'diagnostico-automotivo-essencial';
+export const OFICIA_TECNICA_COURSE_ID = 'mecanica-eletrica-oficia';
+export const OFICIA_GESTAO_COURSE_ID = 'gestao-operacao-oficia';
+
+/**
+ * OficIA em três opções, promocional (Tael, 2026-12-28): as
+ * separadas R$ 97 cada — técnica só para os primeiros 100 alunos
+ * dela, gestão sem técnica de R$ 162 por R$ 97 — e a completa
+ * promocional R$ 179, regular R$ 259. Sem prazo inventado: Tael
+ * não deu data para o promocional acabar. Quem já comprou a
+ * completa a R$ 97 mantém tudo, sem perder nada.
+ */
+export const OFICIA_PRODUCT_IDS = [
+  'oficia-mecanica-eletrica', 'oficia-gestao-sem-tecnica', 'turma-fundadora',
+] as const;
+export const isOficiaProduct = (id: string) =>
+  (OFICIA_PRODUCT_IDS as readonly string[]).includes(id);
 
 export const EDUCA_PRODUCTS: EducaProduct[] = [
-  { id: 'turma-fundadora', title: 'OficIA — da recepção à entrega', trail: 'Tech',
-    courseIds: [OFICIA_COURSE_ID], priceCents: 9700, fullPriceCents: 9700, sellable: true,
-    note: 'Curso livre complementar para sua empresa mecânica. R$ 97 só para os primeiros 100 alunos da Turma Fundadora; depois dos 100 alunos, preço regular.' },
+  { id: 'oficia-mecanica-eletrica',
+    title: 'OficIA | Mecânica - Elétrica & Tecnologias aplicadas', trail: 'Tech',
+    courseIds: [OFICIA_TECNICA_COURSE_ID], priceCents: 9700, fullPriceCents: 9700,
+    sellable: true,
+    note: 'Só a parte técnica: diagnóstico, elétrica, scanner, freios, suspensão, motor e câmbio — sem recepção, finanças e gestão. R$ 97 só para os primeiros 100 alunos desta opção.' },
+  { id: 'oficia-gestao-sem-tecnica',
+    title: 'OficIA | Gestão & Operação — sem a parte técnica', trail: 'Tech',
+    courseIds: [OFICIA_GESTAO_COURSE_ID], priceCents: 9700, fullPriceCents: 16200,
+    sellable: true,
+    note: 'Recepção, aprovação do cliente, execução, entrega, vídeo, finanças, gestão e comercial — sem mecânica e elétrica. Promocional: de R$ 162 por R$ 97.' },
+  { id: 'turma-fundadora', title: 'OficIA | Gestão & Operação', trail: 'Tech',
+    courseIds: [OFICIA_COURSE_ID], priceCents: 17900, fullPriceCents: 25900, sellable: true,
+    note: 'Curso completo, da recepção à entrega: técnica + recepção, finanças e gestão. Promocional: de R$ 259 por R$ 179 — menos que as duas separadas (97 + 97).' },
   { id: 'ia-tech-comecando-sem-mito', title: 'IA Tech — começando sem mito', trail: 'Tech',
     courseIds: ['ia-tech-comecando-sem-mito'], priceCents: 6700, fullPriceCents: 12700, sellable: true },
   { id: 'ia-tech-do-prompt-ao-projeto', title: 'IA Tech — do prompt ao projeto', trail: 'Tech',
@@ -90,7 +116,7 @@ export const EDUCA_PRODUCTS: EducaProduct[] = [
       'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca',
       'croche-art-do-fio-a-peca'],
     priceCents: 59700, fullPriceCents: 132800, sellable: true, combo: true,
-    note: 'Inclui o curso OficIA — da recepção à entrega e os 13 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
+    note: 'Inclui o OficIA | Gestão & Operação completo e os 13 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
 ];
 
 export function findEducaProduct(id: string): EducaProduct | null {

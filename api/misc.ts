@@ -481,11 +481,22 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   const educaIdsBase = session.educaCourseIds?.length
     ? session.educaCourseIds
     : (session.educaCourseId ? [session.educaCourseId] : null);
-  // Quem tem o curso completo também entra na trilha só Mecânica e
-  // Elétrica (mesmas lições técnicas, certificado próprio).
-  const educaIds = educaIdsBase?.includes('diagnostico-automotivo-essencial')
-    && !educaIdsBase.includes('mecanica-eletrica-oficia')
-    ? [...educaIdsBase, 'mecanica-eletrica-oficia'] : educaIdsBase;
+  // Quem tem o curso completo também entra nas trilhas só técnica e
+  // só gestão (mesmas lições, certificado próprio de cada uma). Quem
+  // comprou técnica (R$ 97) + gestão (R$ 97) pagou mais que os
+  // R$ 179 promocionais do completo: entra também no completo.
+  const educaIds = (() => {
+    if (!educaIdsBase) return educaIdsBase;
+    const ids = new Set(educaIdsBase);
+    if (ids.has('diagnostico-automotivo-essencial')) {
+      ids.add('mecanica-eletrica-oficia');
+      ids.add('gestao-operacao-oficia');
+    }
+    if (ids.has('mecanica-eletrica-oficia') && ids.has('gestao-operacao-oficia')) {
+      ids.add('diagnostico-automotivo-essencial');
+    }
+    return [...ids];
+  })();
   const educaAllowed = (id: string) => !educaIds || educaIds.includes(id);
 
   if (req.method === 'POST') {

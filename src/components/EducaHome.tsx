@@ -109,7 +109,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               href="/turma-fundadora"
               className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(0,255,102,0.30)] transition hover:opacity-90"
             >
-              OficIA | Gestão & Operação · R$ 97 no Pix
+              OficIA promocional: separadas R$ 97 · completa R$ 179
             </a>
           </div>
           <div className="mt-3">

@@ -382,6 +382,27 @@ export const MECHANIC_COURSE: FreeCourse = {
   modules: MECHANIC_SECTION_INDEXES.map((i) => COMPLETE_COURSE.modules[i]),
 };
 
+/**
+ * Trilha Gestão sem a parte técnica (pedido do Tael, 2026-12-28):
+ * as outras trilhas do completo sem mecânica e elétrica — recepção,
+ * aprovação, execução, entrega, vídeo, finanças, gestão e comercial.
+ * É o complemento exato da trilha técnica: juntas, as duas somam o
+ * curso completo, sem seção repetida. Mesmas lições e IDs, certificado
+ * próprio com título e carga só do que foi cursado.
+ */
+export const GESTAO_COURSE_ID = 'gestao-operacao-oficia';
+export const GESTAO_SECTION_INDEXES = [0, 10, 11, 12, 13, 14, 15];
+export const GESTAO_COURSE: FreeCourse = {
+  id: GESTAO_COURSE_ID, title: 'OficIA | Gestão & Operação — sem a parte técnica',
+  subtitle: 'Recepção, finanças e gestão da oficina, sem mecânica e elétrica',
+  system: 'Gestão e operação de oficina', hours: 0, published: true,
+  category: 'Curso livre complementar de aperfeiçoamento profissional em gestão e operação de oficina',
+  objective: 'Aperfeiçoar recepção, balcão e gestão da oficina: entrada que protege, aprovação do cliente com prova, execução por setores, entrega e pós-venda, vídeo que vende, precificação, caixa, estoque, equipe e comercial/jurídico. Sem a parte técnica de mecânica e elétrica — quem quiser o método inteiro faz o OficIA | Gestão & Operação completo. Não é diploma técnico.',
+  audience: 'Recepção, consultor, balcão, dono e gestor de oficina',
+  prerequisite: 'Nenhum para começar',
+  modules: GESTAO_SECTION_INDEXES.map((i) => COMPLETE_COURSE.modules[i]),
+};
+
 export const courseLessonIds = (c: FreeCourse) => c.modules.flatMap((m) => m.lessons.map((l) => l.id));
 export const allCourseLessonIds = () => new Set([
   ...courseLessonIds(COMPLETE_COURSE),
@@ -798,12 +819,12 @@ export async function listCourses(includeHidden = false): Promise<FreeCourse[]> 
       ? { ...restOverride, title: overrideTitle } : restOverride;
     return enrichCourse({ ...base, ...cleanOverride, id: base.id, modules: base.modules });
   };
-  const courses = [build(COMPLETE_COURSE), build(MECHANIC_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE), build(IA_BASIC_COURSE), build(IA_MID_COURSE), build(IA_ADV_COURSE), build(ESTETICA_COURSE), build(VIOLAO_COURSE), build(CAVAQUINHO_COURSE), build(PIANO_COURSE), build(VIOLA_COURSE)];
+  const courses = [build(COMPLETE_COURSE), build(MECHANIC_COURSE), build(GESTAO_COURSE), build(MUSIC_COURSE), build(PAINT_COURSE), build(PHOTO_COURSE), build(THEORY_COURSE), build(EMBROIDERY_COURSE), build(CROCHET_COURSE), build(IA_BASIC_COURSE), build(IA_MID_COURSE), build(IA_ADV_COURSE), build(ESTETICA_COURSE), build(VIOLAO_COURSE), build(CAVAQUINHO_COURSE), build(PIANO_COURSE), build(VIOLA_COURSE)];
   return includeHidden ? courses : courses.filter((c) => c.published);
 }
 
 export async function updateCourse(courseId: string, patch: Partial<FreeCourse>): Promise<FreeCourse | null> {
-  if (![COMPLETE_COURSE_ID, MECHANIC_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID, VIOLAO_COURSE_ID, CAVAQUINHO_COURSE_ID, PIANO_COURSE_ID, VIOLA_COURSE_ID].includes(courseId)) return null;
+  if (![COMPLETE_COURSE_ID, MECHANIC_COURSE_ID, GESTAO_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID, VIOLAO_COURSE_ID, CAVAQUINHO_COURSE_ID, PIANO_COURSE_ID, VIOLA_COURSE_ID].includes(courseId)) return null;
   const clean: Partial<FreeCourse> = {};
   if (typeof patch.published === 'boolean') clean.published = patch.published;
   if (typeof patch.title === 'string' && patch.title.trim()) clean.title = patch.title.trim().slice(0, 140);
@@ -845,7 +866,7 @@ export async function issueCertificates(
   // Certificado do curso completo só aparece com a prova final aprovada.
   // Certificados dos cursos independentes antigos são histórico válido:
   // continuam exibidos e verificáveis, sem apagar registro nenhum.
-  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MECHANIC_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID, VIOLAO_COURSE_ID, CAVAQUINHO_COURSE_ID, PIANO_COURSE_ID, VIOLA_COURSE_ID].includes(courseId))
+  const finalOk = (courseId: string) => (![COMPLETE_COURSE_ID, MECHANIC_COURSE_ID, GESTAO_COURSE_ID, MUSIC_COURSE_ID, PAINT_COURSE_ID, PHOTO_COURSE_ID, THEORY_COURSE_ID, EMBROIDERY_COURSE_ID, CROCHET_COURSE_ID, IA_BASIC_COURSE_ID, IA_MID_COURSE_ID, IA_ADV_COURSE_ID, ESTETICA_COURSE_ID, VIOLAO_COURSE_ID, CAVAQUINHO_COURSE_ID, PIANO_COURSE_ID, VIOLA_COURSE_ID].includes(courseId))
     || !finalPassedCourseIds || finalPassedCourseIds.has(courseId);
   const fromRow = (p: any): CourseCertificate => ({
     code: p.code, email: email.toLowerCase(), name: p.name, courseId: p.course_id,

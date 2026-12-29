@@ -20,11 +20,11 @@ type Msg = { de: 'henio' | 'visitante'; texto: string };
 const RESPOSTAS: { chaves: string[]; texto: string }[] = [
   {
     chaves: ['preço', 'preco', 'quanto', 'valor', 'custa', '97'],
-    texto: 'A Turma Fundadora custa R$ 97, só para os primeiros 100 alunos. Depois dos 100, entra o preço regular. São 12 meses de acesso, sem mensalidade.',
+    texto: 'Promocional, sem prazo anunciado: técnica R$ 97 (só para os primeiros 100 alunos dela), gestão sem técnica R$ 97 (regular R$ 162) e completa R$ 179 (regular R$ 259) — menos que as duas separadas. São 12 meses de acesso, sem mensalidade.',
   },
   {
     chaves: ['trilha', 'diferença', 'diferenca', 'completo', 'gestão', 'gestao', 'mecânica', 'mecanica', 'elétrica', 'eletrica', 'recepção', 'recepcao', 'finanças', 'financas'],
-    texto: 'São duas trilhas: OficIA | Mecânica - Elétrica & Tecnologias aplicadas é só a parte técnica (38 lições, 11,3h), sem recepção, finanças e gestão. OficIA | Gestão & Operação é o curso completo (57 lições), da recepção à entrega.',
+    texto: 'São três opções: OficIA | Mecânica - Elétrica & Tecnologias aplicadas é só a parte técnica (38 lições, 11,3h) por R$ 97; gestão sem a parte técnica é recepção, finanças e gestão (19 lições) por R$ 97 promocional; OficIA | Gestão & Operação é o completo (57 lições) por R$ 179 promocional, regular R$ 259.',
   },
   {
     chaves: ['certificado', 'diploma', 'mec', 'reconhecido'],
@@ -243,15 +243,19 @@ export default function EducaCursoMecanico() {
         </p>
 
         <div className="mt-10 rounded-2xl border border-amber-900 bg-amber-950/40 p-5 backdrop-blur-sm">
-          <p className="text-lg font-black">Turma Fundadora: R$ 97 só para os primeiros 100 alunos</p>
-          <p className="mt-1 text-sm text-slate-300">
-            12 meses de acesso, garantia de 7 dias, Pix ou cartão. Depois dos 100 alunos,
-            entra o preço regular.
+          <p className="text-lg font-black">Preço promocional, sem prazo anunciado</p>
+          <ul className="mt-2 space-y-1 text-sm text-slate-200">
+            <li><strong>Técnica R$ 97</strong> — só para os primeiros 100 alunos desta opção</li>
+            <li><strong>Gestão sem técnica R$ 97</strong> — regular R$ 162</li>
+            <li><strong>Completa R$ 179</strong> — regular R$ 259, menos que as duas separadas</li>
+          </ul>
+          <p className="mt-2 text-sm text-slate-300">
+            12 meses de acesso, garantia de 7 dias, Pix ou cartão.
           </p>
           <div className="mt-4 flex flex-col gap-3 sm:flex-row">
-            <a href="/turma-fundadora"
+            <a href="/turma-fundadora?opcao=tecnica"
               className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 font-black text-emerald-950">
-              Entrar na Turma Fundadora <ArrowRight className="h-5 w-5" />
+              Escolher minha opção <ArrowRight className="h-5 w-5" />
             </a>
             <a href="/introducoes/diagnostico-automotivo-essencial"
               className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-xl border border-emerald-800 px-5 font-black text-emerald-200">
