@@ -8,6 +8,38 @@ import { AlertTriangle, Loader2, RotateCw } from 'lucide-react';
  * mostra o erro com botão de recarregar — recarregar busca a versão
  * nova e resolve o chunk velho.
  */
+const CHUNK_RELOAD_KEY = 'heniza:chunk-reload-at';
+
+/**
+ * Pedaço preguiçoso que não baixa quase sempre é chunk velho: a aba
+ * aberta antes de uma publicação nova pede um arquivo que já não
+ * existe. Em vez de mostrar a tela de erro, recarrega sozinho uma
+ * vez para buscar a versão atual. A trava de 1 minuto evita laço
+ * quando a falha é de verdade (sem rede, erro de render).
+ */
+export function reloadOnceForStaleChunk(): boolean {
+  try {
+    const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
+    if (Date.now() - last < 60_000) return false;
+    window.sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
+  } catch {
+    return false;
+  }
+  window.location.reload();
+  return true;
+}
+
+function isStaleChunkError(error: unknown): boolean {
+  const message = error instanceof Error ? `${error.name} ${error.message}` : String(error);
+  return /chunk|dynamically imported module|importing a module script failed|failed to fetch/i.test(message);
+}
+
+if (typeof window !== 'undefined') {
+  window.addEventListener('vite:preloadError', (event) => {
+    if (reloadOnceForStaleChunk()) event.preventDefault();
+  });
+}
+
 export function LoadingFallback({ label = 'Carregando…' }: { label?: string }) {
   return (
     <div
@@ -38,6 +70,7 @@ export class AppErrorBoundary extends React.Component<
 
   componentDidCatch(error: unknown) {
     console.error('[HENIZA] falha ao carregar a tela', error);
+    if (isStaleChunkError(error)) reloadOnceForStaleChunk();
   }
 
   render() {
