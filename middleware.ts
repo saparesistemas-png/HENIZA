@@ -20,10 +20,11 @@ const EDUCA_PATH_SURFACE: Record<string, string> = {
   '/turma-fundadora': 'turma-fundadora',
   '/introducoes': 'introducoes',
   '/curso-de-mecanico': 'curso-de-mecanico',
+  '/cursos': 'cursos',
 };
 
 export const config = {
-  matcher: ['/', '/turma-fundadora', '/introducoes', '/curso-de-mecanico'],
+  matcher: ['/', '/turma-fundadora', '/introducoes', '/introducoes/:slug', '/curso-de-mecanico', '/cursos'],
 };
 
 export default async function middleware(req: Request): Promise<Response | undefined> {
@@ -32,7 +33,11 @@ export default async function middleware(req: Request): Promise<Response | undef
   const host = url.hostname.toLowerCase();
   let slug: string | undefined;
   if (url.pathname === '/') slug = HOST_SURFACE[host];
-  else if (host === 'educa.heniza.com') slug = EDUCA_PATH_SURFACE[url.pathname];
+  else if (host === 'educa.heniza.com') {
+    slug = EDUCA_PATH_SURFACE[url.pathname];
+    const intro = url.pathname.match(/^\/introducoes\/([a-z0-9-]+)\/?$/);
+    if (!slug && intro) slug = `introducoes-${intro[1]}`;
+  }
   if (!slug) return undefined;
 
   const target = new URL(`/meta/${slug}.html`, url.origin);
