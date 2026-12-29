@@ -400,6 +400,8 @@ export const FINAL_EXAMS: Record<string, ExamQuestion[]> = {
  * Índice = ordem dos módulos em COMPLETE_COURSE (courseCatalog.ts).
  */
 export const COMPLETE_COURSE_ID = 'diagnostico-automotivo-essencial';
+export const MECHANIC_COURSE_ID = 'mecanica-eletrica-oficia';
+const MECHANIC_SECTION_INDEXES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 16, 17];
 
 /** Bancos das seções novas da auditoria (15-21 questões; sorteia 5). */
 type RawQ = { id: string; q: string; options: readonly string[]; answer: number; explain: string };
@@ -483,6 +485,13 @@ export function examQuestions(courseId: string, kind: ExamKind, sectionIndex = 0
   }
   if (courseId === VIOLA_COURSE_ID) {
     return kind === 'final' ? VIOLA_FINAL_EXAM : (VIOLA_SECTION_EXAMS[sectionIndex] || []);
+  }
+  if (courseId === MECHANIC_COURSE_ID) {
+    // Final só técnica: sem questão comercial/jurídica.
+    if (kind === 'final') return NEW_FINAL_EXAM.filter((x) => x.finalGroup !== 'comercial');
+    const source = COMPLETE_SECTION_SOURCES[MECHANIC_SECTION_INDEXES[sectionIndex]];
+    if (!source) return [];
+    return AUDIT_BANKS[source] || NEW_SECTION_EXAMS[source] || SECTION_EXAMS[source] || [];
   }
   if (courseId === COMPLETE_COURSE_ID) {
     if (kind === 'final') return NEW_FINAL_EXAM;

@@ -229,6 +229,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/curso-de-mecanico",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/curso-de-mecanico/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/introducoes",
       "destination": "/index.html"
     },

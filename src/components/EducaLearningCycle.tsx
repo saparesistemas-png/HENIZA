@@ -178,7 +178,7 @@ export function SpacedReview({ sections, onReview }: {
 export type CargoTrack = 'recepcao' | 'oficina' | 'gestao' | 'completa';
 export const CARGO_TRACKS: { id: CargoTrack; label: string; hint: string }[] = [
   { id: 'recepcao', label: 'Recepção / Consultor', hint: 'Entrada, triagem, aprovação, entrega e comercial' },
-  { id: 'oficina', label: 'Oficina / Mecânico', hint: 'Diagnóstico, sistemas, segurança e execução' },
+  { id: 'oficina', label: 'Mecânica e Elétrica', hint: 'Só a parte técnica, sem recepção, finanças e gestão' },
   { id: 'gestao', label: 'Dono / Gestor', hint: 'Preço, caixa, equipe, indicadores e implantação' },
   { id: 'completa', label: 'Trilha completa', hint: 'Todas as seções, da recepção à entrega' },
 ];
