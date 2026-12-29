@@ -505,6 +505,12 @@ async function ensureSchema(): Promise<boolean> {
           created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
           updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
         )`);
+      // Valor no contrato só se a profissional colocar antes de enviar
+      // o link (Tael, 28/12/2026); agenda ligável/desligável por ela.
+      if (r) await query('ALTER TABLE renata_anamnese_convites_ficha ADD COLUMN IF NOT EXISTS valor_cents INT');
+      if (r) await query(`CREATE TABLE IF NOT EXISTS renata_anamnese_agenda_config (
+          chave TEXT PRIMARY KEY, ativa BOOLEAN NOT NULL DEFAULT true,
+          updated_at TIMESTAMPTZ NOT NULL DEFAULT now())`);
       if (r) await query("ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_status TEXT NOT NULL DEFAULT 'sem-cobranca'");
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_valor_cents INT');
       if (r) await query('ALTER TABLE renata_anamnese_agenda ADD COLUMN IF NOT EXISTS cobranca_metodo TEXT');
@@ -1394,6 +1400,18 @@ function chaveRecebimento(cliente: ClienteRow | null): string {
   if (!cliente || cliente.slug === RENATA_SLUG) return RENATA_SLUG;
   return String(cliente.id || cliente.slug || '');
 }
+async function agendaAtiva(cliente: ClienteRow | null): Promise<boolean> {
+  const r = await query('SELECT ativa FROM renata_anamnese_agenda_config WHERE chave = $1 LIMIT 1', [chaveRecebimento(cliente)]);
+  if (!r || !r.rows.length) return true;
+  return Boolean((r.rows[0] as { ativa: boolean }).ativa);
+}
+function valorCentsLimpo(raw: unknown): number | null {
+  if (raw === undefined || raw === null || raw === '') return null;
+  const txt = String(raw).replace(/[^\d,.]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.');
+  const v = Number(txt);
+  if (!Number.isFinite(v) || v <= 0) return null;
+  return Math.min(100000000, Math.round(v * 100));
+}
 function precosLimpos(raw: unknown, servicos: string[]): Record<string, number> {
   const out: Record<string, number> = {};
   if (!raw || typeof raw !== 'object') return out;
@@ -1731,7 +1749,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       }
       const rec = clienteLiberado(cliente) ? await getRecebimento(chaveRecebimento(cliente)) : null;
       const pub = recebimentoPublico(rec);
-      return res.status(200).json({ ok: true, cliente: { ...clientePublico(cliente), precos: pub.precos, pagamentoOnline: pub.ativo } });
+      return res.status(200).json({ ok: true, cliente: { ...clientePublico(cliente), precos: pub.precos, pagamentoOnline: pub.ativo, agendaAtiva: await agendaAtiva(cliente) } });
     }
     if (action === 'ficha-link') {
       if (rateLimited(req, 30, 15 * 60 * 1000, 'ficha-link')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
@@ -1739,7 +1757,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (!/^[a-f0-9]{48}$/.test(token)) return res.status(400).json({ ok: false, error: 'Link das fichas inválido.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const r = await query(
-        `SELECT a.id, a.nome, a.whatsapp, a.email, a.servico, a.data_hora, a.segmento, a.cliente_id, a.ficha_status,
+        `SELECT a.id, a.nome, a.whatsapp, a.email, a.servico, a.data_hora, a.segmento, a.cliente_id, a.ficha_status, a.cobranca_valor_cents,
                 p.nome AS cliente_nome, p.slug AS cliente_slug, p.especialidade AS cliente_especialidade
            FROM renata_anamnese_agenda a
            LEFT JOIN renata_anamnese_profissionais p ON p.id = a.cliente_id
@@ -1753,7 +1771,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         nome: a.nome, whatsapp: a.whatsapp, email: a.email || '',
         servico: a.servico, dataHora: a.data_hora,
         ficha: fichaDoServico(String(a.cliente_especialidade || a.segmento || 'sante'), String(a.servico)),
-        fichaStatus: a.ficha_status || 'aguardando',
+        fichaStatus: a.ficha_status || 'aguardando', valorCents: a.cobranca_valor_cents || null,
         clienteNome: a.cliente_nome || '', clienteSlug: a.cliente_slug || '',
       } });
     }
@@ -1763,14 +1781,14 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (!/^[a-f0-9]{48}$/.test(token)) return res.status(400).json({ ok: false, error: 'Link da ficha inválido.' });
       if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const r = await query(
-        `SELECT c.ficha, c.slug, p.nome AS cliente_nome
+        `SELECT c.ficha, c.slug, c.valor_cents, p.nome AS cliente_nome
            FROM renata_anamnese_convites_ficha c
            LEFT JOIN renata_anamnese_profissionais p ON p.id = c.cliente_id
           WHERE c.token_hash = $1 AND c.expira_em > now() LIMIT 1`, [hashTokenFicha(token)]);
       if (!r) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       const c = r.rows[0] as Record<string, unknown> | undefined;
       if (!c) return res.status(404).json({ ok: false, error: 'Este link da ficha venceu ou não vale mais. Peça um link novo para a profissional.' });
-      return res.status(200).json({ ok: true, convite: { ficha: c.ficha, slug: c.slug || '', clienteNome: c.cliente_nome || '' } });
+      return res.status(200).json({ ok: true, convite: { ficha: c.ficha, slug: c.slug || '', clienteNome: c.cliente_nome || '', valorCents: c.valor_cents || null } });
     }
     if (action === 'confirmacao-dia') {
       if (rateLimited(req, 30, 15 * 60 * 1000, 'confirmacao-dia')) return res.status(429).json({ ok: false, error: 'Muitas consultas seguidas. Aguarde alguns minutos.' });
@@ -1838,6 +1856,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
         if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
         if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
         if (!clienteLiberado(achado)) return res.status(403).json({ ok: false, codigo: 'pagamento-pendente', error: 'Esta página está aguardando ativação.' });
+        if (!(await agendaAtiva(achado))) return res.status(403).json({ ok: false, codigo: 'agenda-desativada', error: 'A agenda está desativada no momento. Fale com a profissional pelo WhatsApp.' });
         cliente = achado;
       }
       const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(req.query?.segmento);
@@ -1980,13 +1999,28 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       ? (slug === RENATA_SLUG ? ['facial', 'corporal', 'pos-facial', 'pos-corporal'] : ['facial', 'corporal', 'criolipolise', 'pos-facial', 'pos-corporal'])
       : esp === 'beleza' ? [] : [esp];
     if (!permitidas.includes(ficha)) return res.status(400).json({ ok: false, error: 'Esta ficha não existe neste endereço.' });
+    const valorCents = valorCentsLimpo(body.valor);
     const t = novoTokenFicha();
     const r = await query(
-      `INSERT INTO renata_anamnese_convites_ficha (id, token_hash, cliente_id, slug, ficha, expira_em)
-       VALUES ($1, $2, $3, $4, $5, now() + interval '30 days')`,
-      [crypto.randomUUID(), t.hash, clienteIdDoContexto(ctx), slug, ficha]);
+      `INSERT INTO renata_anamnese_convites_ficha (id, token_hash, cliente_id, slug, ficha, expira_em, valor_cents)
+       VALUES ($1, $2, $3, $4, $5, now() + interval '30 days', $6)`,
+      [crypto.randomUUID(), t.hash, clienteIdDoContexto(ctx), slug, ficha, valorCents]);
     if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível gerar o link agora. Tente de novo.' });
     return res.status(200).json({ ok: true, fichaLink: `https://sante.heniza.com/${slug}?ficha=${encodeURIComponent(ficha)}&convite=${t.token}` });
+  }
+  if (body.action === 'agenda-ativar' || body.action === 'agenda-desativar') {
+    const ctx = await requireAuth(req, res);
+    if (!ctx) return;
+    if (!requireLiberado(ctx, res)) return;
+    if (!(await ensureSchema())) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
+    const cliente = ctx.kind === 'cliente' ? ctx.cliente : renataCliente();
+    const ativa = body.action === 'agenda-ativar';
+    const r = await query(
+      `INSERT INTO renata_anamnese_agenda_config (chave, ativa, updated_at) VALUES ($1, $2, now())
+       ON CONFLICT (chave) DO UPDATE SET ativa = $2, updated_at = now()`,
+      [chaveRecebimento(cliente), ativa]);
+    if (!r) return res.status(503).json({ ok: false, error: 'Não foi possível mudar a agenda agora.' });
+    return res.status(200).json({ ok: true, agendaAtiva: ativa });
   }
   if (body.action === 'ficha-link-renovar') {
     if (rateLimited(req, 30, 15 * 60 * 1000, 'ficha-renovar')) return res.status(429).json({ ok: false, error: 'Muitas tentativas seguidas. Aguarde alguns minutos.' });
@@ -2352,6 +2386,7 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       if (achado === undefined) return res.status(503).json({ ok: false, error: 'Banco indisponível no momento.' });
       if (!achado) return res.status(404).json({ ok: false, error: 'Endereço não encontrado.' });
       if (!clienteLiberado(achado)) return res.status(403).json({ ok: false, codigo: 'pagamento-pendente', error: 'Esta página está aguardando ativação e ainda não recebe agendamentos.' });
+      if (!(await agendaAtiva(achado))) return res.status(403).json({ ok: false, codigo: 'agenda-desativada', error: 'A agenda está desativada no momento. Fale com a profissional pelo WhatsApp.' });
       cliente = achado;
     }
     const segmento = cliente ? segmentoDoCliente(cliente.especialidade) : segmentoValido(body.segmento);
@@ -2529,11 +2564,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
   if (body.cliente && !slugValido(body.cliente)) return res.status(400).json({ ok: false, error: 'Endereço inválido.' });
   const slugFicha = slugValido(body.cliente);
   const atendimentoToken = clean(body.atendimentoToken, 80);
-  let atendimento: { id: string; servico: string; data_hora: string; segmento: string | null; cliente_id: string | null } | null = null;
+  let atendimento: { id: string; servico: string; data_hora: string; segmento: string | null; cliente_id: string | null; cobranca_valor_cents?: number | null } | null = null;
   if (atendimentoToken) {
     if (!/^[a-f0-9]{48}$/.test(atendimentoToken)) return res.status(400).json({ ok: false, error: 'Link das fichas inválido. Peça um link novo para a profissional.' });
     const ra = await query(
-      `SELECT id, servico, data_hora, segmento, cliente_id FROM renata_anamnese_agenda
+      `SELECT id, servico, data_hora, segmento, cliente_id, cobranca_valor_cents FROM renata_anamnese_agenda
         WHERE ficha_token_hash = $1 AND status IN ('agendado','confirmado')
           AND data_hora + interval '24 hours' > now() LIMIT 1`,
       [hashTokenFicha(atendimentoToken)]);
@@ -2542,11 +2577,11 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
     atendimento = ra.rows[0] as typeof atendimento;
   }
   const conviteToken = clean(body.conviteToken, 80);
-  let convite: { id: string; cliente_id: string | null; slug: string | null; ficha: string } | null = null;
+  let convite: { id: string; cliente_id: string | null; slug: string | null; ficha: string; valor_cents?: number | null } | null = null;
   if (conviteToken) {
     if (!/^[a-f0-9]{48}$/.test(conviteToken)) return res.status(400).json({ ok: false, error: 'Link da ficha inválido. Peça um link novo para a profissional.' });
     const rc = await query(
-      `SELECT id, cliente_id, slug, ficha FROM renata_anamnese_convites_ficha
+      `SELECT id, cliente_id, slug, ficha, valor_cents FROM renata_anamnese_convites_ficha
         WHERE token_hash = $1 AND expira_em > now() LIMIT 1`, [hashTokenFicha(conviteToken)]);
     if (!rc) return res.status(503).json({ ok: false, error: 'Não foi possível conferir o link da ficha agora.' });
     if (!rc.rows.length) return res.status(410).json({ ok: false, error: 'Este link da ficha venceu. Peça um link novo para a profissional.' });
@@ -2578,8 +2613,15 @@ export async function anamneseHandler(req: VercelRequest, res: VercelResponse) {
       return res.status(400).json({ ok: false, error: 'Ficha não confere com a especialidade deste endereço.' });
     }
   }
+  // Valor do contrato vem só do link (profissional colocou antes de
+  // enviar) ou da cobrança do agendamento; sem isso, campo some —
+  // cliente não preenche valor e nada é inventado (Tael, 28/12/2026).
+  const contratoBody = { ...((body.contrato || {}) as Record<string, unknown>) };
+  const valorContrato = convite?.valor_cents || atendimento?.cobranca_valor_cents || null;
+  if (valorContrato) contratoBody.servicoValor = (Number(valorContrato) / 100).toFixed(2).replace('.', ',');
+  else delete contratoBody.servicoValor;
   const payload = cleanObj({
-    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos, criolipolise: body.criolipolise, contrato: body.contrato, profissao: body.profissao,
+    dados: body.dados, cirurgia: body.cirurgia, saude: body.saude, habitos: body.habitos, criolipolise: body.criolipolise, contrato: contratoBody, profissao: body.profissao,
     posOperatorio: body.posOperatorio, consentimento: true, veracidade: true,
     assinadoEm: new Date().toISOString(),
   }) as Record<string, unknown>;
