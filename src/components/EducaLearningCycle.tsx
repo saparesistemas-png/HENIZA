@@ -178,9 +178,9 @@ export function SpacedReview({ sections, onReview }: {
 export type CargoTrack = 'recepcao' | 'oficina' | 'gestao' | 'completa';
 export const CARGO_TRACKS: { id: CargoTrack; label: string; hint: string }[] = [
   { id: 'recepcao', label: 'Recepção / Consultor', hint: 'Entrada, triagem, aprovação, entrega e comercial' },
-  { id: 'oficina', label: 'OficIA | Mecânica - Elétrica & Tecnologias aplicadas', hint: 'Só a parte técnica, sem recepção, finanças e gestão' },
-  { id: 'gestao', label: 'Dono / Gestor', hint: 'Preço, caixa, equipe, indicadores e implantação' },
-  { id: 'completa', label: 'OficIA | Gestão & Operação', hint: 'Trilha completa: recepção, técnica, finanças e gestão' },
+  { id: 'oficina', label: 'OficIA | Mecânica - Elétrica & Tecnologias aplicadas', hint: 'Só a parte técnica · R$ 97 para os primeiros 100' },
+  { id: 'gestao', label: 'OficIA | Gestão & Operação — sem a parte técnica', hint: 'Recepção, finanças e gestão · promocional R$ 97' },
+  { id: 'completa', label: 'OficIA | Gestão & Operação', hint: 'Completa · promocional R$ 179 (regular R$ 259)' },
 ];
 
 /** Seções recomendadas por cargo (índices das seções do curso completo). */
@@ -200,8 +200,8 @@ export function CargoTrackPicker({ value, onChange }: {
         <Route className="h-4 w-4 text-tech-destaque" /> Sua trilha por cargo
       </p>
       <p className="mt-1 text-xs leading-relaxed text-slate-300">
-        A trilha destaca as seções do seu cargo. Nada é bloqueado: você pode estudar
-        qualquer seção, e o certificado continua sendo do curso completo concluído.
+        A trilha destaca as seções do seu cargo dentro do que seu acesso inclui.
+        Cada opção tem certificado próprio, só do que foi cursado nela.
       </p>
       <div className="mt-3 grid gap-2 sm:grid-cols-2">
         {CARGO_TRACKS.map((t) => (

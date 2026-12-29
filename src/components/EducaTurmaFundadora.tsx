@@ -22,24 +22,51 @@ import { DaughterLogo } from './HenizaBrand';
  * depoimento ou número inventado. Agente financeiro confere o
  * comprovante enviado aqui e libera na hora; ambíguo vai para
  * conferência da HENIZA em até 1 dia útil.
- * 2026-12-28 (Tael): R$ 97 só para os primeiros 100 alunos da
- * Turma Fundadora; depois dos 100, preço regular (sem valor novo
- * publicado). Vagas restantes vêm da contagem real de matrículas
- * aprovadas do produto turma-fundadora (ação turma-vagas); sem
- * resposta do servidor, a página mostra só a regra, sem número.
+ * 2026-12-28 (Tael), promocional sem prazo inventado: as separadas
+ * R$ 97 cada (técnica só para os primeiros 100 alunos dela; gestão
+ * sem técnica de R$ 162 por R$ 97) e a completa promocional
+ * R$ 179, regular R$ 259. Vagas da técnica vêm da contagem real
+ * (ação turma-vagas); sem resposta do servidor, só a regra.
  */
 
 const PIX_KEY = 'pix@heniza.com';
 const RECEIVER = 'Natanael Souza';
 const SUPPORT_EMAIL = 'contato@heniza.com';
 
-const INCLUDES = [
-  'OficIA | Gestão & Operação — da recepção à entrega, com 57 lições',
-  'Peças vivas dos 6 sistemas (alternador, motor turbo, câmbio, freio, direção e suspensão) que giram e desmontam peça por peça',
-  'Apostila ilustrada de 333 páginas',
-  '16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada à parte',
-  'Certificado verificável após as lições e a prova com nota mínima 60',
-  '12 meses de acesso, sem mensalidade e sem renovação automática',
+type OpcaoId = 'tecnica' | 'gestao' | 'completa';
+const OPCOES: { id: OpcaoId; productId: string; nome: string; preco: number;
+  regular?: number; resumo: string; inclui: string[] }[] = [
+  { id: 'tecnica', productId: 'oficia-mecanica-eletrica',
+    nome: 'OficIA | Mecânica - Elétrica & Tecnologias aplicadas', preco: 97,
+    resumo: 'Só a parte técnica, sem recepção, finanças e gestão. R$ 97 só para os primeiros 100 alunos desta opção.',
+    inclui: [
+      '38 lições só técnicas em 11 seções: diagnóstico, elétrica, scanner, freios, suspensão, motor e câmbio',
+      'Peças vivas dos 6 sistemas que giram e desmontam peça por peça',
+      '11,3h online certificadas, carga registrada no certificado da trilha após a prova final, + prática guiada à parte',
+      'Certificado verificável da trilha técnica após as lições e a prova com nota mínima 60',
+      '12 meses de acesso, sem mensalidade e sem renovação automática',
+    ] },
+  { id: 'gestao', productId: 'oficia-gestao-sem-tecnica',
+    nome: 'OficIA | Gestão & Operação — sem a parte técnica', preco: 97, regular: 162,
+    resumo: 'Recepção, finanças e gestão, sem mecânica e elétrica. Promocional: de R$ 162 por R$ 97.',
+    inclui: [
+      '19 lições em 7 seções: recepção, aprovação do cliente, execução, entrega, vídeo, finanças, gestão e comercial',
+      'Precificação, fluxo de caixa, estoque, equipe e indicadores da oficina',
+      '6,1h online certificadas, carga registrada no certificado da trilha após a prova final',
+      'Certificado verificável da trilha de gestão após as lições e a prova com nota mínima 60',
+      '12 meses de acesso, sem mensalidade e sem renovação automática',
+    ] },
+  { id: 'completa', productId: 'turma-fundadora',
+    nome: 'OficIA | Gestão & Operação', preco: 179, regular: 259,
+    resumo: 'Curso completo, da recepção à entrega: técnica + recepção, finanças e gestão. Promocional: de R$ 259 por R$ 179 — menos que as duas separadas (97 + 97).',
+    inclui: [
+      'OficIA | Gestão & Operação — da recepção à entrega, com 57 lições',
+      'Peças vivas dos 6 sistemas (alternador, motor turbo, câmbio, freio, direção e suspensão) que giram e desmontam peça por peça',
+      'Apostila ilustrada de 333 páginas',
+      '16,7h de conteúdo online, carga registrada no certificado após a prova final, + prática guiada à parte',
+      'Certificado verificável após as lições e a prova com nota mínima 60',
+      '12 meses de acesso, sem mensalidade e sem renovação automática',
+    ] },
 ];
 
 const NOT_THIS = [
@@ -76,9 +103,12 @@ export default function EducaTurmaFundadora() {
   const [cardMsg, setCardMsg] = useState('');
   const [cardReturn, setCardReturn] = useState<string | null>(null);
   const [vagasRestantes, setVagasRestantes] = useState<number | null>(null);
+  const [opcaoId, setOpcaoId] = useState<OpcaoId>('completa');
+  const opcao = OPCOES.find((o) => o.id === opcaoId) || OPCOES[2];
   const integral = bolsa?.percent === 100;
   const finalLabel = bolsa
-    ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}` : 'R$ 97,00';
+    ? `R$ ${(bolsa.finalCents / 100).toFixed(2).replace('.', ',')}`
+    : `R$ ${opcao.preco.toFixed(2).replace('.', ',')}`;
   const steps = integral
     ? [
         'Aplique o código de bolsa aqui embaixo e confira a bolsa integral.',
@@ -106,6 +136,8 @@ export default function EducaTurmaFundadora() {
     if (cartao) setCardReturn(cartao);
     const fromLink = params.get('bolsa');
     if (fromLink) setBolsaCode(fromLink.toUpperCase());
+    const op = params.get('opcao');
+    if (op === 'tecnica' || op === 'gestao' || op === 'completa') setOpcaoId(op);
     fetch('/api/educa-finance', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'card-config' }),
@@ -129,7 +161,7 @@ export default function EducaTurmaFundadora() {
     try {
       const res = await fetch('/api/educa-finance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'card-checkout', name: buyerName.trim(),
+        body: JSON.stringify({ action: 'card-checkout', productId: opcao.productId, name: buyerName.trim(),
           email: buyerEmail.trim().toLowerCase(), installments,
           scholarshipCode: bolsa ? bolsaCode.trim() : '' }),
       });
@@ -151,7 +183,7 @@ export default function EducaTurmaFundadora() {
     try {
       const res = await fetch('/api/educa-finance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'scholarship-check',
+        body: JSON.stringify({ action: 'scholarship-check', productId: opcao.productId,
           code: bolsaCode.trim(), email: buyerEmail.trim().toLowerCase() }),
       });
       const json = await res.json().catch(() => null);
@@ -174,7 +206,7 @@ export default function EducaTurmaFundadora() {
       try {
         const res = await fetch('/api/educa-finance', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ action: 'submit', name: buyerName.trim(),
+          body: JSON.stringify({ action: 'submit', productId: opcao.productId, name: buyerName.trim(),
             email: buyerEmail.trim().toLowerCase(),
             scholarshipCode: bolsaCode.trim() }),
         });
@@ -202,7 +234,7 @@ export default function EducaTurmaFundadora() {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          action: 'submit',
+          action: 'submit', productId: opcao.productId,
           name: buyerName.trim(),
           email: buyerEmail.trim().toLowerCase(),
           mimeType: receipt.type || 'image/jpeg',
@@ -304,22 +336,40 @@ export default function EducaTurmaFundadora() {
             orçamento, aprovação do cliente, execução, pagamento e entrega — com peça
             viva que desmonta na tela, apostila ilustrada e certificado verificável.
           </p>
-          <div className="mx-auto mt-6 max-w-md rounded-3xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-5">
+          <div className="mx-auto mt-6 grid max-w-3xl gap-3 text-left sm:grid-cols-3" role="radiogroup" aria-label="Escolha sua opção do OficIA">
+            {OPCOES.map((o) => (
+              <button key={o.id} type="button" role="radio" aria-checked={opcaoId === o.id}
+                onClick={() => { setOpcaoId(o.id); setBolsa(null); setBolsaMsg(''); setResult(null); }}
+                className={`min-h-[52px] rounded-3xl border p-4 text-left transition ${opcaoId === o.id
+                  ? 'border-[#FACC15] bg-[#FACC15]/10' : 'border-white/15 bg-tech-cartao/80 hover:border-[#FACC15]/50'}`}>
+                <span className="block text-sm font-black leading-snug text-white">{o.nome}</span>
+                <span className="mt-2 block text-3xl font-black text-white font-display">
+                  R$ {o.preco}
+                  {o.regular ? <span className="ml-2 align-middle text-sm font-bold text-slate-500 line-through">R$ {o.regular}</span> : null}
+                </span>
+                <span className="mt-1 block text-xs leading-relaxed text-slate-300">{o.resumo}</span>
+                {o.id === 'tecnica' && vagasRestantes !== null && (
+                  <span className="mt-1 block text-xs font-bold text-[#FACC15]">
+                    {vagasRestantes > 0
+                      ? `Restam ${vagasRestantes} ${vagasRestantes === 1 ? 'vaga' : 'vagas'} neste preço.`
+                      : 'As 100 vagas neste preço foram preenchidas.'}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+          <div className="mx-auto mt-4 max-w-md rounded-3xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-5">
             <p className="text-4xl font-black text-white font-display">
-              R$ 97 <span className="text-base font-bold text-slate-300">{cardEnabled ? 'no Pix ou no cartão' : 'no Pix'}</span>
+              R$ {opcao.preco} <span className="text-base font-bold text-slate-300">{cardEnabled ? 'no Pix ou no cartão' : 'no Pix'}</span>
             </p>
             <p className="mt-1 text-sm text-slate-300">
-              Pagamento único · 12 meses de acesso · garantia de 7 dias
+              {opcao.nome} · pagamento único · 12 meses de acesso · garantia de 7 dias
               {bolsa ? ` · com a bolsa aplicada, o valor final é ${finalLabel}` : ''}
             </p>
             <p className="mt-2 text-sm font-bold leading-relaxed text-[#FACC15]">
-              R$ 97 só para os primeiros 100 alunos da Turma Fundadora.
-              Depois dos 100 alunos, entra o preço regular.
-              {vagasRestantes !== null && vagasRestantes > 0
-                ? ` Restam ${vagasRestantes} ${vagasRestantes === 1 ? 'vaga' : 'vagas'} neste preço.`
-                : ''}
-              {vagasRestantes === 0
-                ? ' As 100 vagas neste preço foram preenchidas.'
+              Preço promocional{opcao.regular ? ` (regular R$ ${opcao.regular})` : ''}, sem prazo anunciado.
+              {opcao.id === 'tecnica'
+                ? ' R$ 97 só para os primeiros 100 alunos desta opção; depois, entra o preço regular.'
                 : ''}
             </p>
             <a
@@ -339,7 +389,7 @@ export default function EducaTurmaFundadora() {
             <Wrench className="h-5 w-5 text-[#FACC15]" /> O que inclui
           </h2>
           <ul className="mt-4 space-y-3">
-            {INCLUDES.map((item) => (
+            {opcao.inclui.map((item) => (
               <li key={item} className="flex items-start gap-2.5 text-sm leading-relaxed text-slate-200">
                 <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#00FF66]" />
                 <span>{item}</span>
@@ -550,8 +600,10 @@ export default function EducaTurmaFundadora() {
               informado; caso contrário, a HENIZA confere à mão em até 1 dia útil.
             </p>
             <p>
-              O preço de R$ 97 vale só para os primeiros 100 alunos da Turma
-              Fundadora. Depois dos 100 alunos, vale o preço regular do curso.
+              Preços promocionais: técnica R$ 97 só para os primeiros 100 alunos
+              dela (depois, preço regular), gestão sem técnica de R$ 162 por
+              R$ 97 e completa de R$ 259 por R$ 179, sem prazo anunciado.
+              Quem já comprou mantém o acesso pelo preço que pagou.
             </p>
             <p>
               O acesso dura 12 meses a partir da liberação, sem mensalidade e sem renovação

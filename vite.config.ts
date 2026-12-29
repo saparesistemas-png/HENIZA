@@ -95,13 +95,13 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
     url: 'https://educa.heniza.com/',
   },
   'turma-fundadora': {
-    title: 'OficIA | Gestão & Operação — curso completo por R$ 97 | HENIZA EDUCA',
-    description: 'OficIA | Gestão & Operação: curso livre complementar para sua empresa mecânica. 57 lições, apostila ilustrada e certificado verificável, 12 meses de acesso, R$ 97 no Pix, garantia de 7 dias.',
+    title: 'OficIA — técnica R$ 97, gestão R$ 97, completa R$ 179 | HENIZA EDUCA',
+    description: 'OficIA em três opções promocionais: técnica R$ 97 (primeiros 100), gestão sem técnica R$ 97 (regular R$ 162) e completa R$ 179 (regular R$ 259). Curso livre, certificado verificável, 12 meses, garantia de 7 dias.',
     url: 'https://educa.heniza.com/turma-fundadora',
   },
   'curso-de-mecanico': {
     title: 'Curso de mecânico online — mecânica e elétrica automotiva | HENIZA EDUCA',
-    description: 'Curso de mecânica automotiva online: trilha OficIA | Mecânica - Elétrica & Tecnologias aplicadas, diagnóstico com prova, scanner, freios, suspensão, motor e câmbio. Curso livre com certificado verificável, R$ 97 para os primeiros 100 alunos.',
+    description: 'Curso de mecânica automotiva online: trilha OficIA | Mecânica - Elétrica & Tecnologias aplicadas, diagnóstico com prova, scanner, freios, suspensão, motor e câmbio. Curso livre com certificado verificável, Técnica R$ 97 para os primeiros 100 alunos, completa promocional R$ 179.',
     url: 'https://educa.heniza.com/curso-de-mecanico',
   },
   cursos: {
