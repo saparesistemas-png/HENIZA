@@ -31,35 +31,7 @@ export function HoldingHome() {
   return (
     <div className="mx-auto w-full max-w-6xl overflow-x-clip px-2 py-3 animate-fadeIn sm:px-4 sm:py-6 md:py-8">
       {/* Hero */}
-      <section className="grid items-center gap-6 py-4 sm:py-6 lg:grid-cols-[minmax(300px,0.85fr)_1.6fr] lg:gap-10">
-        <div>
-          <p className="flex items-center gap-2.5 text-[11px] font-black uppercase tracking-[0.28em] text-tech-destaque">
-            <span className="h-px w-8 bg-tech-destaque shadow-[0_0_10px_rgba(0,255,102,0.8)]" />
-            HENIZA Holding
-          </p>
-          <h1 className="mt-4 font-display text-5xl font-black leading-[0.98] tracking-tight text-white sm:text-6xl lg:text-7xl">
-            Conectar para{' '}
-            <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.5)]">Transformar</span>
-          </h1>
-          <p className="mt-5 max-w-xl text-base leading-relaxed text-slate-200 sm:text-lg">
-            A <strong className="text-white">HENIZA</strong> é uma holding brasileira em estruturação que reúne{' '}
-            <strong className="text-white">tecnologia, cultura, arte, saúde e educação</strong> sob uma mesma
-            identidade. Cada empresa do grupo desenvolve soluções próprias, conectadas por conhecimento, método e
-            responsabilidade.
-          </p>
-          <p className="mt-4 max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
-            Estamos construindo esse ecossistema passo a passo: produtos, conteúdos e ferramentas criados dentro de
-            casa, com transparência sobre o que já está no ar e o que ainda está em desenvolvimento.
-          </p>
-          <div className="mt-7 flex flex-wrap gap-3">
-            <a
-              href="#como-construimos"
-              className="inline-flex items-center gap-2 rounded-full bg-tech-destaque px-5 py-3 text-sm font-black text-black shadow-[0_0_28px_rgba(0,255,102,0.3)] transition hover:-translate-y-0.5"
-            >
-              Como construímos <ArrowRight className="h-4 w-4" />
-            </a>
-          </div>
-        </div>
+      <section className="flex flex-col gap-8 py-4 sm:py-6">
 
         <div
           className="relative h-[min(78svh,820px)] min-h-[480px] w-full overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[560px] lg:h-[min(84svh,900px)]"
@@ -110,6 +82,34 @@ export function HoldingHome() {
           <p className="absolute inset-x-4 bottom-[4.5rem] text-center text-[9px] uppercase tracking-[0.18em] text-slate-400 sm:text-[11px]">
             Uma identidade · cinco frentes conectadas — toque num sinal para entrar
           </p>
+        </div>
+        <div className="mx-auto w-full max-w-3xl text-center">
+          <p className="flex items-center justify-center gap-2.5 text-[11px] font-black uppercase tracking-[0.28em] text-tech-destaque">
+            <span className="h-px w-8 bg-tech-destaque shadow-[0_0_10px_rgba(0,255,102,0.8)]" />
+            HENIZA Holding
+          </p>
+          <h1 className="mt-4 font-display text-5xl font-black leading-[0.98] tracking-tight text-white sm:text-6xl lg:text-7xl">
+            Conectar para{' '}
+            <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.5)]">Transformar</span>
+          </h1>
+          <p className="mx-auto mt-5 max-w-2xl text-base leading-relaxed text-slate-200 sm:text-lg">
+            A <strong className="text-white">HENIZA</strong> é uma holding brasileira em estruturação que reúne{' '}
+            <strong className="text-white">tecnologia, cultura, arte, saúde e educação</strong> sob uma mesma
+            identidade. Cada empresa do grupo desenvolve soluções próprias, conectadas por conhecimento, método e
+            responsabilidade.
+          </p>
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            Estamos construindo esse ecossistema passo a passo: produtos, conteúdos e ferramentas criados dentro de
+            casa, com transparência sobre o que já está no ar e o que ainda está em desenvolvimento.
+          </p>
+          <div className="mt-7 flex flex-wrap justify-center gap-3">
+            <a
+              href="#como-construimos"
+              className="inline-flex items-center gap-2 rounded-full bg-tech-destaque px-5 py-3 text-sm font-black text-black shadow-[0_0_28px_rgba(0,255,102,0.3)] transition hover:-translate-y-0.5"
+            >
+              Como construímos <ArrowRight className="h-4 w-4" />
+            </a>
+          </div>
         </div>
       </section>
 
