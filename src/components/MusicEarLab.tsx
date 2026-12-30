@@ -484,9 +484,13 @@ export function MusicSectionLab({ courseId, sectionIndex }: { courseId: string; 
   return (
     <div ref={ref}>
       {opening && (
-        <p className="mt-2 rounded-xl border border-fuchsia-400/30 bg-fuchsia-400/5 p-3 text-sm leading-relaxed text-slate-200">
+        <div className="mt-2 rounded-xl border border-fuchsia-400/30 bg-fuchsia-400/5 p-3 text-sm leading-relaxed text-slate-200">
           <strong className="text-fuchsia-300">🎧 Comece ouvindo — </strong>{opening}
-        </p>
+          <button type="button" onClick={() => { [60, 64, 67, 72, 67, 64, 60].forEach((n, i) => playTone(n, i * 0.42, 1.1)); }}
+            className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-emerald-400 px-4 text-base font-black text-emerald-950 active:bg-emerald-300">
+            ▶ Ouvir agora
+          </button>
+        </div>
       )}
       {mode && (near
         ? (mode === 'cantar' ? <SingLab /> : mode === 'mapa' ? <HarmonicMapLab /> : <EarSliceLab />)
