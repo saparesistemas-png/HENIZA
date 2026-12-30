@@ -342,7 +342,7 @@ function AppMain() {
     const descriptions = {
       holding: 'HENIZA Holding, empresa parceira da tecnologia, da cultura e da arte. Filhas: Tech, Cult, Art, SANTÉ e EDUCA.',
       tech: 'HENIZA TECH, plataforma filha da HENIZA: ferramentas próprias com IA especialista. Produtos: OficIA, OricIA e PredicIA. tech@heniza.com',
-      cult: 'HENIZA Cult — Sonora AI Studio, músicas e livros de Tael Strong. cult@heniza.com',
+      cult: 'HENIZA Cult — músicas e livros de Tael Strong. Sonora em desenvolvimento. cult@heniza.com',
       art: 'HENIZA Art — em desenvolvimento. Artesanatos e correlatos. art@heniza.com',
       sante: 'HENIZA Santé — sistema para clínicas e consultórios à venda: ficha, agenda, contrato, página própria e catálogo. R$ 49/mês nos 3 primeiros meses, depois R$ 99/mês. contato@heniza.com',
       oficia: 'OficIA — recepção, triagem, diagnóstico, orçamento, execução e entrega, cada setor com seu login.',

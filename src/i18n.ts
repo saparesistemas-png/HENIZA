@@ -185,9 +185,9 @@ const DICT: Record<string, [string, string]> = {
     'Plataforma de herramientas propias, con el ecosistema TrindIA y OficIA para diagnóstico, presupuesto y gestión del taller.',
   ],
   'Música, livros e Sonora': ['Music, books and Sonora', 'Música, libros y Sonora'],
-  'Frente cultural da HENIZA: obras de Tael Strong e o Sonora, estúdio próprio de criação musical assistida por tecnologia.': [
-    'HENIZA’s cultural front: works by Tael Strong and Sonora, our own studio for technology-assisted music creation.',
-    'Frente cultural de HENIZA: obras de Tael Strong y Sonora, estudio propio de creación musical asistida por tecnología.',
+  'Frente cultural da HENIZA: obras de Tael Strong e o Sonora, em desenvolvimento.': [
+    'HENIZA’s cultural front: works by Tael Strong and Sonora, in development.',
+    'Frente cultural de HENIZA: obras de Tael Strong y Sonora, en desarrollo.',
   ],
   'Expressão que transforma': ['Expression that transforms', 'Expresión que transforma'],
   'Artesanato e trabalhos autorais em estruturação, com técnica, presença e identidade própria. Catálogo ainda não lançado.': [
@@ -558,21 +558,21 @@ const DICT2: Record<string, [string, string]> = {
     'Management for Aesthetic Clinics SANTÉ — from the gate to the waste: complete open course at HENIZA EDUCA, with arrival and accessibility, scheduling, screening and anamnesis, consent, records and data protection, evaluation without promises, rooms and clean-dirty flow, biosafety, sterilization, stock and traceability, equipment, team and scopes, pricing and contracts, ethical marketing, complications, aftercare, health waste management, licenses and indicators. Final exam and completion certificate — open course, no diploma, does not qualify procedures and does not replace a technical lead, professional council or license.',
     'Gestión para Clínicas de Estética SANTÉ — de la puerta a los residuos: curso libre completo en HENIZA EDUCA, con llegada y accesibilidad, agenda, triaje y anamnesis, consentimiento, historial y protección de datos, evaluación sin promesas, salas y flujo limpio-sucio, bioseguridad, esterilización, stock y trazabilidad, equipos, equipo y alcances, precios y contratos, marketing ético, complicaciones, post-atención, residuos de salud, licencias e indicadores. Examen final y certificado de finalización — curso libre, sin diploma, sin habilitar procedimientos y sin sustituir responsable técnico, consejo profesional o licencia.',
   ],
-  'O estúdio de música da HENIZA Cult: música completa com IA em português — letra automática, arranjo humanizado por gênero e produção profissional HENIZA, com 3 músicas completas grátis por mês. É aqui dentro da Cult que o Sonora vive.': [
-    'HENIZA Cult’s music studio: complete AI songs in Portuguese — automatic lyrics, humanized arrangement by genre and HENIZA professional production, with 3 complete songs free per month. Sonora lives here, inside Cult.',
-    'El estudio de música de HENIZA Cult: canciones completas con IA en portugués — letra automática, arreglo humanizado por género y producción profesional HENIZA, con 3 canciones completas gratis por mes. Es aquí dentro de Cult donde vive Sonora.',
+  'O estúdio de música da HENIZA Cult está em desenvolvimento e ainda não está aberto ao público: não gera música por enquanto, não está à venda e não tem lista de espera. É aqui dentro da Cult que o Sonora vive.': [
+    'HENIZA Cult’s music studio is in development and not open to the public yet: it does not generate music for now, it is not for sale and there is no waitlist. Sonora lives here, inside Cult.',
+    'El estudio de música de HENIZA Cult está en desarrollo y aún no está abierto al público: no genera música por ahora, no está a la venta y no tiene lista de espera. Es aquí dentro de Cult donde vive Sonora.',
   ],
   'Produto HENIZA Cult • no ar': ['HENIZA Cult product • live', 'Producto HENIZA Cult • en línea'],
-  'Abrir o Sonora — sonora.heniza.com': ['Open Sonora — sonora.heniza.com', 'Abrir Sonora — sonora.heniza.com'],
+  'Sonora — em desenvolvimento': ['Sonora — in development', 'Sonora — en desarrollo'],
   'Curso de música': ['Music course', 'Curso de música'],
-  'Música Cult — da ideia ao lançamento: curso livre completo na HENIZA EDUCA, com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira. Prova final e certificado de conclusão.': [
-    'Cult Music — from idea to release: complete open course at HENIZA EDUCA, with ear training, harmony, lyrics, humanized arrangement, production in Sonora, voice, mix/master, rights and career. Final exam and completion certificate.',
-    'Música Cult — de la idea al lanzamiento: curso libre completo en HENIZA EDUCA, con oído, armonía, letra, arreglo humanizado, producción en Sonora, voz, mezcla/master, derechos y carrera. Examen final y certificado de finalización.',
+  'Música Cult — da ideia ao lançamento: curso livre completo na HENIZA EDUCA, com ouvido, harmonia, letra, arranjo humanizado, produção musical, voz, mix/master, direitos e carreira. Prova final e certificado de conclusão.': [
+    'Cult Music — from idea to release: complete open course at HENIZA EDUCA, with ear training, harmony, lyrics, humanized arrangement, music production, voice, mix/master, rights and career. Final exam and completion certificate.',
+    'Música Cult — de la idea al lanzamiento: curso libre completo en HENIZA EDUCA, con oído, armonía, letra, arreglo humanizado, producción musical, voz, mezcla/master, derechos y carrera. Examen final y certificado de finalización.',
   ],
   'Curso de teoria musical': ['Music theory course', 'Curso de teoría musical'],
-  'Teoria Musical Cult — do som ao arranjo: curso livre completo e separado do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos, escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia brasileira aplicada ao Sonora. Prova final e certificado de conclusão.': [
-    'Cult Music Theory — from sound to arrangement: complete open course, separate from the practical Cult Music, at HENIZA EDUCA, with sound and notes, rhythm, intervals, scales, chords, cadences, melody, essential reading, ear training and Brazilian harmony applied to Sonora. Final exam and completion certificate.',
-    'Teoría Musical Cult — del sonido al arreglo: curso libre completo y separado del Música Cult práctico, en HENIZA EDUCA, con sonido y notas, ritmo, intervalos, escalas, acordes, cadencias, melodía, lectura esencial, oído y armonía brasileña aplicada a Sonora. Examen final y certificado de finalización.',
+  'Teoria Musical Cult — do som ao arranjo: curso livre completo e separado do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos, escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia brasileira aplicada ao arranjo. Prova final e certificado de conclusão.': [
+    'Cult Music Theory — from sound to arrangement: complete open course, separate from the practical Cult Music, at HENIZA EDUCA, with sound and notes, rhythm, intervals, scales, chords, cadences, melody, essential reading, ear training and Brazilian harmony applied to arrangement. Final exam and completion certificate.',
+    'Teoría Musical Cult — del sonido al arreglo: curso libre completo y separado del Música Cult práctico, en HENIZA EDUCA, con sonido y notas, ritmo, intervalos, escalas, acordes, cadencias, melodía, lectura esencial, oído y armonía brasileña aplicada al arreglo. Examen final y certificado de finalización.',
   ],
   'Músicas de Tael Strong': ['Music by Tael Strong', 'Músicas de Tael Strong'],
   'Tael Strong é o nome artístico de Natanael Souza. Crédito legal dos álbuns e livros nas plataformas: Natanael Souza.': [
@@ -810,9 +810,9 @@ const DICT3: Record<string, [string, string]> = {
     'Cuatro cursos libres: OficIA — de la recepción a la entrega (perfeccionamiento en método y proceso de taller, 16,7 h de contenido online, carga registrada en el certificado tras el examen final, + práctica guiada evidenciada aparte) y la escalera de inteligencia artificial IA Tech — empezando sin mitos (principiante), del prompt al proyecto (intermedio) y arquitectura y gobernanza (avanzado), con examen final y certificado de finalización.',
   ],
   'Cult · Música e Teoria': ['Cult · Music and Theory', 'Cult · Música y Teoría'],
-  'Dois cursos livres: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção no Sonora, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao Sonora), com prova final e certificado de conclusão.': [
-    'Two open courses: Cult Music — from idea to release (harmony, lyrics, humanized arrangement, production in Sonora, voice, mix/master, rights and career) and Cult Music Theory — from sound to arrangement (notes, rhythm, intervals, scales, chords, cadences, reading, ear training and Brazilian harmony applied to Sonora), with final exam and completion certificate.',
-    'Dos cursos libres: Música Cult — de la idea al lanzamiento (armonía, letra, arreglo humanizado, producción en Sonora, voz, mezcla/master, derechos y carrera) y Teoría Musical Cult — del sonido al arreglo (notas, ritmo, intervalos, escalas, acordes, cadencias, lectura, oído y armonía brasileña aplicada a Sonora), con examen final y certificado de finalización.',
+  'Dois cursos livres: Música Cult — da ideia ao lançamento (harmonia, letra, arranjo humanizado, produção musical, voz, mix/master, direitos e carreira) e Teoria Musical Cult — do som ao arranjo (notas, ritmo, intervalos, escalas, acordes, cadências, leitura, ouvido e harmonia brasileira aplicada ao arranjo), com prova final e certificado de conclusão.': [
+    'Two open courses: Cult Music — from idea to release (harmony, lyrics, humanized arrangement, music production, voice, mix/master, rights and career) and Cult Music Theory — from sound to arrangement (notes, rhythm, intervals, scales, chords, cadences, reading, ear training and Brazilian harmony applied to arrangement), with final exam and completion certificate.',
+    'Dos cursos libres: Música Cult — de la idea al lanzamiento (armonía, letra, arreglo humanizado, producción musical, voz, mezcla/master, derechos y carrera) y Teoría Musical Cult — del sonido al arreglo (notas, ritmo, intervalos, escalas, acordes, cadencias, lectura, oído y armonía brasileña aplicada al arreglo), con examen final y certificado de finalización.',
   ],
   'Art · Pintura, Fotografia, Bordado e Crochê': ['Art · Painting, Photography, Embroidery and Crochet', 'Art · Pintura, Fotografía, Bordado y Crochet'],
   'Quatro cursos livres: Pintura Art — do olhar à obra, Fotografia Art — do olhar ao portfólio, Bordado Art — do risco à peça e Crochê Art — do fio à peça. Técnica, acabamento, fotografia da peça, precificação, venda e direitos, com prova final e certificado de conclusão.': [
