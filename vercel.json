@@ -237,27 +237,19 @@
       "destination": "/index.html"
     },
     {
-      "source": "/professores",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/professores/",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/professores/:slug",
-      "destination": "/index.html"
-    },
-    {
-      "source": "/professores/:slug/",
-      "destination": "/index.html"
-    },
-    {
       "source": "/professor",
       "destination": "/index.html"
     },
     {
       "source": "/professor/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/administrador",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/administrador/",
       "destination": "/index.html"
     },
     {

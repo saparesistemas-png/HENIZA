@@ -1188,7 +1188,7 @@ export default function EscolaAVA() {
 
               {student?.platformAdmin && (
                 <div className="mt-5 rounded-2xl border border-tech-destaque/40 bg-tech-destaque/5 p-4">
-                  <h3 className="text-base font-black text-white">Painel EDUCA</h3>
+                  <h3 className="text-base font-black text-white">Portal administrador</h3>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
                     Tudo num lugar só: visitas, cadastrados nas introduções gratuitas,
                     inscritos e matriculados por curso. Só você vê esta tela.
