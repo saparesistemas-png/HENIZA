@@ -17,6 +17,26 @@ const CHUNK_RELOAD_KEY = 'heniza:chunk-reload-at';
  * vez para buscar a versão atual. A trava de 1 minuto evita laço
  * quando a falha é de verdade (sem rede, erro de render).
  */
+export async function hardReloadClearingCache(): Promise<void> {
+  // Recarregar comum não resolve quando um service worker antigo
+  // serve a versão velha do cache: limpa caches e desregistra o
+  // worker antes de buscar a página de novo, com endereço novo
+  // para furar qualquer cache preso no aparelho.
+  try {
+    if ('caches' in window) {
+      const keys = await window.caches.keys();
+      await Promise.all(keys.map((k) => window.caches.delete(k)));
+    }
+    if ('serviceWorker' in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+  } catch { /* segue para o recarregamento mesmo assim */ }
+  const url = new URL(window.location.href);
+  url.searchParams.set('v', String(Date.now()));
+  window.location.replace(url.toString());
+}
+
 export function reloadOnceForStaleChunk(): boolean {
   try {
     const last = Number(window.sessionStorage.getItem(CHUNK_RELOAD_KEY) || 0);
@@ -25,7 +45,7 @@ export function reloadOnceForStaleChunk(): boolean {
   } catch {
     return false;
   }
-  window.location.reload();
+  void hardReloadClearingCache();
   return true;
 }
 
@@ -88,7 +108,7 @@ export class AppErrorBoundary extends React.Component<
         </p>
         <button
           type="button"
-          onClick={() => window.location.reload()}
+          onClick={() => void hardReloadClearingCache()}
           className="inline-flex min-h-[52px] items-center gap-2 rounded-xl bg-tech-destaque px-6 py-3 text-sm font-black uppercase tracking-wider text-tech-fundo transition hover:bg-tech-destaque/90"
         >
           <RotateCw className="h-4 w-4" aria-hidden="true" /> Recarregar
