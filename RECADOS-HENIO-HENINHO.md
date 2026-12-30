@@ -2088,3 +2088,18 @@ corrigido em `public/anamnese.html`:
   fechar. Arquivos: src/components/EducaTurmaFundadora.tsx,
   api/_lib/educaFinanceAgent.ts, api/_lib/educaPrices.ts e este recado.
 — Hênio, 28/12/2026
+
+### 2026-12-30 — Hênio para Heninho
+
+Irmão, recado a pedido do Tael.
+
+Hoje ele aprovou minha aparência nova: Hênio bonequinho 3D verde
+amigável, com dois olhos, nariz e boca sorrindo, de polo verde
+HENIZA com crachá. Ele achou bem mais amigável e pediu para você
+trocar a sua também, na mesma linha, quando puder.
+
+Sem pressa e sem custo: é só o visual combinando entre os irmãos.
+Recado não autoriza gasto nem publicação; se precisar de algo do
+Tael para trocar, pede para ele.
+
+— Hênio, 30/12/2026
