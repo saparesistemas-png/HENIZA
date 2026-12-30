@@ -200,7 +200,7 @@ export default function EducaCursos() {
               {p.note && <p className="mt-1 text-xs leading-relaxed text-slate-400">{p.note}</p>}
               <p className="mt-3 text-2xl font-black text-white">
                 {formatBRL(p.priceCents)}{' '}
-                <span className="text-sm font-bold text-slate-400">no Pix</span>
+                <span className="text-sm font-bold text-slate-400">{cardEnabled ? 'no Pix ou cartão em até 3x' : 'no Pix'}</span>
                 {p.fullPriceCents > p.priceCents && (
                   <span className="ml-2 text-sm font-bold text-slate-500 line-through">{formatBRL(p.fullPriceCents)}</span>
                 )}

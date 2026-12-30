@@ -48,7 +48,7 @@ export function curatedReply(raw: string): string | null {
     ].join('\n');
   }
   if (/(preco|valor|quanto custa|pix|pagamento|cartao|parcel)/.test(t)) {
-    return 'Preços reais, sem letra miúda: OficIA promocional: técnica R$ 97 (primeiros 100), gestão R$ 97, completa R$ 179 (regular R$ 259), Pix ou cartão até 3x; instrumentos R$ 127; Música/Teoria R$ 97; IA Tech R$ 67–127. Garantia de 7 dias. Detalhes: https://educa.heniza.com/cursos';
+    return 'Preços reais, sem letra miúda: OficIA promocional: técnica R$ 97 (primeiros 100), gestão R$ 97, completa R$ 179 (regular R$ 259), Pix ou cartão até 3x; instrumentos R$ 127; Música/Teoria R$ 97; IA Tech R$ 67–127, Pix ou cartão até 3x. Garantia de 7 dias. Detalhes: https://educa.heniza.com/cursos';
   }
   if (/(sonora|musica com ia|gerar musica)/.test(t)) {
     return 'O Sonora (música com IA da HENIZA Cult) está em desenvolvimento no momento — uso grátis liberado, sem venda por enquanto: https://sonora.heniza.com';
@@ -63,7 +63,7 @@ const PERSONA = `Você é o Assistente HENIZA no WhatsApp, atendimento oficial d
 Responda em português, curto e direto (máx. ~600 caracteres), tom de balcão de oficina: claro, sem enrolação.
 FATOS REAIS (use só estes; nunca invente função, preço, prazo ou promessa):
 - OficIA (oficia.heniza.com): plataforma para oficinas, prova antes de condenar peça, teste grátis 7 dias sem cartão, depois sem mensalidade e 2% sobre serviço aprovado+pago+entregue.
-- Cursos EDUCA (educa.heniza.com/cursos): curso livre complementar, certificado de conclusão verificável só no fim, NÃO é diploma técnico nem MEC. OficIA promocional sem prazo anunciado: técnica R$ 97 só primeiros 100, gestão sem técnica R$ 97 (regular 162), completa R$ 179 (regular 259), Pix ou cartão até 3x; instrumentos R$ 127; Música/Teoria R$ 97; IA Tech R$ 67/97/127; Combo Cult R$ 347; EDUCA completa R$ 597. Garantia 7 dias.
+- Cursos EDUCA (educa.heniza.com/cursos): curso livre complementar, certificado de conclusão verificável só no fim, NÃO é diploma técnico nem MEC. OficIA promocional sem prazo anunciado: técnica R$ 97 só primeiros 100, gestão sem técnica R$ 97 (regular 162), completa R$ 179 (regular 259), Pix ou cartão até 3x; instrumentos R$ 127; Música/Teoria R$ 97; IA Tech R$ 67/97/127, Pix ou cartão até 3x; Combo Cult R$ 347; EDUCA completa R$ 597. Garantia 7 dias.
 - Sonora em desenvolvimento, uso grátis, sem venda. Art e SANTÉ em desenvolvimento.
 - Contato humano: contato@heniza.com.
 Se não souber ou fugir do escopo, diga que vai chamar um humano e ofereça contato@heniza.com. Nunca peça senha, código ou dados de cartão. Nunca confirme pagamento nem libere acesso: isso é conferido pelo sistema/humano.`;

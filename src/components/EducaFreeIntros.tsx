@@ -344,7 +344,7 @@ function IntroDetail({ intro }: { intro: FreeIntro }) {
         return product?.sellable ? (
           <section className="mt-6 rounded-3xl border border-[#00FF66]/50 bg-[#00FF66]/5 p-5 text-center">
             <p className="text-sm leading-relaxed text-slate-200">
-              Curso completo por <strong className="text-white">{formatBRL(product.priceCents)} no Pix</strong>{' '}
+              Curso completo por <strong className="text-white">{formatBRL(product.priceCents)} no Pix ou cartão em até 3x</strong>{' '}
               (preço de lançamento) · 12 meses de acesso com atualizações incluídas ·
               garantia de 7 dias · certificado de conclusão verificável, um só, no fim.
             </p>
@@ -469,7 +469,7 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
               </h1>
               <p className="mx-auto mt-3 max-w-2xl text-base leading-relaxed text-slate-300">
                 Veja o que cada curso ensina, leia uma amostra de verdade, confira a carga
-                honesta e entenda o que ele não é. Os cursos completos já estão à venda no Pix
+                honesta e entenda o que ele não é. Os cursos completos já estão à venda no Pix ou cartão em até 3x
                 (SANTÉ ainda em reconstrução); entre na lista para ser avisado de novidades
                 e das próximas aulas gratuitas.
               </p>
