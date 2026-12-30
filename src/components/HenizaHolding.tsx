@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowRight, ArrowLeft, Mail, Cpu, Music, Palette, HeartPulse, GraduationCap } from 'lucide-react';
+import { ArrowRight, ArrowLeft, Mail } from 'lucide-react';
 import { HenizaEmblem, HENIZA_DAUGHTERS, DaughterLogo, HenizaDaughterId } from './HenizaBrand';
 
 /**
@@ -44,80 +44,70 @@ export function HoldingHome() {
       <section className="flex flex-col gap-8 py-4 sm:py-6">
 
         <div
-          className="relative h-[min(84svh,880px)] min-h-[540px] w-full overflow-hidden rounded-[28px] border border-tech-destaque/30 bg-[radial-gradient(120%_90%_at_50%_0%,#14532d_0%,#0a2e1a_45%,#04120a_100%)] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[600px]"
-          aria-label="H verde grande da HENIZA: Tech e Cult no topo, EDUCA no centro, Art e Santé embaixo"
+          className="relative h-[min(78svh,820px)] min-h-[480px] w-full overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[560px] lg:h-[min(84svh,900px)]"
+          aria-label="H icônico da HENIZA conectado às cinco empresas do grupo"
         >
-          {/* Desenhos 3D tecnológicos em transparência no fundo verde */}
-          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.22]" viewBox="0 0 400 520" preserveAspectRatio="xMidYMid slice" fill="none">
-            {/* cubos wireframe 3D */}
-            <g stroke="#86efac" strokeWidth="1.2">
-              <path d="M42 96l34-18 34 18v38l-34 18-34-18zM42 96l34 18 34-18M76 114v38" />
-              <path d="M292 66l28-15 28 15v32l-28 15-28-15zM292 66l28 15 28-15M320 81v32" />
-              <path d="M316 404l30-16 30 16v34l-30 16-30-16zM316 404l30 16 30-16M346 420v34" />
-              <path d="M30 392l26-14 26 14v30l-26 14-26-14zM30 392l26 14 26-14M56 406v30" />
+          {/* Circuitos e desenhos 3D em transparência no fundo verde, fora da leitura */}
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.2]" viewBox="0 0 400 500" preserveAspectRatio="none" fill="none">
+            <path d="M0 70h70l24 24h56M400 60h-64l-24 24h-48M0 430h84l24-24h52M400 440h-78l-24-24h-44M24 0v92l20 20M376 500v-88l-20-20" stroke="#00FF66" strokeWidth="1.4" />
+            <circle cx="70" cy="70" r="3.5" fill="#00FF66" /><circle cx="336" cy="60" r="3.5" fill="#00FF66" />
+            <circle cx="84" cy="430" r="3.5" fill="#00FF66" /><circle cx="322" cy="440" r="3.5" fill="#00FF66" />
+            <circle cx="24" cy="92" r="3" fill="#FACC15" /><circle cx="376" cy="412" r="3" fill="#2DD4BF" />
+            {/* desenhos 3D em transparência: cubos wireframe e hexágonos */}
+            <g stroke="#86efac" strokeWidth="1.1">
+              <path d="M36 150l26-14 26 14v30l-26 14-26-14zM36 150l26 14 26-14M62 164v30" />
+              <path d="M312 150l26-14 26 14v30l-26 14-26-14zM312 150l26 14 26-14M338 164v30" />
+              <path d="M40 330l22-12 22 12v26l-22 12-22-12zM40 330l22 12 22-12M62 342v26" />
+              <path d="M316 330l22-12 22 12v26l-22 12-22-12zM316 330l22 12 22-12M338 342v26" />
             </g>
-            {/* hexágonos e anéis */}
-            <g stroke="#4ade80" strokeWidth="1.1">
-              <path d="M200 34l26 15v30l-26 15-26-15V49zM200 52l12 7v14l-12 7-12-7V59z" />
-              <circle cx="200" cy="462" r="30" strokeDasharray="5 7" />
-              <circle cx="200" cy="462" r="17" />
-              <circle cx="58" cy="258" r="24" strokeDasharray="4 6" />
-              <circle cx="344" cy="258" r="24" strokeDasharray="4 6" />
-            </g>
-            {/* circuitos saindo dos cantos do H */}
-            <g stroke="#00FF66" strokeWidth="1.5">
-              <path d="M0 128h52l20-20h34M400 118h-50l-20-20h-34M0 398h54l20 20h32M400 408h-52l-20 20h-32M0 260h62M400 260h-62" />
-            </g>
-            <g fill="#00FF66">
-              <circle cx="52" cy="128" r="3.5" /><circle cx="350" cy="118" r="3.5" />
-              <circle cx="54" cy="398" r="3.5" /><circle cx="348" cy="408" r="3.5" />
-              <circle cx="62" cy="260" r="3" /><circle cx="338" cy="260" r="3" />
-            </g>
-            <circle cx="106" cy="108" r="3" fill="#FACC15" /><circle cx="296" cy="98" r="3" fill="#E879F9" />
-            <circle cx="106" cy="418" r="3" fill="#FB923C" /><circle cx="296" cy="428" r="3" fill="#2DD4BF" />
-            {/* grade de pontos */}
-            <g fill="#bbf7d0" opacity="0.55">
-              {Array.from({ length: 9 }).map((_, r) =>
-                Array.from({ length: 13 }).map((_, c) => (
-                  <circle key={`${r}-${c}`} cx={24 + c * 30} cy={30 + r * 58} r="1.3" />
-                )),
-              )}
+            <g stroke="#4ade80" strokeWidth="1">
+              <path d="M200 26l22 13v26l-22 13-22-13V39zM200 42l10 6v12l-10 6-10-6V48z" />
+              <path d="M200 428l20 12v24l-20 12-20-12v-24z" />
+              <circle cx="52" cy="252" r="20" strokeDasharray="4 6" />
+              <circle cx="348" cy="252" r="20" strokeDasharray="4 6" />
             </g>
           </svg>
-          <div aria-hidden="true" className="pointer-events-none absolute left-1/2 top-1/2 h-[70%] w-[80%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-tech-destaque/15 blur-3xl" />
-
-          {/* H grande tomando a tela: dois pilares e a barra do meio */}
-          <div aria-hidden="true" className="absolute inset-0">
-            <div className="absolute bottom-[13%] left-[15%] top-[13%] w-[19%] rounded-[22px] border border-emerald-200/35 bg-gradient-to-b from-emerald-300/45 via-emerald-500/40 to-emerald-800/55 shadow-[inset_0_2px_18px_rgba(255,255,255,0.25),inset_-14px_0_24px_rgba(0,0,0,0.35),0_24px_50px_rgba(0,0,0,0.4)] backdrop-blur-[2px]" />
-            <div className="absolute bottom-[13%] right-[15%] top-[13%] w-[19%] rounded-[22px] border border-emerald-200/35 bg-gradient-to-b from-emerald-300/45 via-emerald-500/40 to-emerald-800/55 shadow-[inset_0_2px_18px_rgba(255,255,255,0.25),inset_14px_0_24px_rgba(0,0,0,0.35),0_24px_50px_rgba(0,0,0,0.4)] backdrop-blur-[2px]" />
-            <div className="absolute left-[15%] right-[15%] top-[41%] h-[18%] rounded-[22px] border border-emerald-200/35 bg-gradient-to-r from-emerald-500/40 via-emerald-300/45 to-emerald-500/40 shadow-[inset_0_2px_18px_rgba(255,255,255,0.25),inset_0_-14px_24px_rgba(0,0,0,0.35),0_24px_50px_rgba(0,0,0,0.4)] backdrop-blur-[2px]" />
-            {/* ícones em transparência dentro do H */}
-            <Cpu className="absolute left-[25.5%] top-[24%] h-9 w-9 -translate-x-1/2 text-emerald-100/45 sm:h-12 sm:w-12" />
-            <Music className="absolute right-[25.5%] top-[24%] h-9 w-9 translate-x-1/2 text-emerald-100/45 sm:h-12 sm:w-12" />
-            <Palette className="absolute bottom-[22%] left-[25.5%] h-9 w-9 -translate-x-1/2 text-emerald-100/45 sm:h-12 sm:w-12" />
-            <HeartPulse className="absolute bottom-[22%] right-[25.5%] h-9 w-9 translate-x-1/2 text-emerald-100/45 sm:h-12 sm:w-12" />
+          <div aria-hidden="true" className="pointer-events-none absolute -top-24 left-1/2 h-56 w-72 -translate-x-1/2 rounded-full bg-tech-destaque/10 blur-3xl" />
+          <div aria-hidden="true" className="absolute left-1/2 top-1/2 h-[min(118vw,96%)] w-[min(118vw,96%)] max-h-[780px] max-w-[780px] -translate-x-1/2 -translate-y-1/2">
+            <div className="h-full w-full rounded-full border border-dashed border-tech-destaque/30 motion-safe:animate-[spin_70s_linear_infinite]" />
           </div>
-
-          {/* Nomes clicáveis: cantos e centro, como no esboço */}
+          <div className="absolute left-1/2 top-1/2 h-[min(96vw,82%)] w-[min(96vw,82%)] max-h-[640px] max-w-[640px] -translate-x-1/2 -translate-y-1/2 rounded-full border border-slate-200/15" />
+          <img
+            src="/home/h-iconico.jpg"
+            alt="H icônico da HENIZA, verde tecnológico e prata, com nó de conexão"
+            className="absolute left-1/2 top-1/2 h-[96%] w-[97%] -translate-x-1/2 -translate-y-1/2 rounded-[24px] border border-tech-destaque/30 object-cover shadow-[0_0_70px_rgba(0,255,102,0.35)]"
+          />
+          {/* Ramos do H: circuitos saindo para as bordas do painel */}
+          <svg aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full opacity-60" viewBox="0 0 400 500" preserveAspectRatio="none" fill="none">
+            <g stroke="#00FF66" strokeWidth="1.6">
+              <path d="M118 205H64l-22-22H8M118 250H52M118 295H64l-22 22H8" />
+              <path d="M282 205h54l22-22h34M282 250h66M282 295h54l22 22h34" />
+              <path d="M150 120V72l18-18M250 120V72l-18-18M150 380v48l18 18M250 380v48l-18 18" />
+            </g>
+            <g fill="#00FF66">
+              <circle cx="42" cy="183" r="4" /><circle cx="52" cy="250" r="4" /><circle cx="42" cy="317" r="4" />
+              <circle cx="358" cy="183" r="4" /><circle cx="348" cy="250" r="4" /><circle cx="358" cy="317" r="4" />
+              <circle cx="168" cy="54" r="3.5" /><circle cx="232" cy="54" r="3.5" />
+              <circle cx="168" cy="446" r="3.5" /><circle cx="232" cy="446" r="3.5" />
+            </g>
+          </svg>
           {HENIZA_DAUGHTERS.map((d) => {
-            const pos: Record<string, string> = {
-              tech: 'left-[15%] top-[4.5%] w-[19%] min-w-[92px] max-w-[220px] -translate-x-[12%] sm:translate-x-0',
-              cult: 'right-[15%] top-[4.5%] w-[19%] min-w-[92px] max-w-[220px] translate-x-[12%] sm:translate-x-0',
-              art: 'bottom-[4.5%] left-[15%] w-[19%] min-w-[92px] max-w-[220px] -translate-x-[12%] sm:translate-x-0',
-              sante: 'bottom-[4.5%] right-[15%] w-[19%] min-w-[92px] max-w-[220px] translate-x-[12%] sm:translate-x-0',
-              educa: 'left-1/2 top-1/2 min-w-[132px] -translate-x-1/2 -translate-y-1/2 px-5',
-            };
+            const pos = ({
+              tech: 'left-3 top-12 sm:left-6 sm:top-16',
+              cult: 'right-3 top-12 sm:right-6 sm:top-16',
+              art: 'left-3 bottom-24 sm:left-6',
+              sante: 'right-3 bottom-24 sm:right-6',
+              educa: 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 px-5',
+            } as Record<string, string>)[d.id];
             return (
               <a
                 key={d.id}
                 href={d.url}
                 aria-label={`Entrar na ${d.name} (${d.id}.heniza.com)`}
-                className={`absolute ${pos[d.id]} z-10 inline-flex min-h-[48px] items-center justify-center gap-1.5 rounded-full border border-emerald-100/40 bg-[#04120a]/85 py-3 text-xs font-black tracking-widest text-white shadow-[0_10px_28px_rgba(0,0,0,0.45)] backdrop-blur-sm transition duration-200 hover:-translate-y-0.5 hover:bg-[#0a2e1a]/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-destaque active:scale-90 sm:text-sm ${d.id === 'educa' ? 'hover:-translate-x-1/2 hover:-translate-y-[54%]' : ''}`}
-                style={{ boxShadow: `0 0 0 1px ${d.color}66, 0 0 26px ${d.color}44, 0 10px 28px rgba(0,0,0,0.45)` }}
+                className={`absolute ${pos} z-10 inline-flex min-h-[44px] min-w-[44px] items-center justify-center gap-1.5 rounded-full border border-tech-borda bg-[#050c08]/85 px-3.5 py-2.5 text-[11px] font-black tracking-widest text-white backdrop-blur-sm transition duration-200 ${d.id === 'educa' ? 'hover:-translate-x-1/2 hover:-translate-y-[54%]' : 'hover:-translate-y-0.5'} hover:bg-[#0a1a10]/95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-tech-destaque active:scale-90 sm:px-4 sm:text-xs`}
+                style={{ boxShadow: `0 0 0 1px ${d.color}55, 0 6px 18px rgba(0,0,0,0.35)` }}
               >
-                {d.id === 'educa' && <GraduationCap aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: d.color }} />}
                 <span
-                  aria-hidden="true"
                   className="h-2 w-2 shrink-0 rounded-full motion-safe:animate-pulse"
                   style={{ backgroundColor: d.color, boxShadow: `0 0 10px ${d.color}` }}
                 />
@@ -126,7 +116,7 @@ export function HoldingHome() {
               </a>
             );
           })}
-          <p className="absolute inset-x-4 bottom-1 text-center text-[9px] uppercase tracking-[0.18em] text-emerald-100/70 sm:text-[11px]">
+          <p className="absolute inset-x-4 bottom-4 text-center text-[9px] uppercase tracking-[0.18em] text-slate-400 sm:text-[11px]">
             Uma identidade · cinco frentes conectadas — toque num sinal para entrar
           </p>
         </div>
