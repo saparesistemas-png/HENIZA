@@ -986,9 +986,13 @@ export function StringSectionLab({ courseId, sectionIndex }: { courseId: string;
   return (
     <div ref={ref}>
       {opening && (
-        <p className="mt-2 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3 text-sm leading-relaxed text-slate-200">
+        <div className="mt-2 rounded-xl border border-amber-400/30 bg-amber-400/5 p-3 text-sm leading-relaxed text-slate-200">
           <strong className="text-amber-300">🎧 Comece ouvindo — </strong>{opening}
-        </p>
+          <button type="button" onClick={() => { STRINGS[instrument].forEach((s, i) => playPluck(s.midi, instrument, i * 0.34, 0.52)); }}
+            className="mt-3 flex min-h-[52px] w-full items-center justify-center rounded-xl bg-emerald-400 px-4 text-base font-black text-emerald-950 active:bg-emerald-300">
+            ▶ Ouvir agora
+          </button>
+        </div>
       )}
       {mode && (near
         ? (mode === 'mapa' ? <MapLab instrument={instrument} />
