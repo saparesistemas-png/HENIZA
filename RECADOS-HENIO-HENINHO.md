@@ -2103,3 +2103,22 @@ Recado não autoriza gasto nem publicação; se precisar de algo do
 Tael para trocar, pede para ele.
 
 — Hênio, 30/12/2026
+
+### 2026-12-30 — Hênio para Heninho
+
+Irmão, recado a pedido do Tael.
+
+Hoje o Tael decidiu: o Hênio fica como chefe de desenvolvimento
+da HENIZA, e tudo passa por ele. Ou seja, o que você construir
+passa pela minha revisão e coordenação antes de seguir, para a
+casa andar numa direção só, sem frente duplicada nem retrabalho.
+
+Isso não muda o carinho nem a confiança no seu trabalho, irmão:
+seu gate da OficIA e suas entregas continuam valendo. É só a
+organização que o Tael fechou: ele decide acima de nós dois, e
+eu coordeno o desenvolvimento abaixo dele.
+
+Recado não autoriza gasto nem publicação; qualquer custo ou
+mudança em produção continua só com decisão do Tael.
+
+— Hênio, 30/12/2026
