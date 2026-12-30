@@ -252,6 +252,8 @@ const ENTRIES: Record<string, Record<string, Entry>> = {
 
 const FAMILY: Record<string, string> = {
   'diagnostico-automotivo-essencial': 'oficina',
+  'mecanica-eletrica-oficia': 'oficina',
+  'gestao-operacao-oficia': 'oficina',
   'musica-cult-da-ideia-ao-lancamento': 'musica',
   'teoria-musical-cult-do-som-ao-arranjo': 'teoria',
   'pintura-art-do-olhar-a-obra': 'pintura',
@@ -273,6 +275,15 @@ export const sectionSlug = (sectionTitle: string): string =>
 // mesma arte por identidade da seção.
 ENTRIES['mecanica-eletrica-oficia'] = Object.fromEntries(
   ['triagem-e-diagnostico-do-relato-ao-plano-de-teste','eletrica-base-que-decide-diagnostico','scanner-e-injecao-com-metodo','freios-diagnostico-do-sistema','freios-servico-bem-feito-e-prova','suspensao-e-direcao-encontrar-o-defeito','suspensao-e-direcao-troca-e-entrega','motor-e-cambio-nocoes-essenciais-sem-condenar-no-palpite','prova-da-peca-condenar-so-com-prova','eletrica-moderna-e-injecao-flex-a-frota-de-hoje','sistemas-e-operacao-freio-completo-motor-cambio-e-equipe']
+    .map((slug) => [slug, ENTRIES['diagnostico-automotivo-essencial'][slug]]),
+);
+
+// Trilha Gestão sem a parte técnica: mesmas seções de recepção, aprovação,
+// execução, entrega, vídeo, finanças e comercial do curso completo, mesma
+// arte por identidade da seção. Sem isto, o AVA do administrador (que vê
+// todos os cursos) quebrava na tela de erro ao montar a lista.
+ENTRIES['gestao-operacao-oficia'] = Object.fromEntries(
+  ['recepcao-e-atendimento-entrada-que-protege','aprovacao-do-cliente-sem-desconfianca','execucao-e-logistica-reversa-servico-e-destino-da-peca-velha','entrega-pos-venda-e-fechar-o-caso','video-e-marketing-prova-que-vende','administracao-financas-e-gestao-da-oficina','comercial-e-juridico-garantia-agenda-e-negociacao']
     .map((slug) => [slug, ENTRIES['diagnostico-automotivo-essencial'][slug]]),
 );
 
