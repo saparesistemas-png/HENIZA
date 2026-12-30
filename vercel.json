@@ -11,6 +11,14 @@
   },
   "rewrites": [
     {
+      "source": "/album/:slug",
+      "destination": "/album/:slug.html"
+    },
+    {
+      "source": "/album/:slug/",
+      "destination": "/album/:slug.html"
+    },
+    {
       "source": "/assets/:file.js",
       "destination": "/chunk-recover.js"
     },
@@ -370,6 +378,21 @@
     }
   ],
   "redirects": [
+    {
+      "source": "/post/a-vida-como-ela-é--álbum-de-natanael-souza",
+      "destination": "https://cult.heniza.com/album/a-vida-como-ela-e",
+      "permanent": true
+    },
+    {
+      "source": "/post/a-vida-como-ela-e--album-de-natanael-souza",
+      "destination": "https://cult.heniza.com/album/a-vida-como-ela-e",
+      "permanent": true
+    },
+    {
+      "source": "/post/:path*",
+      "destination": "https://cult.heniza.com/",
+      "permanent": false
+    },
     {
       "source": "/:path((?!api/).*)",
       "has": [
