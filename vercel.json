@@ -225,6 +225,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/infantil",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/infantil/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/cursos",
       "destination": "/index.html"
     },
@@ -917,6 +925,24 @@
     }
   ],
   "headers": [
+    {
+      "source": "/infantil",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/infantil/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
     {
       "source": "/assets/(.*)",
       "headers": [
