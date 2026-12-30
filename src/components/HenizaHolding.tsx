@@ -865,7 +865,7 @@ function SanteCourse({ color }: { color: string }) {
 }
 
 /**
- * Catálogo da HENIZA Cult: Sonora (produto), músicas e livros de Natanael Souza.
+ * Catálogo da HENIZA Cult: Sonora (produto), músicas e livros de Tael Strong.
  * Links de álbuns conferidos no Spotify; livros na Amazon.
  */
 const CULT_ALBUMS = [
@@ -879,13 +879,13 @@ const CULT_ALBUMS = [
 const CULT_BOOKS = [
   {
     title: 'Vai: Não fique parado ...vai!',
-    note: 'Livro de Natanael Souza na Amazon',
+    note: 'Livro de Tael Strong na Amazon',
     url: 'https://a.co/d/0gU5NvPn',
     cover: '/covers/vai.jpg',
   },
   {
     title: 'Líder & Liderado',
-    note: 'Livro de Natanael Souza na Amazon',
+    note: 'Livro de Tael Strong na Amazon',
     url: 'https://a.co/d/0hrMr9NT',
     cover: 'https://image-cdn-fa.spotifycdn.com/image/ab67616d00001e024bfdb445b80ed8da97544042',
   },
@@ -931,12 +931,12 @@ function CultCatalog({ color }: { color: string }) {
             Curso de música <span style={{ color }}>Cult</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Música Cult — da ideia ao lançamento: curso livre na HENIZA EDUCA, R$ 97 no Pix,
+            Música Cult — da ideia ao lançamento: curso livre na HENIZA EDUCA, R$ 97 no Pix ou cartão em até 3x,
             com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz,
             mix/master, direitos e carreira. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • à venda no Pix
+            HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
           </p>
           <a
             href="https://educa.heniza.com/introducoes/musica-cult-da-ideia-ao-lancamento"
@@ -956,13 +956,13 @@ function CultCatalog({ color }: { color: string }) {
             Curso de teoria musical <span style={{ color }}>Cult</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Teoria Musical Cult — do som ao arranjo: curso livre, R$ 97 no Pix, separado
+            Teoria Musical Cult — do som ao arranjo: curso livre, R$ 97 no Pix ou cartão em até 3x, separado
             do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos,
             escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia
             brasileira aplicada ao Sonora. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • à venda no Pix
+            HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
           </p>
           <a
             href="https://educa.heniza.com/introducoes/teoria-musical-cult-do-som-ao-arranjo"
@@ -982,10 +982,10 @@ function CultCatalog({ color }: { color: string }) {
             Violão Cult — da madeira ao som
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Madeira, nylon ou aço, encordoamento, troca de cordas, afinação que escuta corda a corda, acordes sonoros e ritmos brasileiros. Prova final e certificado de conclusão.
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix ou cartão em até 3x. Madeira, nylon ou aço, encordoamento, troca de cordas, afinação que escuta corda a corda, acordes sonoros e ritmos brasileiros. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • à venda no Pix
+            HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
           </p>
           <a
             href="https://educa.heniza.com/introducoes/violao-cult-da-madeira-ao-som"
@@ -1005,10 +1005,10 @@ function CultCatalog({ color }: { color: string }) {
             Cavaquinho Cult — da madeira à roda
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Afinação D-G-B-D que escuta, palhetada que não para, levadas de samba e pagode e harmonia por função. Prova final e certificado de conclusão.
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix ou cartão em até 3x. Afinação D-G-B-D que escuta, palhetada que não para, levadas de samba e pagode e harmonia por função. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • à venda no Pix
+            HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
           </p>
           <a
             href="https://educa.heniza.com/introducoes/cavaquinho-cult-da-madeira-a-roda"
@@ -1028,10 +1028,10 @@ function CultCatalog({ color }: { color: string }) {
             Piano Cult — da madeira ao som
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Anatomia, acústico ou digital com critério, teclado tocável que confere, duas mãos sem travar e ritmos brasileiros. Prova final e certificado de conclusão.
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix ou cartão em até 3x. Anatomia, acústico ou digital com critério, teclado tocável que confere, duas mãos sem travar e ritmos brasileiros. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • à venda no Pix
+            HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
           </p>
           <a
             href="https://educa.heniza.com/introducoes/piano-cult-da-madeira-ao-som"
@@ -1051,10 +1051,10 @@ function CultCatalog({ color }: { color: string }) {
             Viola Caipira Cult — da madeira ao som
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            Curso livre na HENIZA EDUCA, R$ 127 no Pix. Todas as afinações num curso só com mapa vivo: cebolão, rio abaixo, boiadeira e afinação que escuta as dez cordas. Prova final e certificado de conclusão.
+            Curso livre na HENIZA EDUCA, R$ 127 no Pix ou cartão em até 3x. Todas as afinações num curso só com mapa vivo: cebolão, rio abaixo, boiadeira e afinação que escuta as dez cordas. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
-            HENIZA EDUCA • trilha Cult • à venda no Pix
+            HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
           </p>
           <a
             href="https://educa.heniza.com/introducoes/viola-caipira-cult-da-madeira-ao-som"
@@ -1069,7 +1069,10 @@ function CultCatalog({ color }: { color: string }) {
       </section>
 
       <section className="border-t border-tech-borda pt-6">
-        <h2 className="text-xl font-black text-white font-display">Músicas de Natanael Souza</h2>
+        <h2 className="text-xl font-black text-white font-display">Músicas de Tael Strong</h2>
+        <p className="mt-2 text-sm text-slate-300">
+          Tael Strong é o nome artístico de Natanael Souza. Crédito legal dos álbuns e livros nas plataformas: Natanael Souza.
+        </p>
         <p className="mt-2 text-sm text-slate-300">
           Álbuns no Spotify.{' '}
           <a
@@ -1118,7 +1121,7 @@ function CultCatalog({ color }: { color: string }) {
       </section>
 
       <section className="border-t border-tech-borda pt-6">
-        <h2 className="text-xl font-black text-white font-display">Livros de Natanael Souza</h2>
+        <h2 className="text-xl font-black text-white font-display">Livros de Tael Strong</h2>
         <div className="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
           {CULT_BOOKS.map((book) => (
             <a

@@ -185,9 +185,9 @@ const DICT: Record<string, [string, string]> = {
     'Plataforma de herramientas propias, con el ecosistema TrindIA y OficIA para diagnóstico, presupuesto y gestión del taller.',
   ],
   'Música, livros e Sonora': ['Music, books and Sonora', 'Música, libros y Sonora'],
-  'Frente cultural da HENIZA: obras de Natanael Souza e o Sonora, estúdio próprio de criação musical assistida por tecnologia.': [
-    'HENIZA’s cultural front: works by Natanael Souza and Sonora, our own studio for technology-assisted music creation.',
-    'Frente cultural de HENIZA: obras de Natanael Souza y Sonora, estudio propio de creación musical asistida por tecnología.',
+  'Frente cultural da HENIZA: obras de Tael Strong e o Sonora, estúdio próprio de criação musical assistida por tecnologia.': [
+    'HENIZA’s cultural front: works by Tael Strong and Sonora, our own studio for technology-assisted music creation.',
+    'Frente cultural de HENIZA: obras de Tael Strong y Sonora, estudio propio de creación musical asistida por tecnología.',
   ],
   'Expressão que transforma': ['Expression that transforms', 'Expresión que transforma'],
   'Artesanato e trabalhos autorais em estruturação, com técnica, presença e identidade própria. Catálogo ainda não lançado.': [
@@ -574,13 +574,17 @@ const DICT2: Record<string, [string, string]> = {
     'Cult Music Theory — from sound to arrangement: complete open course, separate from the practical Cult Music, at HENIZA EDUCA, with sound and notes, rhythm, intervals, scales, chords, cadences, melody, essential reading, ear training and Brazilian harmony applied to Sonora. Final exam and completion certificate.',
     'Teoría Musical Cult — del sonido al arreglo: curso libre completo y separado del Música Cult práctico, en HENIZA EDUCA, con sonido y notas, ritmo, intervalos, escalas, acordes, cadencias, melodía, lectura esencial, oído y armonía brasileña aplicada a Sonora. Examen final y certificado de finalización.',
   ],
-  'Músicas de Natanael Souza': ['Music by Natanael Souza', 'Músicas de Natanael Souza'],
+  'Músicas de Tael Strong': ['Music by Tael Strong', 'Músicas de Tael Strong'],
+  'Tael Strong é o nome artístico de Natanael Souza. Crédito legal dos álbuns e livros nas plataformas: Natanael Souza.': [
+    'Tael Strong is the stage name of Natanael Souza. Legal credit for the albums and books on the platforms: Natanael Souza.',
+    'Tael Strong es el nombre artístico de Natanael Souza. Crédito legal de los álbumes y libros en las plataformas: Natanael Souza.',
+  ],
   'Álbuns no Spotify.': ['Albums on Spotify.', 'Álbumes en Spotify.'],
   'Perfil do artista': ['Artist profile', 'Perfil del artista'],
   'Ouvir': ['Listen', 'Escuchar'],
-  'Livros de Natanael Souza': ['Books by Natanael Souza', 'Libros de Natanael Souza'],
+  'Livros de Tael Strong': ['Books by Tael Strong', 'Libros de Tael Strong'],
   'Livro • Amazon': ['Book • Amazon', 'Libro • Amazon'],
-  'Livro de Natanael Souza na Amazon': ['Book by Natanael Souza on Amazon', 'Libro de Natanael Souza en Amazon'],
+  'Livro de Tael Strong na Amazon': ['Book by Tael Strong on Amazon', 'Libro de Tael Strong en Amazon'],
   'Ver na Amazon': ['View on Amazon', 'Ver en Amazon'],
   'Álbum': ['Album', 'Álbum'],
 
