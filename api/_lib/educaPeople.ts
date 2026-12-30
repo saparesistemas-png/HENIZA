@@ -181,31 +181,8 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     return res.status(503).json({ ok: false, error: 'Área de professores indisponível agora. Tente de novo em instantes.' });
   }
 
-  // ---- Público: lista e página de cada professor publicado ----
-  if (req.method === 'GET') {
-    const slug = clean(req.query?.slug, 80).toLowerCase();
-    const titles = await courseTitleMap();
-    if (slug) {
-      const r = await query(
-        `SELECT * FROM heniza_educa_teachers
-          WHERE slug = $1 AND published = true AND active = true AND display_name <> ''`,
-        [slug]
-      );
-      const row = r?.rows[0] as TeacherRow | undefined;
-      if (!row) return res.status(404).json({ ok: false, error: 'Professor não encontrado.' });
-      return res.status(200).json({ ok: true, teacher: publicTeacher(row, titles) });
-    }
-    const r = await query(
-      `SELECT * FROM heniza_educa_teachers
-        WHERE published = true AND active = true AND display_name <> ''
-        ORDER BY display_name ASC`
-    );
-    const teachers = ((r?.rows || []) as TeacherRow[]).map((row) => publicTeacher(row, titles));
-    return res.status(200).json({ ok: true, teachers });
-  }
-
   if (req.method !== 'POST') {
-    res.setHeader('Allow', 'GET, POST');
+    res.setHeader('Allow', 'POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
   const body = parseBody(req);
@@ -313,9 +290,7 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     return res.status(200).json({
       ok: true,
       teacher: ownTeacher(saved),
-      message: published
-        ? 'Perfil salvo e publicado ✓ Ele já aparece na lista de professores da EDUCA.'
-        : 'Perfil salvo ✓ Ele ainda não aparece para o público — publique quando estiver pronto.',
+      message: 'Perfil salvo ✓',
     });
   }
 

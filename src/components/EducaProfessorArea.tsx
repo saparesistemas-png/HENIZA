@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, Camera, CheckCircle2, Eye, EyeOff, GraduationCap, LogOut, Save, UserPlus } from 'lucide-react';
+import { ArrowLeft, Camera, CheckCircle2, GraduationCap, LogOut, Save, UserPlus } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
 
 /**
@@ -126,7 +126,7 @@ export default function EducaProfessorArea() {
   }, [call]);
 
   useEffect(() => {
-    document.title = 'Área do professor · HENIZA EDUCA';
+    document.title = 'Portal do professor · HENIZA EDUCA';
     if (token) void loadMine(token);
     // Só na entrada da área.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -290,7 +290,7 @@ export default function EducaProfessorArea() {
         <section className="mt-4 text-center">
           <div className="flex justify-center"><DaughterLogo id="educa" size={52} /></div>
           <h1 className="mt-4 text-3xl font-black tracking-tight text-white font-display sm:text-4xl">
-            Área do <span className="text-[#FACC15]">professor</span>
+            Portal do <span className="text-[#FACC15]">professor</span>
           </h1>
           <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-slate-300">
             Seu perfil na EDUCA, escrito por você: foto, biografia, formações e
@@ -367,16 +367,9 @@ export default function EducaProfessorArea() {
             <section className="mt-8 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-black text-white">Meu perfil</h2>
-                <span className={`inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-[11px] font-black uppercase tracking-widest ${teacher.published ? 'bg-[#00FF66]/15 text-[#00FF66]' : 'bg-slate-500/20 text-slate-300'}`}>
-                  {teacher.published ? <Eye className="h-3.5 w-3.5" /> : <EyeOff className="h-3.5 w-3.5" />}
-                  {teacher.published ? 'Publicado' : 'Não publicado'}
-                </span>
               </div>
               <p className="mt-1 text-xs text-slate-400">
                 Login: {teacher.email}. Só você edita este perfil.
-                {teacher.published && teacher.slug && (
-                  <> Sua página: <a className="font-bold text-[#FACC15] underline" href={`/professores/${encodeURIComponent(teacher.slug)}`}>educa.heniza.com/professores/{teacher.slug}</a></>
-                )}
               </p>
 
               <div className="mt-5 flex items-center gap-4">
@@ -480,31 +473,13 @@ export default function EducaProfessorArea() {
                 </p>
               )}
 
-              <div className="mt-5 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                <button
-                  type="button" disabled={saving}
-                  onClick={() => void save(false)}
-                  className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl border border-[#FACC15]/60 px-5 py-3 text-sm font-black text-[#FACC15] disabled:opacity-60"
-                >
-                  <Save className="h-4 w-4" /> Salvar sem publicar
-                </button>
-                <button
-                  type="button" disabled={saving}
-                  onClick={() => void save(true)}
-                  className="inline-flex min-h-[52px] items-center justify-center gap-2 rounded-2xl bg-[#00FF66] px-5 py-3 text-sm font-black text-black transition hover:opacity-90 disabled:opacity-60"
-                >
-                  <Eye className="h-4 w-4" /> {teacher.published ? 'Salvar e manter publicado' : 'Salvar e publicar'}
-                </button>
-              </div>
-              {teacher.published && (
-                <button
-                  type="button" disabled={saving}
-                  onClick={() => void save(false)}
-                  className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-bold text-slate-400 underline disabled:opacity-60"
-                >
-                  <EyeOff className="h-4 w-4" /> Tirar do ar (salvar sem publicar)
-                </button>
-              )}
+              <button
+                type="button" disabled={saving}
+                onClick={() => void save(false)}
+                className="mt-5 inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#00FF66] px-5 py-3 text-sm font-black text-black transition hover:opacity-90 disabled:opacity-60"
+              >
+                <Save className="h-4 w-4" /> Salvar perfil
+              </button>
             </section>
 
             {platformAdmin && (
@@ -543,7 +518,7 @@ export default function EducaProfessorArea() {
                         <span className="min-w-0 text-sm">
                           <span className="block truncate font-black text-white">{t.name || '(perfil em branco)'}</span>
                           <span className="block truncate text-xs text-slate-400">
-                            {t.email} · {t.published ? 'publicado' : 'não publicado'} · {t.active ? 'ativo' : 'desativado'}
+                            {t.email} · {t.active ? 'ativo' : 'desativado'}
                           </span>
                         </span>
                         <button

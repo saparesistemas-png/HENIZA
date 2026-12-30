@@ -1,0 +1,371 @@
+import React, { useCallback, useEffect, useState } from 'react';
+import { ArrowLeft, GraduationCap, LogOut, ShieldCheck } from 'lucide-react';
+import { DaughterLogo } from './HenizaBrand';
+import { fetchEscola, type EscolaData } from '../services/platform';
+
+/**
+ * HENIZA EDUCA — Portal administrador (pedido do Tael, 2026-12-30).
+ * Só o login administrador entra. Reúne num lugar só: visitas,
+ * cadastrados, inscritos, matriculados, bolsas, professores,
+ * alunos e cursos. Tudo vem dos endpoints que já existiam.
+ */
+
+const AVA_TOKEN_KEY = 'universidade_ava_token';
+const AVA_TOKEN_EXP_KEY = 'universidade_ava_token_exp';
+const AVA_USER_KEY = 'universidade_ava_user';
+
+function getToken(): string | null {
+  try {
+    const t = localStorage.getItem(AVA_TOKEN_KEY);
+    const exp = Number(localStorage.getItem(AVA_TOKEN_EXP_KEY) || 0);
+    if (!t || !exp || Date.now() > exp) return null;
+    return t;
+  } catch {
+    return null;
+  }
+}
+
+const inputCls =
+  'w-full rounded-2xl border border-tech-borda bg-black/40 px-4 py-3 text-base text-white placeholder:text-slate-500 outline-none focus:border-[#FACC15]';
+const labelCls = 'block text-xs font-black uppercase tracking-widest text-slate-400';
+const cardCls = 'rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6';
+
+type Row = Record<string, unknown>;
+const s = (v: unknown) => String(v ?? '');
+
+export default function EducaAdministrador() {
+  const [token, setToken] = useState<string | null>(() => getToken());
+  const [data, setData] = useState<EscolaData | null>(null);
+  const [panel, setPanel] = useState<Row | null>(null);
+  const [teachers, setTeachers] = useState<Row[]>([]);
+  const [scholarships, setScholarships] = useState<Row[]>([]);
+  const [enrollments, setEnrollments] = useState<Row[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [loginBusy, setLoginBusy] = useState(false);
+  const [bolsaPercent, setBolsaPercent] = useState(100);
+  const [bolsaSeats, setBolsaSeats] = useState('1');
+  const [bolsaDays, setBolsaDays] = useState('7');
+  const [bolsaEmail, setBolsaEmail] = useState('');
+  const [bolsaMsg, setBolsaMsg] = useState('');
+  const [bolsaBusy, setBolsaBusy] = useState(false);
+
+  const load = useCallback(async (tok: string) => {
+    setLoading(true);
+    setError('');
+    const result = await fetchEscola('', tok);
+    if (!result.ok) {
+      setLoading(false);
+      if (/login|sessão|desativado|suspensa|vencido/i.test(result.error)) setToken(null);
+      setError(result.error);
+      return;
+    }
+    setData(result.data);
+    if (!result.data.student?.platformAdmin) {
+      setLoading(false);
+      return;
+    }
+    try {
+      const [panelRes, teachersRes, financeRes] = await Promise.all([
+        fetch('/api/course-intros?action=panel', { headers: { Authorization: `Bearer ${tok}` } }),
+        fetch('/api/educa-people', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({ action: 'admin-list' }),
+        }),
+        fetch('/api/educa-finance', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+          body: JSON.stringify({ action: 'queue' }),
+        }),
+      ]);
+      const panelJson = await panelRes.json().catch(() => null);
+      if (panelJson?.ok && panelJson.panel) setPanel(panelJson.panel as Row);
+      else setError(panelJson?.error || 'Não deu para carregar os números agora.');
+      const teachersJson = await teachersRes.json().catch(() => null);
+      if (Array.isArray(teachersJson?.teachers)) setTeachers(teachersJson.teachers as Row[]);
+      const financeJson = await financeRes.json().catch(() => null);
+      if (Array.isArray(financeJson?.scholarships)) setScholarships(financeJson.scholarships as Row[]);
+      if (Array.isArray(financeJson?.enrollments)) setEnrollments(financeJson.enrollments as Row[]);
+    } catch {
+      setError('Servidor indisponível agora. Confira a internet e tente de novo.');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    document.title = 'Portal administrador · HENIZA EDUCA';
+    if (token) void load(token);
+    // Só na entrada do portal.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const login = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (loginBusy) return;
+    setLoginBusy(true);
+    setError('');
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email: email.trim().toLowerCase(), password }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.ok || !json?.token) {
+        setError(json?.error || 'E-mail ou senha inválidos.');
+        return;
+      }
+      try {
+        localStorage.setItem(AVA_TOKEN_KEY, json.token);
+        localStorage.setItem(AVA_TOKEN_EXP_KEY, String(json.expiresAt || Date.now() + 12 * 3600 * 1000));
+        localStorage.setItem(AVA_USER_KEY, JSON.stringify(json.user || {}));
+      } catch { /* */ }
+      setPassword('');
+      setToken(json.token);
+      await load(json.token);
+    } catch {
+      setError('Servidor indisponível. Confira a internet e tente de novo.');
+    } finally {
+      setLoginBusy(false);
+    }
+  };
+
+  const logout = () => {
+    try {
+      localStorage.removeItem(AVA_TOKEN_KEY);
+      localStorage.removeItem(AVA_TOKEN_EXP_KEY);
+      localStorage.removeItem(AVA_USER_KEY);
+    } catch { /* */ }
+    setToken(null);
+    setData(null);
+    setPanel(null);
+  };
+
+  const createScholarship = async () => {
+    if (!token || bolsaBusy) return;
+    setBolsaBusy(true);
+    setBolsaMsg('Criando bolsa…');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          action: 'scholarship-create', percent: bolsaPercent,
+          seats: Number(bolsaSeats) || 1, validDays: Number(bolsaDays) || 7,
+          boundEmail: bolsaEmail.trim(), reason: '',
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      setBolsaMsg(json?.ok && json.code
+        ? `Bolsa criada ✓ Código: ${s(json.code)}${json.link ? ` · ${s(json.link)}` : ''}`
+        : (json?.message || json?.error || `Não consegui criar (erro ${res.status}).`));
+      if (json?.ok) await load(token);
+    } catch {
+      setBolsaMsg('Servidor indisponível agora. Nada foi criado neste toque.');
+    } finally {
+      setBolsaBusy(false);
+    }
+  };
+
+  const isAdmin = data?.student?.platformAdmin === true;
+  const visits = (panel?.visits || {}) as Row;
+  const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
+  const waitlist = Array.isArray(panel?.waitlist) ? (panel.waitlist as Row[]) : [];
+
+  return (
+    <main className="min-h-screen bg-tech-fundo px-4 py-8 text-white">
+      <div className="mx-auto w-full max-w-3xl">
+        <a href="/" className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-slate-300 hover:text-white">
+          <ArrowLeft className="h-4 w-4" /> Voltar à EDUCA
+        </a>
+        <div className="mt-4 flex items-center gap-3">
+          <DaughterLogo id="educa" size={52} />
+          <div>
+            <h1 className="text-2xl font-black">Portal administrador</h1>
+            <p className="text-sm text-slate-400">HENIZA EDUCA · todas as informações num lugar só</p>
+          </div>
+        </div>
+
+        {error && (
+          <p role="alert" className="mt-5 rounded-2xl border border-red-500/50 bg-red-950/60 p-4 text-sm font-semibold text-red-200">
+            {error}
+          </p>
+        )}
+
+        {!token ? (
+          <form onSubmit={login} className={`${cardCls} mt-6 space-y-4`}>
+            <p className="flex items-center gap-2 text-sm font-bold text-slate-200">
+              <ShieldCheck className="h-5 w-5 text-[#FACC15]" /> Só o login administrador entra aqui.
+            </p>
+            <div>
+              <label htmlFor="admin-email" className={labelCls}>E-mail</label>
+              <input id="admin-email" type="email" required autoComplete="email" value={email}
+                onChange={(e) => setEmail(e.target.value)} className={`${inputCls} mt-1.5`} placeholder="seu@email" />
+            </div>
+            <div>
+              <label htmlFor="admin-password" className={labelCls}>Senha</label>
+              <input id="admin-password" type="password" required autoComplete="current-password" value={password}
+                onChange={(e) => setPassword(e.target.value)} className={`${inputCls} mt-1.5`} placeholder="••••••••" />
+            </div>
+            <button type="submit" disabled={loginBusy}
+              className="inline-flex min-h-[52px] w-full items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-60">
+              {loginBusy ? 'Entrando…' : 'Entrar'}
+            </button>
+          </form>
+        ) : loading && !data ? (
+          <p className="mt-6 text-sm text-slate-300">Carregando…</p>
+        ) : data && !isAdmin ? (
+          <section className={`${cardCls} mt-6`}>
+            <p className="text-sm font-bold text-slate-200">
+              Este login não é o administrador. O Portal administrador é só para a HENIZA.
+            </p>
+            <button type="button" onClick={logout}
+              className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-slate-500/60 px-5 py-3 text-sm font-black text-white">
+              <LogOut className="h-4 w-4" /> Sair e entrar com outro login
+            </button>
+          </section>
+        ) : isAdmin ? (
+          <div className="mt-6 space-y-4">
+            <section className={cardCls}>
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <h2 className="text-base font-black">Visão geral</h2>
+                <button type="button" onClick={logout}
+                  className="inline-flex min-h-[44px] items-center gap-2 rounded-2xl border border-slate-500/60 px-4 py-2 text-sm font-black text-white">
+                  <LogOut className="h-4 w-4" /> Sair
+                </button>
+              </div>
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {[
+                  ['Visitas hoje', visits.today ?? 0],
+                  ['Visitas 7 dias', visits.last7 ?? 0],
+                  ['Visitas total', visits.total ?? 0],
+                  ['Pessoas cadastradas', panel?.people ?? 0],
+                  ['Inscritos (lista)', panel?.inscritosTotal ?? 0],
+                  ['Matriculados', panel?.matriculadosTotal ?? 0],
+                  ['Alunos ativos', data?.aggregate?.students ?? 0],
+                  ['Aulas concluídas', data?.aggregate?.lessonsCompleted ?? 0],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                    <p className="text-xl font-black">{String(value)}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{String(label)}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-3 text-xs text-slate-400">
+                Visita é contagem por dia e página, sem rastrear pessoa.
+              </p>
+            </section>
+
+            <section className={cardCls}>
+              <h2 className="text-base font-black">Cursos</h2>
+              <div className="mt-3 space-y-1.5">
+                {byCourse.length === 0 && <p className="text-sm text-slate-400">Nenhum curso com inscritos ainda.</p>}
+                {byCourse.map((c) => (
+                  <div key={s(c.courseId)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="min-w-0 flex-1 font-bold">{s(c.title)}</span>
+                    <span className="text-xs font-bold text-slate-300">inscritos {s(c.inscritos)} · matriculados {s(c.matriculados)}</span>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            <section className={cardCls}>
+              <h2 className="text-base font-black">Alunos</h2>
+              <p className="mt-1 text-sm text-slate-300">
+                Alunos ativos: <strong className="text-white">{data?.aggregate?.students ?? 0}</strong>
+                {' '}· aguardando conferência de pagamento: <strong className="text-white">{enrollments.length}</strong>
+              </p>
+              <p className="mt-4 text-sm font-black">Cadastrados nas introduções gratuitas</p>
+              {waitlist.length === 0 && <p className="mt-1 text-sm text-slate-400">Ninguém cadastrado ainda.</p>}
+              <div className="mt-2 space-y-1.5">
+                {waitlist.slice(0, 50).map((w, i) => (
+                  <div key={`${s(w.email)}-${s(w.courseId)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{s(w.email)}</span>
+                    <span className="block text-xs text-slate-400">
+                      {s(w.courseTitle)}{w.createdAt ? ` · ${new Date(s(w.createdAt)).toLocaleDateString('pt-BR')}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+              {waitlist.length > 50 && <p className="mt-1 text-xs text-slate-400">Mostrando os 50 mais recentes.</p>}
+            </section>
+
+            <section className={cardCls}>
+              <h2 className="flex items-center gap-2 text-base font-black">
+                <GraduationCap className="h-5 w-5 text-[#FACC15]" /> Professores
+              </h2>
+              {teachers.length === 0 && <p className="mt-2 text-sm text-slate-400">Nenhum professor ainda.</p>}
+              <div className="mt-3 space-y-1.5">
+                {teachers.map((t) => (
+                  <div key={s(t.email)} className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="min-w-0 flex-1">
+                      <span className="font-bold">{s(t.name) || s(t.email)}</span>
+                      <span className="block text-xs text-slate-400">{s(t.email)}{t.area ? ` · ${s(t.area)}` : ''}</span>
+                    </span>
+                    <span className="text-xs font-bold text-slate-300">{t.active === false ? 'desativado' : 'ativo'}</span>
+                  </div>
+                ))}
+              </div>
+              <a href="/professor"
+                className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-[#FACC15]/60 px-5 py-3 text-sm font-black text-[#FACC15]">
+                Abrir o Portal do professor (perfil e convites)
+              </a>
+            </section>
+
+            <section className={cardCls}>
+              <h2 className="text-base font-black">Bolsas de estudo</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Arraste a barra: 100% é bolsa integral (entra sem pagar). Só você cria bolsa — nenhum agente concede sozinho.
+              </p>
+              <p className="mt-3 text-sm font-black">Bolsa de {bolsaPercent}%</p>
+              <input type="range" min={0} max={100} step={1} value={bolsaPercent}
+                onChange={(e) => setBolsaPercent(Number(e.target.value))}
+                aria-label="Porcentagem da bolsa" className="mt-2 w-full accent-[#00FF66]" />
+              <div className="mt-3 grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="bolsa-vagas" className={labelCls}>Vagas</label>
+                  <input id="bolsa-vagas" type="number" min={1} max={100} value={bolsaSeats}
+                    onChange={(e) => setBolsaSeats(e.target.value)} className={`${inputCls} mt-1.5`} />
+                </div>
+                <div>
+                  <label htmlFor="bolsa-dias" className={labelCls}>Validade (dias)</label>
+                  <input id="bolsa-dias" type="number" min={1} max={365} value={bolsaDays}
+                    onChange={(e) => setBolsaDays(e.target.value)} className={`${inputCls} mt-1.5`} />
+                </div>
+              </div>
+              <div className="mt-3">
+                <label htmlFor="bolsa-email" className={labelCls}>E-mail amarrado (opcional)</label>
+                <input id="bolsa-email" type="email" value={bolsaEmail}
+                  onChange={(e) => setBolsaEmail(e.target.value)} className={`${inputCls} mt-1.5`} placeholder="aluno@email" />
+              </div>
+              <button type="button" disabled={bolsaBusy || bolsaPercent < 1} onClick={() => void createScholarship()}
+                className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-60">
+                {bolsaBusy ? 'Criando…' : 'Criar bolsa'}
+              </button>
+              {bolsaMsg && <p role="status" className="mt-3 break-all text-sm font-bold text-[#FACC15]">{bolsaMsg}</p>}
+              {scholarships.length > 0 && (
+                <>
+                  <p className="mt-5 text-xs font-black uppercase tracking-wide text-slate-400">Bolsas criadas</p>
+                  <div className="mt-2 space-y-1.5">
+                    {scholarships.map((x, i) => (
+                      <div key={s(x.id) || i} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                        <span className="font-bold">{s(x.percent)}% · {s(x.seatsUsed ?? x.used ?? 0)}/{s(x.seats)} vagas</span>
+                        <span className="block text-xs text-slate-400">
+                          {x.boundEmail ? `${s(x.boundEmail)} · ` : ''}{x.expiresAt ? `vale até ${new Date(s(x.expiresAt)).toLocaleDateString('pt-BR')}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+            </section>
+          </div>
+        ) : null}
+      </div>
+    </main>
+  );
+}

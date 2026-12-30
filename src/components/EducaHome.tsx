@@ -105,18 +105,6 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             >
               Portal do aluno
             </a>
-            <a
-              href="/professores"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-slate-500/60 px-5 py-3 text-sm font-black uppercase tracking-wider text-white transition hover:bg-white/10"
-            >
-              Professores
-            </a>
-            <a
-              href="/professor"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-slate-500/60 px-5 py-3 text-sm font-black uppercase tracking-wider text-white transition hover:bg-white/10"
-            >
-              Área do professor
-            </a>
           </div>
           <p className="mt-2 text-xs text-slate-500">
             Introduções gratuitas sem login. Quem já é da rede entra com o mesmo login HENIZA.
