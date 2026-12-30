@@ -904,11 +904,9 @@ function CultCatalog({ color }: { color: string }) {
             Sonora <span style={{ color }}>AI Studio</span>
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
-            O estúdio de música da HENIZA Cult, <strong>em desenvolvimento</strong>:
-            música completa com IA em português — letra automática, arranjo humanizado
-            por gênero e produção profissional HENIZA, com 3 músicas completas grátis
-            por mês para testar. Ainda não é produto acabado nem está à venda. É aqui
-            dentro da Cult que o Sonora vive.
+            O estúdio de música da HENIZA Cult está <strong>em desenvolvimento</strong> e
+            ainda não está aberto ao público: não gera música por enquanto, não está
+            à venda e não tem lista de espera. É aqui dentro da Cult que o Sonora vive.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
             Produto HENIZA Cult • em desenvolvimento
@@ -920,7 +918,7 @@ function CultCatalog({ color }: { color: string }) {
             className="mt-4 inline-block rounded-full px-5 py-2.5 text-sm font-black text-black"
             style={{ backgroundColor: color }}
           >
-            Abrir o Sonora — sonora.heniza.com
+            Sonora — em desenvolvimento
           </a>
         </div>
         <div
@@ -932,7 +930,7 @@ function CultCatalog({ color }: { color: string }) {
           </p>
           <p className="mt-1.5 text-sm text-slate-300 leading-relaxed">
             Música Cult — da ideia ao lançamento: curso livre na HENIZA EDUCA, R$ 97 no Pix ou cartão em até 3x,
-            com ouvido, harmonia, letra, arranjo humanizado, produção no Sonora, voz,
+            com ouvido, harmonia, letra, arranjo humanizado, produção musical, voz,
             mix/master, direitos e carreira. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
@@ -959,7 +957,7 @@ function CultCatalog({ color }: { color: string }) {
             Teoria Musical Cult — do som ao arranjo: curso livre, R$ 97 no Pix ou cartão em até 3x, separado
             do Música Cult prático, na HENIZA EDUCA, com som e notas, ritmo, intervalos,
             escalas, acordes, cadências, melodia, leitura essencial, ouvido e harmonia
-            brasileira aplicada ao Sonora. Prova final e certificado de conclusão.
+            brasileira aplicada ao arranjo. Prova final e certificado de conclusão.
           </p>
           <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>
             HENIZA EDUCA • trilha Cult • à venda no Pix ou cartão
