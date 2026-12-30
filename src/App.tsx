@@ -21,6 +21,22 @@ import {
   Smartphone
 } from 'lucide-react';
 
+
+// Pedaço preguiçoso que falha uma vez (sinal oscilando no celular)
+// tenta de novo antes de cair na tela de erro.
+function lazyRetry<T extends React.ComponentType<any>>(
+  loader: () => Promise<{ default: T }>,
+) {
+  return React.lazy(async () => {
+    try {
+      return await loader();
+    } catch {
+      await new Promise((r) => setTimeout(r, 800));
+      return loader();
+    }
+  });
+}
+
 const OficIAWorkspace = React.lazy(() => import('./components/OficIAWorkspace'));
 import OficIAAssistant from './components/OficIAAssistant';
 import { EquipeScreen, FinanceiroScreen, GestaoScreen, ReceptionScreen } from './components/SectorScreens';
@@ -32,12 +48,12 @@ import HenizaInstrucoes from './components/HenizaInstrucoes';
 import HenizaAuthModal, { AuthUser } from './components/HenizaAuthModal';
 import AdminAccessModal from './components/AdminAccessModal';
 import InstallMobileModal from './components/InstallMobileModal';
-const EscolaAVA = React.lazy(() => import('./components/EscolaAVA'));
-const EducaHome = React.lazy(() => import('./components/EducaHome'));
-const EducaFreeIntros = React.lazy(() => import('./components/EducaFreeIntros'));
-const EducaTurmaFundadora = React.lazy(() => import('./components/EducaTurmaFundadora'));
-const EducaCursoMecanico = React.lazy(() => import('./components/EducaCursoMecanico'));
-const EducaCursos = React.lazy(() => import('./components/EducaCursos'));
+const EscolaAVA = lazyRetry(() => import('./components/EscolaAVA'));
+const EducaHome = lazyRetry(() => import('./components/EducaHome'));
+const EducaFreeIntros = lazyRetry(() => import('./components/EducaFreeIntros'));
+const EducaTurmaFundadora = lazyRetry(() => import('./components/EducaTurmaFundadora'));
+const EducaCursoMecanico = lazyRetry(() => import('./components/EducaCursoMecanico'));
+const EducaCursos = lazyRetry(() => import('./components/EducaCursos'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';

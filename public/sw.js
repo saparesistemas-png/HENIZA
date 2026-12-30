@@ -1,37 +1,44 @@
-/* HENIZA OficIA - service worker PWA */
-const CACHE = 'heniza-v3';
-const PRECACHE = ['/', '/index.html', '/manifest.json?v=3', '/favicon-32.png?v=3', '/icon-192.png?v=3', '/icon-512.png?v=3', '/icon-maskable-512.png?v=3', '/apple-touch-icon.png?v=3'];
+/* HENIZA - service worker PWA v4
+   Página (HTML) sempre da rede primeiro: cache-first prendia o
+   aparelho numa versão velha pedindo pedaços que já não existem,
+   e recarregar devolvia a mesma tela de erro. Só os arquivos com
+   nome versionado (/assets/) ficam em cache. */
+const CACHE = 'heniza-v4';
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(
-    caches.open(CACHE).then((cache) => cache.addAll(PRECACHE)).then(() => self.skipWaiting())
-  );
+  event.waitUntil(self.skipWaiting());
 });
 
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((keys) =>
-      Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))
-    ).then(() => self.clients.claim())
+    caches.keys()
+      .then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k))))
+      .then(() => self.clients.claim())
   );
 });
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   if (request.method !== 'GET') return;
-  if (request.url.includes('/api/')) return;
+  const url = new URL(request.url);
+  if (url.origin !== self.location.origin) return;
+  if (url.pathname.startsWith('/api/')) return;
+  const isAsset = url.pathname.startsWith('/assets/');
+  if (!isAsset) {
+    // Navegação e HTML: rede primeiro, cache só sem sinal.
+    event.respondWith(fetch(request).catch(() => caches.match(request)));
+    return;
+  }
   event.respondWith(
     caches.match(request).then((cached) => {
-      const network = fetch(request)
-        .then((response) => {
-          if (response && response.status === 200 && response.type === 'basic') {
-            const clone = response.clone();
-            caches.open(CACHE).then((cache) => cache.put(request, clone));
-          }
-          return response;
-        })
-        .catch(() => cached);
-      return cached || network;
+      if (cached) return cached;
+      return fetch(request).then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE).then((cache) => cache.put(request, clone)).catch(() => {});
+        }
+        return response;
+      });
     })
   );
 });

@@ -21,3 +21,13 @@ async function boot() {
 }
 
 void boot();
+
+// Mantém o service worker atualizado: sem registro novo, um worker
+// antigo continua servindo a versão velha do cache no aparelho.
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js')
+      .then((reg) => reg.update())
+      .catch(() => { /* PWA é apoio; falha não trava a página */ });
+  });
+}
