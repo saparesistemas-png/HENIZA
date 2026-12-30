@@ -11,40 +11,8 @@
   },
   "rewrites": [
     {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "confere.heniza.com"
-        }
-      ],
-      "destination": "/confere.html"
-    },
-    {
-      "source": "/confere",
-      "destination": "/confere.html"
-    },
-    {
-      "source": "/confere/",
-      "destination": "/confere.html"
-    },
-    {
-      "source": "/(.*)",
-      "has": [
-        {
-          "type": "host",
-          "value": "confia.heniza.com"
-        }
-      ],
-      "destination": "/confere.html"
-    },
-    {
-      "source": "/confia",
-      "destination": "/confere.html"
-    },
-    {
-      "source": "/confia/",
-      "destination": "/confere.html"
+      "source": "/assets/:file.js",
+      "destination": "/chunk-recover.js"
     },
     {
       "source": "/og.png",
@@ -402,28 +370,6 @@
     }
   ],
   "redirects": [
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "confere.heniza.com"
-        }
-      ],
-      "destination": "/confere.html",
-      "permanent": false
-    },
-    {
-      "source": "/",
-      "has": [
-        {
-          "type": "host",
-          "value": "confia.heniza.com"
-        }
-      ],
-      "destination": "/confere.html",
-      "permanent": false
-    },
     {
       "source": "/:path((?!api/).*)",
       "has": [
