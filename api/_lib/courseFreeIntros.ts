@@ -359,7 +359,7 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
  * Matriculado = acesso liberado (matrícula aprovada/bolsa).
  */
 
-const VISIT_BUCKETS = ['educa-home', 'introducoes', 'turma-fundadora', 'utilidade-publica', 'holding', 'outro'] as const;
+const VISIT_BUCKETS = ['educa-home', 'introducoes', 'turma-fundadora', 'cursos', 'professores', 'utilidade-publica', 'holding', 'outro'] as const;
 
 declare global {
   // eslint-disable-next-line no-var

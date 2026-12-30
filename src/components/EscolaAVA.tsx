@@ -660,7 +660,9 @@ export default function EscolaAVA() {
   const [practice, setPractice] = useState<EscolaPracticeItem[]>([]);
   const [aggregate, setAggregate] = useState<{ students: number; lessonsCompleted: number;
     exams?: { attempts: number; passed: number; avgScore: number; finalsPassed: number } } | undefined>(undefined);
-  const [openCourse, setOpenCourse] = useState('');
+  const [openCourse, setOpenCourse] = useState(
+    () => new URLSearchParams(window.location.search).get('curso') || ''
+  );
   const [cargoTrack, setCargoTrack] = useState<CargoTrack>(() => loadCargoTrack());
   const [openLesson, setOpenLesson] = useState('');
   const verifyCode = new URLSearchParams(window.location.search).get('certificado') || '';

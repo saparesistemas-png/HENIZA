@@ -55,6 +55,9 @@ const EducaTurmaFundadora = lazyRetry(() => import('./components/EducaTurmaFunda
 const EducaCursoMecanico = lazyRetry(() => import('./components/EducaCursoMecanico'));
 const EducaCursos = lazyRetry(() => import('./components/EducaCursos'));
 const EducaInfantil = lazyRetry(() => import('./components/EducaInfantil'));
+const EducaProfessores = lazyRetry(() => import('./components/EducaProfessores'));
+const EducaProfessorArea = lazyRetry(() => import('./components/EducaProfessorArea'));
+const EducaAluno = lazyRetry(() => import('./components/EducaAluno'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
@@ -103,6 +106,7 @@ export default function App() {
       : path.startsWith('/utilidade-publica') ? 'utilidade-publica'
       : host.startsWith('educa.') && path.startsWith('/introducoes') ? 'introducoes'
       : host.startsWith('educa.') && path.startsWith('/turma-fundadora') ? 'turma-fundadora'
+      : host.startsWith('educa.') && path.startsWith('/professores') ? 'professores'
       : host.startsWith('educa.') && path.startsWith('/cursos') ? 'cursos'
       : host.startsWith('educa.') ? 'educa-home'
       : host === 'www.heniza.com' || host === 'heniza.com' ? 'holding'
@@ -173,6 +177,34 @@ export default function App() {
           <AppErrorBoundary>
             <Suspense fallback={<LoadingFallback />}>
               <EducaInfantil />
+            </Suspense>
+          </AppErrorBoundary>
+        );
+      }
+      const professorMatch = window.location.pathname.toLowerCase().match(/^\/professores(?:\/([^/]+))?\/?$/);
+      if (professorMatch) {
+        return (
+          <AppErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <EducaProfessores slug={professorMatch[1] ? decodeURIComponent(professorMatch[1]) : undefined} />
+            </Suspense>
+          </AppErrorBoundary>
+        );
+      }
+      if (/^\/professor\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <AppErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <EducaProfessorArea />
+            </Suspense>
+          </AppErrorBoundary>
+        );
+      }
+      if (/^\/aluno\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <AppErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <EducaAluno />
             </Suspense>
           </AppErrorBoundary>
         );

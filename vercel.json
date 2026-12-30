@@ -67,6 +67,10 @@
       "destination": "/api/misc?r=educa-finance"
     },
     {
+      "source": "/api/educa-people",
+      "destination": "/api/misc?r=educa-people"
+    },
+    {
       "source": "/api/escola",
       "destination": "/api/misc?r=escola"
     },
@@ -230,6 +234,38 @@
     },
     {
       "source": "/infantil/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/professores",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/professores/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/professores/:slug",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/professores/:slug/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/professor",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/professor/",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/aluno",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/aluno/",
       "destination": "/index.html"
     },
     {
