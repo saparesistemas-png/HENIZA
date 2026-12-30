@@ -21,6 +21,8 @@ export type TokenPayload = {
   platformAdmin?: boolean;
   /** Aluno externo EDUCA (curso OficIA): só entra no AVA, no curso comprado. */
   educaStudent?: boolean;
+  /** Professor EDUCA convidado: só edita o próprio perfil de professor. */
+  educaTeacher?: boolean;
   /** Versão da sessão do usuário: trocar setor/senha/desativar sobe a
    *  versão no cadastro e o token antigo cai na guarda de sessão. */
   sv?: number;
@@ -64,6 +66,7 @@ export function signToken(
     workshopName?: string;
     platformAdmin?: boolean;
     educaStudent?: boolean;
+    educaTeacher?: boolean;
     sessionVersion?: number;
   },
   ttlSec = 60 * 60 * 12
@@ -81,6 +84,7 @@ export function signToken(
     workshopName: user.workshopName || user.workshop,
     platformAdmin: user.platformAdmin === true,
     educaStudent: user.educaStudent === true,
+    educaTeacher: user.educaTeacher === true,
     sv: user.sessionVersion || 1,
     iat: now,
     exp: now + ttlSec,

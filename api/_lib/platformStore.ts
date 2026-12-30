@@ -897,7 +897,7 @@ async function shopUserRecord(email: string): Promise<Record<string, unknown> | 
 export async function requireWorkshopSession(
   req: { headers?: Record<string, unknown> },
   res: Responder,
-  opts: { allowSuspended?: boolean; allowEducaStudent?: boolean } = {}
+  opts: { allowSuspended?: boolean; allowEducaStudent?: boolean; allowEducaTeacher?: boolean } = {}
 ): Promise<SessionContext | null> {
   const payload = authFromRequest(req);
   if (!payload) {
@@ -929,6 +929,35 @@ export async function requireWorkshopSession(
       educaCourseIds: courseIds,
       workshop: {
         id: 'educa-alunos', name: 'HENIZA EDUCA', status: 'ativa',
+        contributeAnonymous: false, createdAt: '', updatedAt: '',
+      } as Workshop,
+    };
+  }
+
+  // Professor EDUCA convidado: token próprio, só na área do
+  // professor e só enquanto o perfil estiver ativo no servidor.
+  if (payload.educaTeacher === true) {
+    if (!opts.allowEducaTeacher) {
+      res.status(403).json({ ok: false, error: 'Acesso de professor EDUCA é só na área do professor.' });
+      return null;
+    }
+    const r = isPostgresEnabled()
+      ? await query(
+          `SELECT email FROM heniza_educa_teachers WHERE email = $1 AND active = true`,
+          [payload.email.trim().toLowerCase()]
+        ).catch(() => null)
+      : null;
+    if (!r?.rows.length) {
+      res.status(403).json({ ok: false, error: 'Perfil de professor não encontrado ou desativado. Fale com contato@heniza.com.' });
+      return null;
+    }
+    return {
+      ...payload,
+      workshopId: 'educa-professores',
+      workshopName: 'HENIZA EDUCA',
+      platformAdmin: false,
+      workshop: {
+        id: 'educa-professores', name: 'HENIZA EDUCA', status: 'ativa',
         contributeAnonymous: false, createdAt: '', updatedAt: '',
       } as Workshop,
     };

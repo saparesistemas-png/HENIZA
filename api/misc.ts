@@ -55,6 +55,7 @@ import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { courseFreeIntrosHandler, educaPanelHandler, recordEducaVisit } from './_lib/courseFreeIntros.js';
 import { educaFinanceHandler } from './_lib/educaFinanceAgent.js';
+import { educaPeopleHandler } from './_lib/educaPeople.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
 import { ASSISTANT_OUT_OF_SCOPE, ASSISTANT_SECTORS, assistantKbSummary, findAssistantAnswer, looksLikeSystemQuestion } from './_lib/assistantKb.js';
@@ -1070,6 +1071,10 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
 
   if (r === 'escola') {
     return escolaHandler(req, res);
+  }
+
+  if (r === 'educa-people') {
+    return educaPeopleHandler(req, res);
   }
 
   if (r === 'ocr') {
