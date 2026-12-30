@@ -17,7 +17,7 @@ const TRAILS = [
     color: '#00FF66',
     ready: true,
     badge: 'OficIA e IA Tech à venda',
-    text: 'OficIA em três opções — técnica R$ 97, gestão sem técnica R$ 97, completa R$ 179 promocional — e a escada IA Tech, com introdução gratuita aberta.',
+    text: 'OficIA em três opções — técnica R$ 97, gestão sem técnica R$ 97, completa R$ 179 promocional — e a escada IA Tech R$ 67/97/127 no Pix ou cartão em até 3x, com introdução gratuita aberta.',
   },
   {
     door: 'Cult · Música, Teoria e instrumentos',
@@ -28,7 +28,7 @@ const TRAILS = [
   },
   {
     door: 'Art · Pintura, Fotografia, Bordado e Crochê',
-    badge: 'à venda no Pix',
+    badge: 'à venda no Pix e cartão',
     color: '#FB923C',
     ready: true,
     text: 'Pintura, fotografia, bordado e crochê: técnica, acabamento, precificação e venda.',
