@@ -111,7 +111,7 @@ function ownTeacher(row: TeacherRow) {
 
 async function courseTitleMap(): Promise<Map<string, string>> {
   const courses = await listCourses(false).catch(() => []);
-  return new Map(courses.map((c) => [c.id, c.title]));
+  return new Map<string, string>(courses.map((c): [string, string] => [c.id, c.title]));
 }
 
 async function teacherByEmail(email: string): Promise<TeacherRow | null> {
