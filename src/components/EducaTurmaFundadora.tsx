@@ -135,9 +135,18 @@ export default function EducaTurmaFundadora() {
     const cartao = params.get('cartao');
     if (cartao) setCardReturn(cartao);
     const fromLink = params.get('bolsa');
-    if (fromLink) setBolsaCode(fromLink.toUpperCase());
     const op = params.get('opcao');
+    const opId: OpcaoId = (op === 'tecnica' || op === 'gestao' || op === 'completa') ? op : 'completa';
     if (op === 'tecnica' || op === 'gestao' || op === 'completa') setOpcaoId(op);
+    if (fromLink) {
+      // Link de bolsa aplica sozinho ao abrir (2026-12-30): só preencher
+      // o campo fazia a página seguir pedindo pagamento até tocar em
+      // "Aplicar" — foi o que aconteceu com a Berenice.
+      const code = fromLink.toUpperCase();
+      setBolsaCode(code);
+      const productId = (OPCOES.find((o) => o.id === opId) || OPCOES[2]).productId;
+      void checkBolsa(code, productId, '');
+    }
     fetch('/api/educa-finance', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ action: 'card-config' }),
@@ -163,7 +172,7 @@ export default function EducaTurmaFundadora() {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ action: 'card-checkout', productId: opcao.productId, name: buyerName.trim(),
           email: buyerEmail.trim().toLowerCase(), installments,
-          scholarshipCode: bolsa ? bolsaCode.trim() : '' }),
+          scholarshipCode: bolsaCode.trim() }),
       });
       const json = await res.json().catch(() => null);
       if (json?.ok && json.invoiceUrl) {
@@ -177,14 +186,14 @@ export default function EducaTurmaFundadora() {
     } finally { setCardBusy(false); }
   }
 
-  async function applyBolsa() {
-    if (!bolsaCode.trim() || bolsaBusy) return;
-    setBolsaBusy(true); setBolsaMsg('');
+  async function checkBolsa(code: string, productId: string, email: string) {
+    if (!code.trim()) return;
+    setBolsaBusy(true); setBolsaMsg('Conferindo sua bolsa…');
     try {
       const res = await fetch('/api/educa-finance', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ action: 'scholarship-check', productId: opcao.productId,
-          code: bolsaCode.trim(), email: buyerEmail.trim().toLowerCase() }),
+        body: JSON.stringify({ action: 'scholarship-check', productId,
+          code: code.trim(), email: email.trim().toLowerCase() }),
       });
       const json = await res.json().catch(() => null);
       if (json?.ok) {
@@ -197,6 +206,11 @@ export default function EducaTurmaFundadora() {
     } catch {
       setBolsaMsg('Não consegui conferir o código agora. Confira a internet e tente de novo.');
     } finally { setBolsaBusy(false); }
+  }
+
+  async function applyBolsa() {
+    if (!bolsaCode.trim() || bolsaBusy) return;
+    await checkBolsa(bolsaCode, opcao.productId, buyerEmail);
   }
 
   async function submitReceipt(e: React.FormEvent) {
@@ -239,7 +253,7 @@ export default function EducaTurmaFundadora() {
           email: buyerEmail.trim().toLowerCase(),
           mimeType: receipt.type || 'image/jpeg',
           imageBase64: dataUrl.split(',')[1] || '',
-          scholarshipCode: bolsa ? bolsaCode.trim() : '',
+          scholarshipCode: bolsaCode.trim(),
         }),
       });
       const json = (await res.json().catch(() => null)) as ReceiptResult | null;
@@ -339,7 +353,7 @@ export default function EducaTurmaFundadora() {
           <div className="mx-auto mt-6 grid max-w-3xl gap-3 text-left sm:grid-cols-3" role="radiogroup" aria-label="Escolha sua opção do OficIA">
             {OPCOES.map((o) => (
               <button key={o.id} type="button" role="radio" aria-checked={opcaoId === o.id}
-                onClick={() => { setOpcaoId(o.id); setBolsa(null); setBolsaMsg(''); setResult(null); }}
+                onClick={() => { setOpcaoId(o.id); setResult(null); if (bolsaCode.trim()) void checkBolsa(bolsaCode, o.productId, buyerEmail); else { setBolsa(null); setBolsaMsg(''); } }}
                 className={`min-h-[52px] rounded-3xl border p-4 text-left transition ${opcaoId === o.id
                   ? 'border-[#FACC15] bg-[#FACC15]/10' : 'border-white/15 bg-tech-cartao/80 hover:border-[#FACC15]/50'}`}>
                 <span className="block text-sm font-black leading-snug text-white">{o.nome}</span>
@@ -360,7 +374,7 @@ export default function EducaTurmaFundadora() {
           </div>
           <div className="mx-auto mt-4 max-w-md rounded-3xl border border-[#FACC15]/40 bg-[#FACC15]/5 p-5">
             <p className="text-4xl font-black text-white font-display">
-              R$ {opcao.preco} <span className="text-base font-bold text-slate-300">{cardEnabled ? 'no Pix ou no cartão' : 'no Pix'}</span>
+              {bolsa ? finalLabel : `R$ ${opcao.preco}`} <span className="text-base font-bold text-slate-300">{integral ? 'com bolsa integral — sem pagamento' : bolsa ? 'com a bolsa aplicada' : cardEnabled ? 'no Pix ou no cartão' : 'no Pix'}</span>
             </p>
             <p className="mt-1 text-sm text-slate-300">
               {opcao.nome} · pagamento único · 12 meses de acesso · garantia de 7 dias
