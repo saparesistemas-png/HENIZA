@@ -75,6 +75,7 @@ export function LoadingFallback({ label = 'Carregando…' }: { label?: string })
 
 interface AppErrorBoundaryState {
   failed: boolean;
+  message: string;
 }
 
 export class AppErrorBoundary extends React.Component<
@@ -82,14 +83,26 @@ export class AppErrorBoundary extends React.Component<
   AppErrorBoundaryState
 > {
   declare props: { children: React.ReactNode };
-  state: AppErrorBoundaryState = { failed: false };
+  state: AppErrorBoundaryState = { failed: false, message: '' };
 
-  static getDerivedStateFromError(): AppErrorBoundaryState {
-    return { failed: true };
+  static getDerivedStateFromError(error: unknown): AppErrorBoundaryState {
+    const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    return { failed: true, message: message.slice(0, 300) };
   }
 
   componentDidCatch(error: unknown) {
     console.error('[HENIZA] falha ao carregar a tela', error);
+    // Erro exato no log do servidor: sem isso, tela genérica no
+    // celular vira adivinhação. Só mensagem e caminho, sem dado pessoal.
+    try {
+      const message = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+      void fetch('/api/course-intros?action=client-error', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ message: message.slice(0, 500), path: window.location.pathname }),
+        keepalive: true,
+      }).catch(() => { /* relatório é apoio */ });
+    } catch { /* idem */ }
     if (isStaleChunkError(error)) reloadOnceForStaleChunk();
   }
 
@@ -113,6 +126,11 @@ export class AppErrorBoundary extends React.Component<
         >
           <RotateCw className="h-4 w-4" aria-hidden="true" /> Recarregar
         </button>
+        {this.state.message && (
+          <p className="max-w-md break-words text-[11px] leading-relaxed text-slate-500">
+            Detalhe técnico: {this.state.message}
+          </p>
+        )}
         <a href="/" className="text-xs font-bold text-slate-400 underline hover:text-white">
           Voltar ao início
         </a>

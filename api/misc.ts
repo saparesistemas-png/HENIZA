@@ -1025,6 +1025,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // painel (cadastrados/inscritos/matriculados/visitas) só com
     // sessão platformAdmin, igual ao agente financeiro.
     const panelAction = String(req.query?.action || '');
+    if (panelAction === 'client-error') {
+      // Erro exato da tela no aparelho (sem dado pessoal): fica no
+      // log da função para diagnóstico, em vez de tela genérica.
+      const body = parseBody(req);
+      console.error('[HENIZA client-error]',
+        String(body.message || '').slice(0, 500),
+        '| path:', String(body.path || '').slice(0, 200),
+        '| ua:', String(req.headers['user-agent'] || '').slice(0, 200));
+      return res.status(200).json({ ok: true });
+    }
     if (panelAction === 'visit') return recordEducaVisit(req, res);
     if (panelAction === 'panel') {
       const session = await requireWorkshopSession(req, res);

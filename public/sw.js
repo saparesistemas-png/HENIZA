@@ -1,9 +1,9 @@
-/* HENIZA - service worker PWA v4
+/* HENIZA - service worker PWA v5
    Página (HTML) sempre da rede primeiro: cache-first prendia o
    aparelho numa versão velha pedindo pedaços que já não existem,
    e recarregar devolvia a mesma tela de erro. Só os arquivos com
    nome versionado (/assets/) ficam em cache. */
-const CACHE = 'heniza-v4';
+const CACHE = 'heniza-v5';
 
 self.addEventListener('install', (event) => {
   event.waitUntil(self.skipWaiting());

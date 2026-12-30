@@ -26,7 +26,7 @@ void boot();
 // antigo continua servindo a versão velha do cache no aparelho.
 if ('serviceWorker' in navigator) {
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register('/sw.js')
+    navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' })
       .then((reg) => reg.update())
       .catch(() => { /* PWA é apoio; falha não trava a página */ });
   });

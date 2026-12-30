@@ -578,6 +578,40 @@ function normalizeTracks(raw: unknown): EscolaTrack[] | undefined {
 }
 
 /**
+ * Curso vindo do servidor com campo faltando não pode derrubar a
+ * tela inteira do AVA: módulos/lições/corpo/checklist sempre listas.
+ */
+function normalizeCourses(raw: unknown[]): FreeCourse[] {
+  const asList = (v: unknown): unknown[] => (Array.isArray(v) ? v : []);
+  return raw
+    .filter((c): c is Record<string, unknown> => Boolean(c) && typeof c === 'object')
+    .map((course) => ({
+      ...(course as unknown as FreeCourse),
+      modules: asList(course.modules)
+        .filter((m): m is Record<string, unknown> => Boolean(m) && typeof m === 'object')
+        .map((mod) => ({
+          ...(mod as { title: string }),
+          title: typeof mod.title === 'string' ? mod.title : '',
+          intro: mod.intro && typeof mod.intro === 'object'
+            ? {
+                ...(mod.intro as SectionIntro),
+                competencias: asList((mod.intro as Record<string, unknown>).competencias)
+                  .filter((v): v is string => typeof v === 'string'),
+              }
+            : undefined,
+          lessons: asList(mod.lessons)
+            .filter((l): l is Record<string, unknown> => Boolean(l) && typeof l === 'object')
+            .map((lesson) => ({
+              ...(lesson as unknown as FreeCourseLesson),
+              body: asList(lesson.body).filter((v): v is string => typeof v === 'string'),
+              checklist: asList(lesson.checklist).filter((v): v is string => typeof v === 'string'),
+              schematics: Array.isArray(lesson.schematics) ? lesson.schematics : undefined,
+            })),
+        })),
+    }));
+}
+
+/**
  * Universidade OficIA (AVA em universidade.heniza.com): sessão própria
  * do AVA — o token vem do login feito lá, não da sessão do OficIA.
  */
@@ -624,7 +658,7 @@ export async function fetchEscola(
       student: json.student && typeof json.student === 'object' ? json.student : undefined,
       progress: Array.isArray(json.progress) ? json.progress : undefined,
       note: typeof json.note === 'string' ? json.note : undefined,
-      courses: Array.isArray(json.courses) ? json.courses : undefined,
+      courses: Array.isArray(json.courses) ? normalizeCourses(json.courses) : undefined,
       courseCertificates: Array.isArray(json.courseCertificates) ? json.courseCertificates : undefined,
       examAttempts: Array.isArray(json.examAttempts) ? json.examAttempts : undefined,
       practice: Array.isArray(json.practice) ? json.practice : undefined,
