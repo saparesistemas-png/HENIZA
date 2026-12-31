@@ -596,7 +596,9 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
         return res.status(403).json({ ok: false, error: 'Chave Pix de revisor é só para profissional aprovado numa área de revisão.' });
       }
       const normalized = normalizePixKey(body.pixKey, body.pixKeyType);
-      if (!normalized.ok) return res.status(400).json({ ok: false, error: normalized.error });
+      if (normalized.ok === false) {
+        return res.status(400).json({ ok: false, error: normalized.error });
+      }
       await query(
         `UPDATE heniza_educa_teachers
             SET reviewer_pix_key = $2, reviewer_pix_key_type = $3,
