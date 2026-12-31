@@ -32,6 +32,11 @@ const cardCls = 'rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p
 
 type Row = Record<string, unknown>;
 const s = (v: unknown) => String(v ?? '');
+const brl = (cents: unknown) => `R$ ${(Number(cents || 0) / 100).toFixed(2).replace('.', ',')}`;
+const payoutStatusLabel: Record<string, string> = {
+  devido: 'A pagar', pago: 'Pix pago ✓',
+  cancelado: 'Cancelado (venda estornada)', revertido: 'Revertido (estorno após o Pix)',
+};
 
 export default function EducaAdministrador() {
   const [token, setToken] = useState<string | null>(() => getToken());
@@ -56,6 +61,10 @@ export default function EducaAdministrador() {
   const [reviewRequests, setReviewRequests] = useState<Row[]>([]);
   const [reviewAreas, setReviewAreas] = useState<Row[]>([]);
   const [reviewMsg, setReviewMsg] = useState('');
+  const [payouts, setPayouts] = useState<Row[]>([]);
+  const [payoutTotals, setPayoutTotals] = useState<Row | null>(null);
+  const [payoutMsg, setPayoutMsg] = useState('');
+  const [payoutBusy, setPayoutBusy] = useState('');
 
   const load = useCallback(async (tok: string) => {
     setLoading(true);
@@ -102,6 +111,9 @@ export default function EducaAdministrador() {
       if (Array.isArray(revJson?.reviews)) setReviews(revJson.reviews as Row[]);
       const reqJson = await people('admin-review-requests');
       if (Array.isArray(reqJson?.requests)) setReviewRequests(reqJson.requests as Row[]); if (Array.isArray(reqJson.areas)) setReviewAreas(reqJson.areas as Row[]);
+      const payJson = await people('admin-reviewer-payouts');
+      if (Array.isArray(payJson?.payouts)) setPayouts(payJson.payouts as Row[]);
+      if (payJson?.totals) setPayoutTotals(payJson.totals as Row);
       const financeJson = await financeRes.json().catch(() => null);
       if (Array.isArray(financeJson?.scholarships)) setScholarships(financeJson.scholarships as Row[]);
       if (Array.isArray(financeJson?.enrollments)) setEnrollments(financeJson.enrollments as Row[]);
@@ -204,6 +216,45 @@ export default function EducaAdministrador() {
     const json = await r.json().catch(()=>null);
     setReviewMsg(json?.message || json?.error || 'Não consegui decidir agora.');
     if (json?.ok) await load(token);
+  };
+  const peopleCall = async (body: Row) => {
+    const r = await fetch('/api/educa-people', { method:'POST',
+      headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+      body: JSON.stringify(body) });
+    return r.json().catch(()=>null);
+  };
+  const copyPixKey = async (x: Row) => {
+    if (!token) return; setPayoutBusy(s(x.id)); setPayoutMsg('Buscando a chave…');
+    try {
+      const json = await peopleCall({ action:'admin-reviewer-pix-key', reviewerEmail:s(x.reviewerEmail) });
+      if (!json?.ok || !json.pixKey) { setPayoutMsg(json?.error || 'Não consegui buscar a chave agora.'); return; }
+      try {
+        await navigator.clipboard.writeText(s(json.pixKey));
+        setPayoutMsg(`Chave Pix de ${s(json.reviewerName) || s(x.reviewerEmail)} copiada ✓ Cole no seu banco, faça o Pix de ${brl(x.amountCents)} e depois toque em "Marcar Pix pago".`);
+      } catch {
+        setPayoutMsg(`Chave Pix de ${s(json.reviewerName) || s(x.reviewerEmail)}: ${s(json.pixKey)} — copie, faça o Pix de ${brl(x.amountCents)} e depois toque em "Marcar Pix pago".`);
+      }
+    } finally { setPayoutBusy(''); }
+  };
+  const markPayoutPaid = async (x: Row) => {
+    if (!token) return;
+    if (!window.confirm(`Confirmar que você já fez o Pix de ${brl(x.amountCents)} para ${s(x.reviewerName) || s(x.reviewerEmail)}? Isso registra data e valor no relatório e no painel do revisor.`)) return;
+    setPayoutBusy(s(x.id)); setPayoutMsg('Registrando pagamento…');
+    try {
+      const json = await peopleCall({ action:'admin-reviewer-payout-paid', id:s(x.id) });
+      setPayoutMsg(json?.message || json?.error || 'Não consegui registrar agora. Nada mudou.');
+      if (json?.ok) await load(token);
+    } finally { setPayoutBusy(''); }
+  };
+  const cancelPayout = async (x: Row) => {
+    if (!token) return;
+    if (!window.confirm(`Cancelar o devido de ${brl(x.amountCents)} de ${s(x.reviewerName) || s(x.reviewerEmail)}? Use só se a venda voltou (ex.: estorno parcial). Fica registrado com o motivo.`)) return;
+    setPayoutBusy(s(x.id)); setPayoutMsg('Cancelando…');
+    try {
+      const json = await peopleCall({ action:'admin-reviewer-payout-cancel', id:s(x.id), reason:'Cancelado pela HENIZA no administrador' });
+      setPayoutMsg(json?.message || json?.error || 'Não consegui cancelar agora. Nada mudou.');
+      if (json?.ok) await load(token);
+    } finally { setPayoutBusy(''); }
   };
   const isAdmin = data?.student?.platformAdmin === true;
   const visits = (panel?.visits || {}) as Row;
@@ -413,6 +464,56 @@ export default function EducaAdministrador() {
                 ))}
               </div>
               <a href="/professor" className="mt-4 inline-flex min-h-[48px] items-center rounded-2xl border border-[#00FF66]/60 px-5 py-3 text-sm font-black text-[#00FF66]">Abrir a fila e convidar revisor</a>
+            </section>
+
+            <section className={cardCls}>
+              <h2 className="text-base font-black">Pix dos revisores — 20% das vendas</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Cada venda confirmada de curso com crédito de revisor publicado gera aqui, sozinha, o devido de 20%
+                do valor pago (em combo, 20% da parte do curso revisado; bolsa integral não gera, pois não houve venda).
+                O Pix não sai automático: você copia a chave que o revisor cadastrou na área dele, paga no seu banco
+                e toca em “Marcar Pix pago” — data e valor ficam registrados aqui e no painel dele.
+                Estorno/chargeback cancela o devido não pago e reverte o já pago.
+              </p>
+              {payoutTotals && (
+                <div className="mt-3 grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+                  {[
+                    ['A pagar', payoutTotals.devidoCents, 'text-[#FACC15]'],
+                    ['Já pago no Pix', payoutTotals.pagoCents, 'text-[#00FF66]'],
+                    ['Cancelado', payoutTotals.canceladoCents, 'text-slate-300'],
+                    ['Revertido', payoutTotals.revertidoCents, 'text-red-300'],
+                  ].map(([label, value, cls]) => (
+                    <div key={String(label)} className="rounded-2xl border border-white/10 bg-black/30 p-3">
+                      <p className={`text-lg font-black ${cls}`}>{brl(value)}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{String(label)}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {payoutMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{payoutMsg}</p>}
+              {payouts.length === 0 && <p className="mt-3 text-sm text-slate-400">Nenhum devido ainda. Quando um curso com crédito de revisor publicado vender e o pagamento confirmar, o devido de 20% aparece aqui sozinho.</p>}
+              <div className="mt-3 space-y-1.5">
+                {payouts.map((x) => (
+                  <div key={s(x.id)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{brl(x.amountCents)} para {s(x.reviewerName) || s(x.reviewerEmail)} · {payoutStatusLabel[s(x.status)] || s(x.status)}</span>
+                    <span className="block break-words text-xs leading-relaxed text-slate-400">
+                      {s(reviewItems.find((i)=>s(i.id)===s(x.itemId))?.title || x.itemId)} · venda de {brl(x.saleAmountCents)}
+                      {Number(x.baseCents) !== Number(x.saleAmountCents) ? ` · parte do curso revisado ${brl(x.baseCents)}` : ''} · {s(x.percent)}%
+                      {x.createdAt ? ` · venda em ${new Date(s(x.createdAt)).toLocaleDateString('pt-BR')}` : ''}
+                      <br/>{x.hasPixKey ? `Chave Pix cadastrada: ${s(x.pixKeyMasked)}` : 'Sem chave Pix cadastrada — peça para o revisor cadastrar na área dele (educa.heniza.com/professor).'}
+                      {s(x.status)==='pago' && x.paidAt ? <><br/>Pix de {brl(x.paidAmountCents ?? x.amountCents)} registrado em {new Date(s(x.paidAt)).toLocaleDateString('pt-BR')}</> : null}
+                      {(s(x.status)==='cancelado' || s(x.status)==='revertido') && x.cancelReason ? <><br/>{s(x.cancelReason)}</> : null}
+                    </span>
+                    {s(x.status)==='devido' && (
+                      <span className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <button type="button" disabled={payoutBusy===s(x.id) || !x.hasPixKey} onClick={()=>void copyPixKey(x)} className="min-h-[48px] rounded-2xl border border-[#00FF66]/60 px-3 py-2.5 text-sm font-black text-[#00FF66] disabled:opacity-40">Copiar chave Pix</button>
+                        <button type="button" disabled={payoutBusy===s(x.id)} onClick={()=>void markPayoutPaid(x)} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-3 py-2.5 text-sm font-black text-black disabled:opacity-40">Marcar Pix pago</button>
+                        <button type="button" disabled={payoutBusy===s(x.id)} onClick={()=>void cancelPayout(x)} className="min-h-[48px] rounded-2xl border border-red-400/60 px-3 py-2.5 text-sm font-black text-red-200 disabled:opacity-40">Cancelar devido</button>
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
             </section>
 
             <section className={cardCls}>

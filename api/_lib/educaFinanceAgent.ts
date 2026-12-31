@@ -4,6 +4,9 @@ import { isPostgresEnabled, query } from './pg.js';
 import { AI_TIMEOUT_MS, GEMINI_MODELS, extractJson, getGenAIClient, isQuotaError, withTimeout } from './gemini.js';
 import { signToken } from './authTokens.js';
 import { EDUCA_PRODUCTS, findEducaProduct, isOficiaProduct, type EducaProduct } from './educaPrices.js';
+import {
+  recordReviewerPayoutsForEnrollment, reverseReviewerPayoutsForEnrollment,
+} from './reviewerPayouts.js';
 
 /**
  * Agente financeiro do curso OficIA EDUCA (pedido do Tael,
@@ -435,6 +438,10 @@ async function approveEnrollment(id: string, decidedBy: string, onlyPending = fa
   );
   const row = r?.rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;
+  // Venda confirmada: se o curso tem crédito de revisor publicado,
+  // nasce aqui o devido de 20% dele (idempotente; falha no registro
+  // não derruba a liberação do aluno — ver reviewerPayouts.ts).
+  await recordReviewerPayoutsForEnrollment(id);
   const product = findEducaProduct(String(row.product_id || 'turma-fundadora'));
   const emailed = await sendAccessEmail(String(row.email), String(row.name), code, product?.title || 'HENIZA EDUCA');
   return { code, expiresAt: expires, emailed, email: String(row.email), name: String(row.name) };
@@ -1202,6 +1209,10 @@ async function handleHotmartWebhook(req: VercelRequest, res: VercelResponse, bod
         RETURNING id`,
       [txId, d.status, d.reason]);
     if (updated?.rows[0]) {
+      // Venda voltou: devido do revisor cancela/reverte junto.
+      await reverseReviewerPayoutsForEnrollment(
+        String((updated.rows[0] as Record<string, unknown>).id),
+        `Hotmart: ${d.reason || 'venda revogada'}`);
       return res.status(200).json({ ok: true, decision: 'revoked' });
     }
     // Reembolso sem matrícula conhecida: registra na fila para o
@@ -1335,7 +1346,7 @@ async function handleAsaasWebhook(req: VercelRequest, res: VercelResponse, body:
     if (decision === 'keep-partial') {
       await query(
         `UPDATE heniza_educa_enrollments
-            SET reason = 'Estorno parcial no cartão: acesso mantido; conferir o valor estornado.'
+            SET reason = 'Estorno parcial no cartão: acesso mantido; conferir o valor estornado e, se houver devido de revisor, ajustar no relatório Pix dos revisores.'
           WHERE id = $1 AND status = 'approved'`,
         [enrollmentId]);
       return res.status(200).json({ ok: true, decision: 'partial_refund_kept' });
@@ -1350,6 +1361,11 @@ async function handleAsaasWebhook(req: VercelRequest, res: VercelResponse, body:
        decision === 'suspend-chargeback'
          ? 'Chargeback no cartão: acesso suspenso até decisão do banco.'
          : 'Estorno total no cartão: acesso encerrado.']);
+    // Venda voltou: devido do revisor cancela (não pago) ou reverte
+    // (já pago), registrado no relatório.
+    await reverseReviewerPayoutsForEnrollment(enrollmentId,
+      decision === 'suspend-chargeback'
+        ? 'Chargeback no cartão (Asaas)' : 'Estorno total no cartão (Asaas)');
     return res.status(200).json({ ok: true, decision: 'suspended' });
   }
 
