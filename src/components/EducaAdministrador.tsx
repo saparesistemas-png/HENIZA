@@ -54,6 +54,7 @@ export default function EducaAdministrador() {
   const [reviewItems, setReviewItems] = useState<Row[]>([]);
   const [reviews, setReviews] = useState<Row[]>([]);
   const [reviewRequests, setReviewRequests] = useState<Row[]>([]);
+  const [reviewAreas, setReviewAreas] = useState<Row[]>([]);
   const [reviewMsg, setReviewMsg] = useState('');
 
   const load = useCallback(async (tok: string) => {
@@ -100,7 +101,7 @@ export default function EducaAdministrador() {
       if (Array.isArray(revJson?.items)) setReviewItems(revJson.items as Row[]);
       if (Array.isArray(revJson?.reviews)) setReviews(revJson.reviews as Row[]);
       const reqJson = await people('admin-review-requests');
-      if (Array.isArray(reqJson?.requests)) setReviewRequests(reqJson.requests as Row[]);
+      if (Array.isArray(reqJson?.requests)) setReviewRequests(reqJson.requests as Row[]); if (Array.isArray(reqJson.areas)) setReviewAreas(reqJson.areas as Row[]);
       const financeJson = await financeRes.json().catch(() => null);
       if (Array.isArray(financeJson?.scholarships)) setScholarships(financeJson.scholarships as Row[]);
       if (Array.isArray(financeJson?.enrollments)) setEnrollments(financeJson.enrollments as Row[]);
@@ -356,14 +357,24 @@ export default function EducaAdministrador() {
                 <br/>Ele preenche, você aprova aqui e só então ele acessa a fila da profissão dele. Parecer aprovado não libera venda nem exibe crédito sozinho: o crédito público só aparece quando você tocar em “Publicar crédito” num parecer aprovado com autorização do revisor.
               </p>
               {reviewMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reviewMsg}</p>}
+              {reviewAreas.length > 0 && (
+                <div className="mt-3 flex flex-wrap gap-1.5">
+                  {reviewAreas.map((a)=>(
+                    <span key={s(a.id)} className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${s(a.status)==='aberta' ? 'border-[#00FF66]/60 text-[#00FF66]' : s(a.status)==='convite' ? 'border-[#FACC15]/60 text-[#FACC15]' : 'border-white/20 text-slate-400'}`}>
+                      {s(a.label)}: {s(a.status)==='aberta' ? 'aberta' : s(a.status)==='convite' ? 'convite em andamento' : 'fechada'}
+                    </span>
+                  ))}
+                </div>
+              )}
               <p className="mt-4 text-sm font-black">Solicitações de cadastro</p>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">Aprovou um profissional, a área dele fecha sozinha e os próximos vão para a lista de espera. Revisor recebe 20% das vendas dos cursos que revisar.</p>
               {reviewRequests.length===0 && <p className="mt-1 text-sm text-slate-400">Nenhuma solicitação ainda.</p>}
               <div className="mt-2 space-y-1.5">
                 {reviewRequests.map((r)=>(
                   <div key={s(r.id)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
-                    <span className="font-bold">{s(r.name)} · {s(r.status)}</span>
+                    <span className="font-bold">{s(r.name)} · {s(r.status)==='espera' ? 'lista de espera' : s(r.status)}{r.invited ? ' · convidado direto' : ''}</span>
                     <span className="block break-words text-xs text-slate-400">{s(r.professionLabel)}{r.formation?` · ${s(r.formation)}`:''}{r.registry?` · registro ${s(r.registry)}`:''} · crédito público: {r.creditAuthorized ? 'autorizado ✓' : 'não autorizado'}<br/>{s(r.email)}{r.phone?` · ${s(r.phone)}`:''}{r.area?` · ${s(r.area)}`:''}{r.message?` — ${s(r.message)}`:''}</span>
-                    {s(r.status)==='pendente' && (
+                    {(s(r.status)==='pendente' || s(r.status)==='espera') && (
                       <span className="mt-2 grid grid-cols-2 gap-2">
                         <button type="button" onClick={()=>void decideRequest(s(r.id),true)} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-3 py-2.5 text-sm font-black text-black">Aprovar e gerar código</button>
                         <button type="button" onClick={()=>void decideRequest(s(r.id),false)} className="min-h-[48px] rounded-2xl border border-red-400/60 px-3 py-2.5 text-sm font-black text-red-200">Recusar</button>

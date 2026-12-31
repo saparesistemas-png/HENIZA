@@ -106,7 +106,14 @@ export default function EducaProfessorArea() {
   const [editProfessions, setEditProfessions] = useState<string[]>([]);
   const [editItems, setEditItems] = useState<string[]>([]);
   const wantsRequest = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('cadastro') === 'revisor';
-  const [reqForm, setReqForm] = useState({ name:'', profession:'pedagogo', formation:'', registry:'', creditAuthorized:false, email:'', phone:'', area:'', message:'' });
+  const [reqForm, setReqForm] = useState({ name:'', profession:'eletrificacao', formation:'', registry:'', creditAuthorized:false, invited:false, email:'', phone:'', area:'', message:'' });
+  const [reviewAreas, setReviewAreas] = useState<{id:string;label:string;status:string}[]>([]);
+  useEffect(() => {
+    if (!wantsRequest) return;
+    void fetch('/api/educa-people', { method:'POST', headers:{'Content-Type':'application/json'}, body: JSON.stringify({ action:'review-areas' }) })
+      .then((r)=>r.json()).then((j)=>{ if (j?.ok && Array.isArray(j.areas)) setReviewAreas(j.areas); }).catch(()=>{});
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   const [creditProfile, setCreditProfile] = useState({ name:'', formation:'', registry:'', creditAuthorized:false });
   const [creditMsg, setCreditMsg] = useState('');
   const [reqBusy, setReqBusy] = useState(false);
@@ -392,12 +399,27 @@ export default function EducaProfessorArea() {
         {!token && wantsRequest ? (
           <form onSubmit={sendRequest} className="mt-8 space-y-4 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
             <h2 className="text-lg font-black text-white">Solicitar cadastro de revisor</h2>
-            <p className="text-sm leading-relaxed text-slate-300">Preencha seus dados. A HENIZA confere e, se aprovar, você recebe o código de acesso para revisar só os itens da sua profissão.</p>
+            <p className="text-sm leading-relaxed text-slate-300">Revisor aprovado recebe <strong className="text-[#00FF66]">20% das vendas</strong> dos cursos que revisar, com nome e formação exibidos no curso. A inscrição é por área: quando um profissional é aprovado numa área, ela fecha e os próximos vão para a lista de espera. A HENIZA confere cada solicitação — nada aprova sozinho.</p>
+            {reviewAreas.length > 0 && (
+              <div className="flex flex-wrap gap-1.5">
+                {reviewAreas.map((a)=>(
+                  <span key={a.id} className={`rounded-full border px-2.5 py-1 text-[11px] font-black ${a.status==='aberta' ? 'border-[#00FF66]/60 text-[#00FF66]' : a.status==='convite' ? 'border-[#FACC15]/60 text-[#FACC15]' : 'border-white/20 text-slate-400'}`}>
+                    {a.label}: {a.status==='aberta' ? 'aberta' : a.status==='convite' ? 'convite em andamento' : 'fechada · lista de espera'}
+                  </span>
+                ))}
+              </div>
+            )}
             <div><label className={labelCls}>Nome completo</label><input required value={reqForm.name} onChange={(e)=>setReqForm({...reqForm,name:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
             <div><label className={labelCls}>Profissão</label>
               <select required value={reqForm.profession} onChange={(e)=>setReqForm({...reqForm,profession:e.target.value})} className={`${inputCls} mt-1.5`}>
-                {['pedagogo|Pedagogo / professor','contador|Contador','advogado|Advogado','eletrificacao|Eletrificação veicular','saude-estetica|Saúde — Estética','saude-beleza|Saúde — Beleza','saude-medicos|Saúde — Médicos','saude-dentistas|Saúde — Dentistas','saude-psicologia|Saúde — Psicologia','saude-fisioterapia|Saúde — Fisioterapia','saude-nutricao|Saúde — Nutrição','saude-terapias|Saúde — Terapias','saude-fonoaudiologia|Saúde — Fonoaudiologia','saude-terapia-ocupacional|Saúde — Terapia ocupacional','saude-podologia|Saúde — Podologia','saude-personal|Saúde — Personal'].map((x)=>{const [id,label]=x.split('|');return <option key={id} value={id} className="bg-black">{label}</option>;})}
+                {(reviewAreas.length ? reviewAreas : [{id:'eletrificacao',label:'Eletrificação veicular',status:'aberta'}]).map((a)=>(
+                  <option key={a.id} value={a.id} className="bg-black">{a.label}{a.status==='convite' ? ' — convite em andamento' : a.status==='fechada' ? ' — fechada, lista de espera' : ' — aberta'}</option>
+                ))}
               </select></div>
+            <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-tech-borda bg-black/30 px-4 py-3 text-sm leading-relaxed text-slate-200">
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#FACC15]" checked={reqForm.invited} onChange={(e)=>setReqForm({...reqForm,invited:e.target.checked})} />
+              <span>Fui convidado diretamente pela HENIZA para esta área. (Área com convite em andamento só aceita solicitação de quem foi convidado; os demais vão para a lista de espera.)</span>
+            </label>
             <div><label className={labelCls}>Formação</label><input required value={reqForm.formation} onChange={(e)=>setReqForm({...reqForm,formation:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Ex.: Pedagogia, Ciências Contábeis, Direito" /></div>
             <div><label className={labelCls}>Registro profissional (ex.: CRC, OAB, conselho)</label><input value={reqForm.registry} onChange={(e)=>setReqForm({...reqForm,registry:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Se tiver" /></div>
             <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-tech-borda bg-black/30 px-4 py-3 text-sm leading-relaxed text-slate-200">
