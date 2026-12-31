@@ -12,6 +12,8 @@ a{color:#f3d9a4}.canais{display:flex;flex-wrap:wrap;gap:8px;margin:12px 0}
 button{border:1px solid #475569;background:#111827;color:#f1f5f9;border-radius:999px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer}
 button[aria-pressed="true"]{background:#f3d9a4;color:#111827;border-color:#f3d9a4}
 iframe{display:block;width:100%;height:420px;border:0;border-radius:14px}
+#player-suno{height:560px;background:#111827}
+.abrir{display:inline-block;margin:8px 0 4px}
 </style>
 </head>
 <body>
@@ -24,10 +26,18 @@ iframe{display:block;width:100%;height:420px;border:0;border-radius:14px}
 <p>Para ouvir as faixas completas, entre na sua conta do Spotify.</p>
 <h2>Álbuns de Tael Strong</h2>
 <div class="canais"><button type="button" data-u="album/0HX68ukxU5Fa173Y65ioWH" aria-pressed="false">A vida como ela é</button><button type="button" data-u="album/0vEdjEDLaH6E8Q3EPagZnn" aria-pressed="false">Expectativas</button><button type="button" data-u="album/5OUhHqrZ1LJlpGHBrMcHG7" aria-pressed="false">Fases</button><button type="button" data-u="album/63HHhXiZUQMzVFZks0bcRj" aria-pressed="false">Estórias</button><button type="button" data-u="album/45srlQ6o6aU1H6URXnwxdX" aria-pressed="false">Lider &amp; Liderado</button></div>
+<h2>Álbuns no Suno — Tael Strong</h2>
+<p>170 faixas em 7 álbuns que ainda não estão nas plataformas. Toque num álbum para abrir o player aqui mesmo, sem login, e aperte o play.</p>
+<div class="canais"><button type="button" data-suno="840c877d-9151-4603-adf2-809533f7b563" aria-pressed="false">Chain From Da Inside · 14 faixas</button><button type="button" data-suno="5825a534-5ac3-4007-aa7b-feab992c1c45" aria-pressed="false">Perdão, mas é assim · 24 faixas</button><button type="button" data-suno="806387e5-2bdc-46f7-8250-ac9508076e8d" aria-pressed="false">Não desista · 44 faixas</button><button type="button" data-suno="2752dd8e-4c2b-4685-84f8-b91a8d68c832" aria-pressed="false">Vai · 32 faixas</button><button type="button" data-suno="2776139b-f98b-4967-9ac0-8684c6910823" aria-pressed="false">REALIDADE NAO FALADA · 15 faixas</button><button type="button" data-suno="b41f651c-8647-41d9-85a3-410c2f814f59" aria-pressed="false">Florescendo · 13 faixas</button><button type="button" data-suno="5bb9640b-5db0-4504-8f63-999ddf04f9b9" aria-pressed="false">Simplesmente complicado · 28 faixas</button></div>
+<iframe id="player-suno" title="Player do Suno" allow="autoplay; encrypted-media; clipboard-write; fullscreen" loading="lazy" hidden></iframe>
+<p><a class="abrir" id="abrir-suno" href="https://suno.com/@henizacult" target="_blank" rel="noopener">Abrir o perfil no Suno ↗</a></p>
+<p><small>Líder &amp; Liderado, o oitavo álbum do Suno, já está nas plataformas e toca no player do Spotify acima.</small></p>
 <p><small>Tael Strong é o nome artístico de Natanael Souza. Crédito legal dos álbuns nas plataformas: Natanael Souza.</small></p>
 </main>
 <script>
 const botoes=[...document.querySelectorAll('button[data-u]')],player=document.getElementById('player');
+const botoesSuno=[...document.querySelectorAll('button[data-suno]')],playerSuno=document.getElementById('player-suno'),abrirSuno=document.getElementById('abrir-suno');
+botoesSuno.forEach(b=>b.onclick=()=>{botoesSuno.forEach(x=>x.setAttribute('aria-pressed',x===b));playerSuno.hidden=false;playerSuno.src='https://suno.com/embed/album/'+b.dataset.suno;abrirSuno.href='https://suno.com/album/'+b.dataset.suno;abrirSuno.textContent='Abrir este álbum no Suno ↗';playerSuno.scrollIntoView({behavior:'smooth',block:'center'})});
 botoes.forEach(b=>b.onclick=()=>{botoes.forEach(x=>x.setAttribute('aria-pressed',x===b));player.src='https://open.spotify.com/embed/'+b.dataset.u;player.scrollIntoView({behavior:'smooth',block:'center'})});
 </script>
 </body>
