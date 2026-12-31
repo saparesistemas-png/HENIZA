@@ -255,7 +255,12 @@ export default function EducaAluno() {
           <p className="mt-10 text-center text-slate-300">Carregando seus cursos…</p>
         ) : data ? (
           <>
-            <section aria-label="Meus cursos" className="mt-8">
+            <nav aria-label="Portas do aluno" className="mt-6 grid grid-cols-2 gap-2">
+              {[['Meus cursos','#meus-cursos'],['Certificados','#certificados'],['Ver cursos','/cursos'],['Introduções grátis','/introducoes']].map(([label,href])=>(
+                <a key={label} href={href} className="flex min-h-[52px] items-center justify-center rounded-2xl border border-[#FACC15]/40 bg-tech-cartao/70 px-3 py-3 text-center text-sm font-black text-white">{label}</a>
+              ))}
+            </nav>
+            <section id="meus-cursos" aria-label="Meus cursos" className="mt-8 scroll-mt-4">
               <h2 className="flex items-center gap-2 text-lg font-black text-white">
                 <BookOpen className="h-5 w-5 text-[#FACC15]" /> Meus cursos
               </h2>
@@ -310,7 +315,7 @@ export default function EducaAluno() {
               )}
             </section>
 
-            <section aria-label="Meus certificados" className="mt-8">
+            <section id="certificados" aria-label="Meus certificados" className="mt-8 scroll-mt-4">
               <h2 className="flex items-center gap-2 text-lg font-black text-white">
                 <Award className="h-5 w-5 text-[#FACC15]" /> Meus certificados
               </h2>

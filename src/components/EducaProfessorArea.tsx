@@ -526,7 +526,12 @@ export default function EducaProfessorArea() {
           </form>
         ) : (
           <>
-            <section className="mt-8 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
+            <nav aria-label="Portas do professor" className="mt-6 grid grid-cols-2 gap-2">
+              {[['Meu perfil','#meu-perfil'],['Fila de revisão','#fila-revisao'],['Meus 20% / Pix','#meus-pix'],['Solicitar cadastro','/professor?cadastro=revisor']].map(([label,href])=>(
+                <a key={label} href={href} className="flex min-h-[52px] items-center justify-center rounded-2xl border border-[#FACC15]/40 bg-tech-cartao/70 px-3 py-3 text-center text-sm font-black text-white">{label}</a>
+              ))}
+            </nav>
+            <section id="meu-perfil" className="mt-8 scroll-mt-4 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-black text-white">Meu perfil</h2>
               </div>
@@ -644,7 +649,7 @@ export default function EducaProfessorArea() {
               </button>
             </section>
 
-            <section className="mt-4 rounded-3xl border border-[#00FF66]/40 bg-tech-cartao/70 p-5 sm:p-6">
+            <section id="fila-revisao" className="mt-4 scroll-mt-4 rounded-3xl border border-[#00FF66]/40 bg-tech-cartao/70 p-5 sm:p-6">
               <h2 className="text-base font-black text-white">Fila de revisão{platformAdmin ? ' (todas as profissões)' : ' da sua profissão'}</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">Cada item separado. Abra o material, escreva o parecer e toque Aprovar, Ajustar ou Recusar. Parecer aprovado não libera venda sozinho: quem decide publicar é a HENIZA.</p>
               <div className="mt-4 rounded-2xl border border-tech-borda bg-black/30 p-4">
@@ -666,7 +671,7 @@ export default function EducaProfessorArea() {
                 </div>
               </div>
               {(myProfessions.length > 0 || payouts.length > 0) && (
-              <div className="mt-4 rounded-2xl border border-[#00FF66]/40 bg-black/30 p-4">
+              <div id="meus-pix" className="mt-4 scroll-mt-4 rounded-2xl border border-[#00FF66]/40 bg-black/30 p-4">
                 <h3 className="text-sm font-black text-white">Seu Pix de revisor — 20% das vendas</h3>
                 <p className="mt-1 text-xs leading-relaxed text-slate-400">
                   Cada venda confirmada de um curso com seu crédito publicado gera aqui, automaticamente,

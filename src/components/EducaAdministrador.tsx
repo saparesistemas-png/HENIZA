@@ -260,6 +260,16 @@ export default function EducaAdministrador() {
   const visits = (panel?.visits || {}) as Row;
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
   const waitlist = Array.isArray(panel?.waitlist) ? (panel.waitlist as Row[]) : [];
+  const pendSolicitacoes = reviewRequests.filter((r)=>['pendente','espera'].includes(s(r.status))).length;
+  const pendPareceres = reviews.filter((r)=>s(r.status)==='aprovado' && !r.published).length;
+  const pendPix = payouts.filter((x)=>s(x.status)==='devido').length;
+  const central = [
+    ['Solicitações de professor/revisor', pendSolicitacoes, '#solicitacoes', 'Quem pediu cadastro e espera sua aprovação'],
+    ['Matrículas de alunos', enrollments.length, '#matriculas', 'Aguardando conferência de pagamento'],
+    ['Bolsas', scholarships.length, '#bolsas', 'Criar e acompanhar bolsas'],
+    ['Pareceres e créditos de revisor', pendPareceres, '#pareceres', 'Aprovados esperando você publicar o crédito'],
+    ['Pagamentos Pix de revisor', pendPix, '#pix-revisor', 'Devidos de 20% a pagar'],
+  ] as const;
 
   return (
     <main className="min-h-screen bg-tech-fundo px-4 py-8 text-white">
@@ -315,6 +325,18 @@ export default function EducaAdministrador() {
           </section>
         ) : isAdmin ? (
           <div className="mt-6 space-y-4">
+            <section className={cardCls} aria-label="Central de Aprovações">
+              <h2 className="text-lg font-black">Central de Aprovações</h2>
+              <p className="mt-1 text-sm text-slate-400">Toque num cartão e cai direto na lista certa.</p>
+              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {central.map(([label,count,href,desc])=>(
+                  <a key={label} href={href} className="flex min-h-[72px] items-center justify-between gap-3 rounded-2xl border border-[#FACC15]/40 bg-black/30 p-4 hover:bg-black/50">
+                    <span className="min-w-0"><span className="block text-sm font-black text-white">{label}</span><span className="block text-xs text-slate-400">{desc}</span></span>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-lg font-black ${count>0?'bg-[#FACC15] text-black':'bg-white/10 text-slate-400'}`}>{count}</span>
+                  </a>
+                ))}
+              </div>
+            </section>
             <section className={cardCls}>
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <h2 className="text-base font-black">Visão geral</h2>
@@ -359,7 +381,7 @@ export default function EducaAdministrador() {
             </section>
 
             <section className={cardCls}>
-              <h2 className="text-base font-black">Alunos</h2>
+              <h2 id="matriculas" className="scroll-mt-4 text-base font-black">Matrículas de alunos</h2>
               <p className="mt-1 text-sm text-slate-300">
                 Alunos ativos: <strong className="text-white">{data?.aggregate?.students ?? 0}</strong>
                 {' '}· aguardando conferência de pagamento: <strong className="text-white">{enrollments.length}</strong>
@@ -417,7 +439,7 @@ export default function EducaAdministrador() {
                   ))}
                 </div>
               )}
-              <p className="mt-4 text-sm font-black">Solicitações de cadastro</p>
+              <p id="solicitacoes" className="mt-4 scroll-mt-4 text-sm font-black">Solicitações de professor/revisor</p>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">Aprovou um profissional, a área dele fecha sozinha e os próximos vão para a lista de espera. Revisor recebe 20% das vendas dos cursos que revisar.</p>
               {reviewRequests.length===0 && <p className="mt-1 text-sm text-slate-400">Nenhuma solicitação ainda.</p>}
               <div className="mt-2 space-y-1.5">
@@ -443,7 +465,7 @@ export default function EducaAdministrador() {
                   </div>
                 ))}
               </div>
-              <p className="mt-5 text-sm font-black">Pareceres registrados</p>
+              <p id="pareceres" className="mt-5 scroll-mt-4 text-sm font-black">Pareceres e créditos de revisor</p>
               {reviews.length===0 && <p className="mt-1 text-sm text-slate-400">Nenhum parecer ainda.</p>}
               <div className="mt-2 space-y-1.5">
                 {reviews.map((r,i)=>(
@@ -467,7 +489,7 @@ export default function EducaAdministrador() {
             </section>
 
             <section className={cardCls}>
-              <h2 className="text-base font-black">Pix dos revisores — 20% das vendas</h2>
+              <h2 id="pix-revisor" className="scroll-mt-4 text-base font-black">Pagamentos Pix de revisor — 20% das vendas</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">
                 Cada venda confirmada de curso com crédito de revisor publicado gera aqui, sozinha, o devido de 20%
                 do valor pago (em combo, 20% da parte do curso revisado; bolsa integral não gera, pois não houve venda).
@@ -517,7 +539,7 @@ export default function EducaAdministrador() {
             </section>
 
             <section className={cardCls}>
-              <h2 className="text-base font-black">Bolsas de estudo</h2>
+              <h2 id="bolsas" className="scroll-mt-4 text-base font-black">Bolsas de estudo</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">
                 Arraste a barra: 100% é bolsa integral (entra sem pagar). Só você cria bolsa — nenhum agente concede sozinho.
               </p>

@@ -72,7 +72,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
             onClick={onEnter}
             className="mt-6 inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(250,204,21,0.35)] transition hover:opacity-90"
           >
-            <GraduationCap className="h-5 w-5" /> Entrar na EDUCA
+            <GraduationCap className="h-5 w-5" /> Já sou aluno — estudar
           </button>
           <div className="mt-3">
             <a
@@ -103,8 +103,11 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
               href="/aluno"
               className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-slate-500/60 px-5 py-3 text-sm font-black uppercase tracking-wider text-white transition hover:bg-white/10"
             >
-              Portal do aluno
+              Meus cursos e certificados
             </a>
+          </div>
+          <div className="mt-3 flex flex-wrap justify-center gap-2">
+            <a href="/professor" className="inline-flex min-h-[48px] items-center rounded-2xl border border-slate-600/60 px-5 py-3 text-sm font-black text-slate-300">Portal do professor / revisor</a>
           </div>
           <p className="mt-2 text-xs text-slate-500">
             Introduções gratuitas sem login. Quem já é da rede entra com o mesmo login HENIZA.
