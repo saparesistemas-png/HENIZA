@@ -1,5 +1,5 @@
-import React from 'react';
-import { ArrowLeft, ArrowRight, Award, BookOpen, GraduationCap, Users } from 'lucide-react';
+import React, { useState } from 'react';
+import { ArrowLeft, ArrowRight, Award, BookOpen, GraduationCap, Menu, Users, X } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
 
 /**
@@ -42,72 +42,81 @@ const TRAILS = [
   },
 ];
 
+
+const DOORS = [
+  { label: 'Introduções gratuitas', href: '/introducoes' },
+  { label: 'Turma Fundadora OficIA', href: '/turma-fundadora' },
+  { label: 'Cursos e combos', href: '/cursos' },
+  { label: 'Portal do aluno', href: '/aluno' },
+  { label: 'Portal do professor / revisor', href: '/professor' },
+  { label: 'HENIZA Holding', href: 'https://www.heniza.com' },
+];
+
+function SideMenu({ onEnter }: { onEnter: () => void }) {
+  const [open, setOpen] = useState(false);
+  const links = (
+    <nav aria-label="Portas da EDUCA" className="flex flex-col gap-1.5">
+      <button type="button" onClick={() => { setOpen(false); onEnter(); }} className="flex min-h-[48px] items-center gap-2 rounded-xl bg-[#FACC15] px-4 py-3 text-left text-sm font-black text-black">
+        <GraduationCap className="h-5 w-5 shrink-0" /> Já sou aluno — estudar
+      </button>
+      {DOORS.map((d) => (
+        <a key={d.href} href={d.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-xl border border-slate-700/60 px-4 py-3 text-sm font-bold text-slate-200 transition hover:border-[#FACC15]/60 hover:text-white">
+          {d.label}
+        </a>
+      ))}
+    </nav>
+  );
+  return (
+    <>
+      <div className="sticky top-0 z-40 flex items-center justify-between border-b border-slate-800 bg-tech-fundo/95 px-4 py-3 backdrop-blur lg:hidden">
+        <span className="text-sm font-black tracking-wide text-white">HENIZA EDUCA</span>
+        <button type="button" aria-label={open ? 'Fechar menu' : 'Abrir menu'} aria-expanded={open} onClick={() => setOpen(!open)} className="inline-flex min-h-[48px] items-center gap-2 rounded-xl border border-slate-600 px-4 py-2 text-sm font-black text-white">
+          {open ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />} Menu
+        </button>
+      </div>
+      {open && <div className="border-b border-slate-800 bg-tech-fundo px-4 py-4 lg:hidden">{links}</div>}
+      <aside className="fixed inset-y-0 left-0 z-40 hidden w-72 flex-col gap-6 overflow-y-auto border-r border-slate-800 bg-tech-fundo/95 p-6 lg:flex">
+        <div className="flex items-center gap-3">
+          <DaughterLogo id="educa" size={44} />
+          <div>
+            <p className="text-base font-black leading-tight text-white">HENIZA EDUCA</p>
+            <p className="text-xs text-slate-400">Formar gente é o negócio</p>
+          </div>
+        </div>
+        {links}
+        <p className="mt-auto text-xs leading-relaxed text-slate-500">Introduções gratuitas sem login. Mesmo login HENIZA para quem já é da rede.</p>
+      </aside>
+    </>
+  );
+}
+
 export default function EducaHome({ onEnter }: { onEnter: () => void }) {
   return (
     <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
-      <main className="mx-auto max-w-4xl animate-fadeIn px-3 py-6 sm:px-4 sm:py-10">
-        <a
-          href="https://www.heniza.com"
-          className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition"
-        >
-          <ArrowLeft className="h-3.5 w-3.5" /> HENIZA Holding
-        </a>
+      <SideMenu onEnter={onEnter} />
+      <main className="mx-auto w-full max-w-6xl animate-fadeIn px-4 py-6 sm:px-6 sm:py-10 lg:pl-[20rem] lg:pr-10 lg:py-14">
 
         <section className="mt-4 text-center">
           <div className="flex justify-center">
             <DaughterLogo id="educa" size={56} />
           </div>
-          <h1 className="mt-5 text-4xl font-black tracking-tight text-white font-display sm:text-5xl">
+          <h1 className="mt-5 text-4xl font-black tracking-tight text-white font-display sm:text-5xl lg:text-6xl">
             Formar gente é o <span className="text-[#FACC15]">negócio</span>
           </h1>
-          <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
+          <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base lg:text-lg">
             A HENIZA EDUCA é a filha da Holding que forma pessoas para todas as portas —
             Tech, Cult, Art e SANTÉ — e também para quem vem de fora. Ela forma, treina e
             certifica no padrão HENIZA. Não é universidade formal e não emite diploma:
             entrega aperfeiçoamento com certificado de conclusão verificável.
           </p>
-          <button
-            type="button"
-            onClick={onEnter}
-            className="mt-6 inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(250,204,21,0.35)] transition hover:opacity-90"
-          >
-            <GraduationCap className="h-5 w-5" /> Já sou aluno — estudar
-          </button>
-          <div className="mt-3">
-            <a
-              href="/introducoes"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-[#FACC15]/60 px-6 py-3.5 text-sm font-black uppercase tracking-wider text-[#FACC15] transition hover:bg-[#FACC15]/10"
-            >
-              <BookOpen className="h-5 w-5" /> Introduções gratuitas
+          <div className="mx-auto mt-8 flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
+            <a href="/introducoes" className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(250,204,21,0.35)] transition hover:opacity-90">
+              <BookOpen className="h-5 w-5" /> Começar grátis
             </a>
-          </div>
-          <div className="mt-3">
-            <a
-              href="/turma-fundadora"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(0,255,102,0.30)] transition hover:opacity-90"
-            >
-              OficIA promocional: separadas R$ 97 · completa R$ 179
+            <a href="/cursos" className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#00FF66]/60 px-7 py-3.5 text-sm font-black uppercase tracking-wider text-[#00FF66] transition hover:bg-[#00FF66]/10">
+              Ver cursos e combos
             </a>
-          </div>
-          <div className="mt-3">
-            <a
-              href="/cursos"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-[#00FF66]/60 px-6 py-3.5 text-sm font-black uppercase tracking-wider text-[#00FF66] transition hover:bg-[#00FF66]/10"
-            >
-              Cursos e combos · a partir de R$ 47
-            </a>
-          </div>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <a
-              href="/aluno"
-              className="inline-flex min-h-[52px] items-center gap-2 rounded-2xl border border-slate-500/60 px-5 py-3 text-sm font-black uppercase tracking-wider text-white transition hover:bg-white/10"
-            >
-              Meus cursos e certificados
-            </a>
-          </div>
-          <div className="mt-3 flex flex-wrap justify-center gap-2">
-            <a href="/professor" className="inline-flex min-h-[48px] items-center rounded-2xl border border-slate-600/60 px-5 py-3 text-sm font-black text-slate-300">Portal do professor / revisor</a>
           </div>
           <p className="mt-2 text-xs text-slate-500">
             Introduções gratuitas sem login. Quem já é da rede entra com o mesmo login HENIZA.
@@ -117,7 +126,7 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
 
         <section aria-label="Trilhas por porta" className="mt-10">
           <h2 className="text-center text-xl font-black text-white font-display">Trilhas por porta</h2>
-          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
             {TRAILS.map((t) => (
               <article
                 key={t.door}
