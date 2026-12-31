@@ -52,6 +52,8 @@ export function teacherSlug(name: string): string {
 
 export const REVIEW_PROFESSIONS: { id: string; label: string }[] = [
   { id: 'pedagogo', label: 'Pedagogo / professor' },
+  { id: 'educacao-fisica', label: 'Educação física' },
+  { id: 'mecanico', label: 'Mecânico / oficina' },
   { id: 'contador', label: 'Contador' },
   { id: 'advogado', label: 'Advogado' },
   { id: 'eletrificacao', label: 'Eletrificação veicular' },
@@ -71,6 +73,37 @@ export const REVIEW_PROFESSIONS: { id: string; label: string }[] = [
 const professionIds = new Set(REVIEW_PROFESSIONS.map((x) => x.id));
 const cleanProfessions = (v: unknown): string[] =>
   (Array.isArray(v) ? v : []).map((x) => clean(x, 60)).filter((x) => professionIds.has(x));
+
+/**
+ * Inscrição pública de revisor por área (regra do Tael, 2026-12-31):
+ * área fecha sozinha quando um profissional é aprovado nela; quem
+ * chega depois vai para a lista de espera daquela área. Áreas com
+ * convidado dele em andamento não são abertas ao público — só entra
+ * como solicitação quem marcar que foi convidado diretamente; os
+ * demais vão para a espera. Tael aprova no administrador; nada
+ * aprova sozinho.
+ */
+export const REVIEW_RESERVED_AREAS = new Set([
+  'advogado', 'saude-estetica', 'contador', 'pedagogo', 'educacao-fisica', 'mecanico',
+]);
+export type ReviewAreaStatus = 'aberta' | 'convite' | 'fechada';
+async function reviewAreas(): Promise<{ id: string; label: string; status: ReviewAreaStatus }[]> {
+  const teachers = await query(
+    `SELECT reviewer_professions FROM heniza_educa_teachers WHERE active = true AND reviewer_professions <> ''`
+  );
+  const taken = new Set<string>();
+  for (const row of ((teachers?.rows || []) as TeacherRow[])) {
+    for (const id of String(row.reviewer_professions || '').split(',').map((x) => x.trim()).filter(Boolean)) taken.add(id);
+  }
+  const approved = await query(
+    `SELECT DISTINCT profession FROM heniza_educa_review_requests WHERE status = 'aprovado'`
+  );
+  for (const row of ((approved?.rows || []) as TeacherRow[])) taken.add(String(row.profession));
+  return REVIEW_PROFESSIONS.map((x) => ({
+    id: x.id, label: x.label,
+    status: taken.has(x.id) ? 'fechada' : REVIEW_RESERVED_AREAS.has(x.id) ? 'convite' : 'aberta',
+  }));
+}
 
 /**
  * Crédito público do revisor (regra do Tael, 2026-12-31): só aparece
@@ -93,12 +126,13 @@ const santeItem = (id:string,label:string,sort:number): ReviewItemSeed => ({
 const REVIEW_ITEMS: ReviewItemSeed[] = [
   { id:'infantil-aventuras', title:'Apostila Aventuras de Viagem (4 a 6 anos)', profession:'pedagogo', category:'Infantil', materialKind:'pdf', materialRef:'aventuras', description:'Protótipo de 40 atividades. Revisão pedagógica antes de publicar ou vender.', sort:10 },
   { id:'infantil-psicomotricidade', title:'Apostila Psicomotricidade Infantil', profession:'pedagogo', category:'Infantil', materialKind:'pdf', materialRef:'psicomotricidade', description:'Protótipo com 6 vivências e guia da profissional. Não é diagnóstico nem terapia.', sort:11 },
-  { id:'infantil-educacao-fisica', title:'Apostila Educação Física Infantil', profession:'pedagogo', category:'Infantil', materialKind:'pdf', materialRef:'educacao-fisica', description:'Protótipo com 6 vivências e guia da profissional.', sort:12 },
+  { id:'infantil-educacao-fisica', title:'Apostila Educação Física Infantil', profession:'educacao-fisica', category:'Infantil', materialKind:'pdf', materialRef:'educacao-fisica', description:'Protótipo com 6 vivências e guia da profissional.', sort:12 },
   { id:'infantil-ava', title:'AVA infantil (piloto no tablet/celular)', profession:'pedagogo', category:'Infantil', materialKind:'link', materialRef:'https://educa.heniza.com/infantil', description:'Piloto escondido atrás de login de adulto. Jogar os três caminhos e ouvir as falas.', sort:13 },
   { id:'fiscal-reforma', title:'Reforma Tributária explicada (página pública)', profession:'contador', category:'Fiscal', materialKind:'link', materialRef:'https://www.heniza.com/utilidade-publica/reforma-tributaria', description:'Conferir exatidão tributária. Não é curso e não substitui contador.', sort:20 },
   { id:'fiscal-curso', title:'Curso Fiscal e Tributário (projeto)', profession:'contador', category:'Fiscal', materialKind:'link', materialRef:'https://www.heniza.com/utilidade-publica/reforma-tributaria', description:'Curso só desenhado: não produzir nem vender sem revisor contador/tributarista nomeado.', sort:21 },
   { id:'juridico-modelos', title:'Modelos, contratos e termos HENIZA', profession:'advogado', category:'Jurídico', materialKind:'link', materialRef:'https://sante.heniza.com', description:'Revisar modelos de contrato/ficha e termos antes de apresentar como validados.', sort:22 },
   { id:'eletrificacao-curso', title:'Curso Eletrificação na Oficina', profession:'eletrificacao', category:'Eletrificação', materialKind:'link', materialRef:'https://educa.heniza.com/cursos', description:'Em construção. Sem prometer diploma, MEC ou habilitação em alta tensão. Revisor da área obrigatório.', sort:30 },
+  { id:'oficia-tecnica', title:'OficIA | Mecânica - Elétrica & Tecnologias aplicadas', profession:'mecanico', category:'Oficina', materialKind:'link', materialRef:'https://educa.heniza.com/cursos', description:'Revisar conteúdo técnico de mecânica e elétrica da oficina.', sort:31 },
   santeItem('estetica','Estética',40), santeItem('beleza','Beleza',41),
   santeItem('medicos','Médicos',42), santeItem('dentistas','Dentistas',43),
   santeItem('psicologia','Psicologia',44), santeItem('fisioterapia','Fisioterapia',45),
@@ -193,6 +227,7 @@ async function ensureTable(): Promise<boolean> {
   );
   await query(`ALTER TABLE heniza_educa_review_requests ADD COLUMN IF NOT EXISTS formation TEXT NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE heniza_educa_review_requests ADD COLUMN IF NOT EXISTS credit_authorized BOOLEAN NOT NULL DEFAULT false`);
+  await query(`ALTER TABLE heniza_educa_review_requests ADD COLUMN IF NOT EXISTS invited BOOLEAN NOT NULL DEFAULT false`);
   for (const item of REVIEW_ITEMS) {
     await query(
       `INSERT INTO heniza_educa_review_items (id,title,profession,category,material_kind,material_ref,description,sort_order)
@@ -353,6 +388,11 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     return res.status(200).json({ ok: true, credits });
   }
 
+  // ---- Áreas de revisão: abertas, convite em andamento ou fechadas ----
+  if (action === 'review-areas') {
+    return res.status(200).json({ ok: true, areas: await reviewAreas() });
+  }
+
   // ---- Solicitação pública de cadastro de revisor (link que Tael envia) ----
   if (action === 'review-request-create') {
     if (rateLimited(req, 'review-request', 10)) {
@@ -367,16 +407,24 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     const phone = clean(body.phone, 40);
     const area = clean(body.area, 200);
     const message = clean(body.message, 2000);
+    const invited = body.invited === true;
     if (!name || !formation || !professionIds.has(profession) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReq)) {
       return res.status(400).json({ ok: false, error: 'Preencha nome, formação, profissão e um e-mail válido.' });
     }
+    const areas = await reviewAreas();
+    const areaStatus = areas.find((x) => x.id === profession)?.status || 'aberta';
+    const label = REVIEW_PROFESSIONS.find((x) => x.id === profession)?.label || profession;
+    // Área fechada, ou área de convite sem convite direto: lista de espera.
+    const waitlist = areaStatus === 'fechada' || (areaStatus === 'convite' && !invited);
     const id = crypto.randomUUID();
     await query(
-      `INSERT INTO heniza_educa_review_requests (id,name,profession,formation,registry,credit_authorized,email,phone,area,message)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
-      [id,name,profession,formation,registry,creditAuthorized,emailReq,phone,area,message]
+      `INSERT INTO heniza_educa_review_requests (id,name,profession,formation,registry,credit_authorized,email,phone,area,message,status,invited)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12)`,
+      [id,name,profession,formation,registry,creditAuthorized,emailReq,phone,area,message,waitlist ? 'espera' : 'pendente',invited]
     );
-    return res.status(200).json({ ok: true, message: 'Solicitação enviada ✓ A HENIZA confere e, se aprovar, você recebe o código de acesso à fila da sua profissão.' });
+    return res.status(200).json({ ok: true, waitlist, areaStatus, message: waitlist
+      ? `Você entrou na lista de espera de ${label} ✓ Essa área já tem revisor aprovado ou convidado em andamento. Se abrir, a HENIZA chama por ordem de chegada.`
+      : 'Solicitação enviada ✓ A HENIZA confere e, se aprovar, você recebe o código de acesso à fila da sua profissão. Revisor aprovado recebe 20% das vendas dos cursos que revisar, com nome e formação exibidos.' });
   }
 
   // ---- Convite: professor cria a própria senha com o código ----
@@ -577,12 +625,12 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
         id:String(x.id), name:String(x.name), profession:String(x.profession),
         professionLabel: REVIEW_PROFESSIONS.find((y)=>y.id===String(x.profession))?.label || String(x.profession),
         formation:String(x.formation||''), registry:String(x.registry||''),
-        creditAuthorized:x.credit_authorized === true,
+        creditAuthorized:x.credit_authorized === true, invited:x.invited === true,
         email:String(x.email), phone:String(x.phone||''),
         area:String(x.area||''), message:String(x.message||''), status:String(x.status),
         createdAt:x.created_at?new Date(String(x.created_at)).toISOString():'',
       }));
-      return res.status(200).json({ ok: true, requests });
+      return res.status(200).json({ ok: true, requests, areas: await reviewAreas() });
     }
     if (action === 'admin-review-request-decide') {
       const id = clean(body.id, 80);
@@ -590,10 +638,14 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
       const r = await query(`SELECT * FROM heniza_educa_review_requests WHERE id=$1`, [id]);
       const reqRow = (r?.rows[0] as TeacherRow|undefined);
       if (!reqRow) return res.status(404).json({ ok: false, error: 'Solicitação não encontrada.' });
-      if (String(reqRow.status) !== 'pendente') return res.status(400).json({ ok: false, error: 'Esta solicitação já foi decidida.' });
+      if (!['pendente','espera'].includes(String(reqRow.status))) return res.status(400).json({ ok: false, error: 'Esta solicitação já foi decidida.' });
       if (!approve) {
         await query(`UPDATE heniza_educa_review_requests SET status='recusado', decided_at=now() WHERE id=$1`, [id]);
         return res.status(200).json({ ok: true, message: 'Solicitação recusada. Nenhum acesso foi liberado.' });
+      }
+      const areasNow = await reviewAreas();
+      if (areasNow.find((x) => x.id === String(reqRow.profession))?.status === 'fechada') {
+        return res.status(400).json({ ok: false, error: 'Essa área já fechou com um revisor aprovado. Para trocar, desative o revisor atual no Portal do professor e aprove o próximo da lista de espera.' });
       }
       const code = newInviteCode();
       const target = String(reqRow.email);
@@ -608,8 +660,14 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
          String(reqRow.formation || ''), String(reqRow.registry || ''), reqRow.credit_authorized === true]
       );
       await query(`UPDATE heniza_educa_review_requests SET status='aprovado', decided_at=now() WHERE id=$1`, [id]);
+      // Área fechou: os demais pendentes dela vão para a lista de espera.
+      await query(
+        `UPDATE heniza_educa_review_requests SET status='espera'
+          WHERE profession=$1 AND status='pendente' AND id<>$2`,
+        [String(reqRow.profession), id]
+      );
       return res.status(200).json({ ok: true, code, email: target,
-        message: `Aprovado ✓ Envie para ${target}: abra educa.heniza.com/professor, toque em "Tenho um convite", use o código ${code} e crie sua senha. Ela verá só a fila da profissão dela.` });
+        message: `Aprovado ✓ A área fechou para novas inscrições; os próximos vão para a lista de espera. Envie para ${target}: abra educa.heniza.com/professor, toque em "Tenho um convite", use o código ${code} e crie sua senha. Ela verá só a fila da profissão dela.` });
     }
     if (action === 'admin-review-publish') {
       // Publicar/liberar é ato da HENIZA (admin), nunca do revisor:
