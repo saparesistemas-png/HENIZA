@@ -261,6 +261,21 @@ export default function EducaAdministrador() {
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
   const waitlist = Array.isArray(panel?.waitlist) ? (panel.waitlist as Row[]) : [];
   const pendSolicitacoes = reviewRequests.filter((r)=>['pendente','espera'].includes(s(r.status))).length;
+  const profAprovados = reviewRequests.filter((r)=>s(r.status)==='aprovado').length;
+  const profPorArea = (() => {
+    const map = new Map<string, { inscritos: number; pendentes: number; aprovados: number }>();
+    for (const a of reviewAreas) map.set(s(a.label), { inscritos: 0, pendentes: 0, aprovados: 0 });
+    for (const r of reviewRequests) {
+      const label = s(r.professionLabel) || 'Outra área';
+      const cur = map.get(label) || { inscritos: 0, pendentes: 0, aprovados: 0 };
+      cur.inscritos += 1;
+      if (['pendente','espera'].includes(s(r.status))) cur.pendentes += 1;
+      if (s(r.status)==='aprovado') cur.aprovados += 1;
+      map.set(label, cur);
+    }
+    return [...map.entries()].filter(([,v])=>v.inscritos>0)
+      .sort((a,b)=>b[1].pendentes-a[1].pendentes || b[1].inscritos-a[1].inscritos);
+  })();
   const pendPareceres = reviews.filter((r)=>s(r.status)==='aprovado' && !r.published).length;
   const pendPix = payouts.filter((x)=>s(x.status)==='devido').length;
   const central = [
@@ -365,6 +380,31 @@ export default function EducaAdministrador() {
               <p className="mt-3 text-xs text-slate-400">
                 Visita é contagem por dia e página, sem rastrear pessoa.
               </p>
+              <p className="mt-5 text-sm font-black">Profissionais inscritos</p>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                {[
+                  ['Profissionais inscritos', reviewRequests.length],
+                  ['Pendentes de aprovação', pendSolicitacoes],
+                  ['Profissionais aprovados', profAprovados],
+                ].map(([label, value]) => (
+                  <a key={String(label)} href="#solicitacoes" className="rounded-2xl border border-[#00FF66]/40 bg-black/30 p-3 hover:bg-black/50">
+                    <p className="text-xl font-black">{String(value)}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{String(label)}</p>
+                  </a>
+                ))}
+              </div>
+              {profPorArea.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-400">Nenhum profissional inscrito ainda. Toque num cartão acima para ver as solicitações.</p>
+              ) : (
+                <div className="mt-2 space-y-1.5">
+                  {profPorArea.map(([label, v]) => (
+                    <a key={label} href="#solicitacoes" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm hover:bg-black/40">
+                      <span className="min-w-0 flex-1 font-bold">{label}</span>
+                      <span className="text-xs font-bold text-slate-300">inscritos {v.inscritos} · pendentes {v.pendentes} · aprovados {v.aprovados}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
             </section>
 
             <section className={cardCls}>
