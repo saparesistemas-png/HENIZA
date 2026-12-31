@@ -81,6 +81,8 @@ export const REVIEW_ITEM_SALES: Record<string, ItemSaleMap> = {
   'infantil-psicomotricidade': { courseId: null, standaloneCents: 0, products: {} },
   'infantil-educacao-fisica': { courseId: null, standaloneCents: 0, products: {} },
   'infantil-ava': { courseId: null, standaloneCents: 0, products: {} },
+  'gestao-financeira-pessoal': { courseId: null, standaloneCents: 0, products: {} },
+  'gestao-financeira-empresarial': { courseId: null, standaloneCents: 0, products: {} },
 };
 
 /** Preço avulso por curso, derivado da tabela aprovada. */
