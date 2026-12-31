@@ -269,6 +269,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/bolsa",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/bolsa/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/turma-fundadora",
       "destination": "/index.html"
     },

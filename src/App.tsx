@@ -52,6 +52,7 @@ const EscolaAVA = lazyRetry(() => import('./components/EscolaAVA'));
 const EducaHome = lazyRetry(() => import('./components/EducaHome'));
 const EducaFreeIntros = lazyRetry(() => import('./components/EducaFreeIntros'));
 const EducaTurmaFundadora = lazyRetry(() => import('./components/EducaTurmaFundadora'));
+const EducaBolsa = lazyRetry(() => import('./components/EducaBolsa'));
 const EducaCursoMecanico = lazyRetry(() => import('./components/EducaCursoMecanico'));
 const EducaCursos = lazyRetry(() => import('./components/EducaCursos'));
 const EducaInfantil = lazyRetry(() => import('./components/EducaInfantil'));
@@ -218,6 +219,13 @@ export default function App() {
         return (
           <Suspense fallback={<LoadingFallback />}>
             <EducaCursoMecanico />
+          </Suspense>
+        );
+      }
+      if (/^\/bolsa\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <Suspense fallback={<LoadingFallback />}>
+            <EducaBolsa />
           </Suspense>
         );
       }

@@ -196,6 +196,12 @@ export default function EducaTurmaFundadora() {
           code: code.trim(), email: email.trim().toLowerCase() }),
       });
       const json = await res.json().catch(() => null);
+      if (json?.ok && Array.isArray(json.courses) && json.courses.length) {
+        // Bolsa de cursos escolhidos não é do OficIA: vai para a
+        // página dela, onde aplica sozinha nos cursos certos.
+        window.location.replace(`/bolsa?bolsa=${encodeURIComponent(code.trim().toUpperCase())}`);
+        return;
+      }
       if (json?.ok) {
         setBolsa({ percent: json.percent, finalCents: json.finalCents, message: json.message });
         setBolsaMsg(json.message);

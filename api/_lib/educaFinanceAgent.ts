@@ -3,7 +3,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPostgresEnabled, query } from './pg.js';
 import { AI_TIMEOUT_MS, GEMINI_MODELS, extractJson, getGenAIClient, isQuotaError, withTimeout } from './gemini.js';
 import { signToken } from './authTokens.js';
-import { findEducaProduct, isOficiaProduct, type EducaProduct } from './educaPrices.js';
+import { EDUCA_PRODUCTS, findEducaProduct, isOficiaProduct, type EducaProduct } from './educaPrices.js';
 
 /**
  * Agente financeiro do curso OficIA EDUCA (pedido do Tael,
@@ -229,6 +229,17 @@ async function ensureTable(): Promise<boolean> {
   );
   await query(`CREATE UNIQUE INDEX IF NOT EXISTS heniza_educa_scholarship_uses_enrollment_idx
                  ON heniza_educa_scholarship_uses (enrollment_id)`);
+  // Bolsa pode valer para cursos escolhidos (2026-12-30, Tael): a
+  // Berenice quer os cursos em que se inscreveu nas introduções
+  // (Crochê, Teoria Musical e IA Tech arquitetura), não o OficIA.
+  // course_ids guarda a lista; vazio = bolsa antiga, só OficIA.
+  await query(`ALTER TABLE heniza_educa_scholarships
+                 ADD COLUMN IF NOT EXISTS course_ids TEXT`);
+  await query(
+    `UPDATE heniza_educa_scholarships
+        SET percent = 100,
+            course_ids = 'croche-art-do-fio-a-peca,teoria-musical-cult-do-som-ao-arranjo,ia-tech-arquitetura-e-governanca'
+      WHERE code = 'BOLSA-D4CCJH' AND status = 'active' AND seats_used = 0`);
   tableReady = true;
   return true;
 }
@@ -723,15 +734,39 @@ function newScholarshipCode(): string {
 type Scholarship = {
   id: string; code: string; percent: number; seatsTotal: number;
   seatsUsed: number; validUntil: string; boundEmail: string | null;
-  status: string;
+  status: string; courseIds: string[];
 };
+
+/** Cursos de uma bolsa de cursos escolhidos, com título e preço da
+ * tabela aprovada. Curso fora da tabela não entra (falha fechado). */
+function scholarshipCourseProducts(b: Scholarship): EducaProduct[] {
+  return b.courseIds
+    .map((id) => EDUCA_PRODUCTS.find((p) => p.id === id && p.sellable) || null)
+    .filter((p): p is EducaProduct => Boolean(p));
+}
+
+/** Item sintético da bolsa de cursos: libera todos de uma vez numa
+ * matrícula só, pelo mesmo caminho oficial de aprovação. */
+function scholarshipProduct(b: Scholarship): EducaProduct | null {
+  const products = scholarshipCourseProducts(b);
+  if (!products.length || products.length !== b.courseIds.length) return null;
+  return {
+    id: 'bolsa-cursos-escolhidos',
+    title: products.map((p) => p.title).join(' + '),
+    trail: 'EDUCA',
+    courseIds: products.flatMap((p) => p.courseIds),
+    priceCents: products.reduce((sum, p) => sum + p.priceCents, 0),
+    fullPriceCents: products.reduce((sum, p) => sum + p.fullPriceCents, 0),
+    sellable: true, combo: true,
+  };
+}
 
 async function findScholarship(codeRaw: string): Promise<Scholarship | null> {
   const code = codeRaw.trim().toUpperCase().slice(0, 40);
   if (!code) return null;
   const r = await query(
     `SELECT id, code, percent, seats_total, seats_used, valid_until,
-            bound_email, status
+            bound_email, status, course_ids
        FROM heniza_educa_scholarships WHERE code = $1 LIMIT 1`, [code]);
   const row = r?.rows[0] as Record<string, unknown> | undefined;
   if (!row) return null;
@@ -741,6 +776,8 @@ async function findScholarship(codeRaw: string): Promise<Scholarship | null> {
     validUntil: new Date(String(row.valid_until)).toISOString(),
     boundEmail: row.bound_email ? String(row.bound_email) : null,
     status: String(row.status),
+    courseIds: String(row.course_ids || '').split(',')
+      .map((x) => x.trim()).filter(Boolean),
   };
 }
 
@@ -945,21 +982,24 @@ async function handleCardCheckout(req: VercelRequest, res: VercelResponse, body:
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return res.status(400).json({ ok: false, error: 'Informe um e-mail válido: é nele que o acesso chega.' });
   }
-  const product: EducaProduct | null = findEducaProduct(
-    String(body.productId || 'turma-fundadora'));
-  if (!product || !product.sellable) {
-    return res.status(400).json({ ok: false, error: 'Este curso ainda não está à venda.' });
-  }
   let bolsa: Scholarship | null = null;
-  let expectedCents = product.priceCents;
   const scholarshipCode = String(body.scholarshipCode || '').trim();
-  if (scholarshipCode && !isOficiaProduct(product.id)) {
-    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
-  }
   if (scholarshipCode) {
     bolsa = await findScholarship(scholarshipCode);
     const problem = scholarshipProblem(bolsa, email);
     if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
+  }
+  const product: EducaProduct | null = bolsa?.courseIds.length
+    ? scholarshipProduct(bolsa)
+    : findEducaProduct(String(body.productId || 'turma-fundadora'));
+  if (!product || !product.sellable) {
+    return res.status(400).json({ ok: false, error: 'Este curso ainda não está à venda.' });
+  }
+  if (bolsa && !bolsa.courseIds.length && !isOficiaProduct(product.id)) {
+    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
+  }
+  let expectedCents = product.priceCents;
+  if (bolsa) {
     expectedCents = scholarshipFinalCents(bolsa.percent, product.priceCents);
   }
   const promoBlock = await tecnicaPromoBlock(product, Boolean(bolsa));
@@ -1443,6 +1483,13 @@ export async function educaFinanceHandler(
       const validDays = Math.round(Number(body.validDays || 7));
       const boundEmail = String(body.boundEmail || '').trim().toLowerCase().slice(0, 160) || null;
       const reason = String(body.reason || '').trim().slice(0, 200) || null;
+      const courseIds = Array.isArray(body.courseIds)
+        ? [...new Set(body.courseIds.map((x: unknown) => String(x).trim()).filter(Boolean))]
+        : [];
+      if (courseIds.length > 20 ||
+          courseIds.some((id) => !EDUCA_PRODUCTS.some((p) => p.id === id && p.sellable))) {
+        return res.status(400).json({ ok: false, error: 'Curso da bolsa fora da tabela de cursos à venda.' });
+      }
       if (!Number.isFinite(percent) || percent < 1 || percent > 100) {
         return res.status(400).json({ ok: false, error: 'Arraste a barra para um valor entre 1% e 100%.' });
       }
@@ -1460,19 +1507,23 @@ export async function educaFinanceHandler(
         const inserted = await query(
           `INSERT INTO heniza_educa_scholarships
              (id, code, course_id, percent, seats_total, valid_until,
-              bound_email, reason, created_by)
-           VALUES ($1,$2,$3,$4,$5, now() + ($6 || ' days')::interval, $7,$8,$9)
+              bound_email, reason, created_by, course_ids)
+           VALUES ($1,$2,$3,$4,$5, now() + ($6 || ' days')::interval, $7,$8,$9,$10)
            ON CONFLICT (code) DO NOTHING RETURNING code, valid_until`,
-          [newId(), code, TURMA_COURSE_ID, percent, seats, String(validDays),
-           boundEmail, reason, adminEmail]);
+          [newId(), code, courseIds[0] || TURMA_COURSE_ID, percent, seats, String(validDays),
+           boundEmail, reason, adminEmail, courseIds.join(',') || null]);
         const row = inserted?.rows[0] as Record<string, unknown> | undefined;
         if (row) {
           return res.status(200).json({ ok: true, code: String(row.code),
             percent,
-            link: `https://educa.heniza.com/turma-fundadora?bolsa=${String(row.code)}`,
-            message: percent === 100
-              ? `Bolsa integral criada: ${String(row.code)} — a pessoa entra sem pagar, em qualquer opção do OficIA.`
-              : `Bolsa de ${percent}% criada: ${String(row.code)} — o desconto vale sobre a opção escolhida (técnica ou gestão R$ 97, completa promocional R$ 179).` });
+            link: courseIds.length
+              ? `https://educa.heniza.com/bolsa?bolsa=${String(row.code)}`
+              : `https://educa.heniza.com/turma-fundadora?bolsa=${String(row.code)}`,
+            message: courseIds.length
+              ? `Bolsa de ${percent}% criada: ${String(row.code)} — vale nos cursos escolhidos, liberando todos numa matrícula só.`
+              : percent === 100
+                ? `Bolsa integral criada: ${String(row.code)} — a pessoa entra sem pagar, em qualquer opção do OficIA.`
+                : `Bolsa de ${percent}% criada: ${String(row.code)} — o desconto vale sobre a opção escolhida (técnica ou gestão R$ 97, completa promocional R$ 179).` });
         }
       }
       return res.status(503).json({ ok: false, error: 'Não consegui gerar o código agora. Tente de novo.' });
@@ -1559,6 +1610,23 @@ export async function educaFinanceHandler(
     const bolsa = await findScholarship(String(body.code || ''));
     const problem = scholarshipProblem(bolsa, email);
     if (problem || !bolsa) return res.status(200).json({ ok: false, error: problem });
+    // Bolsa de cursos escolhidos: vale nos cursos dela, não no OficIA.
+    if (bolsa.courseIds.length) {
+      const item = scholarshipProduct(bolsa);
+      if (!item) {
+        return res.status(200).json({ ok: false,
+          error: 'Esta bolsa está com curso fora da tabela. Fale com contato@heniza.com.' });
+      }
+      const finalCents = scholarshipFinalCents(bolsa.percent, item.priceCents);
+      const courses = scholarshipCourseProducts(bolsa)
+        .map((c) => ({ id: c.id, title: c.title, priceCents: c.priceCents }));
+      return res.status(200).json({ ok: true, code: bolsa.code, percent: bolsa.percent,
+        finalCents, productId: item.id, courses,
+        priceCents: item.priceCents,
+        message: bolsa.percent === 100
+          ? `Bolsa integral aplicada nos seus cursos (${courses.map((c) => c.title).join(', ')}) — você não paga nada.`
+          : `Bolsa de ${bolsa.percent}% aplicada nos seus cursos — de R$ ${(item.priceCents / 100).toFixed(2).replace('.', ',')} por R$ ${(finalCents / 100).toFixed(2).replace('.', ',')}.` });
+    }
     const product = findEducaProduct(String(body.productId || 'turma-fundadora'));
     if (!product || !isOficiaProduct(product.id)) {
       return res.status(200).json({ ok: false,
@@ -1691,25 +1759,29 @@ export async function educaFinanceHandler(
 
   // Produto comprado (curso, combo ou Turma): preço e cursos vêm da
   // tabela aprovada no servidor, nunca do cliente. SANTÉ não vende.
-  const product: EducaProduct | null = findEducaProduct(
-    String(body.productId || 'turma-fundadora'));
+  // Bolsa de estudo: código conferido no servidor antes de qualquer
+  // liberação. Integral não passa pela ponte nem pede comprovante.
+  // Bolsa antiga vale só para o OficIA; bolsa com cursos escolhidos
+  // vale nesses cursos, liberando todos numa matrícula só.
+  let bolsa: Scholarship | null = null;
+  const scholarshipCode = String(body.scholarshipCode || '').trim();
+  if (scholarshipCode) {
+    bolsa = await findScholarship(scholarshipCode);
+    const problem = scholarshipProblem(bolsa, email);
+    if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
+  }
+  const product: EducaProduct | null = bolsa?.courseIds.length
+    ? scholarshipProduct(bolsa)
+    : findEducaProduct(String(body.productId || 'turma-fundadora'));
   if (!product || !product.sellable) {
     return res.status(400).json({ ok: false,
       error: 'Este curso ainda não está à venda. Veja os cursos abertos em educa.heniza.com/cursos.' });
   }
-  // Bolsa de estudo: código conferido no servidor antes de qualquer
-  // liberação. Integral não passa pela ponte nem pede comprovante.
-  // Bolsa vale só para o curso OficIA.
-  let bolsa: Scholarship | null = null;
+  if (bolsa && !bolsa.courseIds.length && !isOficiaProduct(product.id)) {
+    return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
+  }
   let expectedCents = product.priceCents;
-  const scholarshipCode = String(body.scholarshipCode || '').trim();
-  if (scholarshipCode) {
-    if (!isOficiaProduct(product.id)) {
-      return res.status(400).json({ ok: false, error: 'Código de bolsa vale só para as opções do OficIA (técnica, gestão ou completa).' });
-    }
-    bolsa = await findScholarship(scholarshipCode);
-    const problem = scholarshipProblem(bolsa, email);
-    if (problem || !bolsa) return res.status(400).json({ ok: false, error: problem });
+  if (bolsa) {
     expectedCents = scholarshipFinalCents(bolsa.percent, product.priceCents);
   }
   const promoBlockSubmit = await tecnicaPromoBlock(product, Boolean(bolsa));
