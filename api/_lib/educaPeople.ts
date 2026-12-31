@@ -15,6 +15,7 @@ import { isPostgresEnabled, query } from './pg.js';
 import { signToken } from './authTokens.js';
 import { requireWorkshopSession } from './platformStore.js';
 import { listCourses } from './courseCatalog.js';
+import { REVIEW_PDFS } from './reviewMaterials.js';
 
 const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 const cleanEmail = (v: unknown) => clean(v, 160).toLowerCase();
@@ -48,6 +49,75 @@ export function teacherSlug(name: string): string {
   return slug || 'professor';
 }
 
+
+export const REVIEW_PROFESSIONS: { id: string; label: string }[] = [
+  { id: 'pedagogo', label: 'Pedagogo / professor' },
+  { id: 'contador', label: 'Contador' },
+  { id: 'advogado', label: 'Advogado' },
+  { id: 'eletrificacao', label: 'Eletrificação veicular' },
+  { id: 'saude-estetica', label: 'Saúde — Estética' },
+  { id: 'saude-beleza', label: 'Saúde — Beleza' },
+  { id: 'saude-medicos', label: 'Saúde — Médicos' },
+  { id: 'saude-dentistas', label: 'Saúde — Dentistas' },
+  { id: 'saude-psicologia', label: 'Saúde — Psicologia' },
+  { id: 'saude-fisioterapia', label: 'Saúde — Fisioterapia' },
+  { id: 'saude-nutricao', label: 'Saúde — Nutrição' },
+  { id: 'saude-terapias', label: 'Saúde — Terapias' },
+  { id: 'saude-fonoaudiologia', label: 'Saúde — Fonoaudiologia' },
+  { id: 'saude-terapia-ocupacional', label: 'Saúde — Terapia ocupacional' },
+  { id: 'saude-podologia', label: 'Saúde — Podologia' },
+  { id: 'saude-personal', label: 'Saúde — Personal' },
+];
+const professionIds = new Set(REVIEW_PROFESSIONS.map((x) => x.id));
+const cleanProfessions = (v: unknown): string[] =>
+  (Array.isArray(v) ? v : []).map((x) => clean(x, 60)).filter((x) => professionIds.has(x));
+
+type ReviewItemSeed = { id:string; title:string; profession:string; category:string; materialKind:string; materialRef:string; description:string; sort:number };
+const santeItem = (id:string,label:string,sort:number): ReviewItemSeed => ({
+  id:`sante-${id}`, title:`Santé — fichas e trilha de ${label}`, profession:`saude-${id}`,
+  category:'Santé', materialKind:'link', materialRef:'https://sante.heniza.com',
+  description:'Revisar fichas, perguntas e trilha do curso desta profissão. Sem parecer aprovado, não vende como revisado.', sort,
+});
+const REVIEW_ITEMS: ReviewItemSeed[] = [
+  { id:'infantil-aventuras', title:'Apostila Aventuras de Viagem (4 a 6 anos)', profession:'pedagogo', category:'Infantil', materialKind:'pdf', materialRef:'aventuras', description:'Protótipo de 40 atividades. Revisão pedagógica antes de publicar ou vender.', sort:10 },
+  { id:'infantil-psicomotricidade', title:'Apostila Psicomotricidade Infantil', profession:'pedagogo', category:'Infantil', materialKind:'pdf', materialRef:'psicomotricidade', description:'Protótipo com 6 vivências e guia da profissional. Não é diagnóstico nem terapia.', sort:11 },
+  { id:'infantil-educacao-fisica', title:'Apostila Educação Física Infantil', profession:'pedagogo', category:'Infantil', materialKind:'pdf', materialRef:'educacao-fisica', description:'Protótipo com 6 vivências e guia da profissional.', sort:12 },
+  { id:'infantil-ava', title:'AVA infantil (piloto no tablet/celular)', profession:'pedagogo', category:'Infantil', materialKind:'link', materialRef:'https://educa.heniza.com/infantil', description:'Piloto escondido atrás de login de adulto. Jogar os três caminhos e ouvir as falas.', sort:13 },
+  { id:'fiscal-reforma', title:'Reforma Tributária explicada (página pública)', profession:'contador', category:'Fiscal', materialKind:'link', materialRef:'https://www.heniza.com/utilidade-publica/reforma-tributaria', description:'Conferir exatidão tributária. Não é curso e não substitui contador.', sort:20 },
+  { id:'fiscal-curso', title:'Curso Fiscal e Tributário (projeto)', profession:'contador', category:'Fiscal', materialKind:'link', materialRef:'https://www.heniza.com/utilidade-publica/reforma-tributaria', description:'Curso só desenhado: não produzir nem vender sem revisor contador/tributarista nomeado.', sort:21 },
+  { id:'juridico-modelos', title:'Modelos, contratos e termos HENIZA', profession:'advogado', category:'Jurídico', materialKind:'link', materialRef:'https://sante.heniza.com', description:'Revisar modelos de contrato/ficha e termos antes de apresentar como validados.', sort:22 },
+  { id:'eletrificacao-curso', title:'Curso Eletrificação na Oficina', profession:'eletrificacao', category:'Eletrificação', materialKind:'link', materialRef:'https://educa.heniza.com/cursos', description:'Em construção. Sem prometer diploma, MEC ou habilitação em alta tensão. Revisor da área obrigatório.', sort:30 },
+  santeItem('estetica','Estética',40), santeItem('beleza','Beleza',41),
+  santeItem('medicos','Médicos',42), santeItem('dentistas','Dentistas',43),
+  santeItem('psicologia','Psicologia',44), santeItem('fisioterapia','Fisioterapia',45),
+  santeItem('nutricao','Nutrição',46), santeItem('terapias','Terapias',47),
+  santeItem('fonoaudiologia','Fonoaudiologia',48), santeItem('terapia-ocupacional','Terapia ocupacional',49),
+  santeItem('podologia','Podologia',50), santeItem('personal','Personal',51),
+];
+
+async function reviewItemsFor(email: string, professions: string[], isAdmin: boolean) {
+  const items = await query(`SELECT * FROM heniza_educa_review_items ORDER BY sort_order ASC, title ASC`);
+  const assigns = await query(`SELECT item_id FROM heniza_educa_review_assignments WHERE reviewer_email=$1`, [email]);
+  const assigned = new Set(((assigns?.rows||[]) as TeacherRow[]).map((r)=>String(r.item_id)));
+  const mine = await query(`SELECT * FROM heniza_educa_reviews WHERE reviewer_email=$1`, [email]);
+  const myReviews = new Map(((mine?.rows||[]) as TeacherRow[]).map((r)=>[String(r.item_id),r]));
+  return ((items?.rows||[]) as TeacherRow[])
+    .filter((it)=> isAdmin || professions.includes(String(it.profession)) || assigned.has(String(it.id)))
+    .map((it)=>{
+      const rev = myReviews.get(String(it.id));
+      return {
+        id:String(it.id), title:String(it.title), profession:String(it.profession),
+        professionLabel: REVIEW_PROFESSIONS.find((x)=>x.id===String(it.profession))?.label || String(it.profession),
+        category:String(it.category||''), materialKind:String(it.material_kind||'link'),
+        materialRef: String(it.material_kind)==='pdf' ? '' : String(it.material_ref||''),
+        description:String(it.description||''), assigned: assigned.has(String(it.id)),
+        status: rev ? String(rev.status) : 'pendente',
+        opinion: rev ? String(rev.opinion||'') : '',
+        reviewedAt: rev?.updated_at ? new Date(String(rev.updated_at)).toISOString() : '',
+      };
+    });
+}
+
 let tableReady = false;
 async function ensureTable(): Promise<boolean> {
   if (!isPostgresEnabled()) return false;
@@ -72,6 +142,48 @@ async function ensureTable(): Promise<boolean> {
      )`
   );
   if (!r) return false;
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_professions TEXT NOT NULL DEFAULT ''`);
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_review_items (
+       id TEXT PRIMARY KEY, title TEXT NOT NULL, profession TEXT NOT NULL,
+       category TEXT NOT NULL DEFAULT '', material_kind TEXT NOT NULL DEFAULT 'link',
+       material_ref TEXT NOT NULL DEFAULT '', description TEXT NOT NULL DEFAULT '',
+       sort_order INT NOT NULL DEFAULT 0
+     )`
+  );
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_review_assignments (
+       item_id TEXT NOT NULL, reviewer_email TEXT NOT NULL,
+       PRIMARY KEY (item_id, reviewer_email)
+     )`
+  );
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_reviews (
+       item_id TEXT NOT NULL, reviewer_email TEXT NOT NULL,
+       status TEXT NOT NULL, opinion TEXT NOT NULL DEFAULT '',
+       updated_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+       PRIMARY KEY (item_id, reviewer_email)
+     )`
+  );
+  await query(
+    `CREATE TABLE IF NOT EXISTS heniza_educa_review_requests (
+       id TEXT PRIMARY KEY, name TEXT NOT NULL, profession TEXT NOT NULL,
+       registry TEXT NOT NULL DEFAULT '', email TEXT NOT NULL, phone TEXT NOT NULL DEFAULT '',
+       area TEXT NOT NULL DEFAULT '', message TEXT NOT NULL DEFAULT '',
+       status TEXT NOT NULL DEFAULT 'pendente',
+       created_at TIMESTAMPTZ NOT NULL DEFAULT now(), decided_at TIMESTAMPTZ
+     )`
+  );
+  for (const item of REVIEW_ITEMS) {
+    await query(
+      `INSERT INTO heniza_educa_review_items (id,title,profession,category,material_kind,material_ref,description,sort_order)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
+       ON CONFLICT (id) DO UPDATE SET title=EXCLUDED.title, profession=EXCLUDED.profession,
+         category=EXCLUDED.category, material_kind=EXCLUDED.material_kind,
+         material_ref=EXCLUDED.material_ref, description=EXCLUDED.description, sort_order=EXCLUDED.sort_order`,
+      [item.id,item.title,item.profession,item.category,item.materialKind,item.materialRef,item.description,item.sort]
+    );
+  }
   tableReady = true;
   return true;
 }
@@ -106,6 +218,7 @@ function ownTeacher(row: TeacherRow) {
     published: row.published === true,
     active: row.active !== false,
     hasPassword: Boolean(row.password_hash),
+    reviewerProfessions: String(row.reviewer_professions || '').split(',').map((x) => x.trim()).filter(Boolean),
   };
 }
 
@@ -187,6 +300,30 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
   }
   const body = parseBody(req);
   const action = String(body.action || '');
+
+  // ---- Solicitação pública de cadastro de revisor (link que Tael envia) ----
+  if (action === 'review-request-create') {
+    if (rateLimited(req, 'review-request', 10)) {
+      return res.status(429).json({ ok: false, error: 'Muitas solicitações. Aguarde alguns minutos e tente de novo.' });
+    }
+    const name = clean(body.name, 120);
+    const profession = clean(body.profession, 60);
+    const registry = clean(body.registry, 80);
+    const emailReq = cleanEmail(body.email);
+    const phone = clean(body.phone, 40);
+    const area = clean(body.area, 200);
+    const message = clean(body.message, 2000);
+    if (!name || !professionIds.has(profession) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReq)) {
+      return res.status(400).json({ ok: false, error: 'Preencha nome, profissão e um e-mail válido.' });
+    }
+    const id = crypto.randomUUID();
+    await query(
+      `INSERT INTO heniza_educa_review_requests (id,name,profession,registry,email,phone,area,message)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
+      [id,name,profession,registry,emailReq,phone,area,message]
+    );
+    return res.status(200).json({ ok: true, message: 'Solicitação enviada ✓ A HENIZA confere e, se aprovar, você recebe o código de acesso à fila da sua profissão.' });
+  }
 
   // ---- Convite: professor cria a própria senha com o código ----
   if (action === 'redeem' || action === 'login') {
@@ -294,18 +431,119 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     });
   }
 
+
+  // ---- Fila de revisão por profissão ----
+  if (action === 'review-mine' || action === 'review-submit' || action === 'review-material') {
+    const row = session.platformAdmin ? await ensureOwnRow(email, email) : await teacherByEmail(email);
+    if (!row || row.active === false) {
+      return res.status(403).json({ ok: false, error: 'Este login ainda não é de professor/revisor. Peça o convite para a HENIZA.' });
+    }
+    const professions = String(row.reviewer_professions || '').split(',').map((x) => x.trim()).filter(Boolean);
+    const items = await reviewItemsFor(email, professions, session.platformAdmin);
+    if (action === 'review-mine') {
+      return res.status(200).json({ ok: true, items, professions: REVIEW_PROFESSIONS, myProfessions: professions, platformAdmin: session.platformAdmin });
+    }
+    const itemId = clean(body.itemId, 80);
+    const item = items.find((x) => x.id === itemId);
+    if (!item) return res.status(403).json({ ok: false, error: 'Este item não é da sua profissão nem foi atribuído a você.' });
+    if (action === 'review-material') {
+      const seed = REVIEW_ITEMS.find((x) => x.id === itemId);
+      const pdf = seed && seed.materialKind === 'pdf' ? REVIEW_PDFS[seed.materialRef] : '';
+      if (!pdf) return res.status(404).json({ ok: false, error: 'Material em PDF não encontrado.' });
+      return res.status(200).json({ ok: true, pdfBase64: pdf, filename: `${itemId}.pdf` });
+    }
+    const status = clean(body.status, 20);
+    const opinion = clean(body.opinion, 5000);
+    if (!['aprovado','ajuste','recusado'].includes(status)) {
+      return res.status(400).json({ ok: false, error: 'Escolha Aprovar, Ajustar ou Recusar.' });
+    }
+    if (status !== 'aprovado' && !opinion) {
+      return res.status(400).json({ ok: false, error: 'Escreva o parecer: o que precisa ajustar ou por que recusou.' });
+    }
+    await query(
+      `INSERT INTO heniza_educa_reviews (item_id, reviewer_email, status, opinion, updated_at)
+       VALUES ($1,$2,$3,$4,now())
+       ON CONFLICT (item_id, reviewer_email) DO UPDATE SET status=EXCLUDED.status, opinion=EXCLUDED.opinion, updated_at=now()`,
+      [itemId, email, status, opinion]
+    );
+    return res.status(200).json({ ok: true, message: 'Parecer registrado ✓ Isso não libera venda sozinho: quem decide publicar é a HENIZA.' });
+  }
+
   // ---- Só administradora convida/gerencia professores ----
-  if (action === 'admin-invite' || action === 'admin-list' || action === 'admin-set-active') {
+  if (action === 'admin-invite' || action === 'admin-list' || action === 'admin-set-active' || action === 'admin-set-reviewer' || action === 'admin-review-list' || action === 'admin-review-requests' || action === 'admin-review-request-decide') {
     if (!session.platformAdmin) {
       return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora convida professores.' });
     }
     if (action === 'admin-list') {
       const r = await query(`SELECT * FROM heniza_educa_teachers ORDER BY created_at ASC`);
+      const assigns = await query(`SELECT item_id, reviewer_email FROM heniza_educa_review_assignments`);
+      const byEmail = new Map<string,string[]>();
+      for (const a of ((assigns?.rows||[]) as TeacherRow[])) {
+        const list = byEmail.get(String(a.reviewer_email)) || [];
+        list.push(String(a.item_id)); byEmail.set(String(a.reviewer_email), list);
+      }
       const teachers = ((r?.rows || []) as TeacherRow[]).map((row) => ({
         ...ownTeacher(row),
         invitedBy: String(row.invited_by || ''),
+        assignedItemIds: byEmail.get(String(row.email)) || [],
       }));
-      return res.status(200).json({ ok: true, teachers });
+      const items = await reviewItemsFor(email, [], true);
+      return res.status(200).json({ ok: true, teachers, professions: REVIEW_PROFESSIONS, reviewItems: items });
+    }
+    if (action === 'admin-review-requests') {
+      const r = await query(`SELECT * FROM heniza_educa_review_requests ORDER BY created_at DESC LIMIT 100`);
+      const requests = ((r?.rows||[]) as TeacherRow[]).map((x)=>({
+        id:String(x.id), name:String(x.name), profession:String(x.profession),
+        professionLabel: REVIEW_PROFESSIONS.find((y)=>y.id===String(x.profession))?.label || String(x.profession),
+        registry:String(x.registry||''), email:String(x.email), phone:String(x.phone||''),
+        area:String(x.area||''), message:String(x.message||''), status:String(x.status),
+        createdAt:x.created_at?new Date(String(x.created_at)).toISOString():'',
+      }));
+      return res.status(200).json({ ok: true, requests });
+    }
+    if (action === 'admin-review-request-decide') {
+      const id = clean(body.id, 80);
+      const approve = body.approve === true;
+      const r = await query(`SELECT * FROM heniza_educa_review_requests WHERE id=$1`, [id]);
+      const reqRow = (r?.rows[0] as TeacherRow|undefined);
+      if (!reqRow) return res.status(404).json({ ok: false, error: 'Solicitação não encontrada.' });
+      if (String(reqRow.status) !== 'pendente') return res.status(400).json({ ok: false, error: 'Esta solicitação já foi decidida.' });
+      if (!approve) {
+        await query(`UPDATE heniza_educa_review_requests SET status='recusado', decided_at=now() WHERE id=$1`, [id]);
+        return res.status(200).json({ ok: true, message: 'Solicitação recusada. Nenhum acesso foi liberado.' });
+      }
+      const code = newInviteCode();
+      const target = String(reqRow.email);
+      await query(
+        `INSERT INTO heniza_educa_teachers (email, display_name, invite_code_hash, invited_by, reviewer_professions)
+         VALUES ($1,$2,$3,$4,$5)
+         ON CONFLICT (email) DO UPDATE SET invite_code_hash=EXCLUDED.invite_code_hash, active=true,
+           reviewer_professions=EXCLUDED.reviewer_professions, updated_at=now()`,
+        [target, String(reqRow.name), sha256(code.replace(/-/g,'').toUpperCase()), email, String(reqRow.profession)]
+      );
+      await query(`UPDATE heniza_educa_review_requests SET status='aprovado', decided_at=now() WHERE id=$1`, [id]);
+      return res.status(200).json({ ok: true, code, email: target,
+        message: `Aprovado ✓ Envie para ${target}: abra educa.heniza.com/professor, toque em "Tenho um convite", use o código ${code} e crie sua senha. Ela verá só a fila da profissão dela.` });
+    }
+    if (action === 'admin-review-list') {
+      const items = await reviewItemsFor(email, [], true);
+      const revs = await query(`SELECT r.*, t.display_name FROM heniza_educa_reviews r LEFT JOIN heniza_educa_teachers t ON t.email=r.reviewer_email ORDER BY r.updated_at DESC`);
+      const reviews = ((revs?.rows||[]) as TeacherRow[]).map((r)=>({
+        itemId:String(r.item_id), reviewerEmail:String(r.reviewer_email),
+        reviewerName:String(r.display_name||''), status:String(r.status),
+        opinion:String(r.opinion||''), reviewedAt:r.updated_at?new Date(String(r.updated_at)).toISOString():'',
+      }));
+      return res.status(200).json({ ok: true, items, reviews, professions: REVIEW_PROFESSIONS });
+    }
+    if (action === 'admin-set-reviewer') {
+      const target = cleanEmail(body.email);
+      const professions = cleanProfessions(body.professions);
+      const itemIds = (Array.isArray(body.itemIds) ? body.itemIds : []).map((x)=>clean(x,80)).filter((id)=>REVIEW_ITEMS.some((i)=>i.id===id));
+      const r = await query(`UPDATE heniza_educa_teachers SET reviewer_professions=$2, updated_at=now() WHERE email=$1 RETURNING email`, [target, professions.join(',')]);
+      if (!r?.rows.length) return res.status(404).json({ ok: false, error: 'Professor/revisor não encontrado.' });
+      await query(`DELETE FROM heniza_educa_review_assignments WHERE reviewer_email=$1`, [target]);
+      for (const id of itemIds) await query(`INSERT INTO heniza_educa_review_assignments (item_id,reviewer_email) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id,target]);
+      return res.status(200).json({ ok: true, message: 'Revisor atualizado ✓ Ele vê só a profissão dele e os itens atribuídos.' });
     }
     if (action === 'admin-set-active') {
       const target = cleanEmail(body.email);
@@ -326,13 +564,18 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
       return res.status(400).json({ ok: false, error: 'Informe o e-mail do professor (é o login dele).' });
     }
     const code = newInviteCode();
+    const professions = cleanProfessions(body.professions);
+    const itemIds = (Array.isArray(body.itemIds) ? body.itemIds : []).map((x)=>clean(x,80)).filter((id)=>REVIEW_ITEMS.some((i)=>i.id===id));
     await query(
-      `INSERT INTO heniza_educa_teachers (email, invite_code_hash, invited_by)
-       VALUES ($1, $2, $3)
+      `INSERT INTO heniza_educa_teachers (email, invite_code_hash, invited_by, reviewer_professions)
+       VALUES ($1, $2, $3, $4)
        ON CONFLICT (email) DO UPDATE
-         SET invite_code_hash = EXCLUDED.invite_code_hash, active = true, updated_at = now()`,
-      [target, sha256(code.replace(/-/g, '').toUpperCase()), email]
+         SET invite_code_hash = EXCLUDED.invite_code_hash, active = true,
+             reviewer_professions = EXCLUDED.reviewer_professions, updated_at = now()`,
+      [target, sha256(code.replace(/-/g, '').toUpperCase()), email, professions.join(',')]
     );
+    await query(`DELETE FROM heniza_educa_review_assignments WHERE reviewer_email=$1`, [target]);
+    for (const id of itemIds) await query(`INSERT INTO heniza_educa_review_assignments (item_id,reviewer_email) VALUES ($1,$2) ON CONFLICT DO NOTHING`, [id,target]);
     return res.status(200).json({
       ok: true,
       code,

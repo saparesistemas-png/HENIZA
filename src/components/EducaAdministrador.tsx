@@ -51,6 +51,10 @@ export default function EducaAdministrador() {
   const [bolsaEmail, setBolsaEmail] = useState('');
   const [bolsaMsg, setBolsaMsg] = useState('');
   const [bolsaBusy, setBolsaBusy] = useState(false);
+  const [reviewItems, setReviewItems] = useState<Row[]>([]);
+  const [reviews, setReviews] = useState<Row[]>([]);
+  const [reviewRequests, setReviewRequests] = useState<Row[]>([]);
+  const [reviewMsg, setReviewMsg] = useState('');
 
   const load = useCallback(async (tok: string) => {
     setLoading(true);
@@ -86,6 +90,17 @@ export default function EducaAdministrador() {
       else setError(panelJson?.error || 'Não deu para carregar os números agora.');
       const teachersJson = await teachersRes.json().catch(() => null);
       if (Array.isArray(teachersJson?.teachers)) setTeachers(teachersJson.teachers as Row[]);
+      const people = async (action: string, extra: Row = {}) => {
+        const r = await fetch('/api/educa-people', { method:'POST',
+          headers:{'Content-Type':'application/json', Authorization:`Bearer ${tok}`},
+          body: JSON.stringify({ action, ...extra }) });
+        return r.json().catch(()=>null);
+      };
+      const revJson = await people('admin-review-list');
+      if (Array.isArray(revJson?.items)) setReviewItems(revJson.items as Row[]);
+      if (Array.isArray(revJson?.reviews)) setReviews(revJson.reviews as Row[]);
+      const reqJson = await people('admin-review-requests');
+      if (Array.isArray(reqJson?.requests)) setReviewRequests(reqJson.requests as Row[]);
       const financeJson = await financeRes.json().catch(() => null);
       if (Array.isArray(financeJson?.scholarships)) setScholarships(financeJson.scholarships as Row[]);
       if (Array.isArray(financeJson?.enrollments)) setEnrollments(financeJson.enrollments as Row[]);
@@ -171,6 +186,15 @@ export default function EducaAdministrador() {
     }
   };
 
+  const decideRequest = async (id: string, approve: boolean) => {
+    if (!token) return; setReviewMsg('Registrando…');
+    const r = await fetch('/api/educa-people', { method:'POST',
+      headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+      body: JSON.stringify({ action:'admin-review-request-decide', id, approve }) });
+    const json = await r.json().catch(()=>null);
+    setReviewMsg(json?.message || json?.error || 'Não consegui decidir agora.');
+    if (json?.ok) await load(token);
+  };
   const isAdmin = data?.student?.platformAdmin === true;
   const visits = (panel?.visits || {}) as Row;
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
@@ -314,6 +338,51 @@ export default function EducaAdministrador() {
                 className="mt-4 inline-flex min-h-[48px] items-center gap-2 rounded-2xl border border-[#FACC15]/60 px-5 py-3 text-sm font-black text-[#FACC15]">
                 Abrir o Portal do professor (perfil e convites)
               </a>
+            </section>
+
+            <section className={cardCls}>
+              <h2 className="text-base font-black">Revisão por profissão</h2>
+              <p className="mt-1 break-all text-xs leading-relaxed text-slate-400">
+                Link para enviar ao profissional solicitar cadastro: https://educa.heniza.com/professor?cadastro=revisor
+                <br/>Ele preenche, você aprova aqui e só então ele acessa a fila da profissão dele. Parecer aprovado não libera venda sozinho.
+              </p>
+              {reviewMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reviewMsg}</p>}
+              <p className="mt-4 text-sm font-black">Solicitações de cadastro</p>
+              {reviewRequests.length===0 && <p className="mt-1 text-sm text-slate-400">Nenhuma solicitação ainda.</p>}
+              <div className="mt-2 space-y-1.5">
+                {reviewRequests.map((r)=>(
+                  <div key={s(r.id)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{s(r.name)} · {s(r.status)}</span>
+                    <span className="block break-words text-xs text-slate-400">{s(r.professionLabel)}{r.registry?` · registro ${s(r.registry)}`:''}<br/>{s(r.email)}{r.phone?` · ${s(r.phone)}`:''}{r.area?` · ${s(r.area)}`:''}{r.message?` — ${s(r.message)}`:''}</span>
+                    {s(r.status)==='pendente' && (
+                      <span className="mt-2 grid grid-cols-2 gap-2">
+                        <button type="button" onClick={()=>void decideRequest(s(r.id),true)} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-3 py-2.5 text-sm font-black text-black">Aprovar e gerar código</button>
+                        <button type="button" onClick={()=>void decideRequest(s(r.id),false)} className="min-h-[48px] rounded-2xl border border-red-400/60 px-3 py-2.5 text-sm font-black text-red-200">Recusar</button>
+                      </span>
+                    )}
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-sm font-black">Itens aguardando revisão ({reviewItems.length})</p>
+              <div className="mt-2 space-y-1.5">
+                {reviewItems.map((it)=>(
+                  <div key={s(it.id)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{s(it.title)}</span>
+                    <span className="block text-xs text-slate-400">{s(it.category)} · {s(it.professionLabel)}</span>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-sm font-black">Pareceres registrados</p>
+              {reviews.length===0 && <p className="mt-1 text-sm text-slate-400">Nenhum parecer ainda.</p>}
+              <div className="mt-2 space-y-1.5">
+                {reviews.map((r,i)=>(
+                  <div key={`${s(r.itemId)}-${s(r.reviewerEmail)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{s(reviewItems.find((x)=>s(x.id)===s(r.itemId))?.title || r.itemId)} · {s(r.status)}</span>
+                    <span className="block break-words text-xs text-slate-400">{s(r.reviewerName)||s(r.reviewerEmail)}{r.opinion?` — ${s(r.opinion)}`:''}</span>
+                  </div>
+                ))}
+              </div>
+              <a href="/professor" className="mt-4 inline-flex min-h-[48px] items-center rounded-2xl border border-[#00FF66]/60 px-5 py-3 text-sm font-black text-[#00FF66]">Abrir a fila e convidar revisor</a>
             </section>
 
             <section className={cardCls}>
