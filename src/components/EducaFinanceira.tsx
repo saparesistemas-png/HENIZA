@@ -5,7 +5,7 @@ import ReviewCredits from './ReviewCredits';
  * AVA Gestão Financeira — piloto da HENIZA EDUCA
  * (educa.heniza.com/financeira). Dois cursos vindos do protótipo
  * Flask do Tael, integrados ao login que já existe na EDUCA.
- * Piloto aguardando revisão do contador; sem venda até a revisão
+ * Piloto aguardando revisão de economista/gestor; sem venda até a revisão
  * e o preço definidos por Tael.
  */
 
@@ -129,7 +129,7 @@ export default function EducaFinanceira() {
 
   const alternarFeito = (curso: string, modulo: number) => {
     setFeitos((prev) => {
-      const atual = new Set(prev[curso] || []);
+      const atual = new Set<number>(prev[curso] || []);
       if (atual.has(modulo)) atual.delete(modulo); else atual.add(modulo);
       const novo = { ...prev, [curso]: [...atual].sort((a, b) => a - b) };
       try { localStorage.setItem(chaveProgresso, JSON.stringify(novo)); } catch { /* segue */ }
@@ -235,7 +235,7 @@ export default function EducaFinanceira() {
             {busy ? 'Entrando…' : 'Entrar'}
           </button>
           <p style={{ margin: '16px 0 0', fontSize: 13, lineHeight: 1.5, color: '#4c6656' }}>
-            Piloto aguardando revisão do contador. Ainda não está à venda.
+            Piloto aguardando revisão de economista/gestor. Ainda não está à venda.
           </p>
           <ReviewCredits itemIds={['gestao-financeira-pessoal', 'gestao-financeira-empresarial', 'finance-lab']} showTitle />
         </form>
@@ -251,7 +251,7 @@ export default function EducaFinanceira() {
         <p style={{ margin: 0, fontWeight: 800, color: verde, letterSpacing: 1 }}>EDUCA HENIZA · PILOTO</p>
         <h1 style={{ margin: '6px 0 4px', fontSize: 30 }}>Gestão Financeira</h1>
         <p style={{ margin: 0, color: '#4c6656', lineHeight: 1.5 }}>
-          Piloto aguardando revisão do contador. Sem venda por enquanto.
+          Piloto aguardando revisão de economista/gestor. Sem venda por enquanto.
         </p>
       </div>
 
