@@ -641,6 +641,7 @@ export default function EscolaAVA() {
   const [bolsaReason, setBolsaReason] = useState('');
   const [bolsaCreated, setBolsaCreated] = useState<{ code: string; link: string } | null>(null);
   const [panel, setPanel] = useState<Record<string, any> | null>(null);
+  const [profRequests, setProfRequests] = useState<any[]>([]);
   const [panelError, setPanelError] = useState('');
 
   const [lessons, setLessons] = useState<EscolaLesson[]>([]);
@@ -906,6 +907,13 @@ export default function EscolaAVA() {
       const json = await res.json().catch(() => null);
       if (json?.ok && json.panel) { setPanel(json.panel); setPanelError(''); }
       else setPanelError(json?.error || 'Não deu para carregar o painel agora.');
+      const profRes = await fetch('/api/educa-people', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${tok}` },
+        body: JSON.stringify({ action: 'admin-review-requests' }),
+      });
+      const profJson = await profRes.json().catch(() => null);
+      if (Array.isArray(profJson?.requests)) setProfRequests(profJson.requests);
     } catch { setPanelError('Não deu para carregar o painel agora.'); }
   }, []);
 
@@ -1223,6 +1231,38 @@ export default function EscolaAVA() {
                           </div>
                         ))}
                       </div>
+                      <p className="mt-4 text-sm font-black text-white">Profissionais inscritos</p>
+                      <div className="mt-2 grid grid-cols-3 gap-2">
+                        {[
+                          ['Profissionais inscritos', profRequests.length],
+                          ['Pendentes de aprovação', profRequests.filter((r: any) => ['pendente', 'espera'].includes(String(r.status))).length],
+                          ['Profissionais aprovados', profRequests.filter((r: any) => String(r.status) === 'aprovado').length],
+                        ].map(([label, value]) => (
+                          <a key={String(label)} href="/administrador#solicitacoes" className="rounded-xl border border-[#00FF66]/40 bg-black/30 p-3 hover:bg-black/50">
+                            <p className="text-xl font-black text-white">{String(value)}</p>
+                            <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{String(label)}</p>
+                          </a>
+                        ))}
+                      </div>
+                      {profRequests.length === 0 ? (
+                        <p className="mt-2 text-xs text-slate-300">Nenhum profissional inscrito ainda. Toque num cartão acima para ver as solicitações.</p>
+                      ) : (
+                        <div className="mt-2 space-y-1">
+                          {Object.entries(profRequests.reduce((acc: Record<string, any>, r: any) => {
+                            const label = String(r.professionLabel || 'Outra área');
+                            acc[label] = acc[label] || { inscritos: 0, pendentes: 0, aprovados: 0 };
+                            acc[label].inscritos += 1;
+                            if (['pendente', 'espera'].includes(String(r.status))) acc[label].pendentes += 1;
+                            if (String(r.status) === 'aprovado') acc[label].aprovados += 1;
+                            return acc;
+                          }, {})).map(([label, v]: [string, any]) => (
+                            <a key={label} href="/administrador#solicitacoes" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-white/10 bg-black/20 px-3 py-2 text-sm text-slate-200 hover:bg-black/40">
+                              <span className="min-w-0 flex-1">{label}</span>
+                              <span className="text-xs font-bold text-slate-300">inscritos {v.inscritos} · pendentes {v.pendentes} · aprovados {v.aprovados}</span>
+                            </a>
+                          ))}
+                        </div>
+                      )}
                       <p className="mt-4 text-sm font-black text-white">Por curso</p>
                       <div className="mt-2 space-y-1">
                         {(panel.byCourse || []).map((c: any) => (
