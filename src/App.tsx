@@ -56,6 +56,7 @@ const EducaBolsa = lazyRetry(() => import('./components/EducaBolsa'));
 const EducaCursoMecanico = lazyRetry(() => import('./components/EducaCursoMecanico'));
 const EducaCursos = lazyRetry(() => import('./components/EducaCursos'));
 const EducaInfantil = lazyRetry(() => import('./components/EducaInfantil'));
+const EducaFinanceira = lazyRetry(() => import('./components/EducaFinanceira'));
 const EducaProfessorArea = lazyRetry(() => import('./components/EducaProfessorArea'));
 const EducaAluno = lazyRetry(() => import('./components/EducaAluno'));
 const EducaAdministrador = lazyRetry(() => import('./components/EducaAdministrador'));
@@ -103,7 +104,7 @@ export default function App() {
     if (typeof window === 'undefined') return;
     const host = window.location.hostname;
     const path = window.location.pathname.toLowerCase();
-    const bucket = path.startsWith('/infantil') ? ''
+    const bucket = path.startsWith('/infantil') || path.startsWith('/financeira') ? ''
       : path.startsWith('/utilidade-publica') ? 'utilidade-publica'
       : host.startsWith('educa.') && path.startsWith('/introducoes') ? 'introducoes'
       : host.startsWith('educa.') && path.startsWith('/turma-fundadora') ? 'turma-fundadora'
@@ -177,6 +178,17 @@ export default function App() {
           <AppErrorBoundary>
             <Suspense fallback={<LoadingFallback />}>
               <EducaInfantil />
+            </Suspense>
+          </AppErrorBoundary>
+        );
+      }
+      // AVA Gestão Financeira: piloto atrás do login da EDUCA,
+      // aguardando revisão do contador, sem venda.
+      if (/^\/financeira\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <AppErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <EducaFinanceira />
             </Suspense>
           </AppErrorBoundary>
         );

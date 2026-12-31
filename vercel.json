@@ -237,6 +237,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/financeira",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/financeira/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/professor",
       "destination": "/index.html"
     },
@@ -971,7 +979,25 @@
       ]
     },
     {
+      "source": "/financeira",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
       "source": "/infantil/",
+      "headers": [
+        {
+          "key": "X-Robots-Tag",
+          "value": "noindex, nofollow"
+        }
+      ]
+    },
+    {
+      "source": "/financeira/",
       "headers": [
         {
           "key": "X-Robots-Tag",
