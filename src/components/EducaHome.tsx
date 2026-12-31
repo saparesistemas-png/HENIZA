@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { ArrowLeft, ArrowRight, Award, BookOpen, GraduationCap, Menu, Users, X } from 'lucide-react';
-import { DaughterLogo } from './HenizaBrand';
+import { ArrowLeft, ArrowRight, Award, BookOpen, Menu, Users, X } from 'lucide-react';
+import { DaughterLogo, HenizaEmblem } from './HenizaBrand';
 
 /**
  * HENIZA EDUCA — filha da Holding dedicada a formar pessoas.
@@ -52,13 +52,30 @@ const DOORS = [
   { label: 'HENIZA Holding', href: 'https://www.heniza.com' },
 ];
 
-function SideMenu({ onEnter }: { onEnter: () => void }) {
+
+function FundoHLivro() {
+  return (
+    <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
+      <svg className="absolute inset-0 h-full w-full opacity-[0.16]" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
+        <path d="M720 150 C560 70 330 60 120 110 L120 780 C330 730 560 740 720 820 C880 740 1110 730 1320 780 L1320 110 C1110 60 880 70 720 150 Z" stroke="#00FF66" strokeWidth="3" />
+        <path d="M720 150 L720 820" stroke="#FACC15" strokeWidth="2" strokeDasharray="6 10" />
+        <path d="M180 220 C360 180 540 190 660 250 M180 330 C360 290 540 300 660 360 M180 440 C360 400 540 410 660 470 M780 250 C900 190 1080 180 1260 220 M780 360 C900 300 1080 290 1260 330 M780 470 C900 410 1080 400 1260 440" stroke="#00FF66" strokeWidth="1.5" opacity="0.7" />
+        <path d="M60 450 H300 M1140 450 H1380 M720 40 V150 M720 820 V880" stroke="#00FF66" strokeWidth="1.5" />
+        <circle cx="60" cy="450" r="5" fill="#00FF66" /><circle cx="1380" cy="450" r="5" fill="#00FF66" />
+        <circle cx="720" cy="40" r="5" fill="#FACC15" /><circle cx="180" cy="220" r="4" fill="#FACC15" /><circle cx="1260" cy="220" r="4" fill="#FACC15" />
+      </svg>
+      <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.13]">
+        <HenizaEmblem size={920} />
+      </div>
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_center,transparent_35%,rgba(0,0,0,0.55)_100%)]" />
+    </div>
+  );
+}
+
+function SideMenu() {
   const [open, setOpen] = useState(false);
   const links = (
     <nav aria-label="Portas da EDUCA" className="flex flex-col gap-1.5">
-      <button type="button" onClick={() => { setOpen(false); onEnter(); }} className="flex min-h-[48px] items-center gap-2 rounded-xl bg-[#FACC15] px-4 py-3 text-left text-sm font-black text-black">
-        <GraduationCap className="h-5 w-5 shrink-0" /> Já sou aluno — estudar
-      </button>
       {DOORS.map((d) => (
         <a key={d.href} href={d.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-xl border border-slate-700/60 px-4 py-3 text-sm font-bold text-slate-200 transition hover:border-[#FACC15]/60 hover:text-white">
           {d.label}
@@ -90,11 +107,12 @@ function SideMenu({ onEnter }: { onEnter: () => void }) {
   );
 }
 
-export default function EducaHome({ onEnter }: { onEnter: () => void }) {
+export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }) {
   return (
     <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
+      <FundoHLivro />
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
-      <SideMenu onEnter={onEnter} />
+      <SideMenu />
       <main className="mx-auto w-full max-w-6xl animate-fadeIn px-4 py-6 sm:px-6 sm:py-10 lg:pl-[20rem] lg:pr-10 lg:py-14">
 
         <section className="mt-4 text-center">
@@ -112,10 +130,10 @@ export default function EducaHome({ onEnter }: { onEnter: () => void }) {
           </p>
           <div className="mx-auto mt-8 flex max-w-2xl flex-col items-stretch justify-center gap-3 sm:flex-row sm:items-center">
             <a href="/introducoes" className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl bg-[#FACC15] px-7 py-3.5 text-sm font-black uppercase tracking-wider text-black shadow-[0_0_30px_rgba(250,204,21,0.35)] transition hover:opacity-90">
-              <BookOpen className="h-5 w-5" /> Começar grátis
+              <BookOpen className="h-5 w-5" /> Introduções gratuitas
             </a>
             <a href="/cursos" className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#00FF66]/60 px-7 py-3.5 text-sm font-black uppercase tracking-wider text-[#00FF66] transition hover:bg-[#00FF66]/10">
-              Ver cursos e combos
+              Cursos e combos
             </a>
           </div>
           <p className="mt-2 text-xs text-slate-500">
