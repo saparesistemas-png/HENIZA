@@ -186,6 +186,15 @@ export default function EducaAdministrador() {
     }
   };
 
+  const publishReview = async (r: Row, publish: boolean) => {
+    if (!token) return; setReviewMsg(publish ? 'Publicando crédito…' : 'Retirando crédito…');
+    const res = await fetch('/api/educa-people', { method:'POST',
+      headers:{'Content-Type':'application/json', Authorization:`Bearer ${token}`},
+      body: JSON.stringify({ action:'admin-review-publish', itemId:s(r.itemId), reviewerEmail:s(r.reviewerEmail), publish }) });
+    const json = await res.json().catch(()=>null);
+    setReviewMsg(json?.message || json?.error || 'Não consegui agora. Nada mudou.');
+    if (json?.ok) await load(token);
+  };
   const decideRequest = async (id: string, approve: boolean) => {
     if (!token) return; setReviewMsg('Registrando…');
     const r = await fetch('/api/educa-people', { method:'POST',
@@ -344,7 +353,7 @@ export default function EducaAdministrador() {
               <h2 className="text-base font-black">Revisão por profissão</h2>
               <p className="mt-1 break-all text-xs leading-relaxed text-slate-400">
                 Link para enviar ao profissional solicitar cadastro: https://educa.heniza.com/professor?cadastro=revisor
-                <br/>Ele preenche, você aprova aqui e só então ele acessa a fila da profissão dele. Parecer aprovado não libera venda sozinho.
+                <br/>Ele preenche, você aprova aqui e só então ele acessa a fila da profissão dele. Parecer aprovado não libera venda nem exibe crédito sozinho: o crédito público só aparece quando você tocar em “Publicar crédito” num parecer aprovado com autorização do revisor.
               </p>
               {reviewMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reviewMsg}</p>}
               <p className="mt-4 text-sm font-black">Solicitações de cadastro</p>
@@ -353,7 +362,7 @@ export default function EducaAdministrador() {
                 {reviewRequests.map((r)=>(
                   <div key={s(r.id)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
                     <span className="font-bold">{s(r.name)} · {s(r.status)}</span>
-                    <span className="block break-words text-xs text-slate-400">{s(r.professionLabel)}{r.registry?` · registro ${s(r.registry)}`:''}<br/>{s(r.email)}{r.phone?` · ${s(r.phone)}`:''}{r.area?` · ${s(r.area)}`:''}{r.message?` — ${s(r.message)}`:''}</span>
+                    <span className="block break-words text-xs text-slate-400">{s(r.professionLabel)}{r.formation?` · ${s(r.formation)}`:''}{r.registry?` · registro ${s(r.registry)}`:''} · crédito público: {r.creditAuthorized ? 'autorizado ✓' : 'não autorizado'}<br/>{s(r.email)}{r.phone?` · ${s(r.phone)}`:''}{r.area?` · ${s(r.area)}`:''}{r.message?` — ${s(r.message)}`:''}</span>
                     {s(r.status)==='pendente' && (
                       <span className="mt-2 grid grid-cols-2 gap-2">
                         <button type="button" onClick={()=>void decideRequest(s(r.id),true)} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-3 py-2.5 text-sm font-black text-black">Aprovar e gerar código</button>
@@ -377,8 +386,18 @@ export default function EducaAdministrador() {
               <div className="mt-2 space-y-1.5">
                 {reviews.map((r,i)=>(
                   <div key={`${s(r.itemId)}-${s(r.reviewerEmail)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
-                    <span className="font-bold">{s(reviewItems.find((x)=>s(x.id)===s(r.itemId))?.title || r.itemId)} · {s(r.status)}</span>
-                    <span className="block break-words text-xs text-slate-400">{s(r.reviewerName)||s(r.reviewerEmail)}{r.opinion?` — ${s(r.opinion)}`:''}</span>
+                    <span className="font-bold">{s(reviewItems.find((x)=>s(x.id)===s(r.itemId))?.title || r.itemId)} · {s(r.status)}{r.published ? ' · crédito publicado ✓' : ''}</span>
+                    <span className="block break-words text-xs text-slate-400">{s(r.reviewerName)||s(r.reviewerEmail)}{r.formation?` · ${s(r.formation)}`:''}{r.registry?` · registro ${s(r.registry)}`:''}</span>
+                    <span className="block break-words text-xs text-slate-400">Parecer: {s(r.opinion) || '(sem texto)'}</span>
+                    <span className="block text-xs font-bold text-slate-300">Autorização de crédito público: {r.creditAuthorized ? 'sim ✓' : 'não — sem autorização, nunca exibir'}</span>
+                    {s(r.creditPreview) && <span className="block break-words text-xs font-bold text-[#00FF66]">Prévia do crédito: {s(r.creditPreview)}</span>}
+                    {s(r.status)==='aprovado' && (
+                      r.published ? (
+                        <button type="button" onClick={()=>void publishReview(r,false)} className="mt-2 inline-flex min-h-[48px] items-center rounded-2xl border border-red-400/60 px-4 py-2.5 text-sm font-black text-red-200">Retirar crédito do ar</button>
+                      ) : (
+                        <button type="button" disabled={!r.creditAuthorized} onClick={()=>void publishReview(r,true)} className="mt-2 inline-flex min-h-[48px] items-center rounded-2xl bg-[#00FF66] px-4 py-2.5 text-sm font-black text-black disabled:opacity-40">Publicar crédito</button>
+                      )
+                    )}
                   </div>
                 ))}
               </div>

@@ -72,6 +72,18 @@ const professionIds = new Set(REVIEW_PROFESSIONS.map((x) => x.id));
 const cleanProfessions = (v: unknown): string[] =>
   (Array.isArray(v) ? v : []).map((x) => clean(x, 60)).filter((x) => professionIds.has(x));
 
+/**
+ * Crédito público do revisor (regra do Tael, 2026-12-31): só aparece
+ * depois que o parecer é aprovado, o revisor autorizou exibir nome +
+ * formação/profissão + registro, e a HENIZA (admin) publica/libera.
+ * Sem autorização marcada, nunca exibir.
+ */
+export function reviewerCreditText(name: string, formation: string, professionLabel: string, registry: string): string {
+  const who = [clean(name, 120), clean(formation, 160) || clean(professionLabel, 120), clean(registry, 80)]
+    .filter(Boolean).join(', ');
+  return who ? `Revisado por ${who}` : '';
+}
+
 type ReviewItemSeed = { id:string; title:string; profession:string; category:string; materialKind:string; materialRef:string; description:string; sort:number };
 const santeItem = (id:string,label:string,sort:number): ReviewItemSeed => ({
   id:`sante-${id}`, title:`Santé — fichas e trilha de ${label}`, profession:`saude-${id}`,
@@ -143,6 +155,9 @@ async function ensureTable(): Promise<boolean> {
   );
   if (!r) return false;
   await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_professions TEXT NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_formation TEXT NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_registry TEXT NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_credit_authorized BOOLEAN NOT NULL DEFAULT false`);
   await query(
     `CREATE TABLE IF NOT EXISTS heniza_educa_review_items (
        id TEXT PRIMARY KEY, title TEXT NOT NULL, profession TEXT NOT NULL,
@@ -165,6 +180,8 @@ async function ensureTable(): Promise<boolean> {
        PRIMARY KEY (item_id, reviewer_email)
      )`
   );
+  await query(`ALTER TABLE heniza_educa_reviews ADD COLUMN IF NOT EXISTS published BOOLEAN NOT NULL DEFAULT false`);
+  await query(`ALTER TABLE heniza_educa_reviews ADD COLUMN IF NOT EXISTS published_at TIMESTAMPTZ`);
   await query(
     `CREATE TABLE IF NOT EXISTS heniza_educa_review_requests (
        id TEXT PRIMARY KEY, name TEXT NOT NULL, profession TEXT NOT NULL,
@@ -174,6 +191,8 @@ async function ensureTable(): Promise<boolean> {
        created_at TIMESTAMPTZ NOT NULL DEFAULT now(), decided_at TIMESTAMPTZ
      )`
   );
+  await query(`ALTER TABLE heniza_educa_review_requests ADD COLUMN IF NOT EXISTS formation TEXT NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE heniza_educa_review_requests ADD COLUMN IF NOT EXISTS credit_authorized BOOLEAN NOT NULL DEFAULT false`);
   for (const item of REVIEW_ITEMS) {
     await query(
       `INSERT INTO heniza_educa_review_items (id,title,profession,category,material_kind,material_ref,description,sort_order)
@@ -219,6 +238,9 @@ function ownTeacher(row: TeacherRow) {
     active: row.active !== false,
     hasPassword: Boolean(row.password_hash),
     reviewerProfessions: String(row.reviewer_professions || '').split(',').map((x) => x.trim()).filter(Boolean),
+    reviewerFormation: String(row.reviewer_formation || ''),
+    reviewerRegistry: String(row.reviewer_registry || ''),
+    reviewerCreditAuthorized: row.reviewer_credit_authorized === true,
   };
 }
 
@@ -301,6 +323,36 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
   const body = parseBody(req);
   const action = String(body.action || '');
 
+  // ---- Créditos públicos de revisão (sem login) ----
+  // Só entra parecer aprovado + autorização do revisor + publicação
+  // da HENIZA (admin). Qualquer um dos três faltando, nada aparece.
+  if (action === 'review-credits') {
+    const wanted = (Array.isArray(body.itemIds) ? body.itemIds : [])
+      .map((x) => clean(x, 80)).filter((id) => REVIEW_ITEMS.some((i) => i.id === id));
+    if (!wanted.length) return res.status(200).json({ ok: true, credits: [] });
+    const r = await query(
+      `SELECT r.item_id, t.display_name, t.reviewer_formation, t.reviewer_registry,
+              t.reviewer_professions
+         FROM heniza_educa_reviews r
+         JOIN heniza_educa_teachers t ON t.email = r.reviewer_email
+        WHERE r.item_id = ANY($1) AND r.status = 'aprovado' AND r.published = true
+          AND t.reviewer_credit_authorized = true AND t.active = true
+          AND t.display_name <> ''
+        ORDER BY r.published_at ASC NULLS LAST, r.updated_at ASC`,
+      [wanted]
+    );
+    const credits = ((r?.rows || []) as TeacherRow[]).map((x) => {
+      const item = REVIEW_ITEMS.find((i) => i.id === String(x.item_id));
+      const label = REVIEW_PROFESSIONS.find((y) => y.id === item?.profession)?.label || '';
+      return {
+        itemId: String(x.item_id),
+        itemTitle: item?.title || String(x.item_id),
+        credit: reviewerCreditText(String(x.display_name || ''), String(x.reviewer_formation || ''), label, String(x.reviewer_registry || '')),
+      };
+    }).filter((c) => c.credit);
+    return res.status(200).json({ ok: true, credits });
+  }
+
   // ---- Solicitação pública de cadastro de revisor (link que Tael envia) ----
   if (action === 'review-request-create') {
     if (rateLimited(req, 'review-request', 10)) {
@@ -308,19 +360,21 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     }
     const name = clean(body.name, 120);
     const profession = clean(body.profession, 60);
+    const formation = clean(body.formation, 160);
     const registry = clean(body.registry, 80);
+    const creditAuthorized = body.creditAuthorized === true;
     const emailReq = cleanEmail(body.email);
     const phone = clean(body.phone, 40);
     const area = clean(body.area, 200);
     const message = clean(body.message, 2000);
-    if (!name || !professionIds.has(profession) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReq)) {
-      return res.status(400).json({ ok: false, error: 'Preencha nome, profissão e um e-mail válido.' });
+    if (!name || !formation || !professionIds.has(profession) || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailReq)) {
+      return res.status(400).json({ ok: false, error: 'Preencha nome, formação, profissão e um e-mail válido.' });
     }
     const id = crypto.randomUUID();
     await query(
-      `INSERT INTO heniza_educa_review_requests (id,name,profession,registry,email,phone,area,message)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,
-      [id,name,profession,registry,emailReq,phone,area,message]
+      `INSERT INTO heniza_educa_review_requests (id,name,profession,formation,registry,credit_authorized,email,phone,area,message)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)`,
+      [id,name,profession,formation,registry,creditAuthorized,emailReq,phone,area,message]
     );
     return res.status(200).json({ ok: true, message: 'Solicitação enviada ✓ A HENIZA confere e, se aprovar, você recebe o código de acesso à fila da sua profissão.' });
   }
@@ -433,7 +487,7 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
 
 
   // ---- Fila de revisão por profissão ----
-  if (action === 'review-mine' || action === 'review-submit' || action === 'review-material') {
+  if (action === 'review-mine' || action === 'review-submit' || action === 'review-material' || action === 'review-credit-profile') {
     const row = session.platformAdmin ? await ensureOwnRow(email, email) : await teacherByEmail(email);
     if (!row || row.active === false) {
       return res.status(403).json({ ok: false, error: 'Este login ainda não é de professor/revisor. Peça o convite para a HENIZA.' });
@@ -441,7 +495,34 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     const professions = String(row.reviewer_professions || '').split(',').map((x) => x.trim()).filter(Boolean);
     const items = await reviewItemsFor(email, professions, session.platformAdmin);
     if (action === 'review-mine') {
-      return res.status(200).json({ ok: true, items, professions: REVIEW_PROFESSIONS, myProfessions: professions, platformAdmin: session.platformAdmin });
+      return res.status(200).json({ ok: true, items, professions: REVIEW_PROFESSIONS, myProfessions: professions, platformAdmin: session.platformAdmin,
+        creditProfile: {
+          name: String(row.display_name || ''), formation: String(row.reviewer_formation || ''),
+          registry: String(row.reviewer_registry || ''), creditAuthorized: row.reviewer_credit_authorized === true,
+        } });
+    }
+    if (action === 'review-credit-profile') {
+      // O revisor confirma como quer ser creditado e se autoriza a
+      // exibição pública. Desmarcar a autorização tira o crédito do
+      // ar na hora (a consulta pública exige autorização = true).
+      const name = clean(body.name, 120);
+      const formation = clean(body.formation, 160);
+      const registry = clean(body.registry, 80);
+      const creditAuthorized = body.creditAuthorized === true;
+      if (!name || !formation) {
+        return res.status(400).json({ ok: false, error: 'Preencha nome e formação para o crédito de revisão.' });
+      }
+      await query(
+        `UPDATE heniza_educa_teachers
+            SET display_name = $2, reviewer_formation = $3, reviewer_registry = $4,
+                reviewer_credit_authorized = $5, updated_at = now()
+          WHERE email = $1`,
+        [email, name, formation, registry, creditAuthorized]
+      );
+      return res.status(200).json({ ok: true,
+        message: creditAuthorized
+          ? 'Crédito salvo ✓ Ele só aparece publicamente depois que a HENIZA publicar o item aprovado.'
+          : 'Salvo sem autorização ✓ Seu nome não será exibido publicamente.' });
     }
     const itemId = clean(body.itemId, 80);
     const item = items.find((x) => x.id === itemId);
@@ -463,14 +544,14 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
     await query(
       `INSERT INTO heniza_educa_reviews (item_id, reviewer_email, status, opinion, updated_at)
        VALUES ($1,$2,$3,$4,now())
-       ON CONFLICT (item_id, reviewer_email) DO UPDATE SET status=EXCLUDED.status, opinion=EXCLUDED.opinion, updated_at=now()`,
+       ON CONFLICT (item_id, reviewer_email) DO UPDATE SET status=EXCLUDED.status, opinion=EXCLUDED.opinion, published=false, published_at=NULL, updated_at=now()`,
       [itemId, email, status, opinion]
     );
     return res.status(200).json({ ok: true, message: 'Parecer registrado ✓ Isso não libera venda sozinho: quem decide publicar é a HENIZA.' });
   }
 
   // ---- Só administradora convida/gerencia professores ----
-  if (action === 'admin-invite' || action === 'admin-list' || action === 'admin-set-active' || action === 'admin-set-reviewer' || action === 'admin-review-list' || action === 'admin-review-requests' || action === 'admin-review-request-decide') {
+  if (action === 'admin-invite' || action === 'admin-list' || action === 'admin-set-active' || action === 'admin-set-reviewer' || action === 'admin-review-list' || action === 'admin-review-requests' || action === 'admin-review-request-decide' || action === 'admin-review-publish') {
     if (!session.platformAdmin) {
       return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora convida professores.' });
     }
@@ -495,7 +576,9 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
       const requests = ((r?.rows||[]) as TeacherRow[]).map((x)=>({
         id:String(x.id), name:String(x.name), profession:String(x.profession),
         professionLabel: REVIEW_PROFESSIONS.find((y)=>y.id===String(x.profession))?.label || String(x.profession),
-        registry:String(x.registry||''), email:String(x.email), phone:String(x.phone||''),
+        formation:String(x.formation||''), registry:String(x.registry||''),
+        creditAuthorized:x.credit_authorized === true,
+        email:String(x.email), phone:String(x.phone||''),
         area:String(x.area||''), message:String(x.message||''), status:String(x.status),
         createdAt:x.created_at?new Date(String(x.created_at)).toISOString():'',
       }));
@@ -515,24 +598,70 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
       const code = newInviteCode();
       const target = String(reqRow.email);
       await query(
-        `INSERT INTO heniza_educa_teachers (email, display_name, invite_code_hash, invited_by, reviewer_professions)
-         VALUES ($1,$2,$3,$4,$5)
+        `INSERT INTO heniza_educa_teachers (email, display_name, invite_code_hash, invited_by, reviewer_professions, reviewer_formation, reviewer_registry, reviewer_credit_authorized)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8)
          ON CONFLICT (email) DO UPDATE SET invite_code_hash=EXCLUDED.invite_code_hash, active=true,
-           reviewer_professions=EXCLUDED.reviewer_professions, updated_at=now()`,
-        [target, String(reqRow.name), sha256(code.replace(/-/g,'').toUpperCase()), email, String(reqRow.profession)]
+           reviewer_professions=EXCLUDED.reviewer_professions, display_name=EXCLUDED.display_name,
+           reviewer_formation=EXCLUDED.reviewer_formation, reviewer_registry=EXCLUDED.reviewer_registry,
+           reviewer_credit_authorized=EXCLUDED.reviewer_credit_authorized, updated_at=now()`,
+        [target, String(reqRow.name), sha256(code.replace(/-/g,'').toUpperCase()), email, String(reqRow.profession),
+         String(reqRow.formation || ''), String(reqRow.registry || ''), reqRow.credit_authorized === true]
       );
       await query(`UPDATE heniza_educa_review_requests SET status='aprovado', decided_at=now() WHERE id=$1`, [id]);
       return res.status(200).json({ ok: true, code, email: target,
         message: `Aprovado ✓ Envie para ${target}: abra educa.heniza.com/professor, toque em "Tenho um convite", use o código ${code} e crie sua senha. Ela verá só a fila da profissão dela.` });
     }
+    if (action === 'admin-review-publish') {
+      // Publicar/liberar é ato da HENIZA (admin), nunca do revisor:
+      // parecer aprovado sozinho não libera venda nem exibe crédito.
+      const itemId = clean(body.itemId, 80);
+      const reviewerEmail = cleanEmail(body.reviewerEmail);
+      const publish = body.publish === true;
+      const r = await query(
+        `SELECT r.status, t.display_name, t.reviewer_formation, t.reviewer_registry, t.reviewer_credit_authorized
+           FROM heniza_educa_reviews r
+           LEFT JOIN heniza_educa_teachers t ON t.email = r.reviewer_email
+          WHERE r.item_id = $1 AND r.reviewer_email = $2`,
+        [itemId, reviewerEmail]
+      );
+      const rev = r?.rows[0] as TeacherRow | undefined;
+      if (!rev) return res.status(404).json({ ok: false, error: 'Parecer não encontrado.' });
+      if (publish && String(rev.status) !== 'aprovado') {
+        return res.status(400).json({ ok: false, error: 'Só publica crédito de parecer aprovado.' });
+      }
+      if (publish && rev.reviewer_credit_authorized !== true) {
+        return res.status(400).json({ ok: false, error: 'O revisor não autorizou exibir nome, formação e registro. Sem autorização, o crédito não aparece.' });
+      }
+      await query(
+        `UPDATE heniza_educa_reviews
+            SET published = $3, published_at = CASE WHEN $3 THEN now() ELSE NULL END
+          WHERE item_id = $1 AND reviewer_email = $2`,
+        [itemId, reviewerEmail, publish]
+      );
+      const item = REVIEW_ITEMS.find((i) => i.id === itemId);
+      const label = REVIEW_PROFESSIONS.find((y) => y.id === item?.profession)?.label || '';
+      const credit = reviewerCreditText(String(rev.display_name || ''), String(rev.reviewer_formation || ''), label, String(rev.reviewer_registry || ''));
+      return res.status(200).json({ ok: true, published: publish,
+        message: publish
+          ? `Publicado ✓ Crédito público: “${credit}” — aparece na página do curso/material correspondente.`
+          : 'Crédito retirado do ar ✓ O parecer continua registrado.' });
+    }
     if (action === 'admin-review-list') {
       const items = await reviewItemsFor(email, [], true);
-      const revs = await query(`SELECT r.*, t.display_name FROM heniza_educa_reviews r LEFT JOIN heniza_educa_teachers t ON t.email=r.reviewer_email ORDER BY r.updated_at DESC`);
-      const reviews = ((revs?.rows||[]) as TeacherRow[]).map((r)=>({
-        itemId:String(r.item_id), reviewerEmail:String(r.reviewer_email),
-        reviewerName:String(r.display_name||''), status:String(r.status),
-        opinion:String(r.opinion||''), reviewedAt:r.updated_at?new Date(String(r.updated_at)).toISOString():'',
-      }));
+      const revs = await query(`SELECT r.*, t.display_name, t.reviewer_formation, t.reviewer_registry, t.reviewer_credit_authorized FROM heniza_educa_reviews r LEFT JOIN heniza_educa_teachers t ON t.email=r.reviewer_email ORDER BY r.updated_at DESC`);
+      const reviews = ((revs?.rows||[]) as TeacherRow[]).map((r)=>{
+        const item = REVIEW_ITEMS.find((i) => i.id === String(r.item_id));
+        const label = REVIEW_PROFESSIONS.find((y) => y.id === item?.profession)?.label || '';
+        return {
+          itemId:String(r.item_id), reviewerEmail:String(r.reviewer_email),
+          reviewerName:String(r.display_name||''), status:String(r.status),
+          opinion:String(r.opinion||''), reviewedAt:r.updated_at?new Date(String(r.updated_at)).toISOString():'',
+          formation:String(r.reviewer_formation||''), registry:String(r.reviewer_registry||''),
+          creditAuthorized:r.reviewer_credit_authorized === true,
+          published:r.published === true,
+          creditPreview: reviewerCreditText(String(r.display_name||''), String(r.reviewer_formation||''), label, String(r.reviewer_registry||'')),
+        };
+      });
       return res.status(200).json({ ok: true, items, reviews, professions: REVIEW_PROFESSIONS });
     }
     if (action === 'admin-set-reviewer') {

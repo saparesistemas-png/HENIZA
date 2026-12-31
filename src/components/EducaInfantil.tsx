@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { PILOTO_HTML } from './EducaInfantilPiloto';
+import ReviewCredits from './ReviewCredits';
 
 /**
  * AVA infantil — piloto escondido da HENIZA EDUCA (educa.heniza.com/infantil).
@@ -199,6 +200,7 @@ export default function EducaInfantil() {
             Protótipo aguardando revisão pedagógica. Piloto escondido, ainda
             não está à venda.
           </p>
+          <ReviewCredits itemIds={['infantil-aventuras', 'infantil-psicomotricidade', 'infantil-educacao-fisica', 'infantil-ava']} showTitle />
         </form>
       </main>
     );

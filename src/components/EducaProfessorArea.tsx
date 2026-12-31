@@ -32,7 +32,7 @@ type OwnTeacher = {
 type AdminTeacher = OwnTeacher & { invitedBy: string; assignedItemIds?: string[] };
 type Profession = { id: string; label: string };
 type ReviewItem = { id:string; title:string; profession:string; professionLabel:string; category:string; materialKind:string; materialRef:string; description:string; assigned:boolean; status:string; opinion:string; reviewedAt:string };
-type ReviewRequest = { id:string; name:string; professionLabel:string; registry:string; email:string; phone:string; area:string; message:string; status:string; createdAt:string };
+type ReviewRequest = { id:string; name:string; professionLabel:string; formation?:string; registry:string; creditAuthorized?:boolean; email:string; phone:string; area:string; message:string; status:string; createdAt:string };
 const statusLabel: Record<string,string> = { pendente:'Pendente', aprovado:'Aprovado', ajuste:'Ajuste pedido', recusado:'Recusado' };
 
 function getToken(): string | null {
@@ -106,7 +106,9 @@ export default function EducaProfessorArea() {
   const [editProfessions, setEditProfessions] = useState<string[]>([]);
   const [editItems, setEditItems] = useState<string[]>([]);
   const wantsRequest = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('cadastro') === 'revisor';
-  const [reqForm, setReqForm] = useState({ name:'', profession:'pedagogo', registry:'', email:'', phone:'', area:'', message:'' });
+  const [reqForm, setReqForm] = useState({ name:'', profession:'pedagogo', formation:'', registry:'', creditAuthorized:false, email:'', phone:'', area:'', message:'' });
+  const [creditProfile, setCreditProfile] = useState({ name:'', formation:'', registry:'', creditAuthorized:false });
+  const [creditMsg, setCreditMsg] = useState('');
   const [reqBusy, setReqBusy] = useState(false);
   const [reqDone, setReqDone] = useState('');
 
@@ -140,6 +142,7 @@ export default function EducaProfessorArea() {
         const ops: Record<string,string> = {};
         for (const it of (rev.json.items || []) as ReviewItem[]) ops[it.id] = it.opinion || '';
         setOpinions(ops);
+        if (rev.json.creditProfile) setCreditProfile(rev.json.creditProfile as typeof creditProfile);
       }
       if (json.platformAdmin === true) {
         const list = await call(tok, { action: 'admin-list' });
@@ -341,6 +344,11 @@ export default function EducaProfessorArea() {
     } catch { setReqDone('Servidor indisponível. Confira a internet e tente de novo.'); }
     finally { setReqBusy(false); }
   };
+  const saveCreditProfile = async () => {
+    if (!token) return; setCreditMsg('Salvando…');
+    const { res, json } = await call(token, { action:'review-credit-profile', ...creditProfile });
+    setCreditMsg(res.ok && json?.ok ? (json.message || 'Salvo ✓') : (json?.error || 'Não consegui salvar. Nada mudou.'));
+  };
   const decideRequest = async (r: ReviewRequest, approve: boolean) => {
     if (!token) return; setRequestMsg('Registrando…');
     const { res, json } = await call(token, { action:'admin-review-request-decide', id:r.id, approve });
@@ -390,7 +398,15 @@ export default function EducaProfessorArea() {
               <select required value={reqForm.profession} onChange={(e)=>setReqForm({...reqForm,profession:e.target.value})} className={`${inputCls} mt-1.5`}>
                 {['pedagogo|Pedagogo / professor','contador|Contador','advogado|Advogado','eletrificacao|Eletrificação veicular','saude-estetica|Saúde — Estética','saude-beleza|Saúde — Beleza','saude-medicos|Saúde — Médicos','saude-dentistas|Saúde — Dentistas','saude-psicologia|Saúde — Psicologia','saude-fisioterapia|Saúde — Fisioterapia','saude-nutricao|Saúde — Nutrição','saude-terapias|Saúde — Terapias','saude-fonoaudiologia|Saúde — Fonoaudiologia','saude-terapia-ocupacional|Saúde — Terapia ocupacional','saude-podologia|Saúde — Podologia','saude-personal|Saúde — Personal'].map((x)=>{const [id,label]=x.split('|');return <option key={id} value={id} className="bg-black">{label}</option>;})}
               </select></div>
+            <div><label className={labelCls}>Formação</label><input required value={reqForm.formation} onChange={(e)=>setReqForm({...reqForm,formation:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Ex.: Pedagogia, Ciências Contábeis, Direito" /></div>
             <div><label className={labelCls}>Registro profissional (ex.: CRC, OAB, conselho)</label><input value={reqForm.registry} onChange={(e)=>setReqForm({...reqForm,registry:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Se tiver" /></div>
+            <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-tech-borda bg-black/30 px-4 py-3 text-sm leading-relaxed text-slate-200">
+              <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#00FF66]" checked={reqForm.creditAuthorized} onChange={(e)=>setReqForm({...reqForm,creditAuthorized:e.target.checked})} />
+              <span>Autorizo a HENIZA a exibir publicamente meu nome, formação/profissão e registro profissional no curso/material que eu revisar e aprovar, depois que a HENIZA publicar. Sem marcar, meu nome nunca aparece.</span>
+            </label>
+            {reqForm.creditAuthorized && reqForm.name.trim() && (
+              <p className="text-sm font-bold text-[#00FF66]">Como ficará: Revisado por {reqForm.name.trim()}, {reqForm.formation.trim() || 'sua formação'}{reqForm.registry.trim() ? `, ${reqForm.registry.trim()}` : ''}</p>
+            )}
             <div><label className={labelCls}>E-mail (será seu login)</label><input required type="email" value={reqForm.email} onChange={(e)=>setReqForm({...reqForm,email:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
             <div><label className={labelCls}>WhatsApp / telefone</label><input value={reqForm.phone} onChange={(e)=>setReqForm({...reqForm,phone:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
             <div><label className={labelCls}>Área de revisão</label><input value={reqForm.area} onChange={(e)=>setReqForm({...reqForm,area:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Ex.: educação infantil, 4 a 6 anos" /></div>
@@ -579,6 +595,24 @@ export default function EducaProfessorArea() {
             <section className="mt-4 rounded-3xl border border-[#00FF66]/40 bg-tech-cartao/70 p-5 sm:p-6">
               <h2 className="text-base font-black text-white">Fila de revisão{platformAdmin ? ' (todas as profissões)' : ' da sua profissão'}</h2>
               <p className="mt-1 text-xs leading-relaxed text-slate-400">Cada item separado. Abra o material, escreva o parecer e toque Aprovar, Ajustar ou Recusar. Parecer aprovado não libera venda sozinho: quem decide publicar é a HENIZA.</p>
+              <div className="mt-4 rounded-2xl border border-tech-borda bg-black/30 p-4">
+                <h3 className="text-sm font-black text-white">Seu crédito de revisor</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">Confira nome, formação e registro. O crédito só aparece publicamente se você autorizar, aprovar o item e a HENIZA publicar.</p>
+                <div className="mt-3 space-y-3">
+                  <div><label className={labelCls}>Nome completo</label><input value={creditProfile.name} onChange={(e)=>setCreditProfile({...creditProfile,name:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
+                  <div><label className={labelCls}>Formação</label><input value={creditProfile.formation} onChange={(e)=>setCreditProfile({...creditProfile,formation:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Ex.: Pedagogia, Ciências Contábeis, Direito" /></div>
+                  <div><label className={labelCls}>Registro profissional (ex.: CRC, OAB, conselho)</label><input value={creditProfile.registry} onChange={(e)=>setCreditProfile({...creditProfile,registry:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Se tiver" /></div>
+                  <label className="flex min-h-[48px] cursor-pointer items-start gap-3 rounded-2xl border border-tech-borda px-4 py-3 text-sm leading-relaxed text-slate-200">
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-[#00FF66]" checked={creditProfile.creditAuthorized} onChange={(e)=>setCreditProfile({...creditProfile,creditAuthorized:e.target.checked})} />
+                    <span>Autorizo a HENIZA a exibir publicamente meu nome, formação/profissão e registro profissional no curso/material que eu revisar e aprovar, depois que a HENIZA publicar. Sem marcar, meu nome nunca aparece.</span>
+                  </label>
+                  {creditProfile.creditAuthorized && creditProfile.name.trim() && (
+                    <p className="text-sm font-bold text-[#00FF66]">Como ficará: Revisado por {creditProfile.name.trim()}, {creditProfile.formation.trim() || 'sua formação'}{creditProfile.registry.trim() ? `, ${creditProfile.registry.trim()}` : ''}</p>
+                  )}
+                  {creditMsg && <p role="status" className="rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{creditMsg}</p>}
+                  <button type="button" onClick={()=>void saveCreditProfile()} className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-5 py-3 text-sm font-black text-black">Salvar crédito e autorização</button>
+                </div>
+              </div>
               {reviewMsg && <p role="status" className="mt-3 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reviewMsg}</p>}
               {reviewItems.length === 0 && <p className="mt-3 text-sm text-slate-400">Nenhum item para a sua profissão ainda. A HENIZA atribui a profissão no seu cadastro.</p>}
               <div className="mt-4 space-y-3">
@@ -657,7 +691,7 @@ export default function EducaProfessorArea() {
                     {requests.map((r)=>(
                       <div key={r.id} className="rounded-xl border border-tech-borda px-4 py-3 text-sm">
                         <p className="font-black text-white">{r.name} · {statusLabel[r.status] || r.status}</p>
-                        <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-400">{r.professionLabel}{r.registry?` · registro ${r.registry}`:''}<br/>{r.email}{r.phone?` · ${r.phone}`:''}{r.area?` · ${r.area}`:''}{r.message?` — ${r.message}`:''}</p>
+                        <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-400">{r.professionLabel}{r.formation?` · ${r.formation}`:''}{r.registry?` · registro ${r.registry}`:''} · crédito público: {r.creditAuthorized ? 'autorizado ✓' : 'não autorizado'}<br/>{r.email}{r.phone?` · ${r.phone}`:''}{r.area?` · ${r.area}`:''}{r.message?` — ${r.message}`:''}</p>
                         {r.status==='pendente' && (
                           <div className="mt-2 grid grid-cols-2 gap-2">
                             <button type="button" onClick={()=>void decideRequest(r,true)} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-3 py-2.5 text-sm font-black text-black">Aprovar e gerar código</button>
