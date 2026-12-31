@@ -34,6 +34,9 @@ type Profession = { id: string; label: string };
 type ReviewItem = { id:string; title:string; profession:string; professionLabel:string; category:string; materialKind:string; materialRef:string; description:string; assigned:boolean; status:string; opinion:string; reviewedAt:string };
 type ReviewRequest = { id:string; name:string; professionLabel:string; formation?:string; registry:string; creditAuthorized?:boolean; email:string; phone:string; area:string; message:string; status:string; createdAt:string };
 const statusLabel: Record<string,string> = { pendente:'Pendente', aprovado:'Aprovado', ajuste:'Ajuste pedido', recusado:'Recusado' };
+type Payout = { id:string; itemId:string; productId:string; saleAmountCents:number; baseCents:number; percent:number; amountCents:number; status:string; createdAt:string; paidAt:string; paidAmountCents:number|null; cancelReason:string };
+const payoutStatusLabel: Record<string,string> = { devido:'A receber', pago:'Pix pago ✓', cancelado:'Cancelado (venda estornada)', revertido:'Revertido (venda estornada após o Pix)' };
+const brl = (cents:number) => `R$ ${(cents/100).toFixed(2).replace('.', ',')}`;
 
 function getToken(): string | null {
   try {
@@ -116,6 +119,13 @@ export default function EducaProfessorArea() {
   }, []);
   const [creditProfile, setCreditProfile] = useState({ name:'', formation:'', registry:'', creditAuthorized:false });
   const [creditMsg, setCreditMsg] = useState('');
+  const [myProfessions, setMyProfessions] = useState<string[]>([]);
+  const [payouts, setPayouts] = useState<Payout[]>([]);
+  const [payoutTotals, setPayoutTotals] = useState<{devidoCents:number;pagoCents:number;canceladoCents:number;revertidoCents:number}|null>(null);
+  const [pixMasked, setPixMasked] = useState('');
+  const [pixForm, setPixForm] = useState({ pixKeyType:'cpf', pixKey:'' });
+  const [pixMsg, setPixMsg] = useState('');
+  const [pixBusy, setPixBusy] = useState(false);
   const [reqBusy, setReqBusy] = useState(false);
   const [reqDone, setReqDone] = useState('');
 
@@ -150,6 +160,14 @@ export default function EducaProfessorArea() {
         for (const it of (rev.json.items || []) as ReviewItem[]) ops[it.id] = it.opinion || '';
         setOpinions(ops);
         if (rev.json.creditProfile) setCreditProfile(rev.json.creditProfile as typeof creditProfile);
+        if (Array.isArray(rev.json.myProfessions)) setMyProfessions(rev.json.myProfessions as string[]);
+      }
+      const pay = await call(tok, { action: 'review-payouts-mine' });
+      if (pay.json?.ok) {
+        setPayouts(Array.isArray(pay.json.payouts) ? pay.json.payouts as Payout[] : []);
+        setPayoutTotals(pay.json.totals || null);
+        setPixMasked(String(pay.json.pixKeyMasked || ''));
+        if (pay.json.pixKeyType) setPixForm((f)=>({ ...f, pixKeyType:String(pay.json.pixKeyType) }));
       }
       if (json.platformAdmin === true) {
         const list = await call(tok, { action: 'admin-list' });
@@ -356,6 +374,18 @@ export default function EducaProfessorArea() {
     const { res, json } = await call(token, { action:'review-credit-profile', ...creditProfile });
     setCreditMsg(res.ok && json?.ok ? (json.message || 'Salvo ✓') : (json?.error || 'Não consegui salvar. Nada mudou.'));
   };
+  const savePixKey = async () => {
+    if (!token || pixBusy) return; setPixBusy(true); setPixMsg('Salvando…');
+    try {
+      const { res, json } = await call(token, { action:'review-pix-key-save', ...pixForm });
+      if (res.ok && json?.ok) {
+        setPixMasked(String(json.pixKeyMasked || ''));
+        setPixForm((f)=>({ ...f, pixKey:'' }));
+        setPixMsg(json.message || 'Chave Pix salva ✓');
+      } else setPixMsg(json?.error || 'Não consegui salvar. Nada mudou.');
+    } catch { setPixMsg('Servidor indisponível. Tente de novo.'); }
+    finally { setPixBusy(false); }
+  };
   const decideRequest = async (r: ReviewRequest, approve: boolean) => {
     if (!token) return; setRequestMsg('Registrando…');
     const { res, json } = await call(token, { action:'admin-review-request-decide', id:r.id, approve });
@@ -399,7 +429,7 @@ export default function EducaProfessorArea() {
         {!token && wantsRequest ? (
           <form onSubmit={sendRequest} className="mt-8 space-y-4 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
             <h2 className="text-lg font-black text-white">Solicitar cadastro de revisor</h2>
-            <p className="text-sm leading-relaxed text-slate-300">Revisor aprovado recebe <strong className="text-[#00FF66]">20% das vendas</strong> dos cursos que revisar, com nome e formação exibidos no curso. A inscrição é por área: quando um profissional é aprovado numa área, ela fecha e os próximos vão para a lista de espera. A HENIZA confere cada solicitação — nada aprova sozinho.</p>
+            <p className="text-sm leading-relaxed text-slate-300">Revisor aprovado recebe <strong className="text-[#00FF66]">20% das vendas</strong> dos cursos que revisar, com nome e formação exibidos no curso. Cada venda confirmada gera o registro dos seus 20% na sua área logada, onde você cadastra sua chave Pix e acompanha o que está a receber e o que já foi pago. A inscrição é por área: quando um profissional é aprovado numa área, ela fecha e os próximos vão para a lista de espera. A HENIZA confere cada solicitação — nada aprova sozinho.</p>
             {reviewAreas.length > 0 && (
               <div className="flex flex-wrap gap-1.5">
                 {reviewAreas.map((a)=>(
@@ -635,6 +665,69 @@ export default function EducaProfessorArea() {
                   <button type="button" onClick={()=>void saveCreditProfile()} className="inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-5 py-3 text-sm font-black text-black">Salvar crédito e autorização</button>
                 </div>
               </div>
+              {(myProfessions.length > 0 || payouts.length > 0) && (
+              <div className="mt-4 rounded-2xl border border-[#00FF66]/40 bg-black/30 p-4">
+                <h3 className="text-sm font-black text-white">Seu Pix de revisor — 20% das vendas</h3>
+                <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                  Cada venda confirmada de um curso com seu crédito publicado gera aqui, automaticamente,
+                  o registro de 20% do valor pago (em combo, 20% da parte do curso que você revisou).
+                  A HENIZA faz o Pix para a sua chave e marca pago aqui, com data e valor — o Pix não é
+                  automático pelo banco, mas o devido nunca some: você acompanha tudo nesta tela.
+                  Se a venda for estornada, o devido é cancelado (ou revertido, se o Pix já tiver saído).
+                </p>
+                {pixMasked
+                  ? <p className="mt-3 text-sm font-bold text-[#00FF66]">Chave cadastrada: {pixMasked} <span className="font-normal text-slate-400">(mostrada mascarada; para trocar, preencha abaixo)</span></p>
+                  : <p className="mt-3 text-sm font-bold text-[#FACC15]">Você ainda não cadastrou sua chave Pix. Sem ela, a HENIZA não consegue te pagar os 20%.</p>}
+                <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-[160px_1fr]">
+                  <div>
+                    <label className={labelCls} htmlFor="pix-type">Tipo da chave</label>
+                    <select id="pix-type" value={pixForm.pixKeyType} onChange={(e)=>setPixForm({ ...pixForm, pixKeyType:e.target.value })} className={`${inputCls} mt-1.5`}>
+                      <option value="cpf">CPF</option>
+                      <option value="cnpj">CNPJ</option>
+                      <option value="email">E-mail</option>
+                      <option value="telefone">Telefone (com DDD)</option>
+                      <option value="aleatoria">Chave aleatória</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className={labelCls} htmlFor="pix-key">Sua chave Pix</label>
+                    <input id="pix-key" value={pixForm.pixKey} onChange={(e)=>setPixForm({ ...pixForm, pixKey:e.target.value })} className={`${inputCls} mt-1.5`} placeholder="Cole a chave do seu banco" autoComplete="off" />
+                  </div>
+                </div>
+                {pixMsg && <p role="status" className="mt-3 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{pixMsg}</p>}
+                <button type="button" disabled={pixBusy || !pixForm.pixKey.trim()} onClick={()=>void savePixKey()} className="mt-3 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-5 py-3 text-sm font-black text-black disabled:opacity-50">
+                  {pixBusy ? 'Salvando…' : pixMasked ? 'Trocar minha chave Pix' : 'Salvar minha chave Pix'}
+                </button>
+                {payoutTotals && (
+                  <div className="mt-4 grid grid-cols-2 gap-2 text-center">
+                    <div className="rounded-2xl border border-tech-borda bg-black/40 p-3">
+                      <p className="text-lg font-black text-[#FACC15]">{brl(payoutTotals.devidoCents)}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">A receber</p>
+                    </div>
+                    <div className="rounded-2xl border border-tech-borda bg-black/40 p-3">
+                      <p className="text-lg font-black text-[#00FF66]">{brl(payoutTotals.pagoCents)}</p>
+                      <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">Já recebido no Pix</p>
+                    </div>
+                  </div>
+                )}
+                <p className="mt-4 text-sm font-black text-white">Suas vendas com 20%</p>
+                {payouts.length === 0 && <p className="mt-1 text-sm text-slate-400">Nenhuma venda ainda. Quando um curso com seu crédito publicado vender, o devido aparece aqui sozinho.</p>}
+                <div className="mt-2 space-y-2">
+                  {payouts.map((x)=>(
+                    <div key={x.id} className="rounded-xl border border-tech-borda px-4 py-3 text-sm">
+                      <span className="font-black text-white">{brl(x.amountCents)} · {payoutStatusLabel[x.status] || x.status}</span>
+                      <span className="block text-xs leading-relaxed text-slate-400">
+                        {reviewItems.find((i)=>i.id===x.itemId)?.title || x.itemId} · venda de {brl(x.saleAmountCents)}
+                        {x.baseCents !== x.saleAmountCents ? ` · parte do seu curso ${brl(x.baseCents)}` : ''} · {x.percent}%
+                        {x.createdAt ? ` · ${new Date(x.createdAt).toLocaleDateString('pt-BR')}` : ''}
+                        {x.status==='pago' && x.paidAt ? ` · Pix de ${brl(x.paidAmountCents ?? x.amountCents)} em ${new Date(x.paidAt).toLocaleDateString('pt-BR')}` : ''}
+                        {(x.status==='cancelado' || x.status==='revertido') && x.cancelReason ? ` · ${x.cancelReason}` : ''}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+              )}
               {reviewMsg && <p role="status" className="mt-3 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reviewMsg}</p>}
               {reviewItems.length === 0 && <p className="mt-3 text-sm text-slate-400">Nenhum item para a sua profissão ainda. A HENIZA atribui a profissão no seu cadastro.</p>}
               <div className="mt-4 space-y-3">

@@ -16,6 +16,11 @@ import { signToken } from './authTokens.js';
 import { requireWorkshopSession } from './platformStore.js';
 import { listCourses } from './courseCatalog.js';
 import { REVIEW_PDFS } from './reviewMaterials.js';
+import {
+  cancelReviewerPayout, ensureReviewerPayoutTable, listReviewerPayouts,
+  markReviewerPayoutPaid, maskPixKey, normalizePixKey, payoutTotals,
+  PIX_KEY_TYPES, REVIEWER_PERCENT,
+} from './reviewerPayouts.js';
 
 const clean = (v: unknown, max: number) => String(v ?? '').trim().slice(0, max);
 const cleanEmail = (v: unknown) => clean(v, 160).toLowerCase();
@@ -192,6 +197,13 @@ async function ensureTable(): Promise<boolean> {
   await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_formation TEXT NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_registry TEXT NOT NULL DEFAULT ''`);
   await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_credit_authorized BOOLEAN NOT NULL DEFAULT false`);
+  // Pix do revisor (20% das vendas, regra do Tael 2026-12-31): a
+  // chave é cadastrada pelo próprio revisor na área logada dele,
+  // nunca no chat, e só aparece mascarada nas telas.
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_pix_key TEXT NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_pix_key_type TEXT NOT NULL DEFAULT ''`);
+  await query(`ALTER TABLE heniza_educa_teachers ADD COLUMN IF NOT EXISTS reviewer_pix_key_updated_at TIMESTAMPTZ`);
+  await ensureReviewerPayoutTable();
   await query(
     `CREATE TABLE IF NOT EXISTS heniza_educa_review_items (
        id TEXT PRIMARY KEY, title TEXT NOT NULL, profession TEXT NOT NULL,
@@ -276,6 +288,11 @@ function ownTeacher(row: TeacherRow) {
     reviewerFormation: String(row.reviewer_formation || ''),
     reviewerRegistry: String(row.reviewer_registry || ''),
     reviewerCreditAuthorized: row.reviewer_credit_authorized === true,
+    // Chave Pix só mascarada, em qualquer tela (inclusive admin).
+    reviewerPixKeyMasked: maskPixKey(
+      String(row.reviewer_pix_key || ''), String(row.reviewer_pix_key_type || '')),
+    reviewerPixKeyType: String(row.reviewer_pix_key_type || ''),
+    hasReviewerPixKey: Boolean(row.reviewer_pix_key),
   };
 }
 
@@ -535,7 +552,7 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
 
 
   // ---- Fila de revisão por profissão ----
-  if (action === 'review-mine' || action === 'review-submit' || action === 'review-material' || action === 'review-credit-profile') {
+  if (action === 'review-mine' || action === 'review-submit' || action === 'review-material' || action === 'review-credit-profile' || action === 'review-pix-key-save' || action === 'review-payouts-mine') {
     const row = session.platformAdmin ? await ensureOwnRow(email, email) : await teacherByEmail(email);
     if (!row || row.active === false) {
       return res.status(403).json({ ok: false, error: 'Este login ainda não é de professor/revisor. Peça o convite para a HENIZA.' });
@@ -572,6 +589,40 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
           ? 'Crédito salvo ✓ Ele só aparece publicamente depois que a HENIZA publicar o item aprovado.'
           : 'Salvo sem autorização ✓ Seu nome não será exibido publicamente.' });
     }
+    if (action === 'review-pix-key-save') {
+      // Só o próprio revisor, logado, cadastra/troca a chave dele.
+      // A resposta nunca devolve a chave inteira, só mascarada.
+      if (!professions.length && !session.platformAdmin) {
+        return res.status(403).json({ ok: false, error: 'Chave Pix de revisor é só para profissional aprovado numa área de revisão.' });
+      }
+      const normalized = normalizePixKey(body.pixKey, body.pixKeyType);
+      if (normalized.ok === false) {
+        return res.status(400).json({ ok: false, error: normalized.error });
+      }
+      await query(
+        `UPDATE heniza_educa_teachers
+            SET reviewer_pix_key = $2, reviewer_pix_key_type = $3,
+                reviewer_pix_key_updated_at = now(), updated_at = now()
+          WHERE email = $1`,
+        [email, normalized.key, normalized.type]
+      );
+      return res.status(200).json({ ok: true,
+        pixKeyMasked: maskPixKey(normalized.key, normalized.type),
+        pixKeyType: normalized.type,
+        message: `Chave Pix salva ✓ (${maskPixKey(normalized.key, normalized.type)}) É para ela que a HENIZA manda seus ${REVIEWER_PERCENT}% de cada venda confirmada do curso que você revisou.` });
+    }
+    if (action === 'review-payouts-mine') {
+      const payouts = await listReviewerPayouts(email);
+      if (!payouts) {
+        return res.status(503).json({ ok: false, error: 'Extrato indisponível agora. Tente de novo em instantes.' });
+      }
+      return res.status(200).json({ ok: true, percent: REVIEWER_PERCENT,
+        pixKeyTypes: PIX_KEY_TYPES,
+        pixKeyMasked: maskPixKey(String(row.reviewer_pix_key || ''), String(row.reviewer_pix_key_type || '')),
+        pixKeyType: String(row.reviewer_pix_key_type || ''),
+        hasPixKey: Boolean(row.reviewer_pix_key),
+        totals: payoutTotals(payouts), payouts });
+    }
     const itemId = clean(body.itemId, 80);
     const item = items.find((x) => x.id === itemId);
     if (!item) return res.status(403).json({ ok: false, error: 'Este item não é da sua profissão nem foi atribuído a você.' });
@@ -599,7 +650,7 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
   }
 
   // ---- Só administradora convida/gerencia professores ----
-  if (action === 'admin-invite' || action === 'admin-list' || action === 'admin-set-active' || action === 'admin-set-reviewer' || action === 'admin-review-list' || action === 'admin-review-requests' || action === 'admin-review-request-decide' || action === 'admin-review-publish') {
+  if (action === 'admin-invite' || action === 'admin-list' || action === 'admin-set-active' || action === 'admin-set-reviewer' || action === 'admin-review-list' || action === 'admin-review-requests' || action === 'admin-review-request-decide' || action === 'admin-review-publish' || action === 'admin-reviewer-payouts' || action === 'admin-reviewer-payout-paid' || action === 'admin-reviewer-payout-cancel' || action === 'admin-reviewer-pix-key') {
     if (!session.platformAdmin) {
       return res.status(403).json({ ok: false, error: 'Só a HENIZA administradora convida professores.' });
     }
@@ -721,6 +772,46 @@ export async function educaPeopleHandler(req: VercelRequest, res: VercelResponse
         };
       });
       return res.status(200).json({ ok: true, items, reviews, professions: REVIEW_PROFESSIONS });
+    }
+    if (action === 'admin-reviewer-payouts') {
+      // Relatório dos 20%: cada venda confirmada de curso com crédito
+      // publicado já nasce aqui como devido. Chave só mascarada.
+      const payouts = await listReviewerPayouts();
+      if (!payouts) {
+        return res.status(503).json({ ok: false, error: 'Relatório de Pix dos revisores indisponível agora (banco). Ele NÃO está vazio — tente de novo.' });
+      }
+      return res.status(200).json({ ok: true, percent: REVIEWER_PERCENT,
+        totals: payoutTotals(payouts), payouts });
+    }
+    if (action === 'admin-reviewer-payout-paid') {
+      const paidAmount = body.paidAmountCents == null ? null : Number(body.paidAmountCents);
+      const result = await markReviewerPayoutPaid(clean(body.id, 80), paidAmount, email);
+      if (!result.ok) return res.status(400).json({ ok: false, error: result.error });
+      return res.status(200).json({ ok: true,
+        message: 'Pix marcado como pago ✓ Data e valor registrados no relatório e no painel do revisor.' });
+    }
+    if (action === 'admin-reviewer-payout-cancel') {
+      const result = await cancelReviewerPayout(
+        clean(body.id, 80), clean(body.reason, 200), email);
+      if (!result.ok) return res.status(400).json({ ok: false, error: result.error });
+      return res.status(200).json({ ok: true, message: 'Devido cancelado ✓ Fica registrado no relatório com o motivo.' });
+    }
+    if (action === 'admin-reviewer-pix-key') {
+      // Único momento em que a chave inteira sai do servidor: admin
+      // logado, no ato de fazer o Pix. Nunca vai em listagem.
+      const target = cleanEmail(body.reviewerEmail);
+      const r = await query(
+        `SELECT display_name, reviewer_pix_key, reviewer_pix_key_type
+           FROM heniza_educa_teachers WHERE email = $1`, [target]);
+      const t = r?.rows[0] as TeacherRow | undefined;
+      if (!t || !t.reviewer_pix_key) {
+        return res.status(404).json({ ok: false, error: 'Este revisor ainda não cadastrou a chave Pix na área dele. Peça para ele cadastrar em educa.heniza.com/professor, na parte "Seu Pix de revisor".' });
+      }
+      console.log('[reviewer-payouts] chave Pix consultada pelo admin para pagamento:', target);
+      return res.status(200).json({ ok: true,
+        reviewerName: String(t.display_name || ''),
+        pixKey: String(t.reviewer_pix_key),
+        pixKeyType: String(t.reviewer_pix_key_type || '') });
     }
     if (action === 'admin-set-reviewer') {
       const target = cleanEmail(body.email);
