@@ -288,7 +288,7 @@ export default function EducaAdministrador() {
 
   return (
     <main className="min-h-screen bg-tech-fundo px-4 py-8 text-white">
-      <div className="mx-auto w-full max-w-3xl">
+      <div className="mx-auto w-full max-w-6xl">
         <a href="/" className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-slate-300 hover:text-white">
           <ArrowLeft className="h-4 w-4" /> Voltar à EDUCA
         </a>

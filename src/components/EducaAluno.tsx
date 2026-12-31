@@ -165,7 +165,7 @@ export default function EducaAluno() {
   return (
     <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
-      <main className="mx-auto max-w-2xl animate-fadeIn px-3 py-6 sm:px-4 sm:py-10">
+      <main className="mx-auto w-full max-w-5xl animate-fadeIn px-4 py-6 sm:px-6 sm:py-10 lg:px-8">
         <a href="/" className="inline-flex min-h-[44px] items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
           <ArrowLeft className="h-3.5 w-3.5" /> HENIZA EDUCA
         </a>
