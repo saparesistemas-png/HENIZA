@@ -26,9 +26,14 @@ type OwnTeacher = {
   published: boolean;
   active: boolean;
   hasPassword: boolean;
+  reviewerProfessions?: string[];
 };
 
-type AdminTeacher = OwnTeacher & { invitedBy: string };
+type AdminTeacher = OwnTeacher & { invitedBy: string; assignedItemIds?: string[] };
+type Profession = { id: string; label: string };
+type ReviewItem = { id:string; title:string; profession:string; professionLabel:string; category:string; materialKind:string; materialRef:string; description:string; assigned:boolean; status:string; opinion:string; reviewedAt:string };
+type ReviewRequest = { id:string; name:string; professionLabel:string; registry:string; email:string; phone:string; area:string; message:string; status:string; createdAt:string };
+const statusLabel: Record<string,string> = { pendente:'Pendente', aprovado:'Aprovado', ajuste:'Ajuste pedido', recusado:'Recusado' };
 
 function getToken(): string | null {
   try {
@@ -88,6 +93,22 @@ export default function EducaProfessorArea() {
   const [adminTeachers, setAdminTeachers] = useState<AdminTeacher[]>([]);
 
   const photoInputRef = useRef<HTMLInputElement | null>(null);
+  const [reviewItems, setReviewItems] = useState<ReviewItem[]>([]);
+  const [professions, setProfessions] = useState<Profession[]>([]);
+  const [allReviewItems, setAllReviewItems] = useState<ReviewItem[]>([]);
+  const [opinions, setOpinions] = useState<Record<string,string>>({});
+  const [reviewMsg, setReviewMsg] = useState('');
+  const [inviteProfessions, setInviteProfessions] = useState<string[]>([]);
+  const [inviteItems, setInviteItems] = useState<string[]>([]);
+  const [requests, setRequests] = useState<ReviewRequest[]>([]);
+  const [requestMsg, setRequestMsg] = useState('');
+  const [editingReviewer, setEditingReviewer] = useState('');
+  const [editProfessions, setEditProfessions] = useState<string[]>([]);
+  const [editItems, setEditItems] = useState<string[]>([]);
+  const wantsRequest = typeof window !== 'undefined' && new URLSearchParams(window.location.search).get('cadastro') === 'revisor';
+  const [reqForm, setReqForm] = useState({ name:'', profession:'pedagogo', registry:'', email:'', phone:'', area:'', message:'' });
+  const [reqBusy, setReqBusy] = useState(false);
+  const [reqDone, setReqDone] = useState('');
 
   const call = useCallback(async (tok: string, body: Record<string, unknown>) => {
     const res = await fetch('/api/educa-people', {
@@ -112,11 +133,23 @@ export default function EducaProfessorArea() {
       setTeacher(json.teacher as OwnTeacher);
       setCourses(Array.isArray(json.courses) ? json.courses : []);
       setPlatformAdmin(json.platformAdmin === true);
+      const rev = await call(tok, { action: 'review-mine' });
+      if (rev.json?.ok) {
+        setReviewItems(Array.isArray(rev.json.items) ? rev.json.items as ReviewItem[] : []);
+        setProfessions(Array.isArray(rev.json.professions) ? rev.json.professions as Profession[] : []);
+        const ops: Record<string,string> = {};
+        for (const it of (rev.json.items || []) as ReviewItem[]) ops[it.id] = it.opinion || '';
+        setOpinions(ops);
+      }
       if (json.platformAdmin === true) {
         const list = await call(tok, { action: 'admin-list' });
         if (list.json?.ok && Array.isArray(list.json.teachers)) {
           setAdminTeachers(list.json.teachers as AdminTeacher[]);
         }
+        if (list.json?.ok && Array.isArray(list.json.reviewItems)) setAllReviewItems(list.json.reviewItems as ReviewItem[]);
+        if (list.json?.ok && Array.isArray(list.json.professions)) setProfessions(list.json.professions as Profession[]);
+        const rq = await call(tok, { action: 'admin-review-requests' });
+        if (rq.json?.ok && Array.isArray(rq.json.requests)) setRequests(rq.json.requests as ReviewRequest[]);
       }
     } catch {
       setError('Servidor indisponível. Confira a internet e tente de novo.');
@@ -245,7 +278,7 @@ export default function EducaProfessorArea() {
     setInviteBusy(true);
     setInviteResult('Criando convite…');
     try {
-      const { res, json } = await call(token, { action: 'admin-invite', email: inviteEmail.trim() });
+      const { res, json } = await call(token, { action: 'admin-invite', email: inviteEmail.trim(), professions: inviteProfessions, itemIds: inviteItems });
       if (!res.ok || !json?.ok) {
         setInviteResult(json?.error || 'Não consegui criar o convite agora.');
         return;
@@ -279,6 +312,50 @@ export default function EducaProfessorArea() {
     }
   };
 
+  const submitReview = async (item: ReviewItem, status: string) => {
+    if (!token) return;
+    setReviewMsg('Registrando parecer…');
+    const { res, json } = await call(token, { action:'review-submit', itemId:item.id, status, opinion: opinions[item.id] || '' });
+    if (!res.ok || !json?.ok) { setReviewMsg(json?.error || 'Não consegui registrar. Nada mudou.'); return; }
+    setReviewItems((list)=>list.map((x)=>x.id===item.id?{...x,status,opinion:opinions[item.id]||''}:x));
+    setReviewMsg(json.message || 'Parecer registrado ✓');
+  };
+  const openMaterial = async (item: ReviewItem) => {
+    if (item.materialKind !== 'pdf') { window.open(item.materialRef, '_blank', 'noopener'); return; }
+    if (!token) return;
+    setReviewMsg('Abrindo o material…');
+    const { res, json } = await call(token, { action:'review-material', itemId:item.id });
+    if (!res.ok || !json?.ok || !json.pdfBase64) { setReviewMsg(json?.error || 'Não consegui abrir o PDF agora.'); return; }
+    const bin = atob(String(json.pdfBase64)); const bytes = new Uint8Array(bin.length);
+    for (let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
+    const url = URL.createObjectURL(new Blob([bytes], { type:'application/pdf' }));
+    window.open(url, '_blank', 'noopener'); setReviewMsg('');
+  };
+  const sendRequest = async (e: React.FormEvent) => {
+    e.preventDefault(); if (reqBusy) return; setReqBusy(true); setReqDone('');
+    try {
+      const res = await fetch('/api/educa-people', { method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ action:'review-request-create', ...reqForm }) });
+      const json = await res.json().catch(()=>null);
+      setReqDone(json?.ok ? json.message : (json?.error || 'Não consegui enviar agora. Tente de novo.'));
+    } catch { setReqDone('Servidor indisponível. Confira a internet e tente de novo.'); }
+    finally { setReqBusy(false); }
+  };
+  const decideRequest = async (r: ReviewRequest, approve: boolean) => {
+    if (!token) return; setRequestMsg('Registrando…');
+    const { res, json } = await call(token, { action:'admin-review-request-decide', id:r.id, approve });
+    if (!res.ok || !json?.ok) { setRequestMsg(json?.error || 'Não consegui decidir agora.'); return; }
+    setRequests((list)=>list.map((x)=>x.id===r.id?{...x,status:approve?'aprovado':'recusado'}:x));
+    setRequestMsg(json.message || 'Pronto ✓');
+  };
+  const saveReviewer = async (t: AdminTeacher) => {
+    if (!token) return;
+    const { res, json } = await call(token, { action:'admin-set-reviewer', email:t.email, professions:editProfessions, itemIds:editItems });
+    setMessage(res.ok && json?.ok ? (json.message || 'Revisor atualizado ✓') : (json?.error || 'Não consegui atualizar.'));
+    if (res.ok && json?.ok) { setEditingReviewer(''); await loadMine(token); }
+  };
+  const toggle = (list:string[], id:string, set:(v:string[])=>void) => set(list.includes(id)?list.filter((x)=>x!==id):[...list,id]);
+
   return (
     <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
       <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
@@ -304,7 +381,24 @@ export default function EducaProfessorArea() {
           </p>
         )}
 
-        {!token || !teacher ? (
+        {!token && wantsRequest ? (
+          <form onSubmit={sendRequest} className="mt-8 space-y-4 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
+            <h2 className="text-lg font-black text-white">Solicitar cadastro de revisor</h2>
+            <p className="text-sm leading-relaxed text-slate-300">Preencha seus dados. A HENIZA confere e, se aprovar, você recebe o código de acesso para revisar só os itens da sua profissão.</p>
+            <div><label className={labelCls}>Nome completo</label><input required value={reqForm.name} onChange={(e)=>setReqForm({...reqForm,name:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
+            <div><label className={labelCls}>Profissão</label>
+              <select required value={reqForm.profession} onChange={(e)=>setReqForm({...reqForm,profession:e.target.value})} className={`${inputCls} mt-1.5`}>
+                {['pedagogo|Pedagogo / professor','contador|Contador','advogado|Advogado','eletrificacao|Eletrificação veicular','saude-estetica|Saúde — Estética','saude-beleza|Saúde — Beleza','saude-medicos|Saúde — Médicos','saude-dentistas|Saúde — Dentistas','saude-psicologia|Saúde — Psicologia','saude-fisioterapia|Saúde — Fisioterapia','saude-nutricao|Saúde — Nutrição','saude-terapias|Saúde — Terapias','saude-fonoaudiologia|Saúde — Fonoaudiologia','saude-terapia-ocupacional|Saúde — Terapia ocupacional','saude-podologia|Saúde — Podologia','saude-personal|Saúde — Personal'].map((x)=>{const [id,label]=x.split('|');return <option key={id} value={id} className="bg-black">{label}</option>;})}
+              </select></div>
+            <div><label className={labelCls}>Registro profissional (ex.: CRC, OAB, conselho)</label><input value={reqForm.registry} onChange={(e)=>setReqForm({...reqForm,registry:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Se tiver" /></div>
+            <div><label className={labelCls}>E-mail (será seu login)</label><input required type="email" value={reqForm.email} onChange={(e)=>setReqForm({...reqForm,email:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
+            <div><label className={labelCls}>WhatsApp / telefone</label><input value={reqForm.phone} onChange={(e)=>setReqForm({...reqForm,phone:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
+            <div><label className={labelCls}>Área de revisão</label><input value={reqForm.area} onChange={(e)=>setReqForm({...reqForm,area:e.target.value})} className={`${inputCls} mt-1.5`} placeholder="Ex.: educação infantil, 4 a 6 anos" /></div>
+            <div><label className={labelCls}>Mensagem (opcional)</label><textarea rows={3} value={reqForm.message} onChange={(e)=>setReqForm({...reqForm,message:e.target.value})} className={`${inputCls} mt-1.5`} /></div>
+            {reqDone && <p role="status" className="rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reqDone}</p>}
+            <button type="submit" disabled={reqBusy} className="inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black disabled:opacity-60">{reqBusy?'Enviando…':'Enviar solicitação'}</button>
+          </form>
+        ) : !token || !teacher ? (
           <form onSubmit={handleLogin} className="mt-8 space-y-4 rounded-3xl border border-tech-borda bg-tech-cartao/70 p-5 sm:p-6">
             <div className="grid grid-cols-2 gap-2" role="tablist" aria-label="Como entrar">
               <button
@@ -482,6 +576,33 @@ export default function EducaProfessorArea() {
               </button>
             </section>
 
+            <section className="mt-4 rounded-3xl border border-[#00FF66]/40 bg-tech-cartao/70 p-5 sm:p-6">
+              <h2 className="text-base font-black text-white">Fila de revisão{platformAdmin ? ' (todas as profissões)' : ' da sua profissão'}</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">Cada item separado. Abra o material, escreva o parecer e toque Aprovar, Ajustar ou Recusar. Parecer aprovado não libera venda sozinho: quem decide publicar é a HENIZA.</p>
+              {reviewMsg && <p role="status" className="mt-3 rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{reviewMsg}</p>}
+              {reviewItems.length === 0 && <p className="mt-3 text-sm text-slate-400">Nenhum item para a sua profissão ainda. A HENIZA atribui a profissão no seu cadastro.</p>}
+              <div className="mt-4 space-y-3">
+                {reviewItems.map((item)=>(
+                  <article key={item.id} className="rounded-2xl border border-tech-borda bg-black/30 p-4">
+                    <div className="flex flex-wrap items-start justify-between gap-2">
+                      <h3 className="min-w-0 flex-1 text-sm font-black text-white">{item.title}</h3>
+                      <span className="rounded-full border border-[#FACC15]/50 px-2.5 py-1 text-[11px] font-black text-[#FACC15]">{statusLabel[item.status] || item.status}</span>
+                    </div>
+                    <p className="mt-1 text-xs font-bold text-slate-400">{item.category} · {item.professionLabel}{item.assigned ? ' · atribuído a você' : ''}</p>
+                    <p className="mt-2 text-sm leading-relaxed text-slate-300">{item.description}</p>
+                    <button type="button" onClick={()=>void openMaterial(item)} className="mt-3 inline-flex min-h-[48px] items-center rounded-2xl border border-[#00FF66]/60 px-4 py-2.5 text-sm font-black text-[#00FF66]">Abrir material</button>
+                    <label className={`${labelCls} mt-4`}>Seu parecer</label>
+                    <textarea rows={4} value={opinions[item.id] || ''} onChange={(e)=>setOpinions({...opinions,[item.id]:e.target.value})} className={`${inputCls} mt-1.5 leading-relaxed`} placeholder="O que está certo, o que precisa ajustar, com página/trecho quando der." />
+                    <div className="mt-3 grid grid-cols-3 gap-2">
+                      <button type="button" onClick={()=>void submitReview(item,'aprovado')} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-2 py-2.5 text-sm font-black text-black">Aprovar</button>
+                      <button type="button" onClick={()=>void submitReview(item,'ajuste')} className="min-h-[48px] rounded-2xl bg-[#FACC15] px-2 py-2.5 text-sm font-black text-black">Ajustar</button>
+                      <button type="button" onClick={()=>void submitReview(item,'recusado')} className="min-h-[48px] rounded-2xl border border-red-400/60 px-2 py-2.5 text-sm font-black text-red-200">Recusar</button>
+                    </div>
+                  </article>
+                ))}
+              </div>
+            </section>
+
             {platformAdmin && (
               <section className="mt-4 rounded-3xl border border-[#FACC15]/40 bg-tech-cartao/70 p-5 sm:p-6">
                 <h2 className="flex items-center gap-2 text-base font-black text-white">
@@ -511,6 +632,42 @@ export default function EducaProfessorArea() {
                     {inviteResult}
                   </p>
                 )}
+                <p className={`${labelCls} mt-5`}>Profissão do revisor (ele vê só essa fila)</p>
+                <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                  {professions.map((pr)=>(
+                    <label key={pr.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-tech-borda px-3 py-2 text-sm font-bold text-slate-200">
+                      <input type="checkbox" className="h-5 w-5 accent-[#00FF66]" checked={inviteProfessions.includes(pr.id)} onChange={()=>toggle(inviteProfessions,pr.id,setInviteProfessions)} /> {pr.label}
+                    </label>
+                  ))}
+                </div>
+                <p className={`${labelCls} mt-4`}>Itens extras atribuídos (opcional)</p>
+                <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                  {allReviewItems.map((it)=>(
+                    <label key={it.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-tech-borda px-3 py-2 text-sm font-bold text-slate-200">
+                      <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#00FF66]" checked={inviteItems.includes(it.id)} onChange={()=>toggle(inviteItems,it.id,setInviteItems)} /> <span>{it.title}</span>
+                    </label>
+                  ))}
+                </div>
+                <div className="mt-6 rounded-2xl border border-[#00FF66]/40 bg-black/30 p-4">
+                  <h3 className="text-sm font-black text-white">Solicitações de cadastro de revisor</h3>
+                  <p className="mt-1 break-all text-xs leading-relaxed text-slate-400">Link para enviar ao profissional: https://educa.heniza.com/professor?cadastro=revisor</p>
+                  {requestMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{requestMsg}</p>}
+                  {requests.length===0 && <p className="mt-2 text-sm text-slate-400">Nenhuma solicitação ainda.</p>}
+                  <div className="mt-3 space-y-2">
+                    {requests.map((r)=>(
+                      <div key={r.id} className="rounded-xl border border-tech-borda px-4 py-3 text-sm">
+                        <p className="font-black text-white">{r.name} · {statusLabel[r.status] || r.status}</p>
+                        <p className="mt-0.5 break-words text-xs leading-relaxed text-slate-400">{r.professionLabel}{r.registry?` · registro ${r.registry}`:''}<br/>{r.email}{r.phone?` · ${r.phone}`:''}{r.area?` · ${r.area}`:''}{r.message?` — ${r.message}`:''}</p>
+                        {r.status==='pendente' && (
+                          <div className="mt-2 grid grid-cols-2 gap-2">
+                            <button type="button" onClick={()=>void decideRequest(r,true)} className="min-h-[48px] rounded-2xl bg-[#00FF66] px-3 py-2.5 text-sm font-black text-black">Aprovar e gerar código</button>
+                            <button type="button" onClick={()=>void decideRequest(r,false)} className="min-h-[48px] rounded-2xl border border-red-400/60 px-3 py-2.5 text-sm font-black text-red-200">Recusar</button>
+                          </div>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                </div>
                 {adminTeachers.length > 0 && (
                   <ul className="mt-5 space-y-2">
                     {adminTeachers.map((t) => (
@@ -521,6 +678,8 @@ export default function EducaProfessorArea() {
                             {t.email} · {t.active ? 'ativo' : 'desativado'}
                           </span>
                         </span>
+                        <button type="button" onClick={()=>{setEditingReviewer(editingReviewer===t.email?'':t.email);setEditProfessions(t.reviewerProfessions||[]);setEditItems(t.assignedItemIds||[]);}}
+                          className="inline-flex min-h-[44px] items-center rounded-xl border border-[#00FF66]/50 px-3 py-2 text-xs font-black text-[#00FF66]">Revisão</button>
                         <button
                           type="button"
                           onClick={() => void setActive(t)}
@@ -531,6 +690,29 @@ export default function EducaProfessorArea() {
                       </li>
                     ))}
                   </ul>
+                )}
+                {editingReviewer && (
+                  <div className="mt-4 rounded-2xl border border-[#00FF66]/40 bg-black/30 p-4">
+                    <h3 className="text-sm font-black text-white">Revisão de {editingReviewer}</h3>
+                    <p className={`${labelCls} mt-3`}>Profissões</p>
+                    <div className="mt-2 grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+                      {professions.map((pr)=>(
+                        <label key={pr.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-tech-borda px-3 py-2 text-sm font-bold text-slate-200">
+                          <input type="checkbox" className="h-5 w-5 accent-[#00FF66]" checked={editProfessions.includes(pr.id)} onChange={()=>toggle(editProfessions,pr.id,setEditProfessions)} /> {pr.label}
+                        </label>
+                      ))}
+                    </div>
+                    <p className={`${labelCls} mt-4`}>Itens atribuídos</p>
+                    <div className="mt-2 max-h-56 space-y-1.5 overflow-y-auto pr-1">
+                      {allReviewItems.map((it)=>(
+                        <label key={it.id} className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-xl border border-tech-borda px-3 py-2 text-sm font-bold text-slate-200">
+                          <input type="checkbox" className="h-5 w-5 shrink-0 accent-[#00FF66]" checked={editItems.includes(it.id)} onChange={()=>toggle(editItems,it.id,setEditItems)} /> <span>{it.title}</span>
+                        </label>
+                      ))}
+                    </div>
+                    <button type="button" onClick={()=>{const t=adminTeachers.find((x)=>x.email===editingReviewer); if(t) void saveReviewer(t);}}
+                      className="mt-4 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-5 py-3 text-sm font-black text-black">Salvar profissão e itens</button>
+                  </div>
                 )}
               </section>
             )}
