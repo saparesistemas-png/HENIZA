@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, CheckCircle2, Mail, ShieldCheck } from 'lucide-react';
+import ReviewCredits from './ReviewCredits';
 
 /**
  * Utilidade pública da HENIZA Holding: explicação gratuita da
@@ -145,6 +146,7 @@ export default function UtilidadePublicaReforma() {
         O que muda no preço, na nota e no caixa de quem vende — da quitanda à empresa grande.
         Sem cadastro para ler, sem preço e sem venda nesta página.
       </p>
+      <ReviewCredits itemIds={['fiscal-reforma']} />
 
       <div className="mt-8 space-y-4">
         <Block

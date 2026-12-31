@@ -1,5 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { submitCoursePractice, type EscolaPracticeItem, type FreeCourse } from '../services/platform';
+import ReviewCredits from './ReviewCredits';
 
 /**
  * Painel P0 do curso Gestão para Clínicas de Estética SANTÉ
@@ -265,12 +266,17 @@ export function SantePracticePanel({ token, course, practice, onSaved }: {
   );
 }
 
+const SANTE_REVIEW_ITEMS = ['sante-estetica','sante-beleza','sante-medicos','sante-dentistas','sante-psicologia','sante-fisioterapia','sante-nutricao','sante-terapias','sante-fonoaudiologia','sante-terapia-ocupacional','sante-podologia','sante-personal','juridico-modelos'];
+
 export function SanteSourcesBox({ course }: { course: FreeCourse }) {
-  if (!course.sources?.length && !course.reviewNote) return null;
+  if (!course.sources?.length && !course.reviewNote) {
+    return <ReviewCredits itemIds={SANTE_REVIEW_ITEMS} showTitle />;
+  }
   return (
     <div className="rounded-xl border border-tech-borda bg-tech-cartao p-3.5 text-sm leading-relaxed text-slate-300">
       <p className="font-black text-white">📚 Fontes datadas e revisão honesta</p>
       {course.reviewNote && <p className="mt-1">{course.reviewNote}</p>}
+      <ReviewCredits itemIds={SANTE_REVIEW_ITEMS} showTitle />
       {!!course.sources?.length && (
         <ul className="mt-2 space-y-1 text-xs">
           {course.sources.map((s) => (

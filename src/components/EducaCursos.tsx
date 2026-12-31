@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { ArrowLeft, BookOpen, CheckCircle2, Copy, MessageSquareWarning, RefreshCw, ShieldCheck } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
+import ReviewCredits from './ReviewCredits';
 import { EDUCA_PRODUCTS, formatBRL, type EducaProduct } from '../../api/_lib/educaPrices';
 
 /**
@@ -348,6 +349,7 @@ export default function EducaCursos() {
           )}
         </section>
 
+        <ReviewCredits itemIds={['eletrificacao-curso', 'fiscal-curso']} showTitle />
         <footer className="mt-10 text-center text-xs leading-relaxed text-slate-500">
           HENIZA EDUCA · curso livre, sem diploma técnico nem MEC · certificado de conclusão
           verificável, um por curso, só no fim · suporte em até 1 dia útil: contato@heniza.com
