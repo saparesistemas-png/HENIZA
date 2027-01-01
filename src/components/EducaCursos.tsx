@@ -3,7 +3,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, Copy, MessageSquareWarning, RefreshC
 import { DaughterLogo } from './HenizaBrand';
 import ReviewCredits from './ReviewCredits';
 import { EDUCA_PRODUCTS, formatBRL, type EducaProduct } from '../../api/_lib/educaPrices';
-import { EDUCA_ALL_SEGMENTS_PRODUCT_ID, EDUCA_SEGMENTS, NICHE_BY_PRODUCT, segmentForProduct } from './EducaSegments';
+import { EDUCA_SEGMENTS, NICHE_BY_PRODUCT, segmentForProduct } from './EducaSegments';
 
 /**
  * HENIZA EDUCA — cursos à venda (tabela aprovada pelo Tael em
@@ -23,7 +23,7 @@ type Result = { ok: boolean; status?: string; accessCode?: string; emailed?: boo
 
 export default function EducaCursos() {
   const sellable = useMemo(() => EDUCA_PRODUCTS.filter((p) => p.sellable), []);
-  const [selectedId, setSelectedId] = useState('combo-educa-completa');
+  const [selectedId, setSelectedId] = useState('turma-fundadora');
   const selected: EducaProduct = sellable.find((p) => p.id === selectedId) || sellable[0];
   const [copied, setCopied] = useState(false);
   const [name, setName] = useState('');
@@ -283,28 +283,6 @@ export default function EducaCursos() {
             </section>
           );
         })}
-
-        {segmentFilter === 'todos' && (() => {
-          const p = EDUCA_PRODUCTS.find((x) => x.id === EDUCA_ALL_SEGMENTS_PRODUCT_ID);
-          if (!p) return null;
-          return (
-            <section aria-label="Todos os segmentos" className="mt-10">
-              <h2 className="text-2xl font-black text-white font-display">Todos os segmentos <span className="text-sm font-bold text-slate-400">· para quem quer tudo</span></h2>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                <article className={`rounded-3xl border p-5 ${selected.id === p.id ? 'border-[#00FF66]/70 bg-[#00FF66]/5' : 'border-white/10 bg-tech-cartao/80'}`}>
-                  <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">EDUCA completa · combo</p>
-                  <h3 className="mt-1 text-base font-black text-white">{p.title}</h3>
-                  {p.note && <p className="mt-1 text-xs leading-relaxed text-slate-400">{p.note}</p>}
-                  <p className="mt-3 text-2xl font-black text-white">{formatBRL(p.priceCents)} <span className="text-sm font-bold text-slate-400">{cardEnabled ? 'no Pix ou cartão em até 3x' : 'no Pix'}</span></p>
-                  <button type="button" onClick={() => { setSelectedId(p.id); setResult(null); document.getElementById('comprar')?.scrollIntoView({ behavior: 'smooth' }); }}
-                    className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90">
-                    {selected.id === p.id ? 'Selecionado abaixo' : 'Quero este'}
-                  </button>
-                </article>
-              </div>
-            </section>
-          );
-        })()}
 
         {wish && (
         <section id="banco-desejo" aria-label="Banco de desejo" className="mt-10 rounded-3xl border border-[#FACC15]/50 bg-[#FACC15]/5 p-5">
