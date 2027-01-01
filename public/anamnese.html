@@ -652,6 +652,7 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 <label>Outras condições combinadas</label><textarea name="contratoObs" readonly placeholder="A combinar com a profissional"></textarea>
 <div class="contrato">
 <h3 class="subsec">Contrato — em linguagem simples</h3>
+<div id="contratoTextoCliente" hidden></div>
 <ol>
 <li id="contratoObjeto"><strong>Objeto.</strong> A prestadora acima realizará o serviço de criolipólise descrito nos campos preenchidos, nas áreas e no número de sessões contratados, após avaliação.</li>
 <li id="contratoSemPromessa"><strong>Sem promessa de resultado.</strong> A criolipólise não é tratamento para emagrecer e não garante redução de medidas, peso ou contorno. A resposta varia de pessoa para pessoa e pode ser necessário mais de uma sessão, sem garantia de efeito.</li>
@@ -802,6 +803,31 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 <p class="hint" id="valorTipoHint">Sessão individual ou pacote: o valor aparece no contrato da cliente com essa explicação. A combinar: nenhum valor aparece no contrato; você preenche depois do atendimento, na ficha dela.</p>
 <label class="check" style="display:flex;gap:10px;align-items:flex-start;font-weight:700"><input type="checkbox" id="contratoAtivoFicha" checked style="width:24px;height:24px;flex:none"> Enviar o contrato junto com a ficha</label>
 <p class="hint" id="contratoAtivoHint">Ligado: a cliente lê e aceita o contrato antes de assinar. Desligado: ela recebe só a ficha, sem contrato e sem valor.</p>
+<div id="contratoModeloBox">
+<label for="contratoTextoFicha">Contrato que a cliente vai ler — leia e edite antes de enviar</label>
+<p class="hint">Este é o texto do contrato enviado junto com a ficha. Edite do seu jeito e toque em “Salvar minha versão”: fica guardado na sua área e vale para os próximos links. O link já enviado mantém o texto da época.</p>
+<textarea id="contratoTextoFicha" rows="14" maxlength="12000" style="width:100%">Objeto. A prestadora realizará o atendimento/serviço descrito nos campos preenchidos, no número de sessões/consultas contratado, após avaliação.
+
+Sem promessa de resultado. Nenhum resultado, prazo de melhora ou efeito é garantido: a resposta varia de pessoa para pessoa e o plano pode ser ajustado após a avaliação.
+
+Avaliação e segurança. A profissional pode adiar, adaptar ou não realizar o atendimento se houver contraindicação, dúvida de segurança ou necessidade de avaliação de outro profissional. Nesse caso, as sessões não realizadas serão remarcadas, substituídas por serviço equivalente combinado ou devolvidas na parte não prestada, conforme acordo registrado.
+
+Informações verdadeiras. A cliente se compromete a informar doenças, medicamentos, alergias, cirurgias, gravidez/amamentação e qualquer mudança de saúde, antes e depois de cada sessão.
+
+Valor e pagamento. Valem o valor e a forma de pagamento preenchidos acima. Serviço extra só será cobrado se combinado antes.
+
+Cancelamento e falta. Para remarcar sem prejuízo, avisar com a antecedência preenchida acima. Sem aviso, vale a regra preenchida no campo próprio; se esse campo estiver em branco, nenhuma taxa ou perda de sessão foi combinada neste contrato.
+
+Desistência. A cliente pode desistir das sessões ainda não realizadas; a devolução considera o valor pago menos as sessões já feitas e custos já assumidos e comprovados, sem multa além do que estiver expressamente preenchido acima.
+
+Cuidados. A cliente seguirá as orientações antes e depois do atendimento e avisará a profissional sobre qualquer reação, piora ou mudança de saúde.
+
+Dados e fotos. Os dados desta ficha são usados só para o atendimento, conforme a LGPD. Foto para acompanhamento só com autorização separada; foto para divulgação só com autorização específica, que pode ser recusada sem prejuízo do serviço.
+
+Cópia. A cliente pode pedir cópia deste contrato e da ficha assinada.</textarea>
+<div class="acoes"><button class="btn btn-claro" id="contratoSalvar" type="button">Salvar minha versão do contrato</button><button class="linkbtn" id="contratoRestaurar" type="button">Restaurar texto padrão</button></div>
+<div class="msg" id="contratoMsg" role="status"></div>
+</div>
 <label for="foneCliente" id="foneClienteLabel">WhatsApp da cliente (opcional)</label>
 <input type="tel" id="foneCliente" placeholder="(12) 99999-9999">
 <p class="hint">Em branco, o WhatsApp abre para você escolher o contato.</p>
@@ -1591,7 +1617,8 @@ document.getElementById('form').addEventListener('submit',async e=>{
 
 // Valor no contrato só entra se a profissional colocou antes de
 // enviar o link (Tael, 28/12/2026); sem valor, campo nem aparece.
-window.aplicarValorContrato=function(cents,tipo,contratoAtivo){
+window.aplicarValorContrato=function(cents,tipo,contratoAtivo,contratoTexto){
+ if(contratoTexto){const box=document.getElementById('contratoTextoCliente');if(box){box.innerHTML=String(contratoTexto).split(/\n\s*\n/).map(p=>'<p>'+p.replace(/[<>&]/g,'')+'</p>').join('');box.hidden=false;const ol=box.parentElement.querySelector('ol');if(ol)ol.hidden=true}}
  const sec=document.getElementById('contratoSec');
  if(contratoAtivo===false){window.__contratoDesabilitado=true;if(sec)sec.hidden=true;return}
  window.__contratoDesabilitado=false;if(sec)sec.hidden=false;
@@ -1608,7 +1635,7 @@ window.aplicarValorContrato=function(cents,tipo,contratoAtivo){
  const token=new URLSearchParams(location.search).get('convite');
  if(!token)return;
  fetch('/api/anamnese?action=convite-ficha&token='+encodeURIComponent(token))
-  .then(r=>r.json()).then(d=>{if(d&&d.ok)window.aplicarValorContrato(d.convite.valorCents,d.convite.valorTipo,d.convite.contratoAtivo)}).catch(()=>{});
+  .then(r=>r.json()).then(d=>{if(d&&d.ok)window.aplicarValorContrato(d.convite.valorCents,d.convite.valorTipo,d.convite.contratoAtivo,d.convite.contratoTexto)}).catch(()=>{});
 })();
 // Link único das fichas do atendimento: preenche nome/WhatsApp/e-mail
 // e avisa que a profissional recebe tudo antes do atendimento.
@@ -1828,12 +1855,14 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   const valorAtual=(contratoAtivo&&valorTipo!=='combinar'&&$('valorFicha'))?$('valorFicha').value.trim():'';
   if($('valorFicha'))$('valorFicha').disabled=!contratoAtivo||valorTipo==='combinar';
   if($('valorTipoFicha'))$('valorTipoFicha').disabled=!contratoAtivo;
-  const chaveLink=t+'|'+valorAtual+'|'+valorTipo+'|'+(contratoAtivo?'contrato':'sem-contrato');
+  const contratoTexto=contratoAtivo&&$('contratoTextoFicha')?$('contratoTextoFicha').value.trim():'';
+  if($('contratoModeloBox'))$('contratoModeloBox').hidden=!contratoAtivo;
+  const chaveLink=t+'|'+valorAtual+'|'+valorTipo+'|'+(contratoAtivo?'contrato':'sem-contrato')+'|'+contratoTexto;
   if(t&&!linksConvite[chaveLink]){
    if(!senhaAtual){$('linkVisivel').textContent='Entre na sua área para gerar o link da ficha.';return}
    $('linkVisivel').textContent='Gerando o link da ficha…';
    try{
-    const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'gerar-link-ficha',ficha:t,valor:valorAtual||undefined,valorTipo:valorTipo,contratoAtivo:contratoAtivo})});
+    const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'gerar-link-ficha',ficha:t,valor:valorAtual||undefined,valorTipo:valorTipo,contratoAtivo:contratoAtivo,contratoTexto:contratoTexto||undefined})});
     linksConvite[chaveLink]=d.fichaLink;
    }catch(e){$('linkVisivel').textContent='⚠️ '+e.message;return}
   }
@@ -1844,6 +1873,12 @@ if(new URLSearchParams(location.search).has('renata')||location.hash==='#renata'
   $('enviarWhats').href='https://wa.me/'+(fone.length>=12?fone:'')+'?text='+encodeURIComponent(texto);
   $('novaFicha').href=LINK_CLIENTE;$('linkVisivel').textContent=LINK_CLIENTE;
  }
+ const CONTRATO_PADRAO='Objeto. A prestadora realizará o atendimento/serviço descrito nos campos preenchidos, no número de sessões/consultas contratado, após avaliação.\n\nSem promessa de resultado. Nenhum resultado, prazo de melhora ou efeito é garantido: a resposta varia de pessoa para pessoa e o plano pode ser ajustado após a avaliação.\n\nAvaliação e segurança. A profissional pode adiar, adaptar ou não realizar o atendimento se houver contraindicação, dúvida de segurança ou necessidade de avaliação de outro profissional. Nesse caso, as sessões não realizadas serão remarcadas, substituídas por serviço equivalente combinado ou devolvidas na parte não prestada, conforme acordo registrado.\n\nInformações verdadeiras. A cliente se compromete a informar doenças, medicamentos, alergias, cirurgias, gravidez/amamentação e qualquer mudança de saúde, antes e depois de cada sessão.\n\nValor e pagamento. Valem o valor e a forma de pagamento preenchidos acima. Serviço extra só será cobrado se combinado antes.\n\nCancelamento e falta. Para remarcar sem prejuízo, avisar com a antecedência preenchida acima. Sem aviso, vale a regra preenchida no campo próprio; se esse campo estiver em branco, nenhuma taxa ou perda de sessão foi combinada neste contrato.\n\nDesistência. A cliente pode desistir das sessões ainda não realizadas; a devolução considera o valor pago menos as sessões já feitas e custos já assumidos e comprovados, sem multa além do que estiver expressamente preenchido acima.\n\nCuidados. A cliente seguirá as orientações antes e depois do atendimento e avisará a profissional sobre qualquer reação, piora ou mudança de saúde.\n\nDados e fotos. Os dados desta ficha são usados só para o atendimento, conforme a LGPD. Foto para acompanhamento só com autorização separada; foto para divulgação só com autorização específica, que pode ser recusada sem prejuízo do serviço.\n\nCópia. A cliente pode pedir cópia deste contrato e da ficha assinada.';
+ async function carregarContratoModelo(){if(!senhaAtual)return;try{const d=await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'contrato-modelo'})});if(d.texto&&$('contratoTextoFicha'))$('contratoTextoFicha').value=d.texto;atualizarLink()}catch(e){}}
+ window._carregarContratoModelo=carregarContratoModelo;
+ if($('contratoSalvar'))$('contratoSalvar').onclick=async()=>{const btn=$('contratoSalvar');btn.disabled=true;try{await api('/api/anamnese',{method:'POST',headers:cabecalhosSenha(senhaAtual,true),body:JSON.stringify({action:'salvar-contrato-modelo',texto:$('contratoTextoFicha').value})});mostrar($('contratoMsg'),'ok','✅ Sua versão do contrato foi salva. Os próximos links levam este texto.');atualizarLink()}catch(e){mostrar($('contratoMsg'),'err','⚠️ '+e.message)}btn.disabled=false};
+ if($('contratoRestaurar'))$('contratoRestaurar').onclick=()=>{$('contratoTextoFicha').value=CONTRATO_PADRAO;mostrar($('contratoMsg'),'','Texto padrão restaurado na tela. Toque em “Salvar minha versão” para guardar.');atualizarLink()};
+ if($('contratoTextoFicha'))$('contratoTextoFicha').onchange=atualizarLink;
  $('tipoLink').onchange=atualizarLink;$('foneCliente').oninput=atualizarLink;if($('valorFicha'))$('valorFicha').onchange=atualizarLink;if($('valorTipoFicha'))$('valorTipoFicha').onchange=atualizarLink;if($('contratoAtivoFicha'))$('contratoAtivoFicha').onchange=atualizarLink;window._atualizarLinkCliente=atualizarLink;atualizarLink();
  $('copiarLink').onclick=async()=>{
   const btn=$('copiarLink');btn.disabled=true;
@@ -2021,7 +2056,7 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
  async function carregarFichas(senha){
   if(CLIENTE_SLUG&&CLIENTE_SLUG!=='estetica_renata_frenhan'){
    const da=await api('/api/anamnese?action=assinatura',{headers:cabecalhosSenha(senha)});
-   senhaAtual=senha;
+   senhaAtual=senha;if(window._carregarContratoModelo)window._carregarContratoModelo();
    desenharAssinatura(da.assinatura);
    if(!da.assinatura.liberado){
     $('loginControls').hidden=true;$('painel').hidden=true;
@@ -2033,7 +2068,7 @@ setTimeout(()=>{if(prev.visor)prev.visor.desenhar()},350);
    }
   }
   const d=await api('/api/anamnese?action=list',{headers:cabecalhosSenha(senha)});
-  senhaAtual=senha;
+  senhaAtual=senha;if(window._carregarContratoModelo)window._carregarContratoModelo();
   $('loginControls').hidden=true;$('painel').hidden=false;
   const nomeArea=CLIENTE_SLUG&&window.SANTE_CLIENTE.perfil?'Área de '+window.SANTE_CLIENTE.perfil.nome:'Área da Renata — fichas salvas';
   $('loginLegend').textContent=nomeArea;$('loginTitle').textContent=nomeArea;
