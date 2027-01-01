@@ -167,6 +167,24 @@ export const EDUCA_SEGMENTS: EducaSegment[] = [
       { id: 'videogame-gran-turismo', title: 'Gran Turismo', hook: 'Pilotar rápido sem sair da pista: freada, traçado, ajuste do carro e corrida limpa do começo ao pódio.' },
     ],
   },
+  {
+    slug: 'habilidades-que-vendem',
+    label: 'Habilidades que vendem · chegando',
+    audience: 'O que o mercado pede todo dia: vídeo, planilha, inglês, vendas, foto e drone — para trabalhar melhor, vender mais ou prestar serviço.',
+    color: '#38BDF8',
+    badge: 'banco de desejo',
+    productIds: [],
+    info: 'Ainda não estão à venda: entre no banco de desejo e ajude a decidir qual abre primeiro, com revisor real da área antes de qualquer venda.',
+    wishItems: [
+      { id: 'youtube-para-negocios', title: 'YouTube para negócios', hook: 'Canal que traz cliente: vídeo que o Google encontra, título que clica e assunto que o seu bairro procura.' },
+      { id: 'edicao-de-video-celular', title: 'Edição de vídeo no celular', hook: 'Cortar, legendar e deixar o vídeo profissional só com o celular — para postar todo dia sem travar.' },
+      { id: 'excel-para-trabalho-e-negocios', title: 'Excel para trabalho e negócios', hook: 'Planilha sem medo: controle de caixa, estoque, orçamento e relatório que o chefe e o cliente entendem.' },
+      { id: 'ingles-para-trabalho-e-viagem', title: 'Inglês para trabalho e viagem', hook: 'Falar o essencial sem travar: atendimento, entrevista, viagem e reunião — do zero ao uso real.' },
+      { id: 'vendas-e-atendimento-no-whatsapp', title: 'Vendas e atendimento no WhatsApp', hook: 'Responder rápido, não perder orçamento e fechar venda: roteiro de conversa, catálogo e follow-up sem ser chato.' },
+      { id: 'fotografia-com-celular-para-negocios', title: 'Fotografia com celular para negócios', hook: 'Foto de produto, serviço e antes/depois que vende — luz, ângulo e edição só com o celular.' },
+      { id: 'drone-pilotagem-e-filmagem', title: 'Drone · pilotagem e filmagem', hook: 'Voar com segurança e dentro das regras, filmar imóvel, obra e evento — e transformar voo em serviço pago.' },
+    ],
+  },
 ];
 
 /** Combo que atravessa segmentos fica por último, fora das vitrines. */

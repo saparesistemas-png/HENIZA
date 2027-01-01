@@ -191,7 +191,7 @@ export default function EducaCursos() {
           <button type="button" onClick={() => { setSegmentFilter('novos-oficios');
               setTimeout(() => document.getElementById('segmento-novos-oficios')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
             className="mx-auto mt-4 flex min-h-[56px] w-full max-w-xl items-center justify-center rounded-3xl border border-[#FACC15]/70 bg-[#FACC15]/10 px-5 py-3 text-center text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/20">
-            ✨ Chegando: novos ofícios, redes sociais para negócios e videogames — vote no banco de desejo
+            ✨ Chegando: novos ofícios, redes sociais, videogames e habilidades que vendem — vote no banco de desejo
           </button>
         </section>
 
