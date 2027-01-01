@@ -43,6 +43,8 @@ export default function EducaCursos() {
   const [fbBusy, setFbBusy] = useState(false);
   const [fbResult, setFbResult] = useState<Result | null>(null);
   const [segmentFilter, setSegmentFilter] = useState<string>('todos');
+  // Checkout só abre com intenção de compra: nunca solto no catálogo/banco de desejo.
+  const [checkoutOpen, setCheckoutOpen] = useState(false);
   const [wish, setWish] = useState<EducaProduct | null>(null);
   const [wishName, setWishName] = useState(''); const [wishEmail, setWishEmail] = useState('');
   const [wishWhats, setWishWhats] = useState(''); const [wishConsent, setWishConsent] = useState(false);
@@ -60,7 +62,8 @@ export default function EducaCursos() {
     const legacy: Record<string, string> = { Tech: 'oficina-mecanico', Cult: 'musica', Art: 'arte', 'SANTÉ': 'sante' };
     if (!segmento && trilha && legacy[trilha]) setSegmentFilter(legacy[trilha]);
     const curso = params.get('curso');
-    if (curso && sellable.some((p) => p.id === curso)) setSelectedId(curso);
+    if (curso && sellable.some((p) => p.id === curso)) { setSelectedId(curso); setCheckoutOpen(true); }
+    if (params.get('cartao')) setCheckoutOpen(true);
     if (params.get('cartao') === 'ok') {
       setResult({ ok: true, message: 'Pagamento no cartão recebido. O código de acesso chega no seu e-mail assim que o Asaas confirmar — não pague de novo no Pix.' });
     } else if (params.get('cartao')) {
@@ -235,7 +238,7 @@ export default function EducaCursos() {
                         <p className="mt-1 text-sm leading-relaxed text-slate-300">{w.hook}</p>
                         <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-[#FACC15]">Em breve · sem venda ainda</p>
                         <button type="button" onClick={() => {
-                            setWish({ id: w.id, title: w.title, trail: seg.label, courseIds: [w.id],
+                            setCheckoutOpen(false); setWish({ id: w.id, title: w.title, trail: seg.label, courseIds: [w.id],
                               priceCents: 0, fullPriceCents: 0, sellable: false }); setWishMsg('');
                             setTimeout(() => document.getElementById('banco-desejo')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
                           className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#FACC15] px-4 py-3 text-sm font-black uppercase tracking-wider text-black hover:opacity-90">
@@ -254,7 +257,7 @@ export default function EducaCursos() {
                          { id: 'gestao-financeira-empresarial', title: 'Gestão Financeira Empresarial' }]
                       : [{ id: 'infantil-4-6', title: 'Infantil 4 a 6 anos' }]).map((w) => (
                       <button key={w.id} type="button" onClick={() => {
-                          setWish({ id: w.id, title: w.title, trail: seg.label, courseIds: [w.id],
+                          setCheckoutOpen(false); setWish({ id: w.id, title: w.title, trail: seg.label, courseIds: [w.id],
                             priceCents: 0, fullPriceCents: 0, sellable: false }); setWishMsg('');
                           setTimeout(() => document.getElementById('banco-desejo')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
                         className="inline-flex min-h-[48px] items-center rounded-2xl border border-[#FACC15]/60 px-4 py-3 text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/10">
@@ -266,7 +269,7 @@ export default function EducaCursos() {
               {!!items.length && (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {items.map((p) => (
-            <article key={p.id} className={`rounded-3xl border p-5 ${selected.id === p.id && p.sellable
+            <article key={p.id} className={`rounded-3xl border p-5 ${selected.id === p.id && checkoutOpen && p.sellable
               ? 'border-[#00FF66]/70 bg-[#00FF66]/5' : 'border-white/10 bg-tech-cartao/80'}`}>
               <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
                 {NICHE_BY_PRODUCT[p.id] || segmentForProduct(p.id)?.label || p.trail}{p.combo ? ' · combo do segmento' : ''}
@@ -286,18 +289,18 @@ export default function EducaCursos() {
               </p>
               {p.sellable ? (
                 <button type="button" onClick={() => {
-                  setSelectedId(p.id); setResult(null);
-                  document.getElementById('comprar')?.scrollIntoView({ behavior: 'smooth' });
+                  setSelectedId(p.id); setResult(null); setCheckoutOpen(true);
+                  setTimeout(() => document.getElementById('comprar')?.scrollIntoView({ behavior: 'smooth' }), 50);
                 }}
                   className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90">
-                  {selected.id === p.id ? 'Selecionado abaixo' : 'Quero este'}
+                  {selected.id === p.id && checkoutOpen ? 'Checkout aberto abaixo' : 'Quero este'}
                 </button>
               ) : (
                 <p className="mt-4 rounded-2xl border border-white/10 px-4 py-3 text-center text-sm font-bold text-slate-400">
                   Ainda não está à venda
                 </p>
               )}
-              <button type="button" onClick={() => { setWish(p); setWishMsg('');
+              <button type="button" onClick={() => { setCheckoutOpen(false); setWish(p); setWishMsg('');
                   setTimeout(() => document.getElementById('banco-desejo')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
                 className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#FACC15]/60 px-4 py-3 text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/10">
                 ♡ Banco de desejo — avisa-me
@@ -328,6 +331,7 @@ export default function EducaCursos() {
           </form>
           {wishMsg && <p role="status" className="mt-3 text-sm font-bold text-[#FACC15]">{wishMsg}</p>}
         </section>)}
+        {checkoutOpen && (
         <section id="comprar" aria-label="Comprar" className="mt-10 rounded-3xl border border-[#00FF66]/40 bg-[#00FF66]/5 p-5">
           <h2 className="text-xl font-black text-white font-display">Comprar: {selected.title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-300">
@@ -406,6 +410,7 @@ export default function EducaCursos() {
           )}
         </section>
 
+        )}
         <section aria-label="Curso atualizável" className="mt-6 rounded-3xl border border-white/10 bg-tech-cartao/80 p-5">
           <h2 className="flex items-center gap-2 text-lg font-black text-white">
             <RefreshCw className="h-5 w-5 text-[#FACC15]" /> Curso vivo, não curso parado
