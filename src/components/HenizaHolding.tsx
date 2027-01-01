@@ -41,7 +41,11 @@ export function HoldingHome() {
   return (
     <div className="mx-auto w-full max-w-6xl overflow-x-clip px-2 py-3 animate-fadeIn sm:px-4 sm:py-6 md:py-8">
       {/* Hero */}
-      <section className="flex flex-col gap-8 py-4 sm:py-6">
+      <section className="flex flex-col gap-5 py-4 sm:gap-8 sm:py-6">
+        <p className="text-center font-display text-[clamp(1.05rem,5.2vw,2.25rem)] font-black uppercase leading-tight tracking-[0.08em]">
+          <span className="text-[#00FF66] drop-shadow-[0_0_18px_rgba(0,255,102,0.45)]">Tecnologia que conecta.</span>{' '}
+          <span className="text-slate-300">Soluções que transformam.</span>
+        </p>
 
         <div
           className="relative h-[min(78svh,820px)] min-h-[480px] w-full overflow-hidden rounded-[28px] border border-tech-destaque/25 bg-gradient-to-br from-[#101b13] to-[#050a07] shadow-[0_30px_80px_rgba(0,0,0,0.45)] sm:min-h-[560px] lg:h-[min(84svh,900px)]"
