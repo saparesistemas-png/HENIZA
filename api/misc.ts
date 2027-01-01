@@ -54,7 +54,7 @@ import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeSto
 import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { courseFreeIntrosHandler, educaPanelHandler, recordEducaVisit } from './_lib/courseFreeIntros.js';
-import { educaFinanceHandler } from './_lib/educaFinanceAgent.js';
+import { activeEducaCourseIds, educaFinanceHandler } from './_lib/educaFinanceAgent.js';
 import { educaPeopleHandler } from './_lib/educaPeople.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
 import { getCachedPlate, isValidPlate, logPlateLookup, mapPlacaFipeResponse, normalizePlate, placaFipeErrorMessage, plateUsageThisMonth, saveCachedPlate } from './_lib/plateLookupStore.js';
@@ -479,9 +479,14 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
   if (!session) return;
   // Aluno EDUCA vê só os cursos comprados (avulso, combo ou várias
   // matrículas); sem lista, vale o curso único legado.
-  const educaIdsBase = session.educaCourseIds?.length
-    ? session.educaCourseIds
-    : (session.educaCourseId ? [session.educaCourseId] : null);
+  // Fecho (Tael, 2027-01-01): cada curso tem seu login/matrícula.
+  // Login de oficina NÃO abre curso nenhum sozinho: só matrícula
+  // ativa do e-mail (ou administradora) libera. Sem matrícula, lista vazia.
+  const enrolledIds = session.platformAdmin ? []
+    : await activeEducaCourseIds(session.email).catch(() => [] as string[]);
+  const educaIdsBase = session.platformAdmin ? null
+    : [...new Set([...(session.educaCourseIds || []),
+        ...(session.educaCourseId ? [session.educaCourseId] : []), ...enrolledIds])];
   // Quem tem o curso completo também entra nas trilhas só técnica e
   // só gestão (mesmas lições, certificado próprio de cada uma). Quem
   // comprou técnica (R$ 97) + gestão (R$ 97) pagou mais que os
@@ -498,7 +503,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     }
     return [...ids];
   })();
-  const educaAllowed = (id: string) => !educaIds || educaIds.includes(id);
+  const educaAllowed = (id: string) => session.platformAdmin || Boolean(educaIds?.includes(id));
 
   if (req.method === 'POST') {
     const body = parseBody(req);
@@ -619,7 +624,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     if (!lessonId || (action !== 'complete' && action !== 'quiz')) {
       return res.status(400).json({ ok: false, error: 'Informe a lição e a ação (complete ou quiz).' });
     }
-    if (educaIds && action === 'complete') {
+    if (!session.platformAdmin && action === 'complete') {
       const enrolled = (await listCourses(false)).filter((c) => educaIds.includes(c.id));
       if (!enrolled.some((c) => c.modules.some((m) => m.lessons.some((l) => l.id === lessonId)))) {
         return res.status(403).json({ ok: false, error: 'Seu acesso não inclui este curso. Veja os cursos abertos em educa.heniza.com/cursos.' });
@@ -679,7 +684,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     res.setHeader('Allow', 'GET, POST');
     return res.status(405).json({ ok: false, error: 'Method not allowed' });
   }
-  const caseLessons = educaIds
+  const caseLessons = session.workshopId === 'educa-alunos'
     ? { lessons: [], tracks: undefined }
     : await listLessons({
         q: String(req.query?.q || ''),
@@ -691,7 +696,7 @@ async function escolaHandler(req: VercelRequest, res: VercelResponse) {
     ? await platformKnowledgeStats().catch(() => null)
     : undefined;
   const allCourses = await listCourses(session.platformAdmin);
-  const courses = educaIds ? allCourses.filter((c) => educaIds.includes(c.id)) : allCourses;
+  const courses = session.platformAdmin ? allCourses : allCourses.filter((c) => educaIds?.includes(c.id));
   const examAttempts = normalizeAttempts(await listAttempts(session.email));
   const practice = await listEscolaPractice(session.email);
   const finalSet = new Set(courses.filter((c) => finalPassed(examAttempts, c.id)).map((c) => c.id));

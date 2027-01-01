@@ -426,14 +426,16 @@ export default function EducaAdministrador() {
                 Alunos ativos: <strong className="text-white">{data?.aggregate?.students ?? 0}</strong>
                 {' '}· aguardando conferência de pagamento: <strong className="text-white">{enrollments.length}</strong>
               </p>
-              <p className="mt-4 text-sm font-black">Cadastrados nas introduções gratuitas</p>
+              <p className="mt-4 text-sm font-black">Banco de desejo e cadastrados (catálogo e introduções)</p>
               {waitlist.length === 0 && <p className="mt-1 text-sm text-slate-400">Ninguém cadastrado ainda.</p>}
               <div className="mt-2 space-y-1.5">
                 {waitlist.slice(0, 50).map((w, i) => (
                   <div key={`${s(w.email)}-${s(w.courseId)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
-                    <span className="font-bold">{s(w.email)}</span>
+                    <span className="font-bold">{s(w.name) || s(w.email)}</span>
                     <span className="block text-xs text-slate-400">
                       {s(w.courseTitle)}{w.createdAt ? ` · ${new Date(s(w.createdAt)).toLocaleDateString('pt-BR')}` : ''}
+                      {w.email ? ` · ${s(w.email)}` : ''}{w.whatsapp ? ` · WhatsApp ${s(w.whatsapp)}` : ''}
+                      {w.source ? ` · ${s(w.source)}` : ''}
                     </span>
                   </div>
                 ))}

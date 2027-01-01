@@ -2,6 +2,7 @@ import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { listCourses, type FreeCourse } from './courseCatalog.js';
 import { isCourseRebuilding, REBUILDING_NOTE } from './courseStatus.js';
 import { isPostgresEnabled, query } from './pg.js';
+import { EDUCA_PRODUCTS } from './educaPrices.js';
 
 /**
  * Introduções gratuitas públicas da HENIZA EDUCA.
@@ -221,6 +222,8 @@ async function ensureWaitlistSchema(): Promise<boolean> {
     );
     CREATE INDEX IF NOT EXISTS heniza_educa_waitlist_course_idx
       ON heniza_educa_waitlist (course_id, created_at DESC);
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT '';
   `);
   if (result) global.__henizaEducaWaitlistSchema = true;
   return Boolean(result);
@@ -288,6 +291,9 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   }
 
   const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+  const name = String(body.name || '').trim().slice(0, 120);
+  const whatsapp = String(body.whatsapp || '').replace(/[^\d+]/g, '').slice(0, 20);
+  const isWish = body.source === 'catalogo-desejo';
   const courseId = String(body.courseId || '').trim().slice(0, 120);
   const consent = body.consent === true;
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -296,7 +302,7 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   if (!consent) {
     return res.status(400).json({
       ok: false,
-      error: 'Marque a autorização para a HENIZA EDUCA avisar você por e-mail.',
+      error: 'Marque a autorização para a HENIZA EDUCA avisar você.',
     });
   }
 
@@ -308,9 +314,14 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     ? String(body.segment) : 'outro';
   const intent = ['sim', 'talvez', 'nao'].includes(String(body.intent || ''))
     ? String(body.intent) : 'talvez';
+  if (isWish && (!name || whatsapp.replace(/\D/g, '').length < 10)) {
+    return res.status(400).json({ ok: false, error: 'Informe nome e WhatsApp com DDD para o banco de desejo.' });
+  }
   const intros = await listCourseFreeIntros();
   const intro = intros.find((item) => item.id === courseId);
-  if (!intro && !isFiscalWaitlist) {
+  const product = EDUCA_PRODUCTS.find((p) => p.id === courseId || p.courseIds.includes(courseId));
+  const extraWish = ['gestao-financeira-pessoal-familiar','gestao-financeira-empresarial','infantil-4-6'].includes(courseId);
+  if (!intro && !isFiscalWaitlist && !(isWish && (product || extraWish))) {
     return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
   }
 
@@ -322,12 +333,13 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   }
 
   const saved = await query(
-    `INSERT INTO heniza_educa_waitlist (email, course_id, consent_at, source)
-     VALUES ($1, $2, NOW(), $3)
+    `INSERT INTO heniza_educa_waitlist (email, course_id, consent_at, source, name, whatsapp)
+     VALUES ($1, $2, NOW(), $3, $4, $5)
      ON CONFLICT (email, course_id) DO UPDATE
-       SET consent_at = NOW(), source = EXCLUDED.source, updated_at = NOW()
+       SET consent_at = NOW(), source = EXCLUDED.source, updated_at = NOW(),
+           name = EXCLUDED.name, whatsapp = EXCLUDED.whatsapp
      RETURNING email, course_id`,
-    [email, courseId, isFiscalWaitlist ? `utilidade-publica-reforma:${segment}:${intent}` : 'introducao-gratuita'],
+    [email, courseId, isFiscalWaitlist ? `utilidade-publica-reforma:${segment}:${intent}` : isWish ? 'catalogo-desejo' : 'introducao-gratuita', name, whatsapp],
   );
   if (!saved?.rows[0]) {
     return res.status(503).json({
@@ -338,7 +350,9 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
 
   return res.status(200).json({
     ok: true,
-    message: isFiscalWaitlist
+    message: isWish
+      ? 'Você entrou no banco de desejo deste curso. Avisaremos por e-mail e WhatsApp quando abrir ou tiver novidade.'
+      : isFiscalWaitlist
       ? 'Você entrou na lista. Avisaremos quando o curso fiscal abrir; nada está à venda agora.'
       : intro?.trail === 'SANTÉ'
       ? 'Você entrou na lista. Avisaremos quando a revisão real terminar; nada está à venda agora.'
@@ -422,9 +436,13 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
   const intros = await listCourseFreeIntros();
   const titles = new Map(intros.map((i) => [i.id, i.title]));
   titles.set('fiscal-tributario-reforma', 'Fiscal e Tributário — Reforma (em desenho)');
+  for (const p of EDUCA_PRODUCTS) { titles.set(p.id, p.title); for (const id of p.courseIds) if (!titles.has(id)) titles.set(id, p.title); }
+  titles.set('gestao-financeira-pessoal-familiar', 'Gestão Financeira Pessoal e Familiar');
+  titles.set('gestao-financeira-empresarial', 'Gestão Financeira Empresarial');
+  titles.set('infantil-4-6', 'Infantil 4 a 6 anos');
 
   const waitlist = await query(
-    `SELECT email, course_id, source, created_at FROM heniza_educa_waitlist
+    `SELECT email, course_id, source, created_at, name, whatsapp FROM heniza_educa_waitlist
      ORDER BY created_at DESC LIMIT 200`,
   );
   const inscritos = await query(
@@ -485,6 +503,8 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
       },
       byCourse,
       waitlist: (waitlist?.rows || []).map((r) => ({
+        name: String(r.name || ''),
+        whatsapp: String(r.whatsapp || ''),
         email: String(r.email),
         courseId: String(r.course_id),
         courseTitle: titles.get(String(r.course_id)) || String(r.course_id),

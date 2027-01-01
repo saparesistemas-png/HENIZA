@@ -18,7 +18,7 @@ import { EDUCA_SEGMENTS } from './EducaSegments';
 const DOORS = [
   { label: 'Introduções gratuitas', href: '/introducoes' },
   { label: 'Turma Fundadora OficIA', href: '/turma-fundadora' },
-  { label: 'Cursos e combos', href: '/cursos' },
+  { label: 'Cursos', href: '/cursos' },
   { label: 'Portal do aluno', href: '/aluno' },
   { label: 'Portal do professor / revisor', href: '/professor' },
   { label: 'HENIZA Holding', href: 'https://www.heniza.com' },
@@ -105,7 +105,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
               <BookOpen className="h-5 w-5" /> Introduções gratuitas
             </a>
             <a href="/cursos" className="inline-flex min-h-[56px] items-center justify-center gap-2 rounded-2xl border border-[#00FF66]/60 px-7 py-3.5 text-sm font-black uppercase tracking-wider text-[#00FF66] transition hover:bg-[#00FF66]/10">
-              Cursos e combos
+              Cursos — catálogo completo
             </a>
           </div>
           <p className="mt-2 text-xs text-slate-500">

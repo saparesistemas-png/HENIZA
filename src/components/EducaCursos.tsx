@@ -43,6 +43,10 @@ export default function EducaCursos() {
   const [fbBusy, setFbBusy] = useState(false);
   const [fbResult, setFbResult] = useState<Result | null>(null);
   const [segmentFilter, setSegmentFilter] = useState<string>('todos');
+  const [wish, setWish] = useState<EducaProduct | null>(null);
+  const [wishName, setWishName] = useState(''); const [wishEmail, setWishEmail] = useState('');
+  const [wishWhats, setWishWhats] = useState(''); const [wishConsent, setWishConsent] = useState(false);
+  const [wishBusy, setWishBusy] = useState(false); const [wishMsg, setWishMsg] = useState('');
   const segmentCount = (slug: string) =>
     EDUCA_SEGMENTS.find((seg) => seg.slug === slug)?.productIds
       .filter((id) => !EDUCA_PRODUCTS.find((p) => p.id === id)?.combo).length || 0;
@@ -149,6 +153,18 @@ export default function EducaCursos() {
     finally { setFbBusy(false); }
   }
 
+  async function submitWish(e: React.FormEvent) {
+    e.preventDefault(); if (!wish) return; setWishBusy(true); setWishMsg('');
+    try {
+      const res = await fetch('/api/course-intros', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ source: 'catalogo-desejo', courseId: wish.courseIds[0], name: wishName.trim(),
+          email: wishEmail.trim().toLowerCase(), whatsapp: wishWhats.trim(), consent: wishConsent }) });
+      const j = await res.json().catch(() => null);
+      setWishMsg(j?.message || j?.error || 'Não deu para gravar agora. Tente de novo.');
+      if (j?.ok) { setWishName(''); setWishEmail(''); setWishWhats(''); setWishConsent(false); }
+    } catch { setWishMsg('Não consegui enviar. Confira a internet e tente de novo.'); }
+    finally { setWishBusy(false); }
+  }
   const inputCls = 'w-full rounded-xl border border-white/15 bg-black/40 px-3 py-2.5 text-sm text-white placeholder:text-slate-500';
 
   return (
@@ -161,7 +177,7 @@ export default function EducaCursos() {
         <section className="mt-4 text-center">
           <div className="flex justify-center"><DaughterLogo id="educa" size={56} /></div>
           <h1 className="mt-5 text-4xl font-black tracking-tight text-white font-display sm:text-5xl">
-            Cursos por segmento <span className="text-[#FACC15]">EDUCA</span>
+            Catálogo completo por segmento <span className="text-[#FACC15]">EDUCA</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
             Cursos livres completos, com apostila ilustrada, prova e certificado de conclusão
@@ -204,7 +220,22 @@ export default function EducaCursos() {
               </div>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">{seg.audience}</p>
               {seg.info && (
-                <p className="mt-4 rounded-3xl border border-white/10 bg-tech-cartao/80 p-5 text-sm font-bold text-slate-300">{seg.info}</p>
+                <div className="mt-4 rounded-3xl border border-white/10 bg-tech-cartao/80 p-5">
+                  <p className="text-sm font-bold text-slate-300">{seg.info}</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    {(seg.slug === 'financas'
+                      ? [{ id: 'gestao-financeira-pessoal-familiar', title: 'Gestão Financeira Pessoal e Familiar' },
+                         { id: 'gestao-financeira-empresarial', title: 'Gestão Financeira Empresarial' }]
+                      : [{ id: 'infantil-4-6', title: 'Infantil 4 a 6 anos' }]).map((w) => (
+                      <button key={w.id} type="button" onClick={() => {
+                          setWish({ id: w.id, title: w.title, trail: seg.label, courseIds: [w.id],
+                            priceCents: 0, fullPriceCents: 0, sellable: false }); setWishMsg('');
+                          setTimeout(() => document.getElementById('banco-desejo')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
+                        className="inline-flex min-h-[48px] items-center rounded-2xl border border-[#FACC15]/60 px-4 py-3 text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/10">
+                        ♡ {w.title} — avisa-me
+                      </button>))}
+                  </div>
+                </div>
               )}
               {!!items.length && (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
@@ -240,6 +271,11 @@ export default function EducaCursos() {
                   Ainda não está à venda
                 </p>
               )}
+              <button type="button" onClick={() => { setWish(p); setWishMsg('');
+                  setTimeout(() => document.getElementById('banco-desejo')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
+                className="mt-2 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl border border-[#FACC15]/60 px-4 py-3 text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/10">
+                ♡ Banco de desejo — avisa-me
+              </button>
             </article>
           ))}
               </div>
@@ -270,6 +306,24 @@ export default function EducaCursos() {
           );
         })()}
 
+        {wish && (
+        <section id="banco-desejo" aria-label="Banco de desejo" className="mt-10 rounded-3xl border border-[#FACC15]/50 bg-[#FACC15]/5 p-5">
+          <h2 className="text-xl font-black text-white font-display">Banco de desejo: {wish.title}</h2>
+          <p className="mt-2 text-sm text-slate-300">Deixe nome, e-mail e WhatsApp. Avisamos quando abrir, tiver turma ou novidade deste curso — sem spam.</p>
+          <form onSubmit={(e) => void submitWish(e)} className="mt-4 grid gap-3">
+            <input className={inputCls} placeholder="Seu nome" value={wishName} onChange={(e) => setWishName(e.target.value)} required />
+            <input className={inputCls} type="email" placeholder="Seu e-mail" value={wishEmail} onChange={(e) => setWishEmail(e.target.value)} required />
+            <input className={inputCls} type="tel" inputMode="tel" placeholder="WhatsApp com DDD" value={wishWhats} onChange={(e) => setWishWhats(e.target.value)} required />
+            <label className="flex items-start gap-2 text-sm text-slate-300">
+              <input type="checkbox" className="mt-1 h-5 w-5" checked={wishConsent} onChange={(e) => setWishConsent(e.target.checked)} required />
+              Autorizo a HENIZA EDUCA a avisar-me por e-mail e WhatsApp sobre este curso.
+            </label>
+            <button type="submit" disabled={wishBusy} className="inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black disabled:opacity-50">
+              {wishBusy ? 'Guardando…' : 'Entrar no banco de desejo'}
+            </button>
+          </form>
+          {wishMsg && <p role="status" className="mt-3 text-sm font-bold text-[#FACC15]">{wishMsg}</p>}
+        </section>)}
         <section id="comprar" aria-label="Comprar" className="mt-10 rounded-3xl border border-[#00FF66]/40 bg-[#00FF66]/5 p-5">
           <h2 className="text-xl font-black text-white font-display">Comprar: {selected.title}</h2>
           <p className="mt-2 text-sm leading-relaxed text-slate-300">
