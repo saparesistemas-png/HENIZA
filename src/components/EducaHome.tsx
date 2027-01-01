@@ -32,11 +32,11 @@ function FundoHLivro() {
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 -z-10 overflow-hidden">
       <svg className="absolute inset-0 h-full w-full opacity-[0.16]" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" fill="none">
         <path d="M720 150 C560 70 330 60 120 110 L120 780 C330 730 560 740 720 820 C880 740 1110 730 1320 780 L1320 110 C1110 60 880 70 720 150 Z" stroke="#00FF66" strokeWidth="3" />
-        <path d="M720 150 L720 820" stroke="#FACC15" strokeWidth="2" strokeDasharray="6 10" />
+        <path d="M720 150 L720 820" stroke="#38BDF8" strokeWidth="2" strokeDasharray="6 10" />
         <path d="M180 220 C360 180 540 190 660 250 M180 330 C360 290 540 300 660 360 M180 440 C360 400 540 410 660 470 M780 250 C900 190 1080 180 1260 220 M780 360 C900 300 1080 290 1260 330 M780 470 C900 410 1080 400 1260 440" stroke="#00FF66" strokeWidth="1.5" opacity="0.7" />
         <path d="M60 450 H300 M1140 450 H1380 M720 40 V150 M720 820 V880" stroke="#00FF66" strokeWidth="1.5" />
         <circle cx="60" cy="450" r="5" fill="#00FF66" /><circle cx="1380" cy="450" r="5" fill="#00FF66" />
-        <circle cx="720" cy="40" r="5" fill="#FACC15" /><circle cx="180" cy="220" r="4" fill="#FACC15" /><circle cx="1260" cy="220" r="4" fill="#FACC15" />
+        <circle cx="720" cy="40" r="5" fill="#38BDF8" /><circle cx="180" cy="220" r="4" fill="#38BDF8" /><circle cx="1260" cy="220" r="4" fill="#38BDF8" />
       </svg>
       <div className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 opacity-[0.13]">
         <HenizaEmblem size={920} />
@@ -51,7 +51,7 @@ function SideMenu() {
   const links = (
     <nav aria-label="Portas da EDUCA" className="flex flex-col gap-1.5">
       {DOORS.map((d) => (
-        <a key={d.href} href={d.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-xl border border-slate-700/60 px-4 py-3 text-sm font-bold text-slate-200 transition hover:border-[#FACC15]/60 hover:text-white">
+        <a key={d.href} href={d.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center rounded-xl border border-slate-700/60 px-4 py-3 text-sm font-bold text-slate-200 transition hover:border-[#38BDF8]/60 hover:text-white">
           {d.label}
         </a>
       ))}
@@ -85,7 +85,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
   return (
     <div className="relative isolate min-h-screen overflow-x-clip bg-tech-fundo font-sans text-tech-texto">
       <FundoHLivro />
-      <div className="h-1 bg-gradient-to-r from-[#FACC15] via-slate-300 to-[#FACC15] shadow-[0_0_12px_#FACC15]" />
+      <div className="h-1 bg-gradient-to-r from-[#00FF66] via-[#38BDF8] to-[#00FF66] shadow-[0_0_12px_rgba(56,189,248,0.55)]" />
       <SideMenu />
       <main className="mx-auto w-full max-w-6xl animate-fadeIn px-4 py-6 sm:px-6 sm:py-10 lg:pl-[20rem] lg:pr-10 lg:py-14">
 
@@ -94,7 +94,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
             <DaughterLogo id="educa" size={56} />
           </div>
           <h1 className="mt-5 text-4xl font-black tracking-tight text-white font-display sm:text-5xl lg:text-6xl">
-            Formar gente é o <span className="text-[#FACC15]">negócio</span>
+            Formar gente é o <span className="text-[#38BDF8]">negócio</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base lg:text-lg">
             A HENIZA EDUCA é a filha da Holding que forma pessoas por segmento e profissão —
@@ -125,10 +125,10 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
               ['Sou profissional da área', 'Revise conteúdo da sua profissão, com nome e formação no curso e 20% das vendas do que revisar.', '/professor?cadastro=revisor'],
               ['Sou empresa ou gestor', 'Cadastre a demanda de formação da sua empresa: privada, verificada pela HENIZA, sem vaga pública nem promessa de contratação.', '/empresa'],
             ].map(([title, desc, href]) => (
-              <a key={title} href={href} className="rounded-3xl border border-[#FACC15]/40 bg-tech-cartao/80 p-5 transition hover:border-[#FACC15]">
+              <a key={title} href={href} className="rounded-3xl border border-[#38BDF8]/40 bg-tech-cartao/80 p-5 transition hover:border-[#38BDF8]">
                 <h3 className="text-base font-black text-white">{title}</h3>
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{desc}</p>
-                <span className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15]">
+                <span className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#38BDF8]">
                   Entrar <ArrowRight className="h-4 w-4" />
                 </span>
               </a>
@@ -158,7 +158,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
                 <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{seg.audience}</p>
                 <a
                   href={`/cursos?segmento=${seg.slug}`}
-                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline"
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#38BDF8] hover:underline"
                 >
                   Ver este segmento <ArrowRight className="h-4 w-4" />
                 </a>
@@ -169,7 +169,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
 
         <section className="mt-10 grid grid-cols-1 gap-3 sm:grid-cols-3">
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">
-            <BookOpen className="h-6 w-6 text-[#FACC15]" />
+            <BookOpen className="h-6 w-6 text-[#38BDF8]" />
             <h3 className="mt-2 text-sm font-black text-white">Conhecimento que alimenta</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               O padrão da casa é perspectiva por seção, cena 3D e esquemático interativo,
@@ -178,7 +178,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">
-            <Users className="h-6 w-6 text-[#FACC15]" />
+            <Users className="h-6 w-6 text-[#38BDF8]" />
             <h3 className="mt-2 text-sm font-black text-white">Para quem é</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               Equipes das portas HENIZA e gente de fora que quer se aperfeiçoar no padrão
@@ -186,7 +186,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">
-            <Award className="h-6 w-6 text-[#FACC15]" />
+            <Award className="h-6 w-6 text-[#38BDF8]" />
             <h3 className="mt-2 text-sm font-black text-white">Certificado honesto</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               Certificado de conclusão de curso livre, verificável por código. Sem promessa

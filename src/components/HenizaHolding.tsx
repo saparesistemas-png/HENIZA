@@ -243,21 +243,32 @@ export function DaughterPage({ id }: { id: 'cult' | 'art' | 'sante' }) {
         <ArrowLeft className="w-3.5 h-3.5" /> HENIZA Holding
       </a>
 
-      <section className="relative">
+      <section
+        className="relative overflow-hidden rounded-[2rem] border p-6 sm:p-8"
+        style={{
+          borderColor: `${daughter.color}55`,
+          background: id === 'cult'
+            ? 'linear-gradient(160deg, rgba(88,28,135,0.45), rgba(212,175,55,0.10) 55%, rgba(6,9,7,0.96))'
+            : 'linear-gradient(160deg, rgba(154,74,38,0.42), rgba(0,255,102,0.08) 55%, rgba(6,9,7,0.96))',
+        }}
+      >
         <div
-          className="absolute -top-10 left-0 w-72 h-72 rounded-full blur-3xl pointer-events-none -z-10"
+          aria-hidden="true"
+          className="absolute -top-10 left-0 w-72 h-72 rounded-full blur-3xl pointer-events-none"
           style={{ backgroundColor: `${daughter.color}22` }}
         />
+        <div className="relative">
         <DaughterLogo id={id} size={56} />
         <h1 className="mt-5 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">{daughter.headline}</h1>
         <p className="mt-3 text-base sm:text-lg text-slate-300 max-w-xl">{page.lead}</p>
         <p className="mt-2 text-[10px] font-mono uppercase tracking-widest" style={{ color: daughter.color }}>
           {daughter.name} • filha da HENIZA Holding • <span className="normal-case">{id === 'art' ? 'Art' : id}.heniza.com</span>
         </p>
+        </div>
       </section>
 
       {page.sections.map((s) => (
-        <section key={s.title} className="border-t border-tech-borda pt-6">
+        <section key={s.title} className="border-t pt-6" style={{ borderColor: `${daughter.color}44` }}>
           <h2 className="text-xl font-black text-white font-display">{s.title}</h2>
           <p className="mt-2 text-sm sm:text-base text-slate-300 leading-relaxed">{s.body}</p>
         </section>
@@ -344,7 +355,7 @@ function SanteDemo({ color }: { color: string }) {
   const [passo, setPasso] = React.useState(0);
   const atual = passos[passo];
   return (
-    <section aria-label="Demonstração: como funciona, passo a passo" className="overflow-hidden rounded-3xl border" style={{ borderColor: 'rgba(212,175,55,0.55)', background: 'linear-gradient(160deg, rgba(0,255,102,0.10), rgba(6,9,7,0.92) 62%)' }}>
+    <section aria-label="Demonstração: como funciona, passo a passo" className="overflow-hidden rounded-3xl border" style={{ borderColor: 'rgba(212,175,55,0.55)', background: 'linear-gradient(160deg, rgba(45,212,191,0.12), rgba(7,26,24,0.94) 62%)' }}>
       <div className="p-4 sm:p-6">
         <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Demonstração interativa · dados fictícios de exemplo</p>
         <h2 className="mt-2 text-2xl font-black text-white font-display">Como funciona, passo a passo</h2>
@@ -356,7 +367,7 @@ function SanteDemo({ color }: { color: string }) {
           <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>Exemplo</p>
           <p className="mt-1 font-black text-white">{atual.cartao[0]}</p>
           <p className="mt-1 text-sm text-slate-300">{atual.cartao[1]}</p>
-          <p className="mt-2 inline-block rounded-full px-3 py-1 text-xs font-black text-black" style={{ backgroundColor: '#00FF66' }}>{atual.cartao[2]}</p>
+          <p className="mt-2 inline-block rounded-full px-3 py-1 text-xs font-black text-black" style={{ backgroundColor: '#2DD4BF' }}>{atual.cartao[2]}</p>
         </div>
         <h3 className="mt-5 text-xl font-black text-white font-display">{atual.titulo}</h3>
         <p className="mt-2 text-sm sm:text-base leading-relaxed text-slate-300">{atual.texto}</p>
@@ -365,7 +376,7 @@ function SanteDemo({ color }: { color: string }) {
             <button key={p.titulo} type="button" aria-label={`Ir para o passo ${i + 1}`} aria-current={i === passo}
               onClick={() => setPasso(i)}
               className="h-3 rounded-full transition-all"
-              style={{ width: i === passo ? 28 : 12, backgroundColor: i === passo ? '#00FF66' : 'rgba(255,255,255,0.35)' }} />
+              style={{ width: i === passo ? 28 : 12, backgroundColor: i === passo ? '#2DD4BF' : 'rgba(255,255,255,0.35)' }} />
           ))}
         </div>
         <div className="mt-4 grid grid-cols-2 gap-3">
@@ -377,13 +388,13 @@ function SanteDemo({ color }: { color: string }) {
           {passo < passos.length - 1 ? (
             <button type="button" onClick={() => setPasso(passo + 1)}
               className="min-h-12 rounded-full px-4 py-3 text-sm font-black text-black transition hover:-translate-y-0.5"
-              style={{ backgroundColor: '#00FF66', boxShadow: '0 0 24px rgba(0,255,102,0.35)' }}>
+              style={{ backgroundColor: '#2DD4BF', boxShadow: '0 0 24px rgba(45,212,191,0.35)' }}>
               Próximo passo →
             </button>
           ) : (
             <a href="https://sante.heniza.com/cadastrar"
               className="inline-flex min-h-12 items-center justify-center rounded-full px-4 py-3 text-center text-sm font-black text-black transition hover:-translate-y-0.5"
-              style={{ backgroundColor: '#00FF66', boxShadow: '0 0 24px rgba(0,255,102,0.35)' }}>
+              style={{ backgroundColor: '#2DD4BF', boxShadow: '0 0 24px rgba(45,212,191,0.35)' }}>
               Quero esse sistema na minha clínica
             </a>
           )}
@@ -457,27 +468,27 @@ function SantePage({ color, email }: { color: string; email: string }) {
       <div
         aria-hidden="true"
         className="pointer-events-none absolute -top-24 left-1/2 -z-10 h-80 w-[34rem] max-w-none -translate-x-1/2 rounded-full blur-3xl"
-        style={{ background: 'radial-gradient(closest-side, rgba(0,255,102,0.20), rgba(212,175,55,0.10), transparent)' }}
+        style={{ background: 'radial-gradient(closest-side, rgba(45,212,191,0.22), rgba(254,243,199,0.10), transparent)' }}
       />
       <a href="https://www.heniza.com" className="inline-flex min-h-11 items-center gap-1.5 text-xs font-mono font-bold text-slate-400 hover:text-white transition">
         <ArrowLeft className="w-3.5 h-3.5" /> HENIZA Holding
       </a>
-      <section className="relative mt-3 overflow-hidden rounded-[2rem] border text-center shadow-[0_30px_80px_rgba(0,0,0,0.55)]" style={{ borderColor: 'rgba(212,175,55,0.45)', background: 'linear-gradient(180deg,#0C1A11,#060907)' }}>
+      <section className="relative mt-3 overflow-hidden rounded-[2rem] border text-center shadow-[0_30px_80px_rgba(0,0,0,0.55)]" style={{ borderColor: 'rgba(45,212,191,0.50)', background: 'linear-gradient(180deg,#0B2E2A,#071A18)' }}>
         <div className="relative">
           <SanteFoto
             src="/home/sante-clinica.jpg"
             alt="Recepção de clínica moderna em verde e dourado, com plantas e luz natural"
             className="h-60 w-full object-cover sm:h-80"
           />
-          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#08130C] via-[#08130C]/55 to-transparent" />
+          <div aria-hidden="true" className="absolute inset-x-0 bottom-0 h-28 bg-gradient-to-t from-[#0B2E2A] via-[#0B2E2A]/55 to-transparent" />
           <div aria-hidden="true" className="absolute inset-x-0 top-0 h-16 bg-gradient-to-b from-black/35 to-transparent" />
         </div>
         <div className="relative px-5 pb-7 sm:px-8">
-          <div className="mx-auto -mt-14 grid h-28 w-28 place-items-center rounded-full border-2 bg-[#060907] shadow-[0_0_36px_rgba(0,255,102,0.35)]" style={{ borderColor: 'rgba(212,175,55,0.75)' }}>
+          <div className="mx-auto -mt-14 grid h-28 w-28 place-items-center rounded-full border-2 bg-[#060907] shadow-[0_0_36px_rgba(45,212,191,0.35)]" style={{ borderColor: 'rgba(45,212,191,0.75)' }}>
             <HenizaEmblem size={92} />
           </div>
           <p className="notranslate mt-4 font-display text-2xl font-black tracking-[0.08em] text-white" translate="no">
-            HENIZA <span style={{ color: '#00FF66', textShadow: '0 0 18px rgba(0,255,102,0.55)' }}>SANTÉ</span>
+            HENIZA <span style={{ color: '#2DD4BF', textShadow: '0 0 18px rgba(45,212,191,0.55)' }}>SANTÉ</span>
           </p>
           <div aria-hidden="true" className="mx-auto mt-3 h-px w-24" style={{ background: 'linear-gradient(90deg,transparent,#D4AF37,transparent)' }} />
           <h1 className="mt-4 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
@@ -491,7 +502,7 @@ function SantePage({ color, email }: { color: string; email: string }) {
           type="button"
           onClick={() => abrir('sistemas')}
           className="group overflow-hidden rounded-3xl border-2 bg-[#0C130F] text-left transition hover:-translate-y-0.5"
-          style={{ borderColor: 'rgba(0,255,102,0.65)', boxShadow: '0 18px 44px rgba(0,0,0,0.45), 0 0 26px rgba(0,255,102,0.18)' }}
+          style={{ borderColor: 'rgba(45,212,191,0.65)', boxShadow: '0 18px 44px rgba(0,0,0,0.45), 0 0 26px rgba(45,212,191,0.18)' }}
         >
           <SanteFoto
             src="/home/sante-sistemas.jpg"
@@ -501,7 +512,7 @@ function SantePage({ color, email }: { color: string; email: string }) {
           <span className="block px-5 py-4">
             <span className="flex items-center justify-between gap-3">
               <span className="text-2xl font-black font-display text-white">Sistemas</span>
-              <ArrowRight className="h-6 w-6 shrink-0 transition group-hover:translate-x-1" style={{ color: '#00FF66' }} />
+              <ArrowRight className="h-6 w-6 shrink-0 transition group-hover:translate-x-1" style={{ color: '#2DD4BF' }} />
             </span>
             <span className="mt-1 block text-sm font-bold text-slate-300">Para clínicas e consultórios: ficha, agenda e página própria</span>
           </span>
@@ -526,7 +537,7 @@ function SantePage({ color, email }: { color: string; email: string }) {
           </span>
         </button>
         <div className="grid gap-3 sm:col-span-2 sm:grid-cols-2">
-          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-black text-black transition hover:-translate-y-0.5" style={{ backgroundColor: '#00FF66', boxShadow: '0 0 24px rgba(0,255,102,0.35)' }}>
+          <a href="https://sante.heniza.com/cadastrar" className="inline-flex min-h-12 items-center justify-center rounded-full px-5 py-3 text-center text-sm font-black text-black transition hover:-translate-y-0.5" style={{ backgroundColor: '#2DD4BF', boxShadow: '0 0 24px rgba(45,212,191,0.35)' }}>
             Quero entrar / cadastrar minha clínica
           </a>
           <a href="https://sante.heniza.com/catalogo" className="inline-flex min-h-12 items-center justify-center rounded-full border px-5 py-3 text-center text-sm font-black text-white transition hover:-translate-y-0.5" style={{ borderColor: 'rgba(212,175,55,0.7)' }}>
