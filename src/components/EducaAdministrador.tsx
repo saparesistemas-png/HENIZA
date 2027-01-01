@@ -61,6 +61,12 @@ export default function EducaAdministrador() {
   const [reviewRequests, setReviewRequests] = useState<Row[]>([]);
   const [reviewAreas, setReviewAreas] = useState<Row[]>([]);
   const [reviewMsg, setReviewMsg] = useState('');
+  const [opportunities, setOpportunities] = useState<Row[]>([]);
+  const [oppStages, setOppStages] = useState<Row[]>([]);
+  const [oppAudit, setOppAudit] = useState<Row[]>([]);
+  const [oppDraft, setOppDraft] = useState<Record<string, Row>>({});
+  const [oppMsg, setOppMsg] = useState('');
+  const [oppBusy, setOppBusy] = useState('');
   const [payouts, setPayouts] = useState<Row[]>([]);
   const [payoutTotals, setPayoutTotals] = useState<Row | null>(null);
   const [payoutMsg, setPayoutMsg] = useState('');
@@ -98,6 +104,11 @@ export default function EducaAdministrador() {
       const panelJson = await panelRes.json().catch(() => null);
       if (panelJson?.ok && panelJson.panel) setPanel(panelJson.panel as Row);
       else setError(panelJson?.error || 'Não deu para carregar os números agora.');
+      const oppRes = await fetch('/api/course-intros?action=opportunities', { headers: { Authorization: `Bearer ${tok}` } });
+      const oppJson = await oppRes.json().catch(() => null);
+      if (Array.isArray(oppJson?.opportunities)) setOpportunities(oppJson.opportunities as Row[]);
+      if (Array.isArray(oppJson?.stages)) setOppStages(oppJson.stages as Row[]);
+      if (Array.isArray(oppJson?.audit)) setOppAudit(oppJson.audit as Row[]);
       const teachersJson = await teachersRes.json().catch(() => null);
       if (Array.isArray(teachersJson?.teachers)) setTeachers(teachersJson.teachers as Row[]);
       const people = async (action: string, extra: Row = {}) => {
@@ -256,6 +267,39 @@ export default function EducaAdministrador() {
       if (json?.ok) await load(token);
     } finally { setPayoutBusy(''); }
   };
+  const oppField = (o: Row, field: string) => {
+    const draft = oppDraft[s(o.courseId)];
+    return draft && field in draft ? s(draft[field]) : s(o[field]);
+  };
+  const setOppField = (courseId: string, field: string, value: string) =>
+    setOppDraft((prev) => ({ ...prev, [courseId]: { ...(prev[courseId] || {}), [field]: value } }));
+  const triageOpportunity = async (o: Row) => {
+    if (!token || oppBusy) return;
+    const courseId = s(o.courseId);
+    setOppBusy(courseId);
+    setOppMsg('Registrando triagem…');
+    try {
+      const res = await fetch('/api/course-intros?action=opportunity-triage', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          courseId,
+          stage: oppField(o, 'stage') || 'signal',
+          evidence: oppField(o, 'evidence'),
+          confidence: oppField(o, 'confidence') || 'baixa',
+          competencyTags: oppField(o, 'competencyTags'),
+          reason: oppField(o, 'triageReason'),
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      setOppMsg(json?.message || json?.error || 'Não consegui registrar agora. Nada mudou.');
+      if (json?.ok) await load(token);
+    } catch {
+      setOppMsg('Servidor indisponível agora. Nada mudou.');
+    } finally {
+      setOppBusy('');
+    }
+  };
   const isAdmin = data?.student?.platformAdmin === true;
   const visits = (panel?.visits || {}) as Row;
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
@@ -284,6 +328,7 @@ export default function EducaAdministrador() {
     ['Bolsas', scholarships.length, '#bolsas', 'Criar e acompanhar bolsas'],
     ['Pareceres e créditos de revisor', pendPareceres, '#pareceres', 'Aprovados esperando você publicar o crédito'],
     ['Pagamentos Pix de revisor', pendPix, '#pix-revisor', 'Devidos de 20% a pagar'],
+    ['Banco de Oportunidades', opportunities.filter((o)=>s(o.stage)==='signal').length, '#oportunidades', 'Sinais do banco de desejo esperando triagem'],
   ] as const;
 
   return (
@@ -441,6 +486,86 @@ export default function EducaAdministrador() {
                 ))}
               </div>
               {waitlist.length > 50 && <p className="mt-1 text-xs text-slate-400">Mostrando os 50 mais recentes.</p>}
+            </section>
+
+            <section className={cardCls}>
+              <h2 id="oportunidades" className="scroll-mt-4 text-base font-black">Banco Integrado de Oportunidades</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                O banco de desejo virou radar: cada tema é um sinal, não demanda comprovada e não vira curso sozinho.
+                Você faz a triagem humana — etapa, evidência, confiança e competências — e recusar ou aprovar formação
+                exige motivo. Nada aqui libera venda: curso só abre com revisor real e sua decisão.
+              </p>
+              {oppMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{oppMsg}</p>}
+              {opportunities.length === 0 && <p className="mt-3 text-sm text-slate-400">Nenhum sinal ainda. Quando alguém entrar no banco de desejo, o tema aparece aqui para triagem.</p>}
+              <div className="mt-3 space-y-3">
+                {opportunities.map((o) => (
+                  <div key={s(o.courseId)} className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm">
+                    <span className="font-black">{s(o.courseId)}</span>
+                    <span className="block text-xs text-slate-400">
+                      {s(o.signals)} sinal(is) · {s(o.people)} pessoa(s) · etapa atual: {s(o.stageLabel)}
+                      {o.sources ? ` · origem: ${s(o.sources)}` : ''}
+                      {o.lastAt ? ` · último sinal em ${new Date(s(o.lastAt)).toLocaleDateString('pt-BR')}` : ''}
+                      {o.triagedBy ? ` · triagem de ${s(o.triagedBy)}` : ''}
+                    </span>
+                    <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      <div>
+                        <label htmlFor={`opp-stage-${s(o.courseId)}`} className={labelCls}>Etapa</label>
+                        <select id={`opp-stage-${s(o.courseId)}`} value={oppField(o, 'stage') || 'signal'}
+                          onChange={(e) => setOppField(s(o.courseId), 'stage', e.target.value)}
+                          className={`${inputCls} mt-1.5`}>
+                          {oppStages.map((st) => <option key={s(st.id)} value={s(st.id)}>{s(st.label)}</option>)}
+                        </select>
+                      </div>
+                      <div>
+                        <label htmlFor={`opp-conf-${s(o.courseId)}`} className={labelCls}>Confiança na evidência</label>
+                        <select id={`opp-conf-${s(o.courseId)}`} value={oppField(o, 'confidence') || 'baixa'}
+                          onChange={(e) => setOppField(s(o.courseId), 'confidence', e.target.value)}
+                          className={`${inputCls} mt-1.5`}>
+                          <option value="baixa">Baixa — só sinal</option>
+                          <option value="media">Média — sinais recorrentes</option>
+                          <option value="alta">Alta — evidência forte</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div className="mt-2">
+                      <label htmlFor={`opp-tags-${s(o.courseId)}`} className={labelCls}>Competências (separadas por vírgula)</label>
+                      <input id={`opp-tags-${s(o.courseId)}`} value={oppField(o, 'competencyTags')}
+                        onChange={(e) => setOppField(s(o.courseId), 'competencyTags', e.target.value)}
+                        className={`${inputCls} mt-1.5`} placeholder="ex.: reparo, atendimento, orçamento" />
+                    </div>
+                    <div className="mt-2">
+                      <label htmlFor={`opp-ev-${s(o.courseId)}`} className={labelCls}>Evidência (fonte, data, limite)</label>
+                      <input id={`opp-ev-${s(o.courseId)}`} value={oppField(o, 'evidence')}
+                        onChange={(e) => setOppField(s(o.courseId), 'evidence', e.target.value)}
+                        className={`${inputCls} mt-1.5`} placeholder="O que sustenta este sinal, além da contagem?" />
+                    </div>
+                    <div className="mt-2">
+                      <label htmlFor={`opp-reason-${s(o.courseId)}`} className={labelCls}>Motivo da decisão</label>
+                      <input id={`opp-reason-${s(o.courseId)}`} value={oppField(o, 'triageReason')}
+                        onChange={(e) => setOppField(s(o.courseId), 'triageReason', e.target.value)}
+                        className={`${inputCls} mt-1.5`} placeholder="Obrigatório para recusar ou aprovar formação/oportunidade" />
+                    </div>
+                    <button type="button" disabled={oppBusy === s(o.courseId)} onClick={() => void triageOpportunity(o)}
+                      className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-60">
+                      {oppBusy === s(o.courseId) ? 'Registrando…' : 'Registrar triagem'}
+                    </button>
+                  </div>
+                ))}
+              </div>
+              {oppAudit.length > 0 && (
+                <>
+                  <p className="mt-5 text-xs font-black uppercase tracking-wide text-slate-400">Últimas decisões (auditoria)</p>
+                  <div className="mt-2 space-y-1.5">
+                    {oppAudit.slice(0, 10).map((a, i) => (
+                      <div key={`${s(a.courseId)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-xs text-slate-300">
+                        <strong className="text-white">{s(a.courseId)}</strong>: {s(a.fromStage)} → {s(a.toStage)}
+                        {a.reason ? ` — ${s(a.reason)}` : ''}
+                        {a.createdAt ? ` · ${new Date(s(a.createdAt)).toLocaleDateString('pt-BR')}` : ''}
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
             </section>
 
             <section className={cardCls}>
