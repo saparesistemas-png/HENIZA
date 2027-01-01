@@ -427,7 +427,8 @@ function SantePage({ color, email }: { color: string; email: string }) {
           <ArrowLeft className="w-4 h-4" /> Voltar para a entrada da Santé
         </button>
         <section>
-          <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>HENIZA Santé • Sistemas</p>
+          <DaughterLogo id="sante" size={56} />
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>HENIZA Santé • Sistemas</p>
           <h1 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
           <p className="mt-3 text-sm sm:text-base text-slate-300 leading-relaxed">
             Ficha por profissão preenchida antes do atendimento, agenda com horário livre já confirmado e
@@ -452,7 +453,8 @@ function SantePage({ color, email }: { color: string; email: string }) {
           <ArrowLeft className="w-4 h-4" /> Voltar para a entrada da Santé
         </button>
         <section>
-          <p className="text-[10px] font-mono uppercase tracking-widest" style={{ color }}>HENIZA Santé • Cursos</p>
+          <DaughterLogo id="sante" size={56} />
+          <p className="mt-3 text-[10px] font-mono uppercase tracking-widest" style={{ color }}>HENIZA Santé • Cursos</p>
           <h1 className="mt-2 text-3xl sm:text-4xl font-black tracking-tight text-white font-display">Cursos da Santé</h1>
         </section>
         <SanteCourse color={color} />
@@ -487,9 +489,9 @@ function SantePage({ color, email }: { color: string; email: string }) {
           <div className="mx-auto -mt-14 grid h-28 w-28 place-items-center rounded-full border-2 bg-[#060907] shadow-[0_0_36px_rgba(45,212,191,0.35)]" style={{ borderColor: 'rgba(45,212,191,0.75)' }}>
             <HenizaEmblem size={92} />
           </div>
-          <p className="notranslate mt-4 font-display text-2xl font-black tracking-[0.08em] text-white" translate="no">
-            HENIZA <span style={{ color: '#2DD4BF', textShadow: '0 0 18px rgba(45,212,191,0.55)' }}>SANTÉ</span>
-          </p>
+          <div className="mt-4 flex justify-center">
+            <DaughterLogo id="sante" size={56} />
+          </div>
           <div aria-hidden="true" className="mx-auto mt-3 h-px w-24" style={{ background: 'linear-gradient(90deg,transparent,#D4AF37,transparent)' }} />
           <h1 className="mt-4 text-4xl sm:text-5xl font-black tracking-tight text-white font-display">Sistema para clínicas e consultórios</h1>
           <p className="mx-auto mt-3 max-w-xl text-base sm:text-lg text-slate-200">
