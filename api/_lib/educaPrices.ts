@@ -115,8 +115,8 @@ export const EDUCA_PRODUCTS: EducaProduct[] = [
       'viola-caipira-cult-da-madeira-ao-som', 'pintura-art-do-olhar-a-obra',
       'fotografia-art-do-olhar-ao-portfolio', 'bordado-art-do-risco-a-peca',
       'croche-art-do-fio-a-peca'],
-    priceCents: 59700, fullPriceCents: 132800, sellable: true, combo: true,
-    note: 'Inclui o OficIA | Gestão & Operação completo e os 13 cursos prontos. Não inclui o curso SANTÉ, ainda em reconstrução e revisão.' },
+    priceCents: 59700, fullPriceCents: 132800, sellable: false, combo: true,
+    note: 'Venda retirada por decisão do Tael em 2027-01-01. Registro mantido só para histórico de quem já comprou; não aparece no catálogo nem aceita nova compra.' },
 ];
 
 export function findEducaProduct(id: string): EducaProduct | null {
