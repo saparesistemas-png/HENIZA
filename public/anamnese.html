@@ -100,7 +100,6 @@ pre{max-width:100%;white-space:pre-wrap;word-break:break-word;background:#fff;bo
 .area-bar small{display:block;font-weight:600;font-size:13px;opacity:.92}
 .area-bar.profissional{background:#083344;color:#fff;border-bottom:4px solid #d9b36c}
 .area-bar.cliente{background:#fff;color:#0f766e;border-bottom:4px solid #14b8a6}
-.area-bar.vitrine{background:#e0f7f5;color:#083344;border-bottom:4px solid #d9b36c}
 @media print{.area-bar{display:none}}
 .horarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.horarios button{min-height:48px;border:2px solid var(--rose);border-radius:12px;background:#fff;color:var(--rose2);font-size:16px;font-weight:800;cursor:pointer}.horarios button[aria-pressed="true"]{background:var(--rose2);color:#fff}.horarios button:disabled{opacity:.35;text-decoration:line-through;cursor:not-allowed}@media(max-width:380px){.horarios{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .cliente-brand{text-align:center;margin:8px 0 2px}.cliente-logo{max-width:min(260px,78vw);max-height:150px;object-fit:contain;border-radius:14px;background:#fff;padding:8px;border:1px solid var(--line)}.cliente-nome{font-size:26px;font-weight:800;line-height:1.15;color:var(--cream);margin:10px 0 2px;overflow-wrap:anywhere}.cliente-sub{color:var(--mint);font-weight:650}.cliente-servicos{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:12px 0 2px;padding:0;list-style:none}.cliente-servicos li{font-size:12.5px;color:#ecfeff;border:1px solid rgba(217,179,108,.65);border-radius:999px;padding:4px 10px;background:rgba(8,51,68,.28)}.logo-preview{max-width:min(240px,80vw);max-height:140px;object-fit:contain;border-radius:12px;background:#fff;padding:6px;border:1px solid var(--line);display:block;margin:8px 0}.catalogo-logo{width:76px;height:76px;object-fit:contain;border-radius:14px;background:#fff;padding:5px;border:1px solid var(--line);float:right;margin:0 0 8px 10px}.endereco-preview{font-weight:800;color:var(--rose2);overflow-wrap:anywhere}.catalogo-card{border:1px solid #e7d8c9;border-radius:14px;padding:14px;margin-bottom:10px;overflow:hidden;background:#fff}.catalogo-card .btn{display:inline-block;margin-top:8px;text-decoration:none;width:auto}
@@ -214,12 +213,12 @@ html.tema-renata #renataBrand .brand-logo img{filter:contrast(1.08) saturate(1.1
 </head>
 <body>
 <div class="wrap">
-<div class="area-bar vitrine" id="areaBar" role="status"></div>
+<div class="area-bar" id="areaBar" role="status" hidden></div>
 <script>
 (function(){var q=new URLSearchParams(location.search);var bar=document.getElementById('areaBar');
- if(q.has('area')||q.has('renata')||location.hash==='#renata'){bar.className='area-bar profissional';bar.innerHTML='🔒 ÁREA DA PROFISSIONAL<small>Só você vê agenda, fichas e valores. A cliente não vê esta tela.</small>';document.body.classList.add('area-profissional')}
- else if(q.has('ficha')||q.has('agendar')||q.has('atendimento')||q.has('convite')||q.has('confirmacao')){bar.className='area-bar cliente';bar.innerHTML='👩 ÁREA DA CLIENTE<small>Esta é a tela que a cliente vê, preenche e assina.</small>';document.body.classList.add('area-cliente')}
- else{bar.innerHTML='🏠 PÁGINA DA PROFISSIONAL<small>Esta é a vitrine que a cliente vê. Para agenda e fichas, toque em “Área da profissional”.</small>'}
+ if(q.has('area')||q.has('renata')||location.hash==='#renata'){bar.hidden=false;bar.className='area-bar profissional';bar.innerHTML='🔒 ÁREA DA PROFISSIONAL<small>Só você vê agenda, fichas e valores. A cliente não vê esta tela.</small>';document.body.classList.add('area-profissional')}
+ else if(q.has('ficha')||q.has('agendar')||q.has('atendimento')||q.has('convite')||q.has('confirmacao')){bar.hidden=false;bar.className='area-bar cliente';bar.innerHTML='👩 ÁREA DA CLIENTE<small>Esta é a tela que a cliente vê, preenche e assina.</small>';document.body.classList.add('area-cliente')}
+ else{bar.remove()}
 })();
 </script>
 <header>
