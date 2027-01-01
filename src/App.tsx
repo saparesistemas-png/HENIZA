@@ -60,6 +60,7 @@ const EducaFinanceira = lazyRetry(() => import('./components/EducaFinanceira'));
 const EducaProfessorArea = lazyRetry(() => import('./components/EducaProfessorArea'));
 const EducaAluno = lazyRetry(() => import('./components/EducaAluno'));
 const EducaAdministrador = lazyRetry(() => import('./components/EducaAdministrador'));
+const EducaEmpresa = lazyRetry(() => import('./components/EducaEmpresa'));
 const OficiaVisitacao = React.lazy(() => import('./components/OficiaVisitacao'));
 const UtilidadePublicaReforma = React.lazy(() => import('./components/UtilidadePublicaReforma'));
 import HenizaConnectedBackground from './components/HenizaConnectedBackground';
@@ -207,6 +208,15 @@ export default function App() {
           <AppErrorBoundary>
             <Suspense fallback={<LoadingFallback />}>
               <EducaAdministrador />
+            </Suspense>
+          </AppErrorBoundary>
+        );
+      }
+      if (/^\/empresa\/?$/.test(window.location.pathname.toLowerCase())) {
+        return (
+          <AppErrorBoundary>
+            <Suspense fallback={<LoadingFallback />}>
+              <EducaEmpresa />
             </Suspense>
           </AppErrorBoundary>
         );
