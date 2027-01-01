@@ -750,7 +750,7 @@ function AppMain() {
         {/* Cyber Green & Titanium Accent Line */}
         <div className="h-1 bg-gradient-to-r from-tech-destaque via-slate-300 to-tech-destaque w-full shadow-[0_0_12px_#00FF66]" />
         
-        <div className="max-w-6xl mx-auto px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-4">
+        <div className="w-full max-w-6xl mx-auto px-2.5 sm:px-4 md:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-x-2 gap-y-2 sm:gap-4">
           
           {/* Official HENIZA TECH Brand & Product Indicator */}
           <div
@@ -968,7 +968,7 @@ function AppMain() {
       {/* =========================================================================
           MAIN APPLICATION VIEW — RENDERIZA CONFORME activeView
           ========================================================================= */}
-      <main className="max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 print:p-0">
+      <main className="w-full max-w-6xl mx-auto px-3 sm:px-4 md:px-6 py-4 sm:py-6 print:p-0">
         {activeView === 'home' && hostView === 'holding' && <HoldingHome />}
         {activeView === 'home' && (hostView === 'cult' || hostView === 'art' || hostView === 'sante') && (
           <DaughterPage id={hostView} />

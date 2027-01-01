@@ -81,9 +81,15 @@
 }
 
 /* Mobile: nunca rolar horizontalmente nem mostrar faixa branca lateral */
-html, body {
-  overflow-x: clip;
+html, body, #root {
+  width: 100%;
+  min-width: 0;
   max-width: 100%;
+  overflow-x: clip;
+}
+#main-app-container, #main-app-container > header, #main-app-container > main {
+  width: 100%;
+  min-width: 0;
 }
 body {
   background-color: #060907;
