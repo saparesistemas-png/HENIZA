@@ -1,46 +1,18 @@
 import React, { useState } from 'react';
 import { ArrowLeft, ArrowRight, Award, BookOpen, Menu, Users, X } from 'lucide-react';
 import { DaughterLogo, HenizaEmblem } from './HenizaBrand';
+import { EDUCA_SEGMENTS } from './EducaSegments';
 
 /**
  * HENIZA EDUCA — filha da Holding dedicada a formar pessoas.
  * Não é universidade formal nem emite diploma: forma, treina e
- * certifica no padrão HENIZA. A entrada é organizada por trilhas:
- * Tech (Oficina e IA), Cult, Art e SANTÉ. Material específico de
- * uma porta fica dentro da própria trilha, sem itens soltos.
+ * certifica no padrão HENIZA. A entrada é organizada por segmento/
+ * profissão (Oficina mecânico, Oficina gestor/recepção, IA, Música,
+ * Arte, Santé, Infantil, Finanças), sem misturar vitrines.
  */
 
 
-const TRAILS = [
-  {
-    door: 'Tech · Oficina e IA',
-    color: '#00FF66',
-    ready: true,
-    badge: 'OficIA e IA Tech à venda',
-    text: 'OficIA em três opções — técnica R$ 97, gestão sem técnica R$ 97, completa R$ 179 promocional — e a escada IA Tech R$ 67/97/127 no Pix ou cartão em até 3x, com introdução gratuita aberta.',
-  },
-  {
-    door: 'Cult · Música, Teoria e instrumentos',
-    badge: 'no padrão HENIZA',
-    color: '#E879F9',
-    ready: true,
-    text: 'Música, teoria e a família de instrumentos da madeira ao som: violão, cavaquinho, piano e viola caipira.',
-  },
-  {
-    door: 'Art · Pintura, Fotografia, Bordado e Crochê',
-    badge: 'à venda no Pix e cartão',
-    color: '#FB923C',
-    ready: true,
-    text: 'Pintura, fotografia, bordado e crochê: técnica, acabamento, precificação e venda.',
-  },
-  {
-    door: 'SANTÉ · Curso base + trilhas por profissão',
-    badge: 'em desenvolvimento',
-    color: '#2DD4BF',
-    ready: true,
-    text: 'Introdução gratuita e lista de espera. Venda só depois de revisor real nomeado de cada área, sem preço por enquanto.',
-  },
-];
+
 
 
 const DOORS = [
@@ -123,8 +95,8 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
             Formar gente é o <span className="text-[#FACC15]">negócio</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base lg:text-lg">
-            A HENIZA EDUCA é a filha da Holding que forma pessoas para todas as portas —
-            Tech, Cult, Art e SANTÉ — e também para quem vem de fora. Ela forma, treina e
+            A HENIZA EDUCA é a filha da Holding que forma pessoas por segmento e profissão —
+            oficina, IA, música, arte, Santé, infantil e finanças — e também para quem vem de fora. Ela forma, treina e
             certifica no padrão HENIZA. Não é universidade formal e não emite diploma:
             entrega aperfeiçoamento com certificado de conclusão verificável.
           </p>
@@ -142,33 +114,32 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
           </p>
         </section>
 
-        <section aria-label="Trilhas por porta" className="mt-10">
-          <h2 className="text-center text-xl font-black text-white font-display">Trilhas por porta</h2>
+        <section aria-label="Segmentos por profissão" className="mt-10">
+          <h2 className="text-center text-xl font-black text-white font-display">Escolha seu segmento</h2>
+          <p className="mt-1 text-center text-sm text-slate-400">Cada profissão tem sua vitrine, sem misturar.</p>
           <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:gap-5">
-            {TRAILS.map((t) => (
+            {EDUCA_SEGMENTS.map((seg) => (
               <article
-                key={t.door}
-                className={`rounded-3xl border bg-tech-cartao/80 p-5 ${t.ready ? '' : 'opacity-75'}`}
-                style={{ borderColor: `${t.color}55` }}
+                key={seg.slug}
+                className="rounded-3xl border bg-tech-cartao/80 p-5"
+                style={{ borderColor: `${seg.color}55` }}
               >
                 <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-base font-black text-white">{t.door}</h3>
+                  <h3 className="text-base font-black text-white">{seg.label}</h3>
                   <span
                     className="rounded-full px-2 py-0.5 text-[10px] font-black uppercase tracking-widest"
-                    style={{ color: t.color, background: `${t.color}1a` }}
+                    style={{ color: seg.color, background: `${seg.color}1a` }}
                   >
-                    {t.badge || (t.ready ? 'no ar' : 'em breve')}
+                    {seg.badge}
                   </span>
                 </div>
-                <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{t.text}</p>
-                {t.ready && (
-                  <a
-                    href={`/cursos?trilha=${encodeURIComponent(t.door.split(' ·')[0])}`}
-                    className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline"
-                  >
-                    Ver na trilha <ArrowRight className="h-4 w-4" />
-                  </a>
-                )}
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{seg.audience}</p>
+                <a
+                  href={`/cursos?segmento=${seg.slug}`}
+                  className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15] hover:underline"
+                >
+                  Ver este segmento <ArrowRight className="h-4 w-4" />
+                </a>
               </article>
             ))}
           </div>
@@ -189,7 +160,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
             <h3 className="mt-2 text-sm font-black text-white">Para quem é</h3>
             <p className="mt-1 text-sm leading-relaxed text-slate-400">
               Equipes das portas HENIZA e gente de fora que quer se aperfeiçoar no padrão
-              da casa, escolhendo a trilha Tech, Cult, Art ou SANTÉ.
+              da casa, escolhendo o segmento da sua profissão.
             </p>
           </div>
           <div className="rounded-3xl border border-tech-borda bg-tech-cartao/60 p-5">

@@ -13,6 +13,7 @@ import {
   Users,
 } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
+import { EDUCA_SEGMENTS, segmentForIntro } from './EducaSegments';
 
 type FreeIntro = {
   id: string;
@@ -44,7 +45,7 @@ type FreeIntro = {
   waitlistLabel: string;
 };
 
-const TRAIL_ORDER: FreeIntro['trail'][] = ['Tech', 'Cult', 'Art', 'SANTÉ'];
+
 
 const formatHours = (hours: number) => `${String(hours).replace('.', ',')}h`;
 
@@ -170,7 +171,7 @@ function IntroCard({ intro }: { intro: FreeIntro }) {
           className="rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest"
           style={{ color: intro.color, background: `${intro.color}1a` }}
         >
-          {intro.trail}
+          {segmentForIntro(intro.id)?.label || intro.trail}
         </span>
         <span className="text-[11px] font-bold uppercase tracking-wide text-slate-400">
           {intro.statusLabel}
@@ -212,7 +213,7 @@ function IntroDetail({ intro }: { intro: FreeIntro }) {
             className="rounded-full px-3 py-1 text-[10px] font-black uppercase tracking-widest"
             style={{ color: intro.color, background: `${intro.color}1a` }}
           >
-            Trilha {intro.trail}
+            {segmentForIntro(intro.id)?.label || intro.trail}
           </span>
           <span className="rounded-full bg-white/5 px-3 py-1 text-[10px] font-black uppercase tracking-widest text-slate-300">
             {intro.statusLabel}
@@ -475,19 +476,22 @@ export default function EducaFreeIntros({ slug }: { slug?: string }) {
               </p>
             </section>
 
-            {TRAIL_ORDER.map((trail) => {
-              const trailIntros = intros.filter((intro) => intro.trail === trail);
-              if (!trailIntros.length) return null;
+            {EDUCA_SEGMENTS.map((seg) => {
+              const segIntros = intros.filter((intro) => segmentForIntro(intro.id)?.slug === seg.slug);
+              if (!segIntros.length) return null;
               return (
-                <section key={trail} className="mt-10" aria-label={`Trilha ${trail}`}>
+                <section key={seg.slug} className="mt-10" aria-label={`Segmento ${seg.label}`}>
                   <div className="flex flex-wrap items-end justify-between gap-2">
-                    <h2 className="text-2xl font-black text-white font-display">Trilha {trail}</h2>
+                    <div>
+                      <h2 className="text-2xl font-black text-white font-display">{seg.label}</h2>
+                      <p className="mt-1 max-w-2xl text-sm text-slate-400">{seg.audience}</p>
+                    </div>
                     <p className="text-xs font-bold uppercase tracking-wider text-slate-500">
-                      {trailIntros.length} {trailIntros.length === 1 ? 'curso' : 'cursos'}
+                      {segIntros.length} {segIntros.length === 1 ? 'curso' : 'cursos'}
                     </p>
                   </div>
                   <div className="mt-4 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3">
-                    {trailIntros.map((intro) => (
+                    {segIntros.map((intro) => (
                       <React.Fragment key={intro.id}>
                         <IntroCard intro={intro} />
                       </React.Fragment>
