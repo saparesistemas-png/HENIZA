@@ -132,6 +132,16 @@ export async function ensureOpportunitySchema(): Promise<boolean> {
     ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS triage_reason TEXT NOT NULL DEFAULT '';
     ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS triaged_by TEXT NOT NULL DEFAULT '';
     ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS triaged_at TIMESTAMPTZ;
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS organization_name TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS organization_segment TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS contact_role TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS demand_kind TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS demand_details TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS headcount INT NOT NULL DEFAULT 0;
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS moderation_status TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS moderation_reason TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS moderated_by TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS moderated_at TIMESTAMPTZ;
     CREATE INDEX IF NOT EXISTS heniza_educa_waitlist_stage_idx
       ON heniza_educa_waitlist (stage, course_id);
     CREATE TABLE IF NOT EXISTS heniza_opportunity_audit (
@@ -148,6 +158,7 @@ export async function ensureOpportunitySchema(): Promise<boolean> {
     );
     CREATE INDEX IF NOT EXISTS heniza_opportunity_audit_course_idx
       ON heniza_opportunity_audit (course_id, created_at DESC);
+    ALTER TABLE heniza_opportunity_audit ADD COLUMN IF NOT EXISTS record_email TEXT NOT NULL DEFAULT '';
   `);
   if (result) global.__henizaOpportunitySchema = true;
   return Boolean(result);
@@ -197,8 +208,20 @@ export async function opportunitiesHandler(req: VercelRequest, res: VercelRespon
             MAX(created_at) AS last_at,
             STRING_AGG(DISTINCT source, ', ') AS sources
      FROM heniza_educa_waitlist
+     WHERE record_type = 'learning_desire'
      GROUP BY course_id
      ORDER BY signals DESC, last_at DESC
+     LIMIT 200`,
+  );
+  const demands = await query(
+    `SELECT email, course_id, name, whatsapp, organization_name, organization_segment,
+            contact_role, region, demand_kind, demand_details, headcount,
+            competency_tags, moderation_status, moderation_reason, moderated_by,
+            moderated_at, stage, created_at, updated_at
+     FROM heniza_educa_waitlist
+     WHERE record_type = 'employer_demand'
+     ORDER BY CASE moderation_status WHEN 'pending' THEN 0 WHEN 'needs_info' THEN 1 ELSE 2 END,
+              created_at DESC
      LIMIT 200`,
   );
   const audit = await query(
@@ -232,6 +255,29 @@ export async function opportunitiesHandler(req: VercelRequest, res: VercelRespon
     stages: OPPORTUNITY_STAGES.map((id) => ({ id, label: OPPORTUNITY_STAGE_LABELS[id] })),
     byStage,
     opportunities,
+    employerDemands: (demands?.rows || []).map((r) => ({
+      email: String(r.email),
+      courseId: String(r.course_id),
+      contactName: String(r.name || ''),
+      whatsapp: String(r.whatsapp || ''),
+      organizationName: String(r.organization_name || ''),
+      organizationSegment: String(r.organization_segment || ''),
+      contactRole: String(r.contact_role || ''),
+      region: String(r.region || ''),
+      demandKind: String(r.demand_kind || ''),
+      demandKindLabel: EMPLOYER_DEMAND_KINDS[String(r.demand_kind || '')] || String(r.demand_kind || ''),
+      demandDetails: String(r.demand_details || ''),
+      headcount: Number(r.headcount || 0),
+      competencyTags: String(r.competency_tags || ''),
+      moderationStatus: String(r.moderation_status || 'pending'),
+      moderationStatusLabel: MODERATION_LABELS[String(r.moderation_status || 'pending')] || String(r.moderation_status || ''),
+      moderationReason: String(r.moderation_reason || ''),
+      moderatedBy: String(r.moderated_by || ''),
+      moderatedAt: r.moderated_at ? new Date(r.moderated_at as string).toISOString() : '',
+      stage: String(r.stage || 'signal'),
+      createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
+      updatedAt: r.updated_at ? new Date(r.updated_at as string).toISOString() : '',
+    })),
     audit: (audit?.rows || []).map((r) => ({
       courseId: String(r.course_id),
       fromStage: String(r.from_stage || ''),
@@ -280,7 +326,7 @@ export async function opportunityTriageHandler(
     return res.status(503).json({ ok: false, error: 'Banco de oportunidades temporariamente indisponível. Nada mudou.' });
   }
   const current = await query(
-    `SELECT MAX(stage) AS stage, COUNT(*)::int AS n FROM heniza_educa_waitlist WHERE course_id = $1`,
+    `SELECT MAX(stage) AS stage, COUNT(*)::int AS n FROM heniza_educa_waitlist WHERE course_id = $1 AND record_type = 'learning_desire'`,
     [courseId],
   );
   if (!current?.rows[0] || Number(current.rows[0].n || 0) === 0) {
@@ -291,7 +337,7 @@ export async function opportunityTriageHandler(
     `UPDATE heniza_educa_waitlist
      SET stage = $2, evidence = $3, confidence = $4, competency_tags = $5,
          triage_reason = $6, triaged_by = $7, triaged_at = NOW(), updated_at = NOW()
-     WHERE course_id = $1
+     WHERE course_id = $1 AND record_type = 'learning_desire'
      RETURNING course_id`,
     [courseId, stage, evidence, confidence, tags, reason, decidedBy.slice(0, 160)],
   );
@@ -307,5 +353,189 @@ export async function opportunityTriageHandler(
   return res.status(200).json({
     ok: true,
     message: `Triagem registrada: ${courseId} → ${OPPORTUNITY_STAGE_LABELS[stage]}. Nada foi liberado para venda por esta decisão.`,
+  });
+}
+
+/**
+ * Portal empresarial mínimo (autorizado pelo Tael em 2027-01-01):
+ * a empresa cadastra a DEMANDA (formação, lacuna, problema ou
+ * dificuldade de contratar) no mesmo banco único, como registro
+ * employer_demand. Não é vaga pública: nada aparece para aluno ou
+ * candidato, nenhum contato é compartilhado e nenhuma conexão
+ * acontece antes da verificação/moderação da HENIZA administradora.
+ * Sem promessa de emprego, de candidato ou de contratação.
+ */
+export const EMPLOYER_DEMAND_KINDS: Record<string, string> = {
+  formacao_equipe: 'Formação para a equipe atual',
+  lacuna_treinamento: 'Lacuna de treinamento percebida',
+  dificuldade_contratar: 'Dificuldade para contratar (sem vaga pública)',
+  problema_negocio: 'Problema do negócio que pede capacitação',
+};
+
+export const MODERATION_LABELS: Record<string, string> = {
+  pending: 'Aguardando verificação da HENIZA',
+  needs_info: 'HENIZA pediu mais informação',
+  verified: 'Verificada — liberada para conexão pela HENIZA',
+  rejected: 'Recusada na moderação (com motivo)',
+};
+
+const slugify = (value: string): string =>
+  value.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
+
+/** Cadastro público da demanda: grava privado e pendente. Nunca lista. */
+export async function employerDemandHandler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const body = parseBody(req);
+  // Campo-armadilha: robô preenche, pessoa não vê. Responde como sucesso
+  // sem gravar nada, para não ensinar o robô a contornar.
+  if (String(body.website || '').trim()) {
+    return res.status(200).json({ ok: true, message: 'Demanda recebida. A HENIZA vai verificar antes de qualquer conexão.' });
+  }
+  const organizationName = String(body.organizationName || '').trim().slice(0, 160);
+  const organizationSegment = String(body.organizationSegment || '').trim().slice(0, 120);
+  const contactName = String(body.contactName || '').trim().slice(0, 120);
+  const contactRole = String(body.contactRole || '').trim().slice(0, 80);
+  const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+  const whatsapp = String(body.whatsapp || '').trim().slice(0, 30);
+  const region = String(body.region || '').trim().slice(0, 120);
+  const demandKind = String(body.demandKind || '');
+  const competencyTags = cleanTags(body.competencyTags);
+  const demandDetails = String(body.demandDetails || '').trim().slice(0, 1500);
+  const headcount = Math.max(0, Math.min(10000, Math.floor(Number(body.headcount || 0)) || 0));
+  const consent = body.consent === true;
+
+  if (!organizationName || !contactName) {
+    return res.status(400).json({ ok: false, error: 'Informe o nome da empresa e o nome de quem está cadastrando.' });
+  }
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return res.status(400).json({ ok: false, error: 'Informe um e-mail válido para a HENIZA responder.' });
+  }
+  if (whatsapp.replace(/\D/g, '').length < 10) {
+    return res.status(400).json({ ok: false, error: 'Informe WhatsApp com DDD para a verificação.' });
+  }
+  if (!EMPLOYER_DEMAND_KINDS[demandKind]) {
+    return res.status(400).json({ ok: false, error: 'Escolha o tipo de demanda.' });
+  }
+  if (!competencyTags) {
+    return res.status(400).json({ ok: false, error: 'Informe as competências procuradas, separadas por vírgula.' });
+  }
+  if (demandDetails.length < 20) {
+    return res.status(400).json({ ok: false, error: 'Descreva a demanda com um pouco mais de detalhe (mínimo 20 caracteres).' });
+  }
+  if (!consent) {
+    return res.status(400).json({
+      ok: false,
+      error: 'Marque a autorização para a HENIZA verificar a demanda e responder pelo contato informado.',
+    });
+  }
+  if (!(await ensureOpportunitySchema())) {
+    return res.status(503).json({ ok: false, error: 'Cadastro temporariamente indisponível. Nada foi gravado; tente novamente depois.' });
+  }
+  // Uma demanda por contato+tema: reenviar atualiza e volta para
+  // verificação (empresa verificada que muda a demanda é reverificada).
+  const courseId = `empresa:${slugify(competencyTags.split(',')[0] || organizationSegment) || 'demanda'}`;
+  const saved = await query(
+    `INSERT INTO heniza_educa_waitlist
+       (email, course_id, consent_at, source, name, whatsapp, record_type,
+        country, region, language, stage, competency_tags, privacy_level,
+        organization_name, organization_segment, contact_role, demand_kind,
+        demand_details, headcount, moderation_status, moderation_reason,
+        moderated_by, moderated_at)
+     VALUES ($1, $2, NOW(), 'portal-empresa', $3, $4, 'employer_demand',
+        'BR', $5, 'pt-BR', 'signal', $6, 'privado',
+        $7, $8, $9, $10, $11, $12, 'pending', '', '', NULL)
+     ON CONFLICT (email, course_id) DO UPDATE
+       SET consent_at = NOW(), source = 'portal-empresa', updated_at = NOW(),
+           name = EXCLUDED.name, whatsapp = EXCLUDED.whatsapp,
+           record_type = 'employer_demand', region = EXCLUDED.region,
+           stage = 'signal', competency_tags = EXCLUDED.competency_tags,
+           privacy_level = 'privado',
+           organization_name = EXCLUDED.organization_name,
+           organization_segment = EXCLUDED.organization_segment,
+           contact_role = EXCLUDED.contact_role,
+           demand_kind = EXCLUDED.demand_kind,
+           demand_details = EXCLUDED.demand_details,
+           headcount = EXCLUDED.headcount,
+           moderation_status = 'pending', moderation_reason = '',
+           moderated_by = '', moderated_at = NULL
+     RETURNING email, course_id`,
+    [email, courseId, contactName, whatsapp, region, competencyTags,
+     organizationName, organizationSegment, contactRole, demandKind,
+     demandDetails, headcount],
+  );
+  if (!saved?.rows[0]) {
+    return res.status(503).json({ ok: false, error: 'Não deu para gravar agora. Nada foi confirmado; tente novamente depois.' });
+  }
+  return res.status(200).json({
+    ok: true,
+    status: 'pending',
+    message: 'Demanda recebida e guardada em privado. Ela não vira vaga pública: a HENIZA verifica a empresa primeiro e só depois, se fizer sentido, faz a conexão. Sem promessa de candidato ou contratação.',
+  });
+}
+
+/**
+ * Moderação da administradora: verificar/libera conexão, pedir mais
+ * informação ou recusar — sempre com motivo para pedir/recusar e
+ * trilha de auditoria. Só sessão platformAdmin chega aqui (misc.ts).
+ */
+export async function employerModerationHandler(
+  req: VercelRequest,
+  res: VercelResponse,
+  decidedBy: string,
+) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const body = parseBody(req);
+  const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+  const courseId = String(body.courseId || '').trim().slice(0, 120);
+  const decision = String(body.decision || '');
+  const reason = String(body.reason || '').trim().slice(0, 600);
+  if (!email || !courseId) {
+    return res.status(400).json({ ok: false, error: 'Informe qual demanda moderar.' });
+  }
+  if (!['verified', 'needs_info', 'rejected'].includes(decision)) {
+    return res.status(400).json({ ok: false, error: 'Decisão inválida.' });
+  }
+  if (decision !== 'verified' && !reason) {
+    return res.status(400).json({ ok: false, error: 'Registre o motivo: pedir informação ou recusar exige justificativa.' });
+  }
+  if (!(await ensureOpportunitySchema())) {
+    return res.status(503).json({ ok: false, error: 'Banco temporariamente indisponível. Nada mudou.' });
+  }
+  const stage = decision === 'verified' ? 'opportunity'
+    : decision === 'rejected' ? 'rejected' : 'investigation';
+  const updated = await query(
+    `UPDATE heniza_educa_waitlist
+     SET moderation_status = $3, moderation_reason = $4, moderated_by = $5,
+         moderated_at = NOW(), stage = $6, updated_at = NOW()
+     WHERE email = $1 AND course_id = $2 AND record_type = 'employer_demand'
+     RETURNING organization_name`,
+    [email, courseId, decision, reason, decidedBy.slice(0, 160), stage],
+  );
+  if (!updated?.rows[0]) {
+    return res.status(404).json({ ok: false, error: 'Demanda não encontrada. Nada mudou.' });
+  }
+  await query(
+    `INSERT INTO heniza_opportunity_audit
+       (course_id, record_email, from_stage, to_stage, reason, decided_by)
+     VALUES ($1, $2, 'moderacao-empresa', $3, $4, $5)`,
+    [courseId, email, decision, reason, decidedBy.slice(0, 160)],
+  );
+  const org = String(updated.rows[0].organization_name || 'Empresa');
+  return res.status(200).json({
+    ok: true,
+    message: decision === 'verified'
+      ? `${org} verificada: a HENIZA já pode fazer a conexão manualmente. Nada foi publicado.`
+      : decision === 'needs_info'
+        ? `${org}: pedido de mais informação registrado. Nenhuma conexão até verificar.`
+        : `${org} recusada na moderação, com motivo registrado. Nada foi publicado.`,
   });
 }

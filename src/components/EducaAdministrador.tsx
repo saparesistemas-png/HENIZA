@@ -67,6 +67,10 @@ export default function EducaAdministrador() {
   const [oppDraft, setOppDraft] = useState<Record<string, Row>>({});
   const [oppMsg, setOppMsg] = useState('');
   const [oppBusy, setOppBusy] = useState('');
+  const [employerDemands, setEmployerDemands] = useState<Row[]>([]);
+  const [empReason, setEmpReason] = useState<Record<string, string>>({});
+  const [empMsg, setEmpMsg] = useState('');
+  const [empBusy, setEmpBusy] = useState('');
   const [payouts, setPayouts] = useState<Row[]>([]);
   const [payoutTotals, setPayoutTotals] = useState<Row | null>(null);
   const [payoutMsg, setPayoutMsg] = useState('');
@@ -109,6 +113,7 @@ export default function EducaAdministrador() {
       if (Array.isArray(oppJson?.opportunities)) setOpportunities(oppJson.opportunities as Row[]);
       if (Array.isArray(oppJson?.stages)) setOppStages(oppJson.stages as Row[]);
       if (Array.isArray(oppJson?.audit)) setOppAudit(oppJson.audit as Row[]);
+      if (Array.isArray(oppJson?.employerDemands)) setEmployerDemands(oppJson.employerDemands as Row[]);
       const teachersJson = await teachersRes.json().catch(() => null);
       if (Array.isArray(teachersJson?.teachers)) setTeachers(teachersJson.teachers as Row[]);
       const people = async (action: string, extra: Row = {}) => {
@@ -300,6 +305,27 @@ export default function EducaAdministrador() {
       setOppBusy('');
     }
   };
+  const moderateEmployer = async (d: Row, decision: string) => {
+    if (!token || empBusy) return;
+    const key = `${s(d.email)}|${s(d.courseId)}`;
+    if (decision === 'verified' && !window.confirm(`Verificar ${s(d.organizationName)} e liberar a conexão manual pela HENIZA? Nada será publicado.`)) return;
+    setEmpBusy(key);
+    setEmpMsg('Registrando moderação…');
+    try {
+      const res = await fetch('/api/course-intros?action=employer-moderation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ email: s(d.email), courseId: s(d.courseId), decision, reason: empReason[key] || '' }),
+      });
+      const json = await res.json().catch(() => null);
+      setEmpMsg(json?.message || json?.error || 'Não consegui registrar agora. Nada mudou.');
+      if (json?.ok) await load(token);
+    } catch {
+      setEmpMsg('Servidor indisponível agora. Nada mudou.');
+    } finally {
+      setEmpBusy('');
+    }
+  };
   const isAdmin = data?.student?.platformAdmin === true;
   const visits = (panel?.visits || {}) as Row;
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
@@ -329,6 +355,7 @@ export default function EducaAdministrador() {
     ['Pareceres e créditos de revisor', pendPareceres, '#pareceres', 'Aprovados esperando você publicar o crédito'],
     ['Pagamentos Pix de revisor', pendPix, '#pix-revisor', 'Devidos de 20% a pagar'],
     ['Banco de Oportunidades', opportunities.filter((o)=>s(o.stage)==='signal').length, '#oportunidades', 'Sinais do banco de desejo esperando triagem'],
+    ['Demandas de empresas', employerDemands.filter((d)=>['pending','needs_info'].includes(s(d.moderationStatus))).length, '#empresas', 'Empresas esperando verificação antes de qualquer conexão'],
   ] as const;
 
   return (
@@ -486,6 +513,65 @@ export default function EducaAdministrador() {
                 ))}
               </div>
               {waitlist.length > 50 && <p className="mt-1 text-xs text-slate-400">Mostrando os 50 mais recentes.</p>}
+            </section>
+
+            <section className={cardCls}>
+              <h2 id="empresas" className="scroll-mt-4 text-base font-black">Demandas de empresas (Portal da empresa)</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Demanda privada do Banco Integrado de Oportunidades: não é vaga pública, aluno e candidato
+                não veem e nenhum contato é compartilhado. Você verifica a empresa aqui; só depois da
+                verificação a HENIZA faz a conexão manualmente. Pedir informação ou recusar exige motivo.
+              </p>
+              {empMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{empMsg}</p>}
+              {employerDemands.length === 0 && <p className="mt-3 text-sm text-slate-400">Nenhuma empresa cadastrou demanda ainda. O endereço para divulgar é educa.heniza.com/empresa</p>}
+              <div className="mt-3 space-y-3">
+                {employerDemands.map((d) => {
+                  const key = `${s(d.email)}|${s(d.courseId)}`;
+                  const status = s(d.moderationStatus);
+                  return (
+                    <div key={key} className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm">
+                      <span className="font-black">{s(d.organizationName)}</span>
+                      <span className={`ml-2 rounded-full px-2 py-0.5 text-[11px] font-black ${status === 'verified' ? 'bg-[#00FF66] text-black' : status === 'rejected' ? 'bg-red-500/30 text-red-200' : 'bg-[#FACC15] text-black'}`}>
+                        {s(d.moderationStatusLabel)}
+                      </span>
+                      <span className="mt-1 block break-words text-xs leading-relaxed text-slate-400">
+                        {s(d.demandKindLabel)}{d.organizationSegment ? ` · ${s(d.organizationSegment)}` : ''}{d.region ? ` · ${s(d.region)}` : ''}
+                        {Number(d.headcount || 0) > 0 ? ` · ${s(d.headcount)} pessoa(s)` : ''}
+                        <br />Competências: {s(d.competencyTags)}
+                        <br />Contato (só você vê): {s(d.contactName)}{d.contactRole ? ` (${s(d.contactRole)})` : ''} · {s(d.email)}{d.whatsapp ? ` · WhatsApp ${s(d.whatsapp)}` : ''}
+                        {d.createdAt ? ` · cadastrada em ${new Date(s(d.createdAt)).toLocaleDateString('pt-BR')}` : ''}
+                        {d.moderatedBy ? ` · moderação de ${s(d.moderatedBy)}` : ''}
+                        {d.moderationReason ? ` · motivo: ${s(d.moderationReason)}` : ''}
+                      </span>
+                      <p className="mt-2 whitespace-pre-wrap break-words text-sm leading-relaxed text-slate-200">{s(d.demandDetails)}</p>
+                      {status !== 'verified' && status !== 'rejected' && (
+                        <>
+                          <div className="mt-3">
+                            <label htmlFor={`emp-reason-${key}`} className={labelCls}>Motivo (obrigatório para pedir informação ou recusar)</label>
+                            <input id={`emp-reason-${key}`} value={empReason[key] || ''}
+                              onChange={(e) => setEmpReason((prev) => ({ ...prev, [key]: e.target.value }))}
+                              className={`${inputCls} mt-1.5`} placeholder="Ex.: confirmar CNPJ e responsável antes de conectar" />
+                          </div>
+                          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                            <button type="button" disabled={empBusy === key} onClick={() => void moderateEmployer(d, 'verified')}
+                              className="min-h-[52px] rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black text-black disabled:opacity-60">
+                              {empBusy === key ? 'Registrando…' : 'Verificar e liberar conexão'}
+                            </button>
+                            <button type="button" disabled={empBusy === key} onClick={() => void moderateEmployer(d, 'needs_info')}
+                              className="min-h-[52px] rounded-2xl border border-[#FACC15]/60 px-4 py-3 text-sm font-black text-[#FACC15] disabled:opacity-60">
+                              Pedir mais informação
+                            </button>
+                            <button type="button" disabled={empBusy === key} onClick={() => void moderateEmployer(d, 'rejected')}
+                              className="min-h-[52px] rounded-2xl border border-red-400/60 px-4 py-3 text-sm font-black text-red-200 disabled:opacity-60">
+                              Recusar demanda
+                            </button>
+                          </div>
+                        </>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </section>
 
             <section className={cardCls}>

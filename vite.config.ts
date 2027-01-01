@@ -214,6 +214,11 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
     description: 'Gestão para clínicas de estética por profissão, em revisão de profissional da área. Introdução gratuita na HENIZA EDUCA.',
     url: 'https://educa.heniza.com/cursos?segmento=sante',
   },
+  empresa: {
+    title: 'Portal da empresa — cadastre a demanda de formação | HENIZA EDUCA',
+    description: 'Empresa: cadastre grátis a demanda de formação e competências da sua equipe na HENIZA EDUCA. Demanda privada, verificada pela HENIZA antes de qualquer conexão — sem vaga pública nem promessa de contratação.',
+    url: 'https://educa.heniza.com/empresa',
+  },
   introducoes: {
     title: 'Introduções gratuitas dos cursos | HENIZA EDUCA',
     description: 'Conheça grátis, sem cadastro, as introduções dos cursos livres HENIZA EDUCA por segmento: oficina, IA, música, arte e saúde.',

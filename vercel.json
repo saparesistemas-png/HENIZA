@@ -261,6 +261,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/empresa",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/empresa/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/aluno",
       "destination": "/index.html"
     },

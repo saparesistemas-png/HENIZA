@@ -21,10 +21,11 @@ const EDUCA_PATH_SURFACE: Record<string, string> = {
   '/introducoes': 'introducoes',
   '/curso-de-mecanico': 'curso-de-mecanico',
   '/cursos': 'cursos',
+  '/empresa': 'empresa',
 };
 
 export const config = {
-  matcher: ['/', '/turma-fundadora', '/introducoes', '/introducoes/:slug', '/curso-de-mecanico', '/cursos'],
+  matcher: ['/', '/turma-fundadora', '/introducoes', '/introducoes/:slug', '/curso-de-mecanico', '/cursos', '/empresa'],
 };
 
 export default async function middleware(req: Request): Promise<Response | undefined> {
