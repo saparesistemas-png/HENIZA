@@ -661,20 +661,58 @@ function clientePublico(c: ClienteRow) {
     sobre: c.sobre || '', slug: c.slug || '', endereco: c.endereco || '',
     instagram: c.instagram || '', site: c.site || '',
     servicos: servicosDoCliente(c),
+    vitrine: c.slug === RENATA_SLUG ? RENATA_VITRINE : null,
     logoUrl: c.logo && c.slug ? `/api/anamnese?action=logo&slug=${encodeURIComponent(c.slug)}` : '',
     url: c.slug ? `https://sante.heniza.com/${c.slug}` : '',
     precos: {} as Record<string, number>, pagamentoOnline: false,
   };
 }
+
+// Vitrine pública da Renata (01/01/2027, Tael autorizou copiar do
+// site antigo dela, clini.site/esteticarenata): formação, procedimentos
+// com preço/duração, horários, endereço e contato. Criolipólise NÃO
+// volta: saiu da vitrine em 27/12/2026 a pedido e segue fora.
+const RENATA_VITRINE = {
+  formacao: 'Esteticista técnica e graduada em Estética e Cosmética, com pós-graduação em pré e pós-operatórios e mais de 10 anos de experiência clínica.',
+  emailContato: 'renatafrenhan@hotmail.com',
+  horarios: [
+    ['Segunda a sexta', '09:00 – 18:30'],
+    ['Sábado e domingo', 'Fechado'],
+  ] as [string, string][],
+  procedimentos: [
+    ['Avaliação', 'R$ 50,00', '30 min'],
+    ['Limpeza de pele completa', 'R$ 150,00', '2h'],
+    ['Esculpe Detox (massagem manual)', 'R$ 130,00', '1h'],
+    ['Drenagem linfática corporal', 'R$ 150,00', '1h 30 min'],
+    ['Radiofrequência (por região)', 'R$ 150,00', '1h'],
+    ['Vibrocell', 'R$ 130,00', '1h'],
+    ['Peeling de diamantes', 'R$ 100,00', '1h'],
+    ['Pós-operatório (a partir de R$ 150,00 — consultar antes)', 'R$ 150,00', '1h 30 min'],
+    ['Drenagem linfática facial', 'R$ 150,00', '1h'],
+    ['Fotobiomodulação (por região)', 'R$ 100,00', '1h'],
+    ['Máscara de clorofila e ácido hialurônico', 'R$ 130,00', '1h'],
+    ['Máscara de ouro', 'R$ 130,00', '1h'],
+    ['Gomagem corporal (esfoliação)', 'R$ 130,00', '1h'],
+    ['Revitalização facial', 'R$ 130,00', '1h'],
+    ['Depilação buço (com linha)', 'R$ 40,00', '30 min'],
+    ['Depilação facial completa (com linha)', 'R$ 100,00', '1h'],
+    ['Tratamento para celulites (pacotes)', 'R$ 130,00', '1h'],
+    ['Tratamento para flacidez (pacotes)', 'R$ 150,00', '1h'],
+    ['Tratamento para acnes (pacotes)', 'R$ 130,00', '1h'],
+    ['Taping pós-parto', 'R$ 150,00', '1h'],
+    ['Manta térmica (detox corporal)', 'R$ 130,00', '1h'],
+    ['Taping linfático (por região — consultar valores)', 'R$ 100,00', '1h'],
+  ] as [string, string, string][],
+};
 function renataCliente(): ClienteRow {
   // id nulo de propósito: agenda e fichas dela seguem cliente_id NULL,
   // do mesmo jeito que sempre foram gravadas.
   return {
     id: null as unknown as string, nome: 'Estética Renata Frenhan',
-    especialidade: 'estetica', cidade: '', whatsapp: '(12) 99668-9801',
+    especialidade: 'estetica', cidade: 'Caraguatatuba/SP', whatsapp: '(12) 99668-9801',
     email: RENATA_EMAIL, registro: null,
-    sobre: 'Estética facial e corporal, pré e pós-operatório e estética paliativa. Agendamento, anamneses, contratos e termos pelo celular.',
-    slug: RENATA_SLUG, logo: null, endereco: null,
+    sobre: 'Oferecemos tratamentos personalizados, com profissionalismo, dedicação e atenção a cada detalhe, para valorizar sua beleza, fortalecer sua autoestima e promover seu bem-estar. Aqui você não encontra protocolos engessados nem métodos agressivos: cada atendimento é planejado de forma única — respeitando sua pele, seu corpo, sua rotina e o que você realmente busca.',
+    slug: RENATA_SLUG, logo: null, endereco: 'Avenida Pernambuco, 316, Jardim Primavera, Caraguatatuba/SP, 11660-640',
     instagram: 'estetica.renatafrenhan', site: null, servicos: 'Facial\nCorporal\nPós-operatório facial\nPós-operatório corporal\nAvaliação\nOutro',
     password_hash: null, code_hash: null, code_expires_at: null,
     code_attempts: 0, code_sent_at: null, ativo: true,
