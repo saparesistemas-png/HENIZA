@@ -540,7 +540,6 @@ html.tema-renata .vitrine h3{background:rgba(8,51,68,.78);color:#a5f3fc;border-r
 <div><label>Frequência evacuatória aproximada</label><input type="text" name="evacuacaoFrequencia" placeholder="Ex.: 1x ao dia"></div>
 <div><label>Ingestão de água por dia</label><input type="text" name="aguaDia" placeholder="Ex.: 2 litros"></div>
 </div>
-<label>Alimentação habitual e apetite</label><textarea name="alimentacao"></textarea>
 <label>Sono</label>
 <div class="radio"><label><input type="radio" name="sonoQualidade" value="Bom"> Bom</label><label><input type="radio" name="sonoQualidade" value="Regular"> Regular</label><label><input type="radio" name="sonoQualidade" value="Ruim"> Ruim</label></div>
 <div class="grid">
@@ -1014,7 +1013,7 @@ function explicacoes(id){return marcados(id).filter(x=>x.box).map(x=>{
  const v=c=>x.box.querySelector(c)?.value.trim()||'';
  const p=[v('.x-data')&&dataBR(v('.x-data')),v('.x-texto'),v('.x-regiao')&&'região: '+v('.x-regiao'),v('.x-tempo')&&'há: '+v('.x-tempo')].filter(Boolean).join(' — ');
  return p?x.nome+': '+p:''}).filter(Boolean)}
-montarChecks('gruposAlimentares','gruposAlimentares',["Frutas","Verduras","Legumes","Carnes","Leite e derivados"]);
+montarChecks('gruposAlimentares','gruposAlimentares',["Frutas","Verduras","Legumes","Carnes","Leite e derivados","Embutidos"]);
 montarChecks('crioAreas','crioAreas',["Abdômen","Flancos (laterais da cintura)","Costas","Braços","Coxas internas","Coxas externas / culotes","Glúteos / abaixo dos glúteos","Papada","Outra área"]);
 montarChecks('crioContra','crioContraindicacoes',["Urticária ao frio (coceira/vermelhidão/inchaço ao contato com frio)","Crioglobulinemia (proteína no sangue que reage ao frio)","Hemoglobinúria paroxística ao frio","Doença de Raynaud (dedos ficam brancos/roxos e dormentes no frio)","Sensibilidade exagerada ao frio","Neuropatia / perda de sensibilidade (ex.: por diabetes)","Má circulação importante / doença vascular periférica","Varizes importantes ou ferida na área desejada","Diabetes descontrolado","Doença do fígado ou dos rins","Imunidade baixa / uso de imunossupressor","Câncer atual ou em tratamento","Distúrbio de coagulação ou uso de anticoagulante","Grávida ou amamentando","Implante, prótese ou placa de metal na área desejada","Alergia à membrana/gel usado no procedimento","Nenhuma destas"]);
 montarChecks('atendimentosTipos','atendimentosTipos',["Drenagem linfática","Terapia manual","Fotobiomodulação","Outro atendimento"]);
@@ -1283,7 +1282,6 @@ function montarFicha(){
   if(prof!=='medicos')esconderPergunta('periodoMenstrual');
   if(!so('medicos','psicologia','nutricao'))esconderPergunta('filhos');
   if(!so('medicos','odonto','fisioterapia','podologia'))esconderPergunta('queloide');
-  if(!so('medicos','nutricao'))esconderPergunta('intolerancia');
   if(!so('medicos','odonto','fisioterapia','terapias','personal'))esconderPergunta('marcapasso');
   if(!so('medicos','odonto','fisioterapia','terapias','podologia','personal','nutricao'))esconderPergunta('pressao');
   if(so('beleza','terapia-ocupacional'))esconderPergunta('fuma');
@@ -1321,7 +1319,7 @@ function montarFicha(){
   if(so('psicologia','personal')){
    ['intestinal','evacuacaoFrequencia'].forEach(esconderPergunta);
    const grupos=document.getElementById('gruposAlimentares');desligar(grupos.previousElementSibling);desligar(grupos);
-   if(prof==='psicologia')['aguaDia','alimentacao','atividadeFisica'].forEach(esconderPergunta);
+   if(prof==='psicologia')['aguaDia','atividadeFisica'].forEach(esconderPergunta);
   }else if(!so('nutricao','medicos'))desligar(habitos);
   const sec=document.getElementById('profissaoSec');sec.hidden=false;
   document.getElementById('profTitulo').textContent='Ficha '+P.nome+' — triagem e segurança';
@@ -1569,7 +1567,7 @@ document.getElementById('form').addEventListener('submit',async e=>{
   saude:{condicoesDetalhe:conds.map(i=>i.dataset.cond+': '+i.value.trim()).join('; '),...coletar(fd,['outrasCondicoes','marcapasso','marcapassoTempo','proteseCorporal','proteseDetalhe','implanteDentario','implanteDentarioDetalhe','hormonal','hormonalDetalhe','anticoncepcional','anticoncepcionalDetalhe','cicloRegular','periodoMenstrual','filhos','intolerancia','intoleranciaDetalhe','lesaoCorpo','lesaoDetalhe','tratPsiquiatrico','tratPsiquiatricoDetalhe','tratMedico','tratMedicoDetalhe','oncologico','oncologicoDetalhe','gastrointestinal','gastrointestinalDetalhe','epilepsiaFrequencia','tratDermatologico','tratDermatologicoDetalhe','tratEsteticoCorporal','tratEsteticoCorporalDetalhe','produtoCosmeticoDermatologico','produtoCosmeticoDermatologicoDetalhe','tratEsteticoFacial','tratEsteticoFacialDetalhe','cirurgiasAnteriores','anticoagulante','anticoagulanteDetalhe','antibiotico','antibioticoDetalhe','corticoide','corticoideDetalhe','suplementos','suplementosDetalhe','pressao','pressaoDetalhe','fuma','fumaDetalhe','alcool','alcoolDetalhe','gravidez','gravidezDetalhe','trombose','tromboseDetalhe','queloide','cicatrizacaoDetalhe']),condicoes:fd.getAll('condicoes'),...Object.fromEntries(Object.keys(ALERGIAS).map(k=>[k,fd.get(k+'Tem')==='Sim'?String(fd.get(k)).trim():fd.get(k+'Tem')||'']).filter(([,v])=>v)),medicamentosLista:[...document.querySelectorAll('.medrow')].map(r=>[r.querySelector('.med-nome').value,r.querySelector('.med-dose').value,r.querySelector('.med-freq').value,r.querySelector('.med-motivo').value].map(v=>v.trim()).filter(Boolean).join(' · ')).filter(Boolean)},
   criolipolise:{...coletar(fd,['crioAreaOutra','crioAnterior','crioAnteriorDetalhe','crioProcedimentoRecente','crioProcedimentoRecenteDetalhe','crioContraDetalhe','crioHernia','crioHerniaDetalhe','crioPeleIntegra','crioPeleDetalhe','crioSensibilidade','crioSensibilidadeDetalhe','crioPesoEstavel','crioPesoDetalhe','crioExpectativa']),crioAreas:fd.getAll('crioAreas'),crioContraindicacoes:fd.getAll('crioContraindicacoes'),crioCiencia:fd.get('crioCiencia')?'Ciente: sem promessa de resultado':''},
   contrato:{...coletar(fd,['prestadoraNome','prestadoraDocumento','prestadoraEndereco','profissionalNome','profissionalRegistro','servicoAreas','servicoSessoes','servicoPagamento','servicoValidade','cancelamentoAntecedencia','cancelamentoRegra','contratoObs','fotoContrato']),contratoLido:fd.get('contratoLido')?'Li e concordo com o contrato':'',consentimentoProcedimento:fd.get('consentimentoProcedimento')?(FICHA.crio?'Consinto com a criolipólise, ciente dos riscos e sem promessa de resultado':'Consinto com o atendimento, ciente dos limites/riscos e sem promessa de resultado'):''},
-  habitos:{...coletar(fd,['lentesContato','exposicaoSol','exposicaoSolFrequencia','protetorSolar','protetorSolarFrequencia','protetorSolarFps','protetorSolarMarca','produtosFaciais','intestinal','intestinalDetalhe','evacuacaoFrequencia','aguaDia','alimentacao','sonoQualidade','sonoHoras','sonoDificuldade','atividadeFisica','atividadeDetalhe','habitosObs']),gruposAlimentares:fd.getAll('gruposAlimentares')},
+  habitos:{...coletar(fd,['lentesContato','exposicaoSol','exposicaoSolFrequencia','protetorSolar','protetorSolarFrequencia','protetorSolarFps','protetorSolarMarca','produtosFaciais','intestinal','intestinalDetalhe','evacuacaoFrequencia','aguaDia','sonoQualidade','sonoHoras','sonoDificuldade','atividadeFisica','atividadeDetalhe','habitosObs']),gruposAlimentares:fd.getAll('gruposAlimentares')},
   posOperatorio:{...coletar(fd,['dor','dorLocal','sensacaoOutra','peleOutra','cicatrizacaoOutra','incisoesLocal','tipoPele','dreno','drenoDetalhe','drenoRetiradoData','cinta','cintaOrientacao','curativo','curativoLocal','dispositivosObs','atendimentoAnterior','atendimentoOutro','sessoesAnteriores','atendimentoReacoes','objetivo','fotoAutorizacao','fotoRegioes','fotoObs','observacoes']),sinais:fd.getAll('sinais'),queixas:fd.getAll('queixas'),sensacao:fd.getAll('sensacao'),pele:fd.getAll('pele'),cicatrizacao:fd.getAll('cicatrizacao'),intercorrencias:fd.getAll('intercorrencias'),atendimentosTipos:fd.getAll('atendimentosTipos'),sinaisDetalhe:explicacoes('sinais'),intercorrenciaDetalhe:explicacoes('intercorrencias'),queixasDetalhe:[...explicacoes('queixasFaciais'),...explicacoes('queixasCorporais')]},
   profissao:FICHA.prof?{trilha:PROFISSOES[FICHA.prof].titulo,marcadas:fd.getAll('profMarcadas').join(', '),explicacao:fd.get('profExplicacao')||'',respostas:PROFISSOES[FICHA.prof].textos.map((t,i)=>fd.get('profT'+i)?t+': '+fd.get('profT'+i):'').filter(Boolean)}:undefined,
   veracidade:true,consentimento:true,signature:cv.toDataURL('image/png'),
