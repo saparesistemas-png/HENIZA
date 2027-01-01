@@ -35,6 +35,8 @@ export default async function middleware(req: Request): Promise<Response | undef
   if (url.pathname === '/') slug = HOST_SURFACE[host];
   else if (host === 'educa.heniza.com') {
     slug = EDUCA_PATH_SURFACE[url.pathname];
+    const segmento = url.pathname === '/cursos' ? url.searchParams.get('segmento') : null;
+    if (segmento && /^[a-z-]+$/.test(segmento)) slug = `cursos-segmento-${segmento}`;
     const intro = url.pathname.match(/^\/introducoes\/([a-z0-9-]+)\/?$/);
     if (!slug && intro) slug = `introducoes-${intro[1]}`;
   }

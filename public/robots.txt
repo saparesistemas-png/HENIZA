@@ -1,4 +1,12 @@
 User-agent: *
 Allow: /
+Disallow: /api/
+Disallow: /meta/
+Disallow: /aluno
+Disallow: /professor
+Disallow: /administrador
+Disallow: /infantil
+Disallow: /financeira
+Disallow: /bolsa
 
 Sitemap: https://www.heniza.com/sitemap.xml

@@ -76,22 +76,22 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
   },
   cult: {
     title: 'HENIZA Cult — música e livros | cult.heniza.com',
-    description: 'HENIZA Cult: Sonora, álbuns e livros. Música e literatura da HENIZA Holding.',
+    description: 'HENIZA Cult: álbuns e livros de Tael Strong, Rádio HENIZA e cursos de música na HENIZA EDUCA.',
     url: 'https://cult.heniza.com/',
   },
   art: {
     title: 'HENIZA Art — artesanato | Art.heniza.com',
-    description: 'HENIZA Art (Art.heniza.com): artesanato em desenvolvimento, com cursos na HENIZA EDUCA. Catálogo ainda não lançado.',
-    url: 'https://Art.heniza.com/',
+    description: 'HENIZA Art: pintura, fotografia, bordado e crochê, com cursos livres na HENIZA EDUCA.',
+    url: 'https://art.heniza.com/',
   },
   sante: {
-    title: 'SANTÉ — Tecnologia em prol da saúde | sante.heniza.com',
-    description: 'SANTÉ (sante.heniza.com): tecnologia em prol da saúde, em desenvolvimento, com curso de gestão na HENIZA EDUCA.',
+    title: 'HENIZA Santé — sistema para clínicas e consultórios | sante.heniza.com',
+    description: 'HENIZA Santé: agenda, fichas e página própria para clínicas e consultórios, com cursos por profissão na HENIZA EDUCA.',
     url: 'https://sante.heniza.com/',
   },
   educa: {
     title: 'HENIZA EDUCA — cursos livres | educa.heniza.com',
-    description: 'HENIZA EDUCA: cursos livres completos das trilhas Tech, Cult, Art e SANTÉ, com certificado de conclusão ao final.',
+    description: 'HENIZA EDUCA: cursos livres por segmento — oficina mecânica, inteligência artificial, música, arte e saúde — com introdução gratuita e certificado verificável.',
     url: 'https://educa.heniza.com/',
   },
   'turma-fundadora': {
@@ -106,7 +106,7 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
   },
   cursos: {
     title: 'Cursos livres HENIZA EDUCA — Tech, Cult, Art e SANTÉ',
-    description: 'Cursos livres da HENIZA EDUCA com certificado de conclusão verificável: OficIA, IA Tech, Cult, Art e SANTÉ. Introdução gratuita antes de comprar.',
+    description: 'Cursos livres HENIZA EDUCA separados por segmento: mecânico, gestor de oficina, IA, música, arte e saúde. Introdução gratuita e certificado verificável.',
     url: 'https://educa.heniza.com/cursos',
   },
   'introducoes-diagnostico-automotivo-essencial': {
@@ -184,9 +184,39 @@ const META_SURFACES: Record<string, { title: string; description: string; url: s
     description: 'Introdução gratuita do curso Viola Caipira Cult — da madeira ao som na HENIZA EDUCA. Formar quem toca viola caipira da madeira ao som, com todas as afinações num curso só: madeiras',
     url: 'https://educa.heniza.com/introducoes/viola-caipira-cult-da-madeira-ao-som',
   },
+  'cursos-segmento-oficina-mecanico': {
+    title: 'Curso para mecânico — mecânica e elétrica automotiva | HENIZA EDUCA',
+    description: 'Curso livre para mecânico: diagnóstico com prova, elétrica, scanner, freios, suspensão, motor e câmbio. Introdução gratuita e certificado verificável.',
+    url: 'https://educa.heniza.com/cursos?segmento=oficina-mecanico',
+  },
+  'cursos-segmento-oficina-gestor-recepcao': {
+    title: 'Curso para dono, gestor e recepção de oficina | HENIZA EDUCA',
+    description: 'Curso livre de gestão e operação de oficina: recepção, orçamento, aprovação, execução, entrega e finanças. Certificado verificável.',
+    url: 'https://educa.heniza.com/cursos?segmento=oficina-gestor-recepcao',
+  },
+  'cursos-segmento-ia': {
+    title: 'Cursos de inteligência artificial online | HENIZA EDUCA',
+    description: 'Cursos livres de IA: começando sem mito, do prompt ao projeto e arquitetura e governança. Introdução gratuita e certificado verificável.',
+    url: 'https://educa.heniza.com/cursos?segmento=ia',
+  },
+  'cursos-segmento-musica': {
+    title: 'Cursos de música online — teoria e instrumentos | HENIZA EDUCA',
+    description: 'Cursos livres de música: teoria, violão, cavaquinho, piano e viola caipira. Introdução gratuita e certificado verificável.',
+    url: 'https://educa.heniza.com/cursos?segmento=musica',
+  },
+  'cursos-segmento-arte': {
+    title: 'Cursos de arte online — pintura, fotografia, bordado e crochê | HENIZA EDUCA',
+    description: 'Cursos livres de arte visual e manual: pintura, fotografia, bordado e crochê. Introdução gratuita e certificado verificável.',
+    url: 'https://educa.heniza.com/cursos?segmento=arte',
+  },
+  'cursos-segmento-sante': {
+    title: 'Curso de gestão para clínicas de estética | HENIZA EDUCA',
+    description: 'Gestão para clínicas de estética por profissão, em revisão de profissional da área. Introdução gratuita na HENIZA EDUCA.',
+    url: 'https://educa.heniza.com/cursos?segmento=sante',
+  },
   introducoes: {
     title: 'Introduções gratuitas dos cursos | HENIZA EDUCA',
-    description: 'Conheça grátis, sem login, as introduções dos 15 cursos livres da HENIZA EDUCA: Tech, Cult, Art e SANTÉ.',
+    description: 'Conheça grátis, sem cadastro, as introduções dos cursos livres HENIZA EDUCA por segmento: oficina, IA, música, arte e saúde.',
     url: 'https://educa.heniza.com/introducoes',
   },
   oficia: {
@@ -222,6 +252,16 @@ function metaSurfaces(): Plugin {
         html = html.replace(/(<link rel="canonical" href=")[^"]*(")/, `$1${meta.url}$2`);
         html = html.replace(/(<meta name="twitter:title" content=")[^"]*(")/, `$1${esc(meta.title)}$2`);
         html = html.replace(/(<meta name="twitter:description" content=")[^"]*(")/, `$1${esc(meta.description)}$2`);
+        const jsonLd = {
+          '@context': 'https://schema.org',
+          '@type': slug === 'curso-de-mecanico' || slug === 'turma-fundadora' ? 'Course' : 'WebPage',
+          name: meta.title,
+          description: meta.description,
+          url: meta.url,
+          inLanguage: 'pt-BR',
+          provider: { '@type': 'Organization', name: 'HENIZA EDUCA', url: 'https://educa.heniza.com/' },
+        };
+        html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(jsonLd)}</script></head>`);
         fs.writeFileSync(path.join(outDir, `${slug}.html`), html);
       }
     },
