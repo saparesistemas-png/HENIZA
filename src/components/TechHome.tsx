@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { AlertTriangle, ArrowRight, BarChart3, BookOpen, ChevronDown, Cpu, GraduationCap, Loader2, Network, Play, RotateCw, Smartphone, Wrench } from 'lucide-react';
 import type { ModuleTab } from '../moduleRoutes';
 import QuadroBrancoVideo from './QuadroBrancoVideo';
+import { DaughterLogo } from './HenizaBrand';
 
 type Props = {
   isLoggedIn?: boolean;
@@ -51,11 +52,14 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         }}
       >
         <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-slate-300/70 to-transparent" />
-        <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
+        <div className="flex justify-center">
+          <DaughterLogo id="tech" size={56} />
+        </div>
+        <p className="mt-4 text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
           HENIZA Holding · plataforma filha
         </p>
         <h1 className="mt-3 text-5xl font-black tracking-tight text-white sm:text-6xl">
-          HENIZA <span className="text-tech-destaque drop-shadow-[0_0_14px_rgba(0,255,102,0.35)]">TECH</span>
+          Soluções que <span className="text-tech-destaque drop-shadow-[0_0_14px_rgba(0,255,102,0.35)]">funcionam</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
           A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói
