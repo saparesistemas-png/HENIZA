@@ -966,7 +966,6 @@ Ficha sigilosa · Estética Renata Frenhan · Em emergência, procure seu médic
     ?'<p class="msg" style="display:block">📅 <strong>A agenda está desativada no momento.</strong><br>Para atendimento, fale com '+esc(p.nome)+' pelo WhatsApp. A profissional também pode enviar o link da ficha direto para você.</p>'
     :'<p class="hint" style="margin:14px 0 6px;text-align:center">Agendamento de '+esc(p.nome)+'.<br>Escolha um horário livre: depois de agendar, suas fichas chegam pelo link do agendamento. A profissional também pode enviar o link da ficha direto para você.</p>'
     +'<a class="btn btn-wa" href="'+esc(link({agendar:'1'}))+'" style="text-align:center;text-decoration:none">📅 Agendar um horário</a>')
-    +(p.especialidade==='estetica'?'<a class="btn-avaliacao" href="'+esc(link({area:'1',agente:'1'}))+'">💬 Agente de estética<small>Só a profissional · responde dúvidas</small></a>':'')
     +'<a class="btn btn-claro" href="'+esc(link({area:'1'}))+'">🔒 Área da profissional</a>';
    n.hidden=false;
   }else if(ficha){
