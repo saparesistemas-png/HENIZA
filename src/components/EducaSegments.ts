@@ -185,6 +185,27 @@ export const EDUCA_SEGMENTS: EducaSegment[] = [
       { id: 'drone-pilotagem-e-filmagem', title: 'Drone · pilotagem e filmagem', hook: 'Voar com segurança e dentro das regras, filmar imóvel, obra e evento — e transformar voo em serviço pago.' },
     ],
   },
+  {
+    slug: 'futuro-chegando',
+    label: 'Futuro chegando · tecnologia e cuidado',
+    audience: 'Os temas que estão chegando na rua e na casa das pessoas: IA no ofício, robótica, impressão 3D, carro elétrico, casa inteligente e cuidado digital.',
+    color: '#34D399',
+    badge: 'banco de desejo',
+    productIds: [],
+    info: 'Ainda não estão à venda: entre no banco de desejo e ajude a decidir qual abre primeiro, com revisor real da área e segurança em primeiro lugar antes de qualquer venda.',
+    wishItems: [
+      { id: 'ia-para-oficios', title: 'IA para ofícios', hook: 'Usar IA no serviço de todo dia: orçamento, atendimento, anúncio e organização — sem perder o toque humano.' },
+      { id: 'robotica-aplicada', title: 'Robótica aplicada', hook: 'Montar, programar e consertar robôs e automações simples: sensores, motores e projetos que funcionam.' },
+      { id: 'impressao-3d', title: 'Impressão 3D', hook: 'Modelar e imprimir peça, protótipo e produto sob encomenda: do arquivo à peça vendida.' },
+      { id: 'manutencao-veiculos-eletricos', title: 'Manutenção de veículos elétricos', hook: 'O carro elétrico chegou na oficina: diagnóstico, bateria e segurança em alta tensão, com revisor real da área.' },
+      { id: 'cuidador-digital', title: 'Cuidador digital', hook: 'Ajudar idoso e família no celular, banco e internet com paciência — e proteger contra golpe.' },
+      { id: 'agro-urbano', title: 'Agro urbano', hook: 'Horta, hidroponia e produção de alimento na cidade: plantar, colher e vender perto de casa.' },
+      { id: 'casa-inteligente', title: 'Casa inteligente', hook: 'Instalar e configurar luz, câmera, fechadura e automação: conforto e segurança que o cliente paga.' },
+      { id: 'baterias-e-armazenamento-de-energia', title: 'Baterias e armazenamento de energia', hook: 'Bateria de lítio, nobreak e energia guardada do sol: montar, testar e manter com segurança.' },
+      { id: 'reciclagem-eletronica', title: 'Reciclagem eletrônica', hook: 'Desmontar, reaproveitar e descartar eletrônico do jeito certo: renda com o que ia pro lixo.' },
+      { id: 'acessibilidade-digital', title: 'Acessibilidade digital', hook: 'Deixar site, vídeo e atendimento acessíveis para todo mundo: legenda, leitura fácil e inclusão que vende.' },
+    ],
+  },
 ];
 
 /** Combo que atravessa segmentos fica por último, fora das vitrines. */

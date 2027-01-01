@@ -332,7 +332,10 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     'videogame-minecraft','videogame-efootball','videogame-gran-turismo',
     'youtube-para-negocios','edicao-de-video-celular','excel-para-trabalho-e-negocios',
     'ingles-para-trabalho-e-viagem','vendas-e-atendimento-no-whatsapp',
-    'fotografia-com-celular-para-negocios','drone-pilotagem-e-filmagem'].includes(courseId);
+    'fotografia-com-celular-para-negocios','drone-pilotagem-e-filmagem',
+    'ia-para-oficios','robotica-aplicada','impressao-3d','manutencao-veiculos-eletricos',
+    'cuidador-digital','agro-urbano','casa-inteligente','baterias-e-armazenamento-de-energia',
+    'reciclagem-eletronica','acessibilidade-digital'].includes(courseId);
   if (!intro && !isFiscalWaitlist && !(isWish && (product || extraWish))) {
     return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
   }
