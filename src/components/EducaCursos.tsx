@@ -3,6 +3,7 @@ import { ArrowLeft, BookOpen, CheckCircle2, Copy, MessageSquareWarning, RefreshC
 import { DaughterLogo } from './HenizaBrand';
 import ReviewCredits from './ReviewCredits';
 import { EDUCA_PRODUCTS, formatBRL, type EducaProduct } from '../../api/_lib/educaPrices';
+import { EDUCA_ALL_SEGMENTS_PRODUCT_ID, EDUCA_SEGMENTS, NICHE_BY_PRODUCT, segmentForProduct } from './EducaSegments';
 
 /**
  * HENIZA EDUCA — cursos à venda (tabela aprovada pelo Tael em
@@ -41,14 +42,19 @@ export default function EducaCursos() {
   const [fbEmail, setFbEmail] = useState('');
   const [fbBusy, setFbBusy] = useState(false);
   const [fbResult, setFbResult] = useState<Result | null>(null);
-  const [trailFilter, setTrailFilter] = useState<string>('Todas');
-  const trails = ['Tech', 'Cult', 'Art', 'SANTÉ'];
-  const trailCount = (t: string) => EDUCA_PRODUCTS.filter((p) => p.trail === t && !p.combo).length;
+  const [segmentFilter, setSegmentFilter] = useState<string>('todos');
+  const segmentCount = (slug: string) =>
+    EDUCA_SEGMENTS.find((seg) => seg.slug === slug)?.productIds
+      .filter((id) => !EDUCA_PRODUCTS.find((p) => p.id === id)?.combo).length || 0;
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
+    const segmento = params.get('segmento');
+    if (segmento && EDUCA_SEGMENTS.some((seg) => seg.slug === segmento)) setSegmentFilter(segmento);
+    // Links antigos por trilha caem no primeiro segmento dela.
     const trilha = params.get('trilha');
-    if (trilha && ['Tech','Cult','Art','SANTÉ'].includes(trilha)) setTrailFilter(trilha);
+    const legacy: Record<string, string> = { Tech: 'oficina-mecanico', Cult: 'musica', Art: 'arte', 'SANTÉ': 'sante' };
+    if (!segmento && trilha && legacy[trilha]) setSegmentFilter(legacy[trilha]);
     const curso = params.get('curso');
     if (curso && sellable.some((p) => p.id === curso)) setSelectedId(curso);
     if (params.get('cartao') === 'ok') {
@@ -155,11 +161,11 @@ export default function EducaCursos() {
         <section className="mt-4 text-center">
           <div className="flex justify-center"><DaughterLogo id="educa" size={56} /></div>
           <h1 className="mt-5 text-4xl font-black tracking-tight text-white font-display sm:text-5xl">
-            Cursos <span className="text-[#FACC15]">EDUCA</span>
+            Cursos por segmento <span className="text-[#FACC15]">EDUCA</span>
           </h1>
           <p className="mx-auto mt-3 max-w-xl text-sm leading-relaxed text-slate-300 sm:text-base">
             Cursos livres completos, com apostila ilustrada, prova e certificado de conclusão
-            verificável — um certificado por curso, só no fim. Não é diploma técnico nem
+            verificável — um certificado por curso, só no fim. Cada segmento tem sua vitrine: escolha sua profissão, sem misturar. Não é diploma técnico nem
             reconhecimento do MEC. 12 meses de acesso, garantia de 7 dias e
             <strong className="text-white"> atualizações do curso incluídas durante todo o acesso</strong>.
           </p>
@@ -168,34 +174,45 @@ export default function EducaCursos() {
           </a>
         </section>
 
-        <nav aria-label="Filtrar por trilha" className="mt-8 flex flex-wrap justify-center gap-2">
-          {['Todas', ...trails].map((t) => (
-            <button key={t} type="button" onClick={() => setTrailFilter(t)} aria-pressed={trailFilter === t}
+        <nav aria-label="Filtrar por segmento" className="mt-8 flex flex-wrap justify-center gap-2">
+          <button type="button" onClick={() => setSegmentFilter('todos')} aria-pressed={segmentFilter === 'todos'}
+            className={`min-h-[48px] rounded-full border px-5 py-2.5 text-sm font-black transition ${
+              segmentFilter === 'todos' ? 'border-[#FACC15] bg-[#FACC15] text-black'
+                : 'border-white/20 text-slate-200 hover:border-[#FACC15]/60'}`}>
+            Todos os segmentos
+          </button>
+          {EDUCA_SEGMENTS.map((seg) => (
+            <button key={seg.slug} type="button" onClick={() => setSegmentFilter(seg.slug)} aria-pressed={segmentFilter === seg.slug}
               className={`min-h-[48px] rounded-full border px-5 py-2.5 text-sm font-black transition ${
-                trailFilter === t ? 'border-[#FACC15] bg-[#FACC15] text-black'
+                segmentFilter === seg.slug ? 'border-[#FACC15] bg-[#FACC15] text-black'
                   : 'border-white/20 text-slate-200 hover:border-[#FACC15]/60'}`}>
-              {t}{t !== 'Todas' ? ` · ${trailCount(t)} curso${trailCount(t) === 1 ? '' : 's'}` : ''}
+              {seg.label}{segmentCount(seg.slug) ? ` · ${segmentCount(seg.slug)}` : ''}
             </button>
           ))}
         </nav>
 
-        {(trailFilter === 'Todas' ? [...trails, 'EDUCA'] : [trailFilter]).map((trail) => {
-          const items = EDUCA_PRODUCTS.filter((p) => p.trail === trail);
-          if (!items.length) return null;
+        {(segmentFilter === 'todos' ? EDUCA_SEGMENTS : EDUCA_SEGMENTS.filter((seg) => seg.slug === segmentFilter)).map((seg) => {
+          const items = seg.productIds
+            .map((id) => EDUCA_PRODUCTS.find((p) => p.id === id))
+            .filter((p): p is EducaProduct => Boolean(p));
           return (
-            <section key={trail} aria-label={`Trilha ${trail}`} className="mt-10">
-              <h2 className="text-2xl font-black text-white font-display">
-                {trail === 'EDUCA' ? 'EDUCA completa' : `Trilha ${trail}`}{' '}
-                <span className="text-sm font-bold text-slate-400">
-                  {trail === 'EDUCA' ? '· todos os cursos num combo' : `· ${trailCount(trail)} curso${trailCount(trail) === 1 ? '' : 's'}`}
-                </span>
-              </h2>
+            <section key={seg.slug} id={`segmento-${seg.slug}`} aria-label={`Segmento ${seg.label}`} className="mt-10">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 className="text-2xl font-black text-white font-display">{seg.label}</h2>
+                <span className="rounded-full px-2.5 py-1 text-[10px] font-black uppercase tracking-widest"
+                  style={{ color: seg.color, background: `${seg.color}1a` }}>{seg.badge}</span>
+              </div>
+              <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">{seg.audience}</p>
+              {seg.info && (
+                <p className="mt-4 rounded-3xl border border-white/10 bg-tech-cartao/80 p-5 text-sm font-bold text-slate-300">{seg.info}</p>
+              )}
+              {!!items.length && (
               <div className="mt-4 grid gap-3 sm:grid-cols-2">
           {items.map((p) => (
             <article key={p.id} className={`rounded-3xl border p-5 ${selected.id === p.id && p.sellable
               ? 'border-[#00FF66]/70 bg-[#00FF66]/5' : 'border-white/10 bg-tech-cartao/80'}`}>
               <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">
-                {p.trail}{p.combo ? ' · combo' : ''}
+                {NICHE_BY_PRODUCT[p.id] || segmentForProduct(p.id)?.label || p.trail}{p.combo ? ' · combo do segmento' : ''}
               </p>
               <h2 className="mt-1 text-base font-black text-white">{p.title}</h2>
               {p.note && <p className="mt-1 text-xs leading-relaxed text-slate-400">{p.note}</p>}
@@ -226,9 +243,32 @@ export default function EducaCursos() {
             </article>
           ))}
               </div>
+              )}
             </section>
           );
         })}
+
+        {segmentFilter === 'todos' && (() => {
+          const p = EDUCA_PRODUCTS.find((x) => x.id === EDUCA_ALL_SEGMENTS_PRODUCT_ID);
+          if (!p) return null;
+          return (
+            <section aria-label="Todos os segmentos" className="mt-10">
+              <h2 className="text-2xl font-black text-white font-display">Todos os segmentos <span className="text-sm font-bold text-slate-400">· para quem quer tudo</span></h2>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                <article className={`rounded-3xl border p-5 ${selected.id === p.id ? 'border-[#00FF66]/70 bg-[#00FF66]/5' : 'border-white/10 bg-tech-cartao/80'}`}>
+                  <p className="text-[11px] font-black uppercase tracking-widest text-slate-400">EDUCA completa · combo</p>
+                  <h3 className="mt-1 text-base font-black text-white">{p.title}</h3>
+                  {p.note && <p className="mt-1 text-xs leading-relaxed text-slate-400">{p.note}</p>}
+                  <p className="mt-3 text-2xl font-black text-white">{formatBRL(p.priceCents)} <span className="text-sm font-bold text-slate-400">{cardEnabled ? 'no Pix ou cartão em até 3x' : 'no Pix'}</span></p>
+                  <button type="button" onClick={() => { setSelectedId(p.id); setResult(null); document.getElementById('comprar')?.scrollIntoView({ behavior: 'smooth' }); }}
+                    className="mt-4 inline-flex min-h-[48px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90">
+                    {selected.id === p.id ? 'Selecionado abaixo' : 'Quero este'}
+                  </button>
+                </article>
+              </div>
+            </section>
+          );
+        })()}
 
         <section id="comprar" aria-label="Comprar" className="mt-10 rounded-3xl border border-[#00FF66]/40 bg-[#00FF66]/5 p-5">
           <h2 className="text-xl font-black text-white font-display">Comprar: {selected.title}</h2>

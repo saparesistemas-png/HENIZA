@@ -1,0 +1,135 @@
+/**
+ * HENIZA EDUCA — segmentos por profissão/nicho (pedido do Tael,
+ * 2027-01-01): cada segmento tem sua vitrine própria, sem misturar
+ * mecânico com gestor, IA com música, arte com Santé. Infantil e
+ * Finanças aparecem como segmentos em revisão, sem venda e sem
+ * link para piloto escondido atrás de login.
+ */
+export type EducaSegment = {
+  slug: string;
+  label: string;
+  audience: string;
+  color: string;
+  badge: string;
+  productIds: string[];
+  /** Segmento só informativo: em revisão, ainda sem venda. */
+  info?: string;
+};
+
+export const EDUCA_SEGMENTS: EducaSegment[] = [
+  {
+    slug: 'oficina-mecanico',
+    label: 'Oficina · Mecânico',
+    audience: 'Para quem trabalha no carro: diagnóstico, elétrica, scanner, freios, suspensão, motor e câmbio.',
+    color: '#00FF66',
+    badge: 'à venda',
+    productIds: ['oficia-mecanica-eletrica'],
+  },
+  {
+    slug: 'oficina-gestor-recepcao',
+    label: 'Oficina · Gestor, dono e recepção',
+    audience: 'Para quem recebe o cliente e toca a oficina: recepção, aprovação, execução, entrega, finanças e gestão. A opção completa junta técnica + gestão.',
+    color: '#4ADE80',
+    badge: 'à venda',
+    productIds: ['oficia-gestao-sem-tecnica', 'turma-fundadora'],
+  },
+  {
+    slug: 'ia',
+    label: 'IA · Inteligência artificial',
+    audience: 'Para quem quer usar IA no trabalho e nos projetos, do primeiro passo à arquitetura e governança.',
+    color: '#38BDF8',
+    badge: 'à venda',
+    productIds: [
+      'ia-tech-comecando-sem-mito',
+      'ia-tech-do-prompt-ao-projeto',
+      'ia-tech-arquitetura-e-governanca',
+      'combo-trilha-ia',
+    ],
+  },
+  {
+    slug: 'musica',
+    label: 'Música · Teoria e instrumentos',
+    audience: 'Teoria e lançamento de um lado; violão, cavaquinho, piano e viola caipira do outro — cada instrumento no seu curso.',
+    color: '#E879F9',
+    badge: 'à venda',
+    productIds: [
+      'musica-cult-da-ideia-ao-lancamento',
+      'teoria-musical-cult-do-som-ao-arranjo',
+      'violao-cult-da-madeira-ao-som',
+      'cavaquinho-cult-da-madeira-a-roda',
+      'piano-cult-da-madeira-ao-som',
+      'viola-caipira-cult-da-madeira-ao-som',
+      'combo-trilha-cult',
+    ],
+  },
+  {
+    slug: 'arte',
+    label: 'Arte · Visual e manual',
+    audience: 'Pintura e fotografia no visual; bordado e crochê no manual — técnica, acabamento, precificação e venda.',
+    color: '#FB923C',
+    badge: 'à venda',
+    productIds: [
+      'pintura-art-do-olhar-a-obra',
+      'fotografia-art-do-olhar-ao-portfolio',
+      'bordado-art-do-risco-a-peca',
+      'croche-art-do-fio-a-peca',
+      'combo-trilha-art',
+    ],
+  },
+  {
+    slug: 'sante',
+    label: 'Santé · Clínicas e estética',
+    audience: 'Gestão para clínicas de estética, por profissão. Venda só depois de revisor real nomeado de cada área.',
+    color: '#2DD4BF',
+    badge: 'em revisão',
+    productIds: ['gestao-clinicas-estetica-sante-do-portao-ao-lixo'],
+  },
+  {
+    slug: 'infantil',
+    label: 'Infantil · 4 a 6 anos',
+    audience: 'Apostilas e AVA infantil com o Hênio mascote, para criança aprender brincando com um adulto junto.',
+    color: '#FACC15',
+    badge: 'em revisão pedagógica',
+    productIds: [],
+    info: 'Em revisão pedagógica real — ainda não está à venda.',
+  },
+  {
+    slug: 'financas',
+    label: 'Finanças · Pessoal e empresarial',
+    audience: 'Gestão financeira pessoal/familiar e empresarial, em trilhas separadas para pessoa e para empresa.',
+    color: '#A3E635',
+    badge: 'em revisão',
+    productIds: [],
+    info: 'Em revisão de economista/gestor de finanças — ainda não está à venda.',
+  },
+];
+
+/** Combo que atravessa segmentos fica por último, fora das vitrines. */
+export const EDUCA_ALL_SEGMENTS_PRODUCT_ID = 'combo-educa-completa';
+
+export const segmentForProduct = (productId: string): EducaSegment | undefined =>
+  EDUCA_SEGMENTS.find((s) => s.productIds.includes(productId));
+
+/** Introduções gratuitas seguem o mesmo segmento do curso. */
+export const segmentForIntro = (introId: string): EducaSegment | undefined =>
+  introId === 'diagnostico-automotivo-essencial'
+    ? EDUCA_SEGMENTS.find((s) => s.slug === 'oficina-gestor-recepcao')
+    : segmentForProduct(introId);
+
+/** Nicho fino dentro do segmento, mostrado no cartão do curso. */
+export const NICHE_BY_PRODUCT: Record<string, string> = {
+  'oficia-mecanica-eletrica': 'Mecânico · só técnica',
+  'oficia-gestao-sem-tecnica': 'Gestor e recepção · sem técnica',
+  'turma-fundadora': 'Completa · técnica + gestão',
+  'musica-cult-da-ideia-ao-lancamento': 'Música · ideia ao lançamento',
+  'teoria-musical-cult-do-som-ao-arranjo': 'Música · teoria',
+  'violao-cult-da-madeira-ao-som': 'Instrumento · violão',
+  'cavaquinho-cult-da-madeira-a-roda': 'Instrumento · cavaquinho',
+  'piano-cult-da-madeira-ao-som': 'Instrumento · piano',
+  'viola-caipira-cult-da-madeira-ao-som': 'Instrumento · viola caipira',
+  'pintura-art-do-olhar-a-obra': 'Arte visual · pintura',
+  'fotografia-art-do-olhar-ao-portfolio': 'Arte visual · fotografia',
+  'bordado-art-do-risco-a-peca': 'Arte manual · bordado',
+  'croche-art-do-fio-a-peca': 'Arte manual · crochê',
+  'gestao-clinicas-estetica-sante-do-portao-ao-lixo': 'Santé · gestão de clínica de estética',
+};
