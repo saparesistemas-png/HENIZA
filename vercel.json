@@ -269,6 +269,14 @@
       "destination": "/index.html"
     },
     {
+      "source": "/oportunidades",
+      "destination": "/index.html"
+    },
+    {
+      "source": "/oportunidades/",
+      "destination": "/index.html"
+    },
+    {
       "source": "/aluno",
       "destination": "/index.html"
     },

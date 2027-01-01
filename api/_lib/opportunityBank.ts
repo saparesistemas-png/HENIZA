@@ -159,6 +159,13 @@ export async function ensureOpportunitySchema(): Promise<boolean> {
     CREATE INDEX IF NOT EXISTS heniza_opportunity_audit_course_idx
       ON heniza_opportunity_audit (course_id, created_at DESC);
     ALTER TABLE heniza_opportunity_audit ADD COLUMN IF NOT EXISTS record_email TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS title TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS description TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS evidence_url TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS connection_status TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS connection_reason TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS connection_by TEXT NOT NULL DEFAULT '';
+    ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS connection_at TIMESTAMPTZ;
   `);
   if (result) global.__henizaOpportunitySchema = true;
   return Boolean(result);
@@ -217,12 +224,20 @@ export async function opportunitiesHandler(req: VercelRequest, res: VercelRespon
     `SELECT email, course_id, name, whatsapp, organization_name, organization_segment,
             contact_role, region, demand_kind, demand_details, headcount,
             competency_tags, moderation_status, moderation_reason, moderated_by,
-            moderated_at, stage, created_at, updated_at
+            moderated_at, stage, connection_status, connection_reason, connection_by, connection_at, created_at, updated_at
      FROM heniza_educa_waitlist
      WHERE record_type = 'employer_demand'
      ORDER BY CASE moderation_status WHEN 'pending' THEN 0 WHEN 'needs_info' THEN 1 ELSE 2 END,
               created_at DESC
      LIMIT 200`,
+  );
+  const radar = await query(
+    `SELECT email, course_id, name, title, description, record_type, country, region,
+            language, source, evidence, evidence_url, confidence, competency_tags,
+            stage, created_at, updated_at
+     FROM heniza_educa_waitlist
+     WHERE record_type IN ('research_signal','occupation','practical_trade','task','competency','business_problem','training_gap')
+     ORDER BY created_at DESC LIMIT 200`,
   );
   const audit = await query(
     `SELECT course_id, from_stage, to_stage, reason, decided_by, created_at
@@ -250,6 +265,43 @@ export async function opportunitiesHandler(req: VercelRequest, res: VercelRespon
   });
   const byStage: Record<string, number> = {};
   for (const o of opportunities) byStage[o.stage] = (byStage[o.stage] || 0) + 1;
+  const radarSignals = (radar?.rows || []).map((r) => ({
+    email: String(r.email), courseId: String(r.course_id), name: String(r.name || ''),
+    title: String(r.title || r.course_id), description: String(r.description || ''),
+    recordType: String(r.record_type || 'research_signal'),
+    recordTypeLabel: RADAR_TYPES[String(r.record_type || 'research_signal')] || String(r.record_type || ''),
+    country: String(r.country || 'BR'), region: String(r.region || ''),
+    language: String(r.language || 'pt-BR'), source: String(r.source || ''),
+    evidence: String(r.evidence || ''), evidenceUrl: String(r.evidence_url || ''),
+    confidence: String(r.confidence || 'baixa'), competencyTags: String(r.competency_tags || ''),
+    stage: String(r.stage || 'signal'),
+    stageLabel: OPPORTUNITY_STAGE_LABELS[String(r.stage || 'signal') as OpportunityStage] || String(r.stage || 'signal'),
+    createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
+    updatedAt: r.updated_at ? new Date(r.updated_at as string).toISOString() : '',
+  }));
+  const labItems = opportunities.filter((o) => ['experiment','validation','training'].includes(o.stage));
+  const verifiedDemands = (demands?.rows || []).filter((r) => String(r.moderation_status) === 'verified');
+  const tagSet = (v: unknown) => new Set(cleanTags(v).split(',').map((x) => x.trim()).filter(Boolean));
+  const connectionSuggestions = verifiedDemands.flatMap((d) => {
+    const demandTags = tagSet(d.competency_tags);
+    return opportunities.map((o) => {
+      const overlap = [...tagSet(o.competencyTags)].filter((tag) => demandTags.has(tag));
+      return overlap.length ? {
+        employerEmail: String(d.email), employerCourseId: String(d.course_id),
+        organizationName: String(d.organization_name || ''), region: String(d.region || ''),
+        demandKindLabel: EMPLOYER_DEMAND_KINDS[String(d.demand_kind || '')] || String(d.demand_kind || ''),
+        themeCourseId: o.courseId, people: o.people, signals: o.signals,
+        stage: o.stage, stageLabel: o.stageLabel, overlapTags: overlap.join(', '),
+        score: overlap.length, connectionStatus: String(d.connection_status || ''),
+        connectionReason: String(d.connection_reason || ''),
+      } : null;
+    }).filter(Boolean);
+  }).sort((a, b) => Number(b?.score || 0) - Number(a?.score || 0)).slice(0, 100);
+  const international = [...radarSignals, ...opportunities.map((o) => ({ country: 'BR', language: 'pt-BR' }))]
+    .reduce<Record<string, number>>((acc, r) => {
+      const key = `${r.country || 'BR'} · ${r.language || 'pt-BR'}`;
+      acc[key] = (acc[key] || 0) + 1; return acc;
+    }, {});
   return res.status(200).json({
     ok: true,
     stages: OPPORTUNITY_STAGES.map((id) => ({ id, label: OPPORTUNITY_STAGE_LABELS[id] })),
@@ -275,9 +327,17 @@ export async function opportunitiesHandler(req: VercelRequest, res: VercelRespon
       moderatedBy: String(r.moderated_by || ''),
       moderatedAt: r.moderated_at ? new Date(r.moderated_at as string).toISOString() : '',
       stage: String(r.stage || 'signal'),
+      connectionStatus: String(r.connection_status || ''),
+      connectionReason: String(r.connection_reason || ''),
+      connectionBy: String(r.connection_by || ''),
+      connectionAt: r.connection_at ? new Date(r.connection_at as string).toISOString() : '',
       createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
       updatedAt: r.updated_at ? new Date(r.updated_at as string).toISOString() : '',
     })),
+    radarSignals,
+    labItems,
+    connectionSuggestions,
+    international: Object.entries(international).map(([label, count]) => ({ label, count })),
     audit: (audit?.rows || []).map((r) => ({
       courseId: String(r.course_id),
       fromStage: String(r.from_stage || ''),
@@ -537,5 +597,134 @@ export async function employerModerationHandler(
       : decision === 'needs_info'
         ? `${org}: pedido de mais informação registrado. Nenhuma conexão até verificar.`
         : `${org} recusada na moderação, com motivo registrado. Nada foi publicado.`,
+  });
+}
+
+
+/**
+ * Radar HENIZA: sinal de mercado/oportunidade entra no MESMO banco
+ * único, com país/região/idioma original preservados. Sinal não é
+ * demanda comprovada, não vira curso sozinho e não promete emprego.
+ * Lab lê as etapas experiment/validation/training da triagem humana;
+ * Conexões cruza demanda de empresa VERIFICADA com temas do banco de
+ * desejo por competência, só no administrador, sem contato automático.
+ */
+export const RADAR_TYPES: Record<string, string> = {
+  research_signal: 'Sinal de pesquisa / tendência',
+  occupation: 'Ocupação ou profissão pouco atendida',
+  practical_trade: 'Ofício prático',
+  task: 'Atividade difícil de preencher',
+  competency: 'Competência nova exigida',
+  business_problem: 'Problema de empresa sem formação adequada',
+  training_gap: 'Lacuna de treinamento',
+};
+
+export const RADAR_LANGUAGES: Record<string, string> = {
+  'pt-BR': 'Português (Brasil)', es: 'Español', en: 'English',
+};
+
+export async function radarSignalHandler(req: VercelRequest, res: VercelResponse) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const body = parseBody(req);
+  if (String(body.website || '').trim()) {
+    return res.status(200).json({ ok: true, message: 'Sinal recebido. A HENIZA vai investigar antes de qualquer decisão.' });
+  }
+  const name = String(body.name || '').trim().slice(0, 120);
+  const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+  const title = String(body.title || '').trim().slice(0, 160);
+  const description = String(body.description || '').trim().slice(0, 1500);
+  const recordType = String(body.recordType || 'research_signal');
+  const country = String(body.country || 'BR').trim().toUpperCase().slice(0, 2);
+  const region = String(body.region || '').trim().slice(0, 120);
+  const language = RADAR_LANGUAGES[String(body.language || 'pt-BR')] ? String(body.language || 'pt-BR') : 'pt-BR';
+  const competencyTags = cleanTags(body.competencyTags);
+  const evidence = String(body.evidence || '').trim().slice(0, 1000);
+  const evidenceUrl = String(body.evidenceUrl || '').trim().slice(0, 500);
+  const consent = body.consent === true;
+  if (!name || !title) return res.status(400).json({ ok: false, error: 'Informe seu nome e o título do sinal.' });
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return res.status(400).json({ ok: false, error: 'Informe um e-mail válido.' });
+  if (!RADAR_TYPES[recordType]) return res.status(400).json({ ok: false, error: 'Escolha o tipo de sinal.' });
+  if (!/^[A-Z]{2}$/.test(country)) return res.status(400).json({ ok: false, error: 'Informe o país (sigla de 2 letras, ex.: BR).' });
+  if (description.length < 20) return res.status(400).json({ ok: false, error: 'Descreva o sinal com um pouco mais de detalhe (mínimo 20 caracteres).' });
+  if (!competencyTags) return res.status(400).json({ ok: false, error: 'Informe as competências relacionadas, separadas por vírgula.' });
+  if (evidenceUrl && !/^https?:\/\//i.test(evidenceUrl)) return res.status(400).json({ ok: false, error: 'A fonte precisa ser um link http(s) válido ou ficar em branco.' });
+  if (!consent) return res.status(400).json({ ok: false, error: 'Marque a autorização para guardar o sinal e responder pelo e-mail informado.' });
+  if (!(await ensureOpportunitySchema())) {
+    return res.status(503).json({ ok: false, error: 'Radar temporariamente indisponível. Nada foi gravado; tente novamente depois.' });
+  }
+  const courseId = `radar:${slugify(title) || 'sinal'}`;
+  const saved = await query(
+    `INSERT INTO heniza_educa_waitlist
+       (email, course_id, consent_at, source, name, record_type, country, region,
+        language, stage, evidence, evidence_url, confidence, privacy_level,
+        competency_tags, title, description)
+     VALUES ($1,$2,NOW(),'radar-oportunidades',$3,$4,$5,$6,$7,'signal',$8,$9,'baixa','privado',$10,$11,$12)
+     ON CONFLICT (email, course_id) DO UPDATE
+       SET consent_at=NOW(), source='radar-oportunidades', updated_at=NOW(),
+           name=EXCLUDED.name, record_type=EXCLUDED.record_type,
+           country=EXCLUDED.country, region=EXCLUDED.region, language=EXCLUDED.language,
+           stage='signal', evidence=EXCLUDED.evidence, evidence_url=EXCLUDED.evidence_url,
+           confidence='baixa', privacy_level='privado',
+           competency_tags=EXCLUDED.competency_tags, title=EXCLUDED.title,
+           description=EXCLUDED.description
+     RETURNING email, course_id`,
+    [email, courseId, name, recordType, country, region, language, evidence, evidenceUrl, competencyTags, title, description],
+  );
+  if (!saved?.rows[0]) return res.status(503).json({ ok: false, error: 'Não deu para gravar agora. Nada foi confirmado; tente novamente depois.' });
+  return res.status(200).json({
+    ok: true, status: 'signal',
+    message: 'Sinal recebido no Banco Integrado de Oportunidades, em privado e no idioma original. Ele entra como sinal para investigação — não é demanda comprovada, não vira curso sozinho e não promete emprego.',
+  });
+}
+
+/**
+ * Conexões: decisão humana da administradora sobre uma sugestão
+ * (demanda verificada × tema do banco). Aprovar só registra que a
+ * HENIZA pode conectar manualmente; nenhum contato é enviado sozinho
+ * e nenhuma vaga/emprego é prometido. Ajustar/recusar exigem motivo.
+ */
+export async function connectionDecisionHandler(req: VercelRequest, res: VercelResponse, decidedBy: string) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const body = parseBody(req);
+  const email = String(body.employerEmail || '').trim().toLowerCase().slice(0, 160);
+  const courseId = String(body.employerCourseId || '').trim().slice(0, 120);
+  const themeCourseId = String(body.themeCourseId || '').trim().slice(0, 120);
+  const decision = String(body.decision || '');
+  const reason = String(body.reason || '').trim().slice(0, 600);
+  if (!email || !courseId || !themeCourseId) return res.status(400).json({ ok: false, error: 'Informe qual conexão decidir.' });
+  if (!['approved','adjust','rejected'].includes(decision)) return res.status(400).json({ ok: false, error: 'Decisão inválida: use Aprovar, Ajustar ou Recusar.' });
+  if (decision !== 'approved' && !reason) return res.status(400).json({ ok: false, error: 'Registre o motivo: ajustar ou recusar exige justificativa.' });
+  if (!(await ensureOpportunitySchema())) return res.status(503).json({ ok: false, error: 'Banco temporariamente indisponível. Nada mudou.' });
+  const updated = await query(
+    `UPDATE heniza_educa_waitlist
+     SET connection_status=$3, connection_reason=$4, connection_by=$5,
+         connection_at=NOW(), updated_at=NOW()
+     WHERE email=$1 AND course_id=$2 AND record_type='employer_demand'
+       AND moderation_status='verified'
+     RETURNING organization_name`,
+    [email, courseId, decision, reason || `Conexão manual aprovada com o tema ${themeCourseId}`, decidedBy.slice(0,160)],
+  );
+  if (!updated?.rows[0]) return res.status(404).json({ ok: false, error: 'Demanda verificada não encontrada. Nada mudou — conexão só depois da verificação.' });
+  await query(
+    `INSERT INTO heniza_opportunity_audit (course_id, record_email, from_stage, to_stage, reason, decided_by)
+     VALUES ($1,$2,'conexao-sugerida',$3,$4,$5)`,
+    [themeCourseId, email, `connection-${decision}`, reason || `Tema ${themeCourseId}`, decidedBy.slice(0,160)],
+  );
+  const org = String(updated.rows[0].organization_name || 'Empresa');
+  return res.status(200).json({
+    ok: true,
+    message: decision === 'approved'
+      ? `${org}: conexão manual aprovada e registrada. Nenhum contato foi enviado sozinho e nenhuma vaga foi publicada.`
+      : decision === 'adjust'
+        ? `${org}: ajuste registrado. Nenhuma conexão até você aprovar.`
+        : `${org}: conexão recusada, com motivo registrado. Nada foi publicado.`,
   });
 }
