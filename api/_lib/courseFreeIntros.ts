@@ -320,7 +320,9 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   const intros = await listCourseFreeIntros();
   const intro = intros.find((item) => item.id === courseId);
   const product = EDUCA_PRODUCTS.find((p) => p.id === courseId || p.courseIds.includes(courseId));
-  const extraWish = ['gestao-financeira-pessoal-familiar','gestao-financeira-empresarial','infantil-4-6'].includes(courseId);
+  const extraWish = ['gestao-financeira-pessoal-familiar','gestao-financeira-empresarial','infantil-4-6',
+    // Novos ofícios: só banco de desejo, sem venda (pedido do Tael, 2027-01-01).
+    'joalheria-ourives','relojoaria','chaveiro','vidraceiro','serralheiro','tecnico-celular'].includes(courseId);
   if (!intro && !isFiscalWaitlist && !(isWish && (product || extraWish))) {
     return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
   }
