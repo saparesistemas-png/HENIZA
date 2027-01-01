@@ -54,6 +54,7 @@ import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeSto
 import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { courseFreeIntrosHandler, educaPanelHandler, recordEducaVisit } from './_lib/courseFreeIntros.js';
+import { opportunitiesHandler, opportunityTriageHandler } from './_lib/opportunityBank.js';
 import { activeEducaCourseIds, educaFinanceHandler } from './_lib/educaFinanceAgent.js';
 import { educaPeopleHandler } from './_lib/educaPeople.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
@@ -1042,12 +1043,16 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       return res.status(200).json({ ok: true });
     }
     if (panelAction === 'visit') return recordEducaVisit(req, res);
-    if (panelAction === 'panel') {
+    if (panelAction === 'panel' || panelAction === 'opportunities' || panelAction === 'opportunity-triage') {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
       if (!session.platformAdmin) {
         return res.status(403).json({ ok: false, error: 'Painel só para a HENIZA administradora.' });
       }
+      // Banco Integrado de Oportunidades (Fase 1): mesma função e
+      // mesmo banco do desejo, sem custo nem infraestrutura nova.
+      if (panelAction === 'opportunities') return opportunitiesHandler(req, res);
+      if (panelAction === 'opportunity-triage') return opportunityTriageHandler(req, res, session.email);
       return educaPanelHandler(req, res);
     }
     return courseFreeIntrosHandler(req, res);

@@ -114,6 +114,26 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
           </p>
         </section>
 
+        <section aria-label="Portas de entrada" className="mt-10">
+          <h2 className="text-center text-xl font-black text-white font-display">Por onde você entra?</h2>
+          <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {[
+              ['Quero aprender um ofício', 'Formações práticas por profissão, do curso pronto ao ofício que está chegando.', '/cursos'],
+              ['Quero descobrir oportunidades', 'Novos ofícios e habilidades no banco de desejo: vote no que você quer aprender.', '/cursos?segmento=novos-oficios'],
+              ['Sou profissional da área', 'Revise conteúdo da sua profissão, com nome e formação no curso e 20% das vendas do que revisar.', '/professor?cadastro=revisor'],
+              ['Sou empresa ou gestor', 'Formação para a sua equipe e gestão por segmento, sem promessa de emprego ou habilitação.', '/cursos?segmento=oficina-gestor-recepcao'],
+            ].map(([title, desc, href]) => (
+              <a key={title} href={href} className="rounded-3xl border border-[#FACC15]/40 bg-tech-cartao/80 p-5 transition hover:border-[#FACC15]">
+                <h3 className="text-base font-black text-white">{title}</h3>
+                <p className="mt-1.5 text-sm leading-relaxed text-slate-300">{desc}</p>
+                <span className="mt-3 inline-flex min-h-[44px] items-center gap-1.5 text-sm font-black text-[#FACC15]">
+                  Entrar <ArrowRight className="h-4 w-4" />
+                </span>
+              </a>
+            ))}
+          </div>
+        </section>
+
         <section aria-label="Segmentos por profissão" className="mt-10">
           <h2 className="text-center text-xl font-black text-white font-display">Escolha seu segmento</h2>
           <p className="mt-1 text-center text-sm text-slate-400">Cada profissão tem sua vitrine, sem misturar.</p>

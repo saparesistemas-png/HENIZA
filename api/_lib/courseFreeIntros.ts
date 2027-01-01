@@ -3,6 +3,7 @@ import { listCourses, type FreeCourse } from './courseCatalog.js';
 import { isCourseRebuilding, REBUILDING_NOTE } from './courseStatus.js';
 import { isPostgresEnabled, query } from './pg.js';
 import { EDUCA_PRODUCTS } from './educaPrices.js';
+import { competencyTagsFor, ensureOpportunitySchema } from './opportunityBank.js';
 
 /**
  * Introduções gratuitas públicas da HENIZA EDUCA.
@@ -210,6 +211,9 @@ declare global {
 async function ensureWaitlistSchema(): Promise<boolean> {
   if (!isPostgresEnabled()) return false;
   if (global.__henizaEducaWaitlistSchema) return true;
+  // Fase 1: o desejo evolui para o Banco Integrado de Oportunidades
+  // na mesma tabela (migração aditiva, sem duplicar banco).
+  await ensureOpportunitySchema();
   const result = await query(`
     CREATE TABLE IF NOT EXISTS heniza_educa_waitlist (
       email TEXT NOT NULL,
@@ -348,13 +352,17 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   }
 
   const saved = await query(
-    `INSERT INTO heniza_educa_waitlist (email, course_id, consent_at, source, name, whatsapp)
-     VALUES ($1, $2, NOW(), $3, $4, $5)
+    `INSERT INTO heniza_educa_waitlist
+       (email, course_id, consent_at, source, name, whatsapp,
+        record_type, country, language, stage, competency_tags)
+     VALUES ($1, $2, NOW(), $3, $4, $5, 'learning_desire', 'BR', 'pt-BR', 'signal', $6)
      ON CONFLICT (email, course_id) DO UPDATE
        SET consent_at = NOW(), source = EXCLUDED.source, updated_at = NOW(),
-           name = EXCLUDED.name, whatsapp = EXCLUDED.whatsapp
+           name = EXCLUDED.name, whatsapp = EXCLUDED.whatsapp,
+           competency_tags = CASE WHEN heniza_educa_waitlist.competency_tags = ''
+             THEN EXCLUDED.competency_tags ELSE heniza_educa_waitlist.competency_tags END
      RETURNING email, course_id`,
-    [email, courseId, isFiscalWaitlist ? `utilidade-publica-reforma:${segment}:${intent}` : isWish ? 'catalogo-desejo' : 'introducao-gratuita', name, whatsapp],
+    [email, courseId, isFiscalWaitlist ? `utilidade-publica-reforma:${segment}:${intent}` : isWish ? 'catalogo-desejo' : 'introducao-gratuita', name, whatsapp, competencyTagsFor(courseId).join(', ')],
   );
   if (!saved?.rows[0]) {
     return res.status(503).json({
