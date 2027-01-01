@@ -22,6 +22,7 @@ const DOORS = [
   { label: 'Portal do aluno', href: '/aluno' },
   { label: 'Portal do professor / revisor', href: '/professor' },
   { label: 'Portal da empresa', href: '/empresa' },
+  { label: 'Radar, Lab e Conexões', href: '/oportunidades' },
   { label: 'HENIZA Holding', href: 'https://www.heniza.com' },
 ];
 
@@ -120,7 +121,7 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
           <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
             {[
               ['Quero aprender um ofício', 'Formações práticas por profissão, do curso pronto ao ofício que está chegando.', '/cursos'],
-              ['Quero descobrir oportunidades', 'Novos ofícios e habilidades no banco de desejo: vote no que você quer aprender.', '/cursos?segmento=novos-oficios'],
+              ['Quero descobrir oportunidades', 'Radar, Lab e Conexões: envie um sinal de ofício pouco atendido e vote no que quer aprender.', '/oportunidades'],
               ['Sou profissional da área', 'Revise conteúdo da sua profissão, com nome e formação no curso e 20% das vendas do que revisar.', '/professor?cadastro=revisor'],
               ['Sou empresa ou gestor', 'Cadastre a demanda de formação da sua empresa: privada, verificada pela HENIZA, sem vaga pública nem promessa de contratação.', '/empresa'],
             ].map(([title, desc, href]) => (

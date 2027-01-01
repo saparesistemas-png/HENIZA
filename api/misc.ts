@@ -54,7 +54,7 @@ import { listLessons, platformKnowledgeStats } from './_lib/platformKnowledgeSto
 import { completeLesson, escolaAggregate, listEscolaPractice, listEscolaProgress, recordEscolaPractice, recordQuiz } from './_lib/escolaProgressStore.js';
 import { allCourseLessonIds, issueCertificates, listCourses, updateCourse, verifyCertificate } from './_lib/courseCatalog.js';
 import { courseFreeIntrosHandler, educaPanelHandler, recordEducaVisit } from './_lib/courseFreeIntros.js';
-import { employerDemandHandler, employerModerationHandler, opportunitiesHandler, opportunityTriageHandler } from './_lib/opportunityBank.js';
+import { connectionDecisionHandler, employerDemandHandler, employerModerationHandler, opportunitiesHandler, opportunityTriageHandler, radarSignalHandler } from './_lib/opportunityBank.js';
 import { activeEducaCourseIds, educaFinanceHandler } from './_lib/educaFinanceAgent.js';
 import { educaPeopleHandler } from './_lib/educaPeople.js';
 import { ExamError, PASS_SCORE, cooldownError, cooldownInfo, examAggregate, finalPassed, listAttempts, normalizeAttempts, sectionPassed, startExamSession, submitExamSession, type ExamAttempt, type ExamKind } from './_lib/courseExams.js';
@@ -1046,7 +1046,9 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
     // Portal empresarial: cadastro da demanda é público, mas a demanda
     // nasce privada e pendente — sem vaga pública nem listagem.
     if (panelAction === 'employer-demand') return employerDemandHandler(req, res);
-    if (panelAction === 'panel' || panelAction === 'opportunities' || panelAction === 'opportunity-triage' || panelAction === 'employer-moderation') {
+    // Radar: sinal público grava privado no mesmo banco único.
+    if (panelAction === 'radar-signal') return radarSignalHandler(req, res);
+    if (panelAction === 'panel' || panelAction === 'opportunities' || panelAction === 'opportunity-triage' || panelAction === 'employer-moderation' || panelAction === 'connection-decision') {
       const session = await requireWorkshopSession(req, res);
       if (!session) return;
       if (!session.platformAdmin) {
@@ -1057,6 +1059,7 @@ export default async function handler(req: VercelRequest, res: VercelResponse) {
       if (panelAction === 'opportunities') return opportunitiesHandler(req, res);
       if (panelAction === 'opportunity-triage') return opportunityTriageHandler(req, res, session.email);
       if (panelAction === 'employer-moderation') return employerModerationHandler(req, res, session.email);
+      if (panelAction === 'connection-decision') return connectionDecisionHandler(req, res, session.email);
       return educaPanelHandler(req, res);
     }
     return courseFreeIntrosHandler(req, res);

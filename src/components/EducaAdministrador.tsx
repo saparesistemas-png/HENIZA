@@ -71,6 +71,13 @@ export default function EducaAdministrador() {
   const [empReason, setEmpReason] = useState<Record<string, string>>({});
   const [empMsg, setEmpMsg] = useState('');
   const [empBusy, setEmpBusy] = useState('');
+  const [radarSignals, setRadarSignals] = useState<Row[]>([]);
+  const [labItems, setLabItems] = useState<Row[]>([]);
+  const [connectionSuggestions, setConnectionSuggestions] = useState<Row[]>([]);
+  const [international, setInternational] = useState<Row[]>([]);
+  const [connReason, setConnReason] = useState<Record<string, string>>({});
+  const [connMsg, setConnMsg] = useState('');
+  const [connBusy, setConnBusy] = useState('');
   const [payouts, setPayouts] = useState<Row[]>([]);
   const [payoutTotals, setPayoutTotals] = useState<Row | null>(null);
   const [payoutMsg, setPayoutMsg] = useState('');
@@ -114,6 +121,10 @@ export default function EducaAdministrador() {
       if (Array.isArray(oppJson?.stages)) setOppStages(oppJson.stages as Row[]);
       if (Array.isArray(oppJson?.audit)) setOppAudit(oppJson.audit as Row[]);
       if (Array.isArray(oppJson?.employerDemands)) setEmployerDemands(oppJson.employerDemands as Row[]);
+      if (Array.isArray(oppJson?.radarSignals)) setRadarSignals(oppJson.radarSignals as Row[]);
+      if (Array.isArray(oppJson?.labItems)) setLabItems(oppJson.labItems as Row[]);
+      if (Array.isArray(oppJson?.connectionSuggestions)) setConnectionSuggestions(oppJson.connectionSuggestions as Row[]);
+      if (Array.isArray(oppJson?.international)) setInternational(oppJson.international as Row[]);
       const teachersJson = await teachersRes.json().catch(() => null);
       if (Array.isArray(teachersJson?.teachers)) setTeachers(teachersJson.teachers as Row[]);
       const people = async (action: string, extra: Row = {}) => {
@@ -326,6 +337,30 @@ export default function EducaAdministrador() {
       setEmpBusy('');
     }
   };
+  const decideConnection = async (c: Row, decision: string) => {
+    if (!token || connBusy) return;
+    const key = `${s(c.employerEmail)}|${s(c.employerCourseId)}|${s(c.themeCourseId)}`;
+    if (decision === 'approved' && !window.confirm(`Aprovar a conexão manual de ${s(c.organizationName)} com o tema ${s(c.themeCourseId)}? Nenhum contato será enviado sozinho e nenhuma vaga será publicada.`)) return;
+    setConnBusy(key);
+    setConnMsg('Registrando decisão de conexão…');
+    try {
+      const res = await fetch('/api/course-intros?action=connection-decision', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({
+          employerEmail: s(c.employerEmail), employerCourseId: s(c.employerCourseId),
+          themeCourseId: s(c.themeCourseId), decision, reason: connReason[key] || '',
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      setConnMsg(json?.message || json?.error || 'Não consegui registrar agora. Nada mudou.');
+      if (json?.ok) await load(token);
+    } catch {
+      setConnMsg('Servidor indisponível agora. Nada mudou.');
+    } finally {
+      setConnBusy('');
+    }
+  };
   const isAdmin = data?.student?.platformAdmin === true;
   const visits = (panel?.visits || {}) as Row;
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
@@ -356,6 +391,9 @@ export default function EducaAdministrador() {
     ['Pagamentos Pix de revisor', pendPix, '#pix-revisor', 'Devidos de 20% a pagar'],
     ['Banco de Oportunidades', opportunities.filter((o)=>s(o.stage)==='signal').length, '#oportunidades', 'Sinais do banco de desejo esperando triagem'],
     ['Demandas de empresas', employerDemands.filter((d)=>['pending','needs_info'].includes(s(d.moderationStatus))).length, '#empresas', 'Empresas esperando verificação antes de qualquer conexão'],
+    ['Radar · sinais', radarSignals.filter((r)=>s(r.stage)==='signal').length, '#radar-lab-conexoes', 'Sinais de mercado esperando investigação'],
+    ['Lab · pilotos', labItems.length, '#radar-lab-conexoes', 'Temas em experimento, validação ou formação aprovada'],
+    ['Conexões sugeridas', connectionSuggestions.length, '#radar-lab-conexoes', 'Demanda verificada cruzada com tema do banco — você decide'],
   ] as const;
 
   return (
@@ -652,6 +690,100 @@ export default function EducaAdministrador() {
                   </div>
                 </>
               )}
+            </section>
+
+            <section className={cardCls}>
+              <h2 id="radar-lab-conexoes" className="scroll-mt-4 text-base font-black">Radar, Lab, Conexões e internacional</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Mesmo Banco Integrado de Oportunidades: sinal do Radar entra para investigação,
+                Lab é o tema em experimento/validação da triagem e Conexões só sugere cruzamento
+                de demanda de empresa <strong className="text-slate-200">verificada</strong> com tema do banco de desejo.
+                Você decide Aprovar, Ajustar ou Recusar — nenhum contato é enviado sozinho,
+                nenhuma vaga é publicada e não há promessa de emprego.
+              </p>
+              {international.length > 0 && (
+                <p className="mt-3 break-words text-xs font-bold text-slate-300">
+                  Por país · idioma: {international.map((i) => `${s(i.label)} (${s(i.count)})`).join(' · ')}
+                </p>
+              )}
+              {connMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{connMsg}</p>}
+
+              <p className="mt-5 text-sm font-black">Conexões sugeridas (demanda verificada × tema)</p>
+              {connectionSuggestions.length === 0 && (
+                <p className="mt-1 text-sm text-slate-400">
+                  Nenhuma sugestão ainda: ela nasce quando uma empresa verificada procura competência
+                  que também aparece num tema do banco de desejo. Endereço público: educa.heniza.com/oportunidades
+                </p>
+              )}
+              <div className="mt-2 space-y-3">
+                {connectionSuggestions.map((c) => {
+                  const key = `${s(c.employerEmail)}|${s(c.employerCourseId)}|${s(c.themeCourseId)}`;
+                  return (
+                    <div key={key} className="rounded-2xl border border-white/10 bg-black/20 p-4 text-sm">
+                      <span className="font-black">{s(c.organizationName)}</span>
+                      <span className="block break-words text-xs leading-relaxed text-slate-400">
+                        {s(c.demandKindLabel)}{c.region ? ` · ${s(c.region)}` : ''} × tema <strong className="text-slate-200">{s(c.themeCourseId)}</strong>
+                        {' '}· {s(c.people)} pessoa(s) no banco · etapa {s(c.stageLabel)}
+                        <br />Competências em comum: {s(c.overlapTags)}
+                        {c.connectionStatus ? ` · decisão registrada: ${s(c.connectionStatus)}` : ''}
+                        {c.connectionReason ? ` — ${s(c.connectionReason)}` : ''}
+                      </span>
+                      <div className="mt-3">
+                        <label htmlFor={`conn-reason-${key}`} className={labelCls}>Motivo (obrigatório para ajustar ou recusar)</label>
+                        <input id={`conn-reason-${key}`} value={connReason[key] || ''}
+                          onChange={(e) => setConnReason((prev) => ({ ...prev, [key]: e.target.value }))}
+                          className={`${inputCls} mt-1.5`} placeholder="Ex.: falar primeiro com a empresa sobre turma fechada" />
+                      </div>
+                      <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+                        <button type="button" disabled={connBusy === key} onClick={() => void decideConnection(c, 'approved')}
+                          className="min-h-[52px] rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black text-black disabled:opacity-60">
+                          {connBusy === key ? 'Registrando…' : 'Aprovar conexão manual'}
+                        </button>
+                        <button type="button" disabled={connBusy === key} onClick={() => void decideConnection(c, 'adjust')}
+                          className="min-h-[52px] rounded-2xl border border-[#FACC15]/60 px-4 py-3 text-sm font-black text-[#FACC15] disabled:opacity-60">
+                          Ajustar antes
+                        </button>
+                        <button type="button" disabled={connBusy === key} onClick={() => void decideConnection(c, 'rejected')}
+                          className="min-h-[52px] rounded-2xl border border-red-400/60 px-4 py-3 text-sm font-black text-red-200 disabled:opacity-60">
+                          Recusar conexão
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <p className="mt-5 text-sm font-black">Lab · pilotos em andamento</p>
+              {labItems.length === 0 && <p className="mt-1 text-sm text-slate-400">Nenhum piloto ainda: mova um tema da triagem para Experimento / piloto quando houver hipótese e revisor real.</p>}
+              <div className="mt-2 space-y-1.5">
+                {labItems.map((o) => (
+                  <div key={s(o.courseId)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{s(o.courseId)}</span>
+                    <span className="block break-words text-xs text-slate-400">
+                      {s(o.stageLabel)} · {s(o.people)} pessoa(s) · confiança {s(o.confidence)}
+                      {o.evidence ? ` · evidência: ${s(o.evidence)}` : ''}
+                    </span>
+                  </div>
+                ))}
+              </div>
+
+              <p className="mt-5 text-sm font-black">Radar · sinais recebidos</p>
+              {radarSignals.length === 0 && <p className="mt-1 text-sm text-slate-400">Nenhum sinal ainda. Divulgue educa.heniza.com/oportunidades para receber o primeiro.</p>}
+              <div className="mt-2 space-y-1.5">
+                {radarSignals.slice(0, 50).map((r, i) => (
+                  <div key={`${s(r.email)}-${s(r.courseId)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                    <span className="font-bold">{s(r.title)}</span>
+                    <span className="block break-words text-xs leading-relaxed text-slate-400">
+                      {s(r.recordTypeLabel)} · {s(r.country)}{r.region ? ` · ${s(r.region)}` : ''} · {s(r.language)}
+                      {' '}· etapa {s(r.stageLabel)} · competências: {s(r.competencyTags)}
+                      <br />{s(r.description)}
+                      {r.evidence ? <><br />Evidência: {s(r.evidence)}</> : null}
+                      {r.evidenceUrl ? <><br />Fonte: {s(r.evidenceUrl)}</> : null}
+                      <br />Contato (só você vê): {s(r.name)} · {s(r.email)}
+                    </span>
+                  </div>
+                ))}
+              </div>
             </section>
 
             <section className={cardCls}>
