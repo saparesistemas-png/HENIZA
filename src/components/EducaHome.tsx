@@ -203,12 +203,11 @@ export default function EducaHome({ onEnter: _onEnter }: { onEnter: () => void }
           {' · '}
           <a href="https://www.heniza.com/termos.html" className="underline">Termos</a>
           {' · '}
+          <a href="https://www.instagram.com/heniza_tech/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_tech</a>
           {' · '}
-          <a href="https://www.instagram.com/heniza_holding/" target="_blank" rel="noopener noreferrer" className="underline">Instagram @heniza_holding</a>
+          <a href="https://facebook.com/61590017566791" target="_blank" rel="noopener noreferrer" className="underline">Facebook Heniza</a>
           {' · '}
-          <a href="https://facebook.com/61594076441522" target="_blank" rel="noopener noreferrer" className="underline">Facebook Heniza Holding</a>
-          {' · '}
-          <a href="https://www.tiktok.com/@user4720623505784" target="_blank" rel="noopener noreferrer" className="underline">TikTok HENIZA</a>
+          <a href="https://www.tiktok.com/@heniza_cult" target="_blank" rel="noopener noreferrer" className="underline">TikTok @heniza_cult</a>
         </p>
       </main>
     </div>
