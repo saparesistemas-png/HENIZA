@@ -325,7 +325,11 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     'joalheria-ourives','relojoaria','chaveiro','vidraceiro','serralheiro','tecnico-celular',
     'eletroeletronicos','culinaria-empresarial','cuidador-animais','cuidador-criancas','cuidador-idosos',
     'funilaria-pintura-autos-caminhoes','pedreiro','marceneiro','churrasqueiro','eletricista','encanador',
-    'ar-condicionado','energia-solar','estetica-automotiva','barbeiro'].includes(courseId);
+    'ar-condicionado','energia-solar','estetica-automotiva','barbeiro',
+    // Redes sociais para negócios por nicho e videogames por jogo: só desejo, sem venda.
+    'instagram-para-oficina','instagram-para-clinica-beleza','instagram-para-loja-comercio',
+    'tiktok-para-negocios-locais','tiktok-para-oficina-estetica-automotiva','facebook-para-negocios-locais',
+    'videogame-minecraft','videogame-efootball','videogame-gran-turismo'].includes(courseId);
   if (!intro && !isFiscalWaitlist && !(isWish && (product || extraWish))) {
     return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
   }

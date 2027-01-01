@@ -191,7 +191,7 @@ export default function EducaCursos() {
           <button type="button" onClick={() => { setSegmentFilter('novos-oficios');
               setTimeout(() => document.getElementById('segmento-novos-oficios')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
             className="mx-auto mt-4 flex min-h-[56px] w-full max-w-xl items-center justify-center rounded-3xl border border-[#FACC15]/70 bg-[#FACC15]/10 px-5 py-3 text-center text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/20">
-            ✨ Novos ofícios chegando: joalheria, relojoaria, chaveiro e mais — vote no banco de desejo
+            ✨ Chegando: novos ofícios, redes sociais para negócios e videogames — vote no banco de desejo
           </button>
         </section>
 
@@ -226,7 +226,7 @@ export default function EducaCursos() {
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">{seg.audience}</p>
               {seg.info && seg.wishItems && (
                 <div className="mt-4 rounded-3xl border border-[#FACC15]/60 bg-gradient-to-br from-[#FACC15]/15 via-tech-cartao/80 to-transparent p-5">
-                  <p className="text-base font-black text-white">✨ Qual profissão você quer aprender?</p>
+                  <p className="text-base font-black text-white">✨ {seg.slug === 'videogames' ? 'Qual jogo você quer dominar?' : seg.slug === 'redes-sociais-negocios' ? 'Qual rede combina com o seu negócio?' : 'Qual profissão você quer aprender?'}</p>
                   <p className="mt-1 text-sm font-bold text-slate-300">{seg.info}</p>
                   <div className="mt-4 grid gap-3 sm:grid-cols-2">
                     {seg.wishItems.map((w) => (

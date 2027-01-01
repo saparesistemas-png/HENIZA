@@ -136,6 +136,37 @@ export const EDUCA_SEGMENTS: EducaSegment[] = [
       { id: 'barbeiro', title: 'Barbeiro', hook: 'Corte, barba e degradê com técnica — e a barbearia própria saindo do papel.' },
     ],
   },
+  {
+    slug: 'redes-sociais-negocios',
+    label: 'Redes sociais · para negócios',
+    audience: 'Instagram, TikTok e Facebook separados por nicho — nada de curso genérico: cada negócio aprende a postar, anunciar e vender do seu jeito.',
+    color: '#F472B6',
+    badge: 'banco de desejo',
+    productIds: [],
+    info: 'Ainda não estão à venda: entre no banco de desejo do seu nicho e ajude a decidir qual abre primeiro. Perfil que vende, conteúdo, vídeo, anúncio local, WhatsApp, Google e medir vendas.',
+    wishItems: [
+      { id: 'instagram-para-oficina', title: 'Instagram para oficina', hook: 'Perfil que vende, vídeo da dor do cliente, antes e depois, anúncio local e WhatsApp lotado de orçamento.' },
+      { id: 'instagram-para-clinica-beleza', title: 'Instagram para clínica, beleza e estética', hook: 'Agenda cheia sem prometer resultado: conteúdo de confiança, bastidores, prova social e agendamento pelo WhatsApp.' },
+      { id: 'instagram-para-loja-comercio', title: 'Instagram para loja e comércio', hook: 'Vitrine no celular: foto que vende, stories de oferta, catálogo, anúncio local e venda no WhatsApp.' },
+      { id: 'tiktok-para-negocios-locais', title: 'TikTok para negócios locais', hook: 'Vídeo curto que o bairro inteiro vê: gancho nos 3 primeiros segundos, bastidor real e cliente chamando no WhatsApp.' },
+      { id: 'tiktok-para-oficina-estetica-automotiva', title: 'TikTok para oficina e estética automotiva', hook: 'Diagnóstico, polimento e antes/depois em vídeo: transformar serviço em conteúdo que traz carro pra dentro.' },
+      { id: 'facebook-para-negocios-locais', title: 'Facebook para negócios locais', hook: 'Página, grupos do bairro e anúncio local bem mirado: alcançar quem mora perto e compra de verdade.' },
+    ],
+  },
+  {
+    slug: 'videogames',
+    label: 'Videogames · por jogo',
+    audience: 'Cada jogo tem seu curso próprio, separado: aprender a jogar melhor, do básico ao avançado, sem misturar um jogo com outro.',
+    color: '#A78BFA',
+    badge: 'banco de desejo',
+    productIds: [],
+    info: 'Ainda não estão à venda: entre no banco de desejo do seu jogo e ajude a decidir qual abre primeiro. Curso livre da HENIZA EDUCA, sem vínculo com os fabricantes dos jogos.',
+    wishItems: [
+      { id: 'videogame-minecraft', title: 'Minecraft', hook: 'Sobreviver, construir e automatizar: do primeiro abrigo às construções grandes, redstone e servidor com amigos.' },
+      { id: 'videogame-efootball', title: 'eFootball', hook: 'Montar o time, dominar a tática e parar de perder online: formação, marcação, ataque e leitura de jogo.' },
+      { id: 'videogame-gran-turismo', title: 'Gran Turismo', hook: 'Pilotar rápido sem sair da pista: freada, traçado, ajuste do carro e corrida limpa do começo ao pódio.' },
+    ],
+  },
 ];
 
 /** Combo que atravessa segmentos fica por último, fora das vitrines. */
