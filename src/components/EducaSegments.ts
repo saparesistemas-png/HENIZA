@@ -14,6 +14,8 @@ export type EducaSegment = {
   productIds: string[];
   /** Segmento só informativo: em revisão, ainda sem venda. */
   info?: string;
+  /** Ofícios futuros só no banco de desejo: sem venda, sem preço. */
+  wishItems?: { id: string; title: string; hook: string }[];
 };
 
 export const EDUCA_SEGMENTS: EducaSegment[] = [
@@ -101,6 +103,23 @@ export const EDUCA_SEGMENTS: EducaSegment[] = [
     badge: 'em revisão',
     productIds: [],
     info: 'Em revisão de economista/gestor de finanças — ainda não está à venda.',
+  },
+  {
+    slug: 'novos-oficios',
+    label: 'Novos ofícios · chegando',
+    audience: 'Profissões que quase ninguém ensina online — e que pagam bem para quem sabe fazer. Ainda não estão à venda: entre no banco de desejo e ajude a decidir qual abre primeiro.',
+    color: '#FACC15',
+    badge: 'banco de desejo',
+    productIds: [],
+    info: 'Você vota com o desejo: o ofício mais pedido entra na frente da fila de produção, com revisor real da área antes de qualquer venda.',
+    wishItems: [
+      { id: 'joalheria-ourives', title: 'Joalheria · Ourives', hook: 'Criar e consertar joias em prata e ouro, do desenho ao acabamento — e montar seu ateliê.' },
+      { id: 'relojoaria', title: 'Relojoaria', hook: 'Reparar relógios que ninguém mais conserta: mecânica fina, troca de peças e revisão completa.' },
+      { id: 'chaveiro', title: 'Chaveiro', hook: 'Cópias, fechaduras, abertura sem dano e chave codificada — serviço que a cidade pede todo dia.' },
+      { id: 'vidraceiro', title: 'Vidraceiro', hook: 'Box, espelho, janela e fachada: medir, cortar, temperar e instalar com segurança.' },
+      { id: 'serralheiro', title: 'Serralheiro', hook: 'Portão, grade e estrutura em metal: corte, solda, acabamento e orçamento que fecha.' },
+      { id: 'tecnico-celular', title: 'Técnico de celular', hook: 'Troca de tela, bateria, placa e diagnóstico — a bancada que nunca fica sem cliente.' },
+    ],
   },
 ];
 

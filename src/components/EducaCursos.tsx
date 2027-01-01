@@ -188,6 +188,11 @@ export default function EducaCursos() {
           <a href="/introducoes" className="mt-4 inline-flex min-h-[44px] items-center gap-2 text-sm font-black text-[#FACC15] hover:underline">
             <BookOpen className="h-4 w-4" /> Comece pelas introduções gratuitas, sem login
           </a>
+          <button type="button" onClick={() => { setSegmentFilter('novos-oficios');
+              setTimeout(() => document.getElementById('segmento-novos-oficios')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
+            className="mx-auto mt-4 flex min-h-[56px] w-full max-w-xl items-center justify-center rounded-3xl border border-[#FACC15]/70 bg-[#FACC15]/10 px-5 py-3 text-center text-sm font-black text-[#FACC15] hover:bg-[#FACC15]/20">
+            ✨ Novos ofícios chegando: joalheria, relojoaria, chaveiro e mais — vote no banco de desejo
+          </button>
         </section>
 
         <nav aria-label="Filtrar por segmento" className="mt-8 flex flex-wrap justify-center gap-2">
@@ -219,7 +224,28 @@ export default function EducaCursos() {
                   style={{ color: seg.color, background: `${seg.color}1a` }}>{seg.badge}</span>
               </div>
               <p className="mt-1 max-w-2xl text-sm leading-relaxed text-slate-400">{seg.audience}</p>
-              {seg.info && (
+              {seg.info && seg.wishItems && (
+                <div className="mt-4 rounded-3xl border border-[#FACC15]/60 bg-gradient-to-br from-[#FACC15]/15 via-tech-cartao/80 to-transparent p-5">
+                  <p className="text-base font-black text-white">✨ Qual profissão você quer aprender?</p>
+                  <p className="mt-1 text-sm font-bold text-slate-300">{seg.info}</p>
+                  <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                    {seg.wishItems.map((w) => (
+                      <article key={w.id} className="rounded-2xl border border-[#FACC15]/40 bg-black/30 p-4">
+                        <h3 className="text-base font-black text-white">{w.title}</h3>
+                        <p className="mt-1 text-sm leading-relaxed text-slate-300">{w.hook}</p>
+                        <p className="mt-2 text-[11px] font-black uppercase tracking-widest text-[#FACC15]">Em breve · sem venda ainda</p>
+                        <button type="button" onClick={() => {
+                            setWish({ id: w.id, title: w.title, trail: seg.label, courseIds: [w.id],
+                              priceCents: 0, fullPriceCents: 0, sellable: false }); setWishMsg('');
+                            setTimeout(() => document.getElementById('banco-desejo')?.scrollIntoView({ behavior: 'smooth' }), 50); }}
+                          className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#FACC15] px-4 py-3 text-sm font-black uppercase tracking-wider text-black hover:opacity-90">
+                          ♡ Quero esse — avisa-me
+                        </button>
+                      </article>))}
+                  </div>
+                </div>
+              )}
+              {seg.info && !seg.wishItems && (
                 <div className="mt-4 rounded-3xl border border-white/10 bg-tech-cartao/80 p-5">
                   <p className="text-sm font-bold text-slate-300">{seg.info}</p>
                   <div className="mt-3 flex flex-wrap gap-2">
