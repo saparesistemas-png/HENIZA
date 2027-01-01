@@ -322,7 +322,10 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   const product = EDUCA_PRODUCTS.find((p) => p.id === courseId || p.courseIds.includes(courseId));
   const extraWish = ['gestao-financeira-pessoal-familiar','gestao-financeira-empresarial','infantil-4-6',
     // Novos ofícios: só banco de desejo, sem venda (pedido do Tael, 2027-01-01).
-    'joalheria-ourives','relojoaria','chaveiro','vidraceiro','serralheiro','tecnico-celular'].includes(courseId);
+    'joalheria-ourives','relojoaria','chaveiro','vidraceiro','serralheiro','tecnico-celular',
+    'eletroeletronicos','culinaria-empresarial','cuidador-animais','cuidador-criancas','cuidador-idosos',
+    'funilaria-pintura-autos-caminhoes','pedreiro','marceneiro','churrasqueiro','eletricista','encanador',
+    'ar-condicionado','energia-solar','estetica-automotiva','barbeiro'].includes(courseId);
   if (!intro && !isFiscalWaitlist && !(isWish && (product || extraWish))) {
     return res.status(404).json({ ok: false, error: 'Curso não encontrado.' });
   }
