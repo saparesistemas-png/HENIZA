@@ -42,13 +42,20 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
   return (
     <div className="mx-auto max-w-4xl animate-fadeIn px-1 pb-8 pt-2 sm:pt-6">
       {/* A plataforma se apresenta */}
-      <section className="relative text-center">
-        <div className="pointer-events-none absolute left-1/2 top-1/2 -z-10 h-72 w-72 -translate-x-1/2 -translate-y-1/2 rounded-full bg-tech-destaque/10 blur-3xl sm:h-96 sm:w-96" />
+      <section
+        className="relative overflow-hidden rounded-[2rem] border border-slate-500/30 px-4 py-8 text-center sm:px-8 sm:py-10"
+        style={{
+          background:
+            'linear-gradient(rgba(148,163,184,0.07) 1px, transparent 1px), linear-gradient(90deg, rgba(148,163,184,0.07) 1px, transparent 1px), radial-gradient(ellipse at 50% 0%, rgba(0,255,102,0.14), transparent 55%), linear-gradient(165deg, #111827, #0B1220 58%, #060907)',
+          backgroundSize: '34px 34px, 34px 34px, 100% 100%, 100% 100%',
+        }}
+      >
+        <div aria-hidden="true" className="pointer-events-none absolute inset-x-8 top-0 h-px bg-gradient-to-r from-transparent via-slate-300/70 to-transparent" />
         <p className="text-[11px] font-black uppercase tracking-[0.3em] text-tech-destaque">
           HENIZA Holding · plataforma filha
         </p>
         <h1 className="mt-3 text-5xl font-black tracking-tight text-white sm:text-6xl">
-          HENIZA <span className="text-tech-destaque drop-shadow-[0_0_30px_rgba(0,255,102,0.55)]">TECH</span>
+          HENIZA <span className="text-tech-destaque drop-shadow-[0_0_14px_rgba(0,255,102,0.35)]">TECH</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm leading-relaxed text-slate-300 sm:text-base">
           A HENIZA TECH é a plataforma de tecnologia da HENIZA: ela constrói
@@ -97,7 +104,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
           onClick={() => setEcossistemaAberto((v) => !v)}
           aria-expanded={ecossistemaAberto}
           aria-controls="ecossistema-trindia"
-          className="inline-flex min-h-[72px] w-full max-w-xl items-center justify-center gap-2 rounded-2xl border-2 border-tech-destaque/60 bg-tech-destaque/15 px-7 py-3 text-xl font-black text-white shadow-[0_0_25px_rgba(0,255,102,0.18)] transition hover:bg-tech-destaque/25"
+          className="inline-flex min-h-[72px] w-full max-w-xl items-center justify-center gap-2 rounded-2xl border-2 border-tech-destaque/60 bg-tech-destaque/15 px-7 py-3 text-xl font-black text-white shadow-[0_0_16px_rgba(0,255,102,0.12)] transition hover:bg-tech-destaque/25"
         >
           <Network className="h-7 w-7 text-tech-destaque" />
           Ecossistema <span className="text-tech-destaque">TrindIA</span>
@@ -185,8 +192,8 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
         </div>
 
         {/* OficIA — produto em operação, em destaque */}
-        <article className="mt-6 overflow-hidden rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B]">
-          <div className="h-1 bg-tech-destaque shadow-[0_0_10px_#00FF66]" />
+        <article className="mt-6 overflow-hidden rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-[#111827] to-[#0B1220]">
+          <div className="h-1 bg-gradient-to-r from-[#00FF66] via-slate-300 to-[#00FF66]" />
           <div className="grid gap-0 sm:grid-cols-2">
             <div className="p-5 sm:p-6">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
@@ -271,7 +278,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
                     </span>
                   </span>
                   <span className="absolute inset-0 flex items-center justify-center">
-                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-tech-destaque text-tech-fundo shadow-[0_0_30px_rgba(0,255,102,0.45)] transition group-hover:scale-105">
+                    <span className="flex h-16 w-16 items-center justify-center rounded-full bg-tech-destaque text-tech-fundo shadow-[0_0_18px_rgba(0,255,102,0.28)] transition group-hover:scale-105">
                       {videoState === 'loading' ? (
                         <Loader2 className="h-7 w-7 animate-spin" aria-hidden="true" />
                       ) : (
@@ -419,7 +426,7 @@ export default function TechHome({ isLoggedIn = false, onEnterProduct, onNavigat
           </p>
         </div>
 
-        <article className="mt-6 rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-tech-cartao to-[#08100B] p-5 sm:p-6">
+        <article className="mt-6 rounded-3xl border-2 border-tech-destaque/40 bg-gradient-to-b from-[#111827] to-[#0B1220] p-5 sm:p-6">
           <span className="inline-flex items-center gap-1.5 rounded-full border border-tech-destaque/30 bg-tech-destaque/15 px-2 py-0.5 text-[10px] font-black uppercase tracking-widest text-tech-destaque">
             Ecossistema completo
           </span>
