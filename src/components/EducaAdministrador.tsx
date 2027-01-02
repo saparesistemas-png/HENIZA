@@ -361,6 +361,48 @@ export default function EducaAdministrador() {
       setConnBusy('');
     }
   };
+  const [wishBusy, setWishBusy] = useState('');
+  const [wishMsg, setWishMsg] = useState('');
+  const launchWishTheme = async (t: Row) => {
+    if (!token || wishBusy) return;
+    const title = s(t.title);
+    if (!window.confirm(
+      `Marcar “${title}” como disponível e avisar os ${s(t.votes)} votante(s) por e-mail agora?\n\n`
+      + 'Cada pessoa recebe um único e-mail, só quem votou com consentimento. Quem já foi avisado não recebe de novo.',
+    )) return;
+    setWishBusy(s(t.courseId));
+    setWishMsg('Marcando disponível e avisando votantes por e-mail…');
+    try {
+      const res = await fetch('/api/course-intros?action=wish-launch-notify', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ courseId: s(t.courseId), title }),
+      });
+      const json = await res.json().catch(() => null);
+      setWishMsg(json?.message || json?.error || 'Não consegui avisar agora. Nada foi marcado neste toque.');
+      if (json?.ok) await load(token);
+    } catch {
+      setWishMsg('Servidor indisponível agora. Nada foi enviado neste toque.');
+    } finally {
+      setWishBusy('');
+    }
+  };
+  const registerWhatsappOpened = (w: Row) => {
+    if (!token) return;
+    void fetch('/api/course-intros?action=wish-whatsapp-sent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ courseId: s(w.courseId), email: s(w.email) }),
+      keepalive: true,
+    }).then(() => load(token)).catch(() => undefined);
+  };
+  const whatsappLink = (w: Row) => {
+    const digits = s(w.whatsapp).replace(/\D/g, '');
+    const number = digits.startsWith('55') ? digits : `55${digits}`;
+    const first = s(w.name).trim().split(/\s+/)[0] || '';
+    const text = `Olá${first ? `, ${first}` : ''}! Aqui é a HENIZA EDUCA. Você votou no banco de desejo para “${s(w.courseTitle)}” e ele ficou disponível. Veja em https://educa.heniza.com/cursos`;
+    return `https://wa.me/${number}?text=${encodeURIComponent(text)}`;
+  };
   const isAdmin = data?.student?.platformAdmin === true;
   const visits = (panel?.visits || {}) as Row;
   const byCourse = Array.isArray(panel?.byCourse) ? (panel.byCourse as Row[]) : [];
@@ -386,6 +428,7 @@ export default function EducaAdministrador() {
   const wishVotes = (panel?.wishVotes || {}) as Row;
   const wishByTheme = Array.isArray(wishVotes.byTheme) ? (wishVotes.byTheme as Row[]) : [];
   const wishRecent = Array.isArray(wishVotes.recent) ? (wishVotes.recent as Row[]) : [];
+  const wishVoters = Array.isArray(wishVotes.voters) ? (wishVotes.voters as Row[]) : wishRecent;
   const wishMaxVotes = Math.max(1, ...wishByTheme.map((t) => Number(t.votes || 0)));
   const pendPareceres = reviews.filter((r)=>s(r.status)==='aprovado' && !r.published).length;
   const pendPix = payouts.filter((x)=>s(x.status)==='devido').length;
@@ -545,6 +588,7 @@ export default function EducaAdministrador() {
                   </div>
                 ))}
               </div>
+              {wishMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#00FF66]/50 bg-[#00FF66]/10 px-4 py-3 text-sm font-bold text-white">{wishMsg}</p>}
               <p className="mt-5 text-sm font-black">Ranking por tema</p>
               {wishByTheme.length === 0 ? (
                 <p className="mt-2 text-sm text-slate-400">
@@ -566,6 +610,50 @@ export default function EducaAdministrador() {
                         <div className="h-full rounded-full bg-[#FACC15]"
                           style={{ width: `${Math.max(4, Math.round((Number(t.votes || 0) / wishMaxVotes) * 100))}%` }} />
                       </div>
+                      {t.launched ? (
+                        <p className="mt-2 text-xs font-bold text-[#00FF66]">
+                          Disponível{t.launchedAt ? ` desde ${new Date(s(t.launchedAt)).toLocaleDateString('pt-BR')}` : ''}
+                          {` · e-mail avisado: ${s(t.emailNotified)}/${s(t.votes)}`}
+                          {Number(t.emailFailed || 0) > 0 ? ` · falhou: ${s(t.emailFailed)}` : ''}
+                          {` · WhatsApp manual aberto: ${s(t.whatsappOpened)}`}
+                        </p>
+                      ) : (
+                        <p className="mt-2 text-xs text-slate-400">Ainda não marcado como disponível. Ninguém foi avisado deste tema.</p>
+                      )}
+                      <button type="button" disabled={wishBusy === s(t.courseId)}
+                        onClick={() => void launchWishTheme(t)}
+                        className="mt-3 inline-flex min-h-[52px] w-full items-center justify-center rounded-2xl bg-[#00FF66] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black transition hover:opacity-90 disabled:opacity-60">
+                        {wishBusy === s(t.courseId)
+                          ? 'Avisando votantes…'
+                          : t.launched
+                            ? 'Avisar por e-mail quem ainda não foi avisado'
+                            : 'Marcar disponível e avisar votantes por e-mail'}
+                      </button>
+                      <details className="mt-3">
+                        <summary className="inline-flex min-h-[44px] cursor-pointer items-center text-sm font-black text-slate-200">
+                          Votantes deste tema e WhatsApp manual
+                        </summary>
+                        <div className="mt-2 space-y-1.5">
+                          {wishVoters.filter((w) => s(w.courseId) === s(t.courseId)).map((w, i) => (
+                            <div key={`${s(w.email)}-${i}`} className="rounded-xl border border-white/10 bg-black/30 px-3 py-2.5 text-sm">
+                              <span className="font-bold">{s(w.name) || s(w.email)}</span>
+                              <span className="block text-xs text-slate-400">
+                                {w.createdAt ? new Date(s(w.createdAt)).toLocaleString('pt-BR') : ''}
+                                {w.email ? ` · ${s(w.email)}` : ''}{w.whatsapp ? ` · WhatsApp ${s(w.whatsapp)}` : ''}
+                                {w.emailNotified ? ' · e-mail avisado ✓' : ''}
+                                {w.whatsappOpened ? ' · WhatsApp já aberto ✓' : ''}
+                              </span>
+                              {t.launched && s(w.whatsapp).replace(/\D/g, '').length >= 10 && (
+                                <a href={whatsappLink(w)} target="_blank" rel="noreferrer"
+                                  onClick={() => registerWhatsappOpened(w)}
+                                  className="mt-2 inline-flex min-h-[44px] items-center justify-center rounded-xl border border-[#00FF66]/60 px-4 py-2 text-xs font-black uppercase tracking-wider text-[#00FF66] hover:bg-[#00FF66]/10">
+                                  Avisar no WhatsApp (manual)
+                                </a>
+                              )}
+                            </div>
+                          ))}
+                        </div>
+                      </details>
                     </div>
                   ))}
                 </div>

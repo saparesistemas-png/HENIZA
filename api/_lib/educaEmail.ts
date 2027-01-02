@@ -87,3 +87,19 @@ export function radarConfirmationEmail(
       `Dúvidas: contato@heniza.com\n\nHENIZA EDUCA`,
   };
 }
+
+/** Aviso único quando o tema votado fica disponível. Sem spam. */
+export function wishAvailableEmail(name: string, themeTitle: string): { subject: string; text: string } {
+  const first = name.trim().split(/\s+/)[0] || 'Olá';
+  return {
+    subject: `HENIZA EDUCA — o tema que você votou ficou disponível: ${themeTitle}`,
+    text:
+      `Olá, ${first}!\n\n` +
+      `Você votou no banco de desejo da HENIZA EDUCA para o tema:\n“${themeTitle}”\n\n` +
+      `Ele ficou disponível. Veja as condições, o conteúdo e como entrar em ` +
+      `https://educa.heniza.com/cursos\n\n` +
+      `Este é um aviso único, enviado porque você autorizou a HENIZA a avisar sobre este tema. ` +
+      `Não é cobrança e nada foi comprado no seu nome.\n\n` +
+      `Dúvidas: contato@heniza.com\n\nHENIZA EDUCA`,
+  };
+}
