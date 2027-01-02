@@ -4,6 +4,7 @@ import { isCourseRebuilding, REBUILDING_NOTE } from './courseStatus.js';
 import { isPostgresEnabled, query } from './pg.js';
 import { EDUCA_PRODUCTS } from './educaPrices.js';
 import { competencyTagsFor, ensureOpportunitySchema } from './opportunityBank.js';
+import { sendEducaEmail, wishAvailableEmail, wishConfirmationEmail } from './educaEmail.js';
 
 /**
  * Introduções gratuitas públicas da HENIZA EDUCA.
@@ -15,6 +16,57 @@ import { competencyTagsFor, ensureOpportunitySchema } from './opportunityBank.js
  * espera só guarda e-mail com consentimento explícito para avisar
  * sobre abertura comercial e próximas aulas gratuitas.
  */
+
+/** Títulos dos 47 temas do banco de desejo (mesmos do catálogo). */
+const WISH_TITLES: Record<string, string> = {
+  'joalheria-ourives': 'Joalheria · Ourives',
+  'relojoaria': 'Relojoaria',
+  'chaveiro': 'Chaveiro',
+  'vidraceiro': 'Vidraceiro',
+  'serralheiro': 'Serralheiro',
+  'tecnico-celular': 'Técnico de celular',
+  'eletroeletronicos': 'Eletroeletrônicos',
+  'culinaria-empresarial': 'Culinária empresarial',
+  'cuidador-animais': 'Cuidador de animais',
+  'cuidador-criancas': 'Cuidador de crianças',
+  'cuidador-idosos': 'Cuidador de idosos',
+  'funilaria-pintura-autos-caminhoes': 'Funilaria e pintura · autos e caminhões',
+  'pedreiro': 'Pedreiro',
+  'marceneiro': 'Marceneiro',
+  'churrasqueiro': 'Churrasqueiro',
+  'eletricista': 'Eletricista',
+  'encanador': 'Encanador',
+  'ar-condicionado': 'Ar-condicionado',
+  'energia-solar': 'Energia solar',
+  'estetica-automotiva': 'Estética automotiva',
+  'barbeiro': 'Barbeiro',
+  'instagram-para-oficina': 'Instagram para oficina',
+  'instagram-para-clinica-beleza': 'Instagram para clínica, beleza e estética',
+  'instagram-para-loja-comercio': 'Instagram para loja e comércio',
+  'tiktok-para-negocios-locais': 'TikTok para negócios locais',
+  'tiktok-para-oficina-estetica-automotiva': 'TikTok para oficina e estética automotiva',
+  'facebook-para-negocios-locais': 'Facebook para negócios locais',
+  'videogame-minecraft': 'Minecraft',
+  'videogame-efootball': 'eFootball',
+  'videogame-gran-turismo': 'Gran Turismo',
+  'youtube-para-negocios': 'YouTube para negócios',
+  'edicao-de-video-celular': 'Edição de vídeo no celular',
+  'excel-para-trabalho-e-negocios': 'Excel para trabalho e negócios',
+  'ingles-para-trabalho-e-viagem': 'Inglês para trabalho e viagem',
+  'vendas-e-atendimento-no-whatsapp': 'Vendas e atendimento no WhatsApp',
+  'fotografia-com-celular-para-negocios': 'Fotografia com celular para negócios',
+  'drone-pilotagem-e-filmagem': 'Drone · pilotagem e filmagem',
+  'ia-para-oficios': 'IA para ofícios',
+  'robotica-aplicada': 'Robótica aplicada',
+  'impressao-3d': 'Impressão 3D',
+  'manutencao-veiculos-eletricos': 'Manutenção de veículos elétricos',
+  'cuidador-digital': 'Cuidador digital',
+  'agro-urbano': 'Agro urbano',
+  'casa-inteligente': 'Casa inteligente',
+  'baterias-e-armazenamento-de-energia': 'Baterias e armazenamento de energia',
+  'reciclagem-eletronica': 'Reciclagem eletrônica',
+  'acessibilidade-digital': 'Acessibilidade digital',
+};
 
 export type FreeIntroTrail = 'Tech' | 'Cult' | 'Art' | 'SANTÉ';
 
@@ -228,6 +280,21 @@ async function ensureWaitlistSchema(): Promise<boolean> {
       ON heniza_educa_waitlist (course_id, created_at DESC);
     ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS name TEXT NOT NULL DEFAULT '';
     ALTER TABLE heniza_educa_waitlist ADD COLUMN IF NOT EXISTS whatsapp TEXT NOT NULL DEFAULT '';
+    CREATE TABLE IF NOT EXISTS heniza_educa_wish_launches (
+      course_id TEXT PRIMARY KEY,
+      title TEXT NOT NULL DEFAULT '',
+      launched_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      launched_by TEXT NOT NULL DEFAULT ''
+    );
+    CREATE TABLE IF NOT EXISTS heniza_educa_wish_notifications (
+      course_id TEXT NOT NULL,
+      email TEXT NOT NULL,
+      channel TEXT NOT NULL,
+      status TEXT NOT NULL,
+      sent_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+      sent_by TEXT NOT NULL DEFAULT '',
+      PRIMARY KEY (course_id, email, channel)
+    );
   `);
   if (result) global.__henizaEducaWaitlistSchema = true;
   return Boolean(result);
@@ -371,15 +438,140 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     });
   }
 
+  // Quem vota recebe confirmação na hora (pedido do Tael, 2027-01-02):
+  // e-mail automático via Resend com o tema votado, sem promessa de
+  // curso/venda. WhatsApp automático não existe hoje (sem token
+  // permanente/template oficial), então não é prometido: o número
+  // fica guardado para contato sobre o tema. Se o e-mail falhar, o
+  // voto continua gravado e a tela diz isso com honestidade.
+  let emailed = false;
+  let wishTitle = '';
+  if (isWish) {
+    wishTitle = (WISH_TITLES[courseId] || product?.title || intro?.title
+      || String(body.wishTitle || '').trim().slice(0, 160)
+      || courseId.replace(/-/g, ' ')).trim();
+    const mail = wishConfirmationEmail(name, wishTitle);
+    emailed = await sendEducaEmail({ email, subject: mail.subject, text: mail.text });
+  }
+  const firstName = name.trim().split(/\s+/)[0] || '';
+
   return res.status(200).json({
     ok: true,
+    emailed,
     message: isWish
-      ? 'Você entrou no banco de desejo deste curso. Avisaremos por e-mail e WhatsApp quando abrir ou tiver novidade.'
+      ? emailed
+        ? `Pronto${firstName ? `, ${firstName}` : ''}! Seu voto em “${wishTitle}” foi guardado no banco de desejo e enviamos a confirmação para ${email}. Confira a caixa de entrada e o spam. Isso não é matrícula nem compra: voto não vira curso sozinho — só com demanda de verdade, revisão de profissional da área e decisão da HENIZA. Se abrir, avisamos por e-mail.`
+        : `Pronto${firstName ? `, ${firstName}` : ''}! Seu voto em “${wishTitle}” foi guardado no banco de desejo. A confirmação por e-mail não saiu agora, mas o voto está gravado — não precisa votar de novo. Isso não é matrícula nem compra: voto não vira curso sozinho. Se abrir, avisamos por e-mail.`
       : isFiscalWaitlist
       ? 'Você entrou na lista. Avisaremos quando o curso fiscal abrir; nada está à venda agora.'
       : intro?.trail === 'SANTÉ'
       ? 'Você entrou na lista. Avisaremos quando a revisão real terminar; nada está à venda agora.'
       : 'Você entrou na lista. Avisaremos sobre a abertura comercial e as próximas aulas gratuitas.',
+  });
+}
+
+
+/**
+ * Marcar tema do banco de desejo como disponível e avisar votantes
+ * (pedido do Tael, 2027-01-02). Só administradora chega aqui
+ * (api/misc.ts). E-mail automático uma única vez por votante/tema,
+ * só para quem votou com consentimento; registro de cada envio no
+ * mesmo banco. WhatsApp é manual: o painel abre a conversa e este
+ * endpoint só registra que foi aberta — automático oficial exigiria
+ * token permanente/template aprovado, que não existem hoje.
+ */
+export async function wishNotifyHandler(
+  req: VercelRequest,
+  res: VercelResponse,
+  adminEmail: string,
+  action: string,
+) {
+  res.setHeader('Cache-Control', 'no-store');
+  if (req.method !== 'POST') {
+    res.setHeader('Allow', 'POST');
+    return res.status(405).json({ ok: false, error: 'Method not allowed' });
+  }
+  const body = parseBody(req);
+  const courseId = String(body.courseId || '').trim().slice(0, 120);
+  if (!courseId) return res.status(400).json({ ok: false, error: 'Informe o tema.' });
+  if (!(await ensureWaitlistSchema())) {
+    return res.status(503).json({ ok: false, error: 'Banco temporariamente indisponível. Nada foi enviado.' });
+  }
+  const title = WISH_TITLES[courseId]
+    || EDUCA_PRODUCTS.find((p) => p.id === courseId)?.title
+    || String(body.title || '').trim().slice(0, 160)
+    || courseId.replace(/-/g, ' ');
+
+  if (action === 'wish-whatsapp-sent') {
+    const email = String(body.email || '').trim().toLowerCase().slice(0, 160);
+    const voter = await query(
+      `SELECT 1 FROM heniza_educa_waitlist w
+       JOIN heniza_educa_wish_launches l ON l.course_id = w.course_id
+       WHERE w.course_id = $1 AND w.email = $2 AND w.source = 'catalogo-desejo'`,
+      [courseId, email],
+    );
+    if (!voter?.rows[0]) {
+      return res.status(404).json({ ok: false, error: 'Votante ou tema disponível não encontrado. Nada registrado.' });
+    }
+    await query(
+      `INSERT INTO heniza_educa_wish_notifications (course_id, email, channel, status, sent_by)
+       VALUES ($1, $2, 'whatsapp_manual', 'opened', $3)
+       ON CONFLICT (course_id, email, channel) DO UPDATE
+         SET status = 'opened', sent_at = NOW(), sent_by = EXCLUDED.sent_by`,
+      [courseId, email, adminEmail.slice(0, 160)],
+    );
+    return res.status(200).json({ ok: true, message: 'WhatsApp manual registrado como aberto.' });
+  }
+
+  // wish-launch-notify: marca disponível e avisa quem ainda não foi avisado.
+  const voters = await query(
+    `SELECT w.email, w.name,
+            EXISTS (SELECT 1 FROM heniza_educa_wish_notifications n
+                    WHERE n.course_id = w.course_id AND n.email = w.email
+                      AND n.channel = 'email' AND n.status = 'sent') AS already
+     FROM heniza_educa_waitlist w
+     WHERE w.course_id = $1 AND w.source = 'catalogo-desejo'
+     ORDER BY w.created_at`,
+    [courseId],
+  );
+  if (!voters?.rows.length) {
+    return res.status(404).json({ ok: false, error: 'Nenhum votante neste tema. Nada foi marcado nem enviado.' });
+  }
+  await query(
+    `INSERT INTO heniza_educa_wish_launches (course_id, title, launched_by)
+     VALUES ($1, $2, $3)
+     ON CONFLICT (course_id) DO UPDATE SET title = EXCLUDED.title`,
+    [courseId, title, adminEmail.slice(0, 160)],
+  );
+  let sent = 0;
+  let skipped = 0;
+  let failed = 0;
+  for (const voter of voters.rows) {
+    const email = String(voter.email);
+    if (voter.already) { skipped += 1; continue; }
+    const mail = wishAvailableEmail(String(voter.name || ''), title);
+    const ok = await sendEducaEmail({ email, subject: mail.subject, text: mail.text });
+    await query(
+      `INSERT INTO heniza_educa_wish_notifications (course_id, email, channel, status, sent_by)
+       VALUES ($1, $2, 'email', $3, $4)
+       ON CONFLICT (course_id, email, channel) DO UPDATE
+         SET status = EXCLUDED.status, sent_at = NOW(), sent_by = EXCLUDED.sent_by`,
+      [courseId, email, ok ? 'sent' : 'failed', adminEmail.slice(0, 160)],
+    );
+    if (ok) sent += 1; else failed += 1;
+  }
+  return res.status(200).json({
+    ok: true,
+    courseId,
+    title,
+    voters: voters.rows.length,
+    sent,
+    skipped,
+    failed,
+    message: `“${title}” marcado como disponível. E-mail automático: ${sent} enviado(s)`
+      + (skipped ? `, ${skipped} já tinha(m) sido avisado(s) e não recebeu(ram) de novo` : '')
+      + (failed ? `, ${failed} falhou(aram) — toque de novo para tentar só quem faltou` : '')
+      + '. WhatsApp fica manual no painel, um votante por vez.',
   });
 }
 
@@ -463,9 +655,11 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
   titles.set('gestao-financeira-pessoal-familiar', 'Gestão Financeira Pessoal e Familiar');
   titles.set('gestao-financeira-empresarial', 'Gestão Financeira Empresarial');
   titles.set('infantil-4-6', 'Infantil 4 a 6 anos');
+  for (const [id, title] of Object.entries(WISH_TITLES)) titles.set(id, title);
 
   const waitlist = await query(
     `SELECT email, course_id, source, created_at, name, whatsapp FROM heniza_educa_waitlist
+     WHERE record_type = 'learning_desire'
      ORDER BY created_at DESC LIMIT 200`,
   );
   const inscritos = await query(
@@ -473,6 +667,47 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
   );
   const people = await query(
     `SELECT COUNT(DISTINCT email)::int AS n FROM heniza_educa_waitlist`,
+  );
+  // Votações do banco de desejo (pedido do Tael, 2027-01-02): só
+  // voto do catálogo, no mesmo banco único, contado por tema com
+  // total, pessoas, hoje/7 dias e recentes (quem, tema, data).
+  const wishByTheme = await query(
+    `SELECT w.course_id, COUNT(*)::int AS votes,
+            COUNT(DISTINCT w.email)::int AS people,
+            MAX(w.created_at) AS last_at,
+            MAX(l.launched_at) AS launched_at,
+            COUNT(DISTINCT n.email) FILTER (WHERE n.channel = 'email' AND n.status = 'sent')::int AS email_notified,
+            COUNT(DISTINCT n.email) FILTER (WHERE n.channel = 'email' AND n.status = 'failed')::int AS email_failed,
+            COUNT(DISTINCT n.email) FILTER (WHERE n.channel = 'whatsapp_manual')::int AS whatsapp_opened
+     FROM heniza_educa_waitlist w
+     LEFT JOIN heniza_educa_wish_launches l ON l.course_id = w.course_id
+     LEFT JOIN heniza_educa_wish_notifications n
+       ON n.course_id = w.course_id AND n.email = w.email
+     WHERE w.source = 'catalogo-desejo'
+     GROUP BY w.course_id
+     ORDER BY votes DESC, last_at DESC`,
+  );
+  const wishTotals = await query(
+    `SELECT COUNT(*)::int AS votes,
+            COUNT(DISTINCT email)::int AS people,
+            COUNT(DISTINCT course_id)::int AS themes,
+            COUNT(*) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date)::int AS today,
+            COUNT(*) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date - 6)::int AS last7
+     FROM heniza_educa_waitlist
+     WHERE source = 'catalogo-desejo'`,
+  );
+  const wishRecent = await query(
+    `SELECT w.email, w.course_id, w.created_at, w.name, w.whatsapp,
+            EXISTS (SELECT 1 FROM heniza_educa_wish_launches l WHERE l.course_id = w.course_id) AS launched,
+            EXISTS (SELECT 1 FROM heniza_educa_wish_notifications n
+                    WHERE n.course_id = w.course_id AND n.email = w.email
+                      AND n.channel = 'email' AND n.status = 'sent') AS email_notified,
+            EXISTS (SELECT 1 FROM heniza_educa_wish_notifications n
+                    WHERE n.course_id = w.course_id AND n.email = w.email
+                      AND n.channel = 'whatsapp_manual') AS whatsapp_opened
+     FROM heniza_educa_waitlist w
+     WHERE w.source = 'catalogo-desejo'
+     ORDER BY w.created_at DESC LIMIT 500`,
   );
   // Matrículas vivem na tabela do agente financeiro; se ela ainda
   // não existir, matriculados é zero, sem quebrar o painel.
@@ -525,6 +760,47 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
         byDay: (visitsByDay?.rows || []).map((r) => ({ day: String(r.day), visits: Number(r.n) })),
       },
       byCourse,
+      wishVotes: {
+        totalVotes: Number(wishTotals?.rows[0]?.votes || 0),
+        totalPeople: Number(wishTotals?.rows[0]?.people || 0),
+        themesWithVotes: Number(wishTotals?.rows[0]?.themes || 0),
+        votesToday: Number(wishTotals?.rows[0]?.today || 0),
+        votesLast7: Number(wishTotals?.rows[0]?.last7 || 0),
+        byTheme: (wishByTheme?.rows || []).map((r) => ({
+          courseId: String(r.course_id),
+          title: titles.get(String(r.course_id)) || String(r.course_id).replace(/-/g, ' '),
+          votes: Number(r.votes || 0),
+          people: Number(r.people || 0),
+          lastAt: r.last_at ? new Date(r.last_at as string).toISOString() : '',
+          launched: Boolean(r.launched_at),
+          launchedAt: r.launched_at ? new Date(r.launched_at as string).toISOString() : '',
+          emailNotified: Number(r.email_notified || 0),
+          emailFailed: Number(r.email_failed || 0),
+          whatsappOpened: Number(r.whatsapp_opened || 0),
+        })),
+        recent: (wishRecent?.rows || []).slice(0, 50).map((r) => ({
+          name: String(r.name || ''),
+          email: String(r.email),
+          whatsapp: String(r.whatsapp || ''),
+          courseId: String(r.course_id),
+          courseTitle: titles.get(String(r.course_id)) || String(r.course_id).replace(/-/g, ' '),
+          createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
+          launched: Boolean(r.launched),
+          emailNotified: Boolean(r.email_notified),
+          whatsappOpened: Boolean(r.whatsapp_opened),
+        })),
+        voters: (wishRecent?.rows || []).map((r) => ({
+          name: String(r.name || ''),
+          email: String(r.email),
+          whatsapp: String(r.whatsapp || ''),
+          courseId: String(r.course_id),
+          courseTitle: titles.get(String(r.course_id)) || String(r.course_id).replace(/-/g, ' '),
+          createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
+          launched: Boolean(r.launched),
+          emailNotified: Boolean(r.email_notified),
+          whatsappOpened: Boolean(r.whatsapp_opened),
+        })),
+      },
       waitlist: (waitlist?.rows || []).map((r) => ({
         name: String(r.name || ''),
         whatsapp: String(r.whatsapp || ''),

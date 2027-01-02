@@ -1,5 +1,6 @@
 import type { VercelRequest, VercelResponse } from '@vercel/node';
 import { isPostgresEnabled, query } from './pg.js';
+import { radarConfirmationEmail, sendEducaEmail } from './educaEmail.js';
 
 /**
  * HENIZA EDUCA — Banco Integrado de Oportunidades (Fase 1 da expansão,
@@ -675,9 +676,25 @@ export async function radarSignalHandler(req: VercelRequest, res: VercelResponse
     [email, courseId, name, recordType, country, region, language, evidence, evidenceUrl, competencyTags, title, description],
   );
   if (!saved?.rows[0]) return res.status(503).json({ ok: false, error: 'Não deu para gravar agora. Nada foi confirmado; tente novamente depois.' });
+  // Confirmação automática por e-mail (pedido do Tael, 2027-01-02),
+  // no idioma original e sem promessa. Se falhar, o sinal continua
+  // gravado e a tela avisa — nunca fingir que o e-mail saiu.
+  const mail = radarConfirmationEmail(name, title, language);
+  const emailed = await sendEducaEmail({ email, subject: mail.subject, text: mail.text });
+  const confirmNote = emailed
+    ? language === 'es'
+      ? ` Enviamos la confirmación a ${email}; revisa la bandeja de entrada y el spam.`
+      : language === 'en'
+        ? ` We sent the confirmation to ${email}; check your inbox and spam folder.`
+        : ` Enviamos a confirmação para ${email}; confira a caixa de entrada e o spam.`
+    : language === 'es'
+      ? ' La confirmación por correo no salió ahora, pero la señal quedó guardada; no hace falta enviarla de nuevo.'
+      : language === 'en'
+        ? ' The email confirmation did not go out now, but your signal is saved; no need to send it again.'
+        : ' A confirmação por e-mail não saiu agora, mas o sinal ficou gravado; não precisa enviar de novo.';
   return res.status(200).json({
-    ok: true, status: 'signal',
-    message: 'Sinal recebido no Banco Integrado de Oportunidades, em privado e no idioma original. Ele entra como sinal para investigação — não é demanda comprovada, não vira curso sozinho e não promete emprego.',
+    ok: true, status: 'signal', emailed,
+    message: 'Sinal recebido no Banco Integrado de Oportunidades, em privado e no idioma original. Ele entra como sinal para investigação — não é demanda comprovada, não vira curso sozinho e não promete emprego.' + confirmNote,
   });
 }
 
