@@ -4,6 +4,7 @@ import { isCourseRebuilding, REBUILDING_NOTE } from './courseStatus.js';
 import { isPostgresEnabled, query } from './pg.js';
 import { EDUCA_PRODUCTS } from './educaPrices.js';
 import { competencyTagsFor, ensureOpportunitySchema } from './opportunityBank.js';
+import { sendEducaEmail, wishConfirmationEmail } from './educaEmail.js';
 
 /**
  * Introduções gratuitas públicas da HENIZA EDUCA.
@@ -371,10 +372,30 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
     });
   }
 
+  // Quem vota recebe confirmação na hora (pedido do Tael, 2027-01-02):
+  // e-mail automático via Resend com o tema votado, sem promessa de
+  // curso/venda. WhatsApp automático não existe hoje (sem token
+  // permanente/template oficial), então não é prometido: o número
+  // fica guardado para contato sobre o tema. Se o e-mail falhar, o
+  // voto continua gravado e a tela diz isso com honestidade.
+  let emailed = false;
+  let wishTitle = '';
+  if (isWish) {
+    wishTitle = (product?.title || intro?.title
+      || String(body.wishTitle || '').trim().slice(0, 160)
+      || courseId.replace(/-/g, ' ')).trim();
+    const mail = wishConfirmationEmail(name, wishTitle);
+    emailed = await sendEducaEmail({ email, subject: mail.subject, text: mail.text });
+  }
+  const firstName = name.trim().split(/\s+/)[0] || '';
+
   return res.status(200).json({
     ok: true,
+    emailed,
     message: isWish
-      ? 'Você entrou no banco de desejo deste curso. Avisaremos por e-mail e WhatsApp quando abrir ou tiver novidade.'
+      ? emailed
+        ? `Pronto${firstName ? `, ${firstName}` : ''}! Seu voto em “${wishTitle}” foi guardado no banco de desejo e enviamos a confirmação para ${email}. Confira a caixa de entrada e o spam. Isso não é matrícula nem compra: voto não vira curso sozinho — só com demanda de verdade, revisão de profissional da área e decisão da HENIZA. Se abrir, avisamos por e-mail.`
+        : `Pronto${firstName ? `, ${firstName}` : ''}! Seu voto em “${wishTitle}” foi guardado no banco de desejo. A confirmação por e-mail não saiu agora, mas o voto está gravado — não precisa votar de novo. Isso não é matrícula nem compra: voto não vira curso sozinho. Se abrir, avisamos por e-mail.`
       : isFiscalWaitlist
       ? 'Você entrou na lista. Avisaremos quando o curso fiscal abrir; nada está à venda agora.'
       : intro?.trail === 'SANTÉ'

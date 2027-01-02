@@ -160,7 +160,7 @@ export default function EducaCursos() {
     e.preventDefault(); if (!wish) return; setWishBusy(true); setWishMsg('');
     try {
       const res = await fetch('/api/course-intros', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ source: 'catalogo-desejo', courseId: wish.courseIds[0], name: wishName.trim(),
+        body: JSON.stringify({ source: 'catalogo-desejo', courseId: wish.courseIds[0], wishTitle: wish.title, name: wishName.trim(),
           email: wishEmail.trim().toLowerCase(), whatsapp: wishWhats.trim(), consent: wishConsent }) });
       const j = await res.json().catch(() => null);
       setWishMsg(j?.message || j?.error || 'Não deu para gravar agora. Tente de novo.');
@@ -316,20 +316,20 @@ export default function EducaCursos() {
         {wish && (
         <section id="banco-desejo" aria-label="Banco de desejo" className="mt-10 rounded-3xl border border-[#FACC15]/50 bg-[#FACC15]/5 p-5">
           <h2 className="text-xl font-black text-white font-display">Banco de desejo: {wish.title}</h2>
-          <p className="mt-2 text-sm text-slate-300">Deixe nome, e-mail e WhatsApp. Avisamos quando abrir, tiver turma ou novidade deste curso — sem spam.</p>
+          <p className="mt-2 text-sm text-slate-300">Deixe nome, e-mail e WhatsApp. Você recebe a confirmação do voto por e-mail na hora. Se o tema abrir, avisamos por e-mail — sem spam e sem promessa: voto não vira curso sozinho.</p>
           <form onSubmit={(e) => void submitWish(e)} className="mt-4 grid gap-3">
             <input className={inputCls} placeholder="Seu nome" value={wishName} onChange={(e) => setWishName(e.target.value)} required />
             <input className={inputCls} type="email" placeholder="Seu e-mail" value={wishEmail} onChange={(e) => setWishEmail(e.target.value)} required />
             <input className={inputCls} type="tel" inputMode="tel" placeholder="WhatsApp com DDD" value={wishWhats} onChange={(e) => setWishWhats(e.target.value)} required />
             <label className="flex items-start gap-2 text-sm text-slate-300">
               <input type="checkbox" className="mt-1 h-5 w-5" checked={wishConsent} onChange={(e) => setWishConsent(e.target.checked)} required />
-              Autorizo a HENIZA EDUCA a avisar-me por e-mail e WhatsApp sobre este curso.
+              Autorizo a HENIZA EDUCA a confirmar meu voto e avisar-me por e-mail sobre este tema, e a guardar meu WhatsApp para contato sobre ele.
             </label>
             <button type="submit" disabled={wishBusy} className="inline-flex min-h-[52px] items-center justify-center rounded-2xl bg-[#FACC15] px-6 py-3.5 text-sm font-black uppercase tracking-wider text-black disabled:opacity-50">
               {wishBusy ? 'Guardando…' : 'Entrar no banco de desejo'}
             </button>
           </form>
-          {wishMsg && <p role="status" className="mt-3 text-sm font-bold text-[#FACC15]">{wishMsg}</p>}
+          {wishMsg && <p role="status" className="mt-3 rounded-2xl border border-[#00FF66]/50 bg-[#00FF66]/10 px-4 py-3 text-sm font-bold leading-relaxed text-white">{wishMsg}</p>}
         </section>)}
         {checkoutOpen && (
         <section id="comprar" aria-label="Comprar" className="mt-10 rounded-3xl border border-[#00FF66]/40 bg-[#00FF66]/5 p-5">
