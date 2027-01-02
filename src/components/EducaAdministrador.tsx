@@ -1,13 +1,17 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { ArrowLeft, GraduationCap, LogOut, ShieldCheck } from 'lucide-react';
 import { DaughterLogo } from './HenizaBrand';
 import { fetchEscola, type EscolaData } from '../services/platform';
 
 /**
  * HENIZA EDUCA — Portal administrador (pedido do Tael, 2026-12-30).
- * Só o login administrador entra. Reúne num lugar só: visitas,
- * cadastrados, inscritos, matriculados, bolsas, professores,
- * alunos e cursos. Tudo vem dos endpoints que já existiam.
+ * Só o login administrador entra. Organização (2027-01-02, pedido
+ * do Tael): Central de Aprovações com o que espera decisão dele
+ * separado do que é só acompanhar, contadores de pendentes em
+ * cada cartão e inscritos separados por tipo (alunos,
+ * profissionais, votantes do banco de desejo e empresas) com
+ * busca simples. Nada aprova sozinho: as ações são as mesmas de
+ * antes, nos mesmos endpoints; Pix/cartão automáticos não mudam.
  */
 
 const AVA_TOKEN_KEY = 'universidade_ava_token';
@@ -82,6 +86,13 @@ export default function EducaAdministrador() {
   const [payoutTotals, setPayoutTotals] = useState<Row | null>(null);
   const [payoutMsg, setPayoutMsg] = useState('');
   const [payoutBusy, setPayoutBusy] = useState('');
+  const [cardWaiting, setCardWaiting] = useState<Row[]>([]);
+  const [recentEnrollments, setRecentEnrollments] = useState<Row[]>([]);
+  const [financeMsg, setFinanceMsg] = useState('');
+  const [financeBusy, setFinanceBusy] = useState('');
+  const [inscritoCat, setInscritoCat] = useState<'alunos' | 'profissionais' | 'votantes' | 'empresas'>('alunos');
+  const [inscritoBusca, setInscritoBusca] = useState('');
+  const hashScrolled = useRef(false);
 
   const load = useCallback(async (tok: string) => {
     setLoading(true);
@@ -144,6 +155,8 @@ export default function EducaAdministrador() {
       const financeJson = await financeRes.json().catch(() => null);
       if (Array.isArray(financeJson?.scholarships)) setScholarships(financeJson.scholarships as Row[]);
       if (Array.isArray(financeJson?.enrollments)) setEnrollments(financeJson.enrollments as Row[]);
+      if (Array.isArray(financeJson?.cardWaiting)) setCardWaiting(financeJson.cardWaiting as Row[]);
+      if (Array.isArray(financeJson?.recent)) setRecentEnrollments(financeJson.recent as Row[]);
     } catch {
       setError('Servidor indisponível agora. Confira a internet e tente de novo.');
     } finally {
@@ -226,6 +239,33 @@ export default function EducaAdministrador() {
     }
   };
 
+  // Matrícula pendente: mesma ação de aprovar/recusar que já
+  // existia no AVA administradora (api/educa-finance). Cartão
+  // aguardando confirmação não entra aqui e não tem botão: ele
+  // libera sozinho se o Asaas confirmar, como sempre foi.
+  const decideEnrollment = async (x: Row, approve: boolean) => {
+    if (!token || financeBusy) return;
+    const who = s(x.name) || s(x.email);
+    if (!window.confirm(approve
+      ? `Liberar o acesso de ${who} (${s(x.email)})? Confira antes se o pagamento caiu. O código de acesso vai por e-mail.`
+      : `Recusar a matrícula de ${who} (${s(x.email)})? Nenhum acesso será liberado e a pessoa pode enviar outro comprovante.`)) return;
+    setFinanceBusy(s(x.id));
+    setFinanceMsg(approve ? 'Liberando acesso…' : 'Recusando…');
+    try {
+      const res = await fetch('/api/educa-finance', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ action: approve ? 'approve' : 'reject', id: s(x.id) }),
+      });
+      const json = await res.json().catch(() => null);
+      setFinanceMsg(json?.message || json?.error || `Não consegui registrar (erro ${res.status}). Nada mudou; tente de novo.`);
+      if (json?.ok) await load(token);
+    } catch {
+      setFinanceMsg('Servidor indisponível agora. Nada mudou neste toque.');
+    } finally {
+      setFinanceBusy('');
+    }
+  };
   const publishReview = async (r: Row, publish: boolean) => {
     if (!token) return; setReviewMsg(publish ? 'Publicando crédito…' : 'Retirando crédito…');
     const res = await fetch('/api/educa-people', { method:'POST',
@@ -432,22 +472,95 @@ export default function EducaAdministrador() {
   const wishMaxVotes = Math.max(1, ...wishByTheme.map((t) => Number(t.votes || 0)));
   const pendPareceres = reviews.filter((r)=>s(r.status)==='aprovado' && !r.published).length;
   const pendPix = payouts.filter((x)=>s(x.status)==='devido').length;
-  const central = [
-    ['Solicitações de professor/revisor', pendSolicitacoes, '#solicitacoes', 'Quem pediu cadastro e espera sua aprovação'],
-    ['Matrículas de alunos', enrollments.length, '#matriculas', 'Aguardando conferência de pagamento'],
-    ['Bolsas', scholarships.length, '#bolsas', 'Criar e acompanhar bolsas'],
-    ['Pareceres e créditos de revisor', pendPareceres, '#pareceres', 'Aprovados esperando você publicar o crédito'],
-    ['Pagamentos Pix de revisor', pendPix, '#pix-revisor', 'Devidos de 20% a pagar'],
-    ['Votações do banco de desejo', Number(wishVotes.totalVotes || 0), '#votacoes', 'Quem votou, em qual tema e quando'],
-    ['Banco de Oportunidades', opportunities.filter((o)=>s(o.stage)==='signal').length, '#oportunidades', 'Sinais do banco de desejo esperando triagem'],
-    ['Demandas de empresas', employerDemands.filter((d)=>['pending','needs_info'].includes(s(d.moderationStatus))).length, '#empresas', 'Empresas esperando verificação antes de qualquer conexão'],
-    ['Radar · sinais', radarSignals.filter((r)=>s(r.stage)==='signal').length, '#radar-lab-conexoes', 'Sinais de mercado esperando investigação'],
-    ['Lab · pilotos', labItems.length, '#radar-lab-conexoes', 'Temas em experimento, validação ou formação aprovada'],
-    ['Conexões sugeridas', connectionSuggestions.length, '#radar-lab-conexoes', 'Demanda verificada cruzada com tema do banco — você decide'],
+  const pendEmpresas = employerDemands.filter((d)=>['pending','needs_info'].includes(s(d.moderationStatus))).length;
+  const pendTriagem = opportunities.filter((o)=>s(o.stage)==='signal').length
+    + radarSignals.filter((r)=>s(r.stage)==='signal').length;
+  // Central separada em dois grupos para o Tael não confundir
+  // pendência com acompanhamento: o contador amarelo é sempre
+  // "esperando sua decisão"; bolsa criada e voto são acompanhamento.
+  const centralDecisao = [
+    ['Professor/revisor esperando aprovação', pendSolicitacoes, '#solicitacoes', 'Quem pediu cadastro e espera você aprovar ou recusar'],
+    ['Matrículas esperando conferência', enrollments.length, '#matriculas', 'Pagamento para conferir e liberar ou recusar'],
+    ['Pareceres esperando publicar crédito', pendPareceres, '#pareceres', 'Parecer aprovado; crédito só aparece se você publicar'],
+    ['Pix de revisor a pagar', pendPix, '#pix-revisor', 'Devidos de 20% esperando você pagar no banco'],
+    ['Demandas de empresas esperando verificação', pendEmpresas, '#empresas', 'Verificar, pedir informação ou recusar'],
+    ['Triagem de oportunidades', pendTriagem, '#oportunidades', 'Sinais do banco de desejo e do Radar esperando triagem'],
+    ['Conexões sugeridas', connectionSuggestions.length, '#radar-lab-conexoes', 'Empresa verificada × tema do banco — você decide'],
   ] as const;
+  const totalPendentes = centralDecisao.reduce((sum, [, count]) => sum + count, 0);
+  // Inscritos separados por tipo: cada lista vem da sua fonte,
+  // sem misturar aluno com profissional, votante ou empresa.
+  const alunosCadastrados = waitlist.filter((w) => s(w.source) !== 'catalogo-desejo');
+  type InscritoRow = { key: string; title: string; detail: string; status: string; href: string };
+  const profStatus: Record<string, string> = {
+    pendente: 'Esperando aprovação', espera: 'Lista de espera',
+    aprovado: 'Aprovado', recusado: 'Recusado',
+  };
+  const inscritosPorTipo: Record<typeof inscritoCat, InscritoRow[]> = {
+    alunos: [
+      ...enrollments.map((x) => ({
+        key: `mat-${s(x.id)}`,
+        title: s(x.name) || s(x.email),
+        detail: `${s(x.email)}${x.product_id ? ` · ${s(x.product_id)}` : ''}${x.created_at ? ` · ${new Date(s(x.created_at)).toLocaleDateString('pt-BR')}` : ''}`,
+        status: 'Matrícula pendente', href: '#matriculas',
+      })),
+      ...alunosCadastrados.map((w, i) => ({
+        key: `cad-${s(w.email)}-${s(w.courseId)}-${i}`,
+        title: s(w.name) || s(w.email),
+        detail: `${s(w.courseTitle)}${w.createdAt ? ` · ${new Date(s(w.createdAt)).toLocaleDateString('pt-BR')}` : ''} · ${s(w.email)}${w.whatsapp ? ` · WhatsApp ${s(w.whatsapp)}` : ''}`,
+        status: 'Cadastrado', href: '#inscritos',
+      })),
+    ],
+    profissionais: reviewRequests.map((r) => ({
+      key: `prof-${s(r.id)}`,
+      title: s(r.name) || s(r.email),
+      detail: `${s(r.professionLabel)}${r.formation ? ` · ${s(r.formation)}` : ''} · ${s(r.email)}${r.phone ? ` · ${s(r.phone)}` : ''}`,
+      status: profStatus[s(r.status)] || s(r.status), href: '#solicitacoes',
+    })),
+    votantes: wishVoters.map((w, i) => ({
+      key: `voto-${s(w.email)}-${s(w.courseId)}-${i}`,
+      title: s(w.name) || s(w.email),
+      detail: `Votou em “${s(w.courseTitle)}”${w.createdAt ? ` · ${new Date(s(w.createdAt)).toLocaleDateString('pt-BR')}` : ''} · ${s(w.email)}${w.whatsapp ? ` · WhatsApp ${s(w.whatsapp)}` : ''}`,
+      status: w.launched ? 'Tema disponível' : 'Tema em espera', href: '#votacoes',
+    })),
+    empresas: employerDemands.map((d) => ({
+      key: `emp-${s(d.email)}-${s(d.courseId)}`,
+      title: s(d.organizationName) || s(d.email),
+      detail: `${s(d.demandKindLabel)}${d.region ? ` · ${s(d.region)}` : ''} · contato ${s(d.contactName)} · ${s(d.email)}${d.whatsapp ? ` · WhatsApp ${s(d.whatsapp)}` : ''}`,
+      status: s(d.moderationStatusLabel) || s(d.moderationStatus), href: '#empresas',
+    })),
+  };
+  const inscritoCats = [
+    ['alunos', 'Alunos', inscritosPorTipo.alunos.length, 'matrículas pendentes + cadastrados em introduções e cursos'],
+    ['profissionais', 'Profissionais', inscritosPorTipo.profissionais.length, 'professor/revisor que pediu cadastro'],
+    ['votantes', 'Votantes do banco de desejo', inscritosPorTipo.votantes.length, `${Number(wishVotes.totalPeople || 0)} pessoa(s) votando em temas futuros`],
+    ['empresas', 'Empresas', inscritosPorTipo.empresas.length, 'demandas do Portal da empresa'],
+  ] as const;
+  const normBusca = (v: string) => v.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const busca = normBusca(inscritoBusca.trim());
+  const inscritosFiltrados = inscritosPorTipo[inscritoCat].filter((r) =>
+    !busca || normBusca(`${r.title} ${r.detail} ${r.status}`).includes(busca));
+  const centralAcompanhar = [
+    ['Inscritos separados', inscritoCats.reduce((sum, [, , count]) => sum + count, 0), '#inscritos', 'Alunos, profissionais, votantes e empresas, cada um na sua lista'],
+    ['Votações do banco de desejo', Number(wishVotes.totalVotes || 0), '#votacoes', 'Quem votou, em qual tema e quando'],
+    ['Bolsas criadas', scholarships.length, '#bolsas', 'Criar bolsa nova e acompanhar vagas e validade'],
+    ['Lab · pilotos', labItems.length, '#radar-lab-conexoes', 'Temas em experimento, validação ou formação aprovada'],
+  ] as const;
+  // Vindo do portal (ex.: /administrador#empresas), a lista só
+  // existe depois do login carregar: rola até ela uma vez.
+  useEffect(() => {
+    if (!isAdmin || loading || hashScrolled.current) return;
+    const id = window.location.hash.replace('#', '');
+    if (!id) return;
+    const el = document.getElementById(id);
+    if (el) {
+      hashScrolled.current = true;
+      window.setTimeout(() => el.scrollIntoView({ block: 'start' }), 60);
+    }
+  }, [isAdmin, loading]);
 
   return (
-    <main className="min-h-screen bg-tech-fundo px-4 py-8 text-white">
+    <main className="min-h-screen overflow-x-clip bg-tech-fundo px-4 py-8 text-white">
       <div className="mx-auto w-full max-w-6xl">
         <a href="/" className="inline-flex min-h-[44px] items-center gap-2 text-sm font-bold text-slate-300 hover:text-white">
           <ArrowLeft className="h-4 w-4" /> Voltar à EDUCA
@@ -502,12 +615,28 @@ export default function EducaAdministrador() {
           <div className="mt-6 space-y-4">
             <section className={cardCls} aria-label="Central de Aprovações">
               <h2 className="text-lg font-black">Central de Aprovações</h2>
-              <p className="mt-1 text-sm text-slate-400">Toque num cartão e cai direto na lista certa.</p>
-              <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {central.map(([label,count,href,desc])=>(
+              <p className="mt-1 text-sm text-slate-300">
+                {totalPendentes > 0
+                  ? <><strong className="text-[#FACC15]">{totalPendentes} pendente(s)</strong> esperando sua decisão. Toque num cartão e cai direto na lista certa. Nada aqui aprova sozinho.</>
+                  : <>Nada pendente esperando sua decisão agora. Os cartões abaixo mostram zero; acompanhar fica no segundo grupo.</>}
+              </p>
+              <p className="mt-4 text-xs font-black uppercase tracking-widest text-[#FACC15]">Esperando sua decisão</p>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {centralDecisao.map(([label,count,href,desc])=>(
                   <a key={label} href={href} className="flex min-h-[72px] items-center justify-between gap-3 rounded-2xl border border-[#FACC15]/40 bg-black/30 p-4 hover:bg-black/50">
-                    <span className="min-w-0"><span className="block text-sm font-black text-white">{label}</span><span className="block text-xs text-slate-400">{desc}</span></span>
-                    <span className={`shrink-0 rounded-full px-3 py-1 text-lg font-black ${count>0?'bg-[#FACC15] text-black':'bg-white/10 text-slate-400'}`}>{count}</span>
+                    <span className="min-w-0"><span className="block break-words text-sm font-black text-white">{label}</span><span className="block break-words text-xs text-slate-400">{desc}</span></span>
+                    <span className={`shrink-0 rounded-full px-3 py-1 text-center text-lg font-black ${count>0?'bg-[#FACC15] text-black':'bg-white/10 text-slate-400'}`}>
+                      {count}<span className="block text-[9px] font-black uppercase tracking-wide">{count>0?'pendente(s)':'nada pendente'}</span>
+                    </span>
+                  </a>
+                ))}
+              </div>
+              <p className="mt-5 text-xs font-black uppercase tracking-widest text-slate-400">Acompanhar (não é pendência)</p>
+              <div className="mt-2 grid grid-cols-1 gap-2 sm:grid-cols-2">
+                {centralAcompanhar.map(([label,count,href,desc])=>(
+                  <a key={label} href={href} className="flex min-h-[72px] items-center justify-between gap-3 rounded-2xl border border-white/15 bg-black/20 p-4 hover:bg-black/40">
+                    <span className="min-w-0"><span className="block break-words text-sm font-black text-white">{label}</span><span className="block break-words text-xs text-slate-400">{desc}</span></span>
+                    <span className="shrink-0 rounded-full bg-white/10 px-3 py-1 text-lg font-black text-slate-200">{count}</span>
                   </a>
                 ))}
               </div>
@@ -525,9 +654,8 @@ export default function EducaAdministrador() {
                   ['Visitas hoje', visits.today ?? 0],
                   ['Visitas 7 dias', visits.last7 ?? 0],
                   ['Visitas total', visits.total ?? 0],
-                  ['Pessoas cadastradas', panel?.people ?? 0],
-                  ['Inscritos (lista)', panel?.inscritosTotal ?? 0],
-                  ['Matriculados', panel?.matriculadosTotal ?? 0],
+                  ['Matriculados (acesso liberado)', panel?.matriculadosTotal ?? 0],
+                  ['Pendentes de decisão', totalPendentes],
                   ['Alunos ativos', data?.aggregate?.students ?? 0],
                   ['Aulas concluídas', data?.aggregate?.lessonsCompleted ?? 0],
                 ].map(([label, value]) => (
@@ -538,10 +666,21 @@ export default function EducaAdministrador() {
                 ))}
               </div>
               <p className="mt-3 text-xs text-slate-400">
-                Visita é contagem por dia e página, sem rastrear pessoa.
+                Visita é contagem por dia e página, sem rastrear pessoa. Inscrito não é uma lista só:
+                aluno, profissional, votante e empresa ficam separados logo abaixo, em “Inscritos separados”.
               </p>
+              <div className="mt-3 grid grid-cols-2 gap-2 lg:grid-cols-4">
+                {inscritoCats.map(([cat, label, count, desc]) => (
+                  <a key={cat} href="#inscritos" onClick={() => setInscritoCat(cat)}
+                    className="min-w-0 rounded-2xl border border-white/10 bg-black/30 p-3 hover:bg-black/50">
+                    <p className="text-xl font-black">{count}</p>
+                    <p className="break-words text-[11px] font-bold uppercase tracking-wide text-slate-300">{label}</p>
+                    <p className="mt-1 break-words text-[11px] text-slate-400">{desc}</p>
+                  </a>
+                ))}
+              </div>
               <p className="mt-5 text-sm font-black">Profissionais inscritos</p>
-              <div className="mt-2 grid grid-cols-3 gap-2">
+              <div className="mt-2 grid grid-cols-1 gap-2 min-[420px]:grid-cols-3">
                 {[
                   ['Profissionais inscritos', reviewRequests.length],
                   ['Pendentes de aprovação', pendSolicitacoes],
@@ -561,6 +700,53 @@ export default function EducaAdministrador() {
                     <a key={label} href="#solicitacoes" className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm hover:bg-black/40">
                       <span className="min-w-0 flex-1 font-bold">{label}</span>
                       <span className="text-xs font-bold text-slate-300">inscritos {v.inscritos} · pendentes {v.pendentes} · aprovados {v.aprovados}</span>
+                    </a>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className={cardCls}>
+              <h2 id="inscritos" className="scroll-mt-4 text-base font-black">Inscritos separados</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Cada tipo na sua lista: aluno não mistura com profissional, votante do banco de desejo
+                nem empresa. Toque num tipo, busque por nome, e-mail, WhatsApp, curso, profissão ou
+                empresa, e toque na pessoa para cair na lista onde você decide.
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-2 lg:grid-cols-4" role="tablist" aria-label="Tipo de inscrito">
+                {inscritoCats.map(([cat, label, count]) => (
+                  <button key={cat} type="button" role="tab" aria-selected={inscritoCat === cat}
+                    onClick={() => setInscritoCat(cat)}
+                    className={`min-h-[56px] min-w-0 rounded-2xl border px-3 py-2.5 text-left ${inscritoCat === cat ? 'border-[#FACC15] bg-[#FACC15]/15' : 'border-white/15 bg-black/20'}`}>
+                    <span className="block text-lg font-black">{count}</span>
+                    <span className="block break-words text-[11px] font-bold uppercase tracking-wide text-slate-300">{label}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-3">
+                <label htmlFor="inscrito-busca" className={labelCls}>Buscar nesta lista</label>
+                <input id="inscrito-busca" type="search" value={inscritoBusca}
+                  onChange={(e) => setInscritoBusca(e.target.value)}
+                  className={`${inputCls} mt-1.5`} placeholder="Nome, e-mail, WhatsApp, curso, profissão ou empresa" />
+              </div>
+              <p className="mt-3 text-xs font-bold text-slate-400">
+                {inscritosFiltrados.length} de {inscritosPorTipo[inscritoCat].length} nesta lista
+                {inscritosFiltrados.length > 50 ? ' · mostrando os 50 primeiros, refine a busca' : ''}
+              </p>
+              {inscritosFiltrados.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-400">
+                  {busca ? 'Ninguém com esse termo nesta lista. Apague a busca ou troque o tipo acima.' : 'Ninguém nesta lista ainda.'}
+                </p>
+              ) : (
+                <div className="mt-2 space-y-1.5">
+                  {inscritosFiltrados.slice(0, 50).map((r) => (
+                    <a key={r.key} href={r.href}
+                      className="block min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm hover:bg-black/40">
+                      <span className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1 break-words font-bold">{r.title}</span>
+                        <span className="shrink-0 rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-black text-slate-200">{r.status}</span>
+                      </span>
+                      <span className="mt-0.5 block break-words text-xs leading-relaxed text-slate-400">{r.detail}</span>
                     </a>
                   ))}
                 </div>
@@ -692,25 +878,85 @@ export default function EducaAdministrador() {
 
             <section className={cardCls}>
               <h2 id="matriculas" className="scroll-mt-4 text-base font-black">Matrículas de alunos</h2>
-              <p className="mt-1 text-sm text-slate-300">
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Aqui só aparece quem espera sua conferência manual. Quem pagou e foi liberado pelo
+                caminho automático (Pix confirmado ou cartão confirmado) não fica nesta fila.
                 Alunos ativos: <strong className="text-white">{data?.aggregate?.students ?? 0}</strong>
-                {' '}· aguardando conferência de pagamento: <strong className="text-white">{enrollments.length}</strong>
+                {' '}· matriculados com acesso liberado: <strong className="text-white">{panel?.matriculadosTotal ?? 0}</strong>
+                {' '}· esperando conferência: <strong className="text-white">{enrollments.length}</strong>
+                {' '}· cartão aguardando confirmação: <strong className="text-white">{cardWaiting.length}</strong>
               </p>
-              <p className="mt-4 text-sm font-black">Banco de desejo e cadastrados (catálogo e introduções)</p>
-              {waitlist.length === 0 && <p className="mt-1 text-sm text-slate-400">Ninguém cadastrado ainda.</p>}
-              <div className="mt-2 space-y-1.5">
-                {waitlist.slice(0, 50).map((w, i) => (
-                  <div key={`${s(w.email)}-${s(w.courseId)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
-                    <span className="font-bold">{s(w.name) || s(w.email)}</span>
-                    <span className="block text-xs text-slate-400">
-                      {s(w.courseTitle)}{w.createdAt ? ` · ${new Date(s(w.createdAt)).toLocaleDateString('pt-BR')}` : ''}
-                      {w.email ? ` · ${s(w.email)}` : ''}{w.whatsapp ? ` · WhatsApp ${s(w.whatsapp)}` : ''}
-                      {w.source ? ` · ${s(w.source)}` : ''}
-                    </span>
+              {financeMsg && <p role="status" className="mt-3 break-words rounded-2xl border border-[#FACC15]/40 bg-[#FACC15]/10 px-4 py-3 text-sm font-bold text-[#FACC15]">{financeMsg}</p>}
+              <p className="mt-4 text-sm font-black">Esperando sua conferência ({enrollments.length})</p>
+              {enrollments.length === 0 ? (
+                <p className="mt-1 text-sm text-slate-400">Nenhuma matrícula esperando conferência. Nada para aprovar aqui agora.</p>
+              ) : (
+                <div className="mt-2 space-y-2">
+                  {enrollments.map((x) => (
+                    <div key={s(x.id)} className="min-w-0 rounded-xl border border-[#FACC15]/40 bg-black/20 px-3 py-3 text-sm">
+                      <span className="break-words font-bold">{s(x.name) || s(x.email)}</span>
+                      <span className="block break-words text-xs leading-relaxed text-slate-400">
+                        {s(x.email)}{x.product_id ? ` · ${s(x.product_id)}` : ''}
+                        {Number(x.expected_amount_cents || 0) > 0 ? ` · esperado ${brl(x.expected_amount_cents)}` : ''}
+                        {Number(x.amount_cents || 0) > 0 ? ` · informado ${brl(x.amount_cents)}` : ''}
+                        {x.created_at ? ` · ${new Date(s(x.created_at)).toLocaleString('pt-BR')}` : ''}
+                        {x.reason ? <><br />Motivo na fila: {s(x.reason)}</> : null}
+                      </span>
+                      <span className="mt-2 grid grid-cols-1 gap-2 min-[420px]:grid-cols-2">
+                        <button type="button" disabled={financeBusy === s(x.id)} onClick={() => void decideEnrollment(x, true)}
+                          className="min-h-[52px] rounded-2xl bg-[#00FF66] px-4 py-3 text-sm font-black text-black disabled:opacity-60">
+                          {financeBusy === s(x.id) ? 'Registrando…' : 'Conferi: liberar acesso'}
+                        </button>
+                        <button type="button" disabled={financeBusy === s(x.id)} onClick={() => void decideEnrollment(x, false)}
+                          className="min-h-[52px] rounded-2xl border border-red-400/60 px-4 py-3 text-sm font-black text-red-200 disabled:opacity-60">
+                          Recusar matrícula
+                        </button>
+                      </span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {cardWaiting.length > 0 && (
+                <>
+                  <p className="mt-5 text-sm font-black">Cartão aguardando confirmação ({cardWaiting.length}) — sem botão</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                    Pagamento no cartão aberto e ainda não confirmado: pode ter sido abandonado e não foi pago.
+                    Não dá para aprovar à mão; libera sozinho se o Asaas confirmar, ou a pessoa paga no Pix.
+                  </p>
+                  <div className="mt-2 space-y-1.5">
+                    {cardWaiting.map((x) => (
+                      <div key={s(x.id)} className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                        <span className="break-words font-bold">{s(x.name) || s(x.email)}</span>
+                        <span className="block break-words text-xs text-slate-400">
+                          {s(x.email)}{x.product_id ? ` · ${s(x.product_id)}` : ''}
+                          {Number(x.expected_amount_cents || 0) > 0 ? ` · ${brl(x.expected_amount_cents)}` : ''}
+                          {x.created_at ? ` · ${new Date(s(x.created_at)).toLocaleString('pt-BR')}` : ''}
+                        </span>
+                      </div>
+                    ))}
                   </div>
-                ))}
-              </div>
-              {waitlist.length > 50 && <p className="mt-1 text-xs text-slate-400">Mostrando os 50 mais recentes.</p>}
+                </>
+              )}
+              {recentEnrollments.length > 0 && (
+                <>
+                  <p className="mt-5 text-sm font-black">Decididas recentes</p>
+                  <div className="mt-2 space-y-1.5">
+                    {recentEnrollments.slice(0, 10).map((x) => (
+                      <div key={s(x.id)} className="min-w-0 rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                        <span className="break-words font-bold">{s(x.name) || s(x.email)}</span>
+                        <span className="block break-words text-xs text-slate-400">
+                          {s(x.email)} · {s(x.status) === 'approved' ? 'acesso liberado ✓' : s(x.status) === 'rejected' ? 'recusada' : s(x.status) === 'refunded' ? 'estornada' : s(x.status) === 'chargeback' ? 'chargeback' : s(x.status)}
+                          {x.decided_by ? ` · por ${s(x.decided_by)}` : ''}
+                          {x.created_at ? ` · ${new Date(s(x.created_at)).toLocaleDateString('pt-BR')}` : ''}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </>
+              )}
+              <p className="mt-4 text-xs text-slate-400">
+                Cadastrados em introduções e cursos ficam em <a href="#inscritos" className="font-black text-[#FACC15]">Inscritos separados → Alunos</a>, sem misturar com esta fila.
+              </p>
             </section>
 
             <section className={cardCls}>
@@ -1120,9 +1366,9 @@ export default function EducaAdministrador() {
                   <div className="mt-2 space-y-1.5">
                     {scholarships.map((x, i) => (
                       <div key={s(x.id) || i} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
-                        <span className="font-bold">{s(x.percent)}% · {s(x.seatsUsed ?? x.used ?? 0)}/{s(x.seats)} vagas</span>
-                        <span className="block text-xs text-slate-400">
-                          {x.boundEmail ? `${s(x.boundEmail)} · ` : ''}{x.expiresAt ? `vale até ${new Date(s(x.expiresAt)).toLocaleDateString('pt-BR')}` : ''}
+                        <span className="break-words font-bold">{s(x.percent)}% · {s(x.seats_used ?? x.seatsUsed ?? x.used ?? 0)}/{s(x.seats_total ?? x.seats)} vagas usadas{x.code ? ` · código ${s(x.code)}` : ''}{s(x.status) === 'cancelled' ? ' · cancelada' : ''}</span>
+                        <span className="block break-words text-xs text-slate-400">
+                          {(x.bound_email || x.boundEmail) ? `${s(x.bound_email || x.boundEmail)} · ` : ''}{(x.valid_until || x.expiresAt) ? `vale até ${new Date(s(x.valid_until || x.expiresAt)).toLocaleDateString('pt-BR')}` : ''}
                         </span>
                       </div>
                     ))}
