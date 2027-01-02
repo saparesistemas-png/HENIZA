@@ -381,6 +381,12 @@ export default function EducaAdministrador() {
     return [...map.entries()].filter(([,v])=>v.inscritos>0)
       .sort((a,b)=>b[1].pendentes-a[1].pendentes || b[1].inscritos-a[1].inscritos);
   })();
+  // Votações do banco de desejo: total, por tema e recentes, claros
+  // para o Tael ver o sinal real sem caçar na lista de cadastrados.
+  const wishVotes = (panel?.wishVotes || {}) as Row;
+  const wishByTheme = Array.isArray(wishVotes.byTheme) ? (wishVotes.byTheme as Row[]) : [];
+  const wishRecent = Array.isArray(wishVotes.recent) ? (wishVotes.recent as Row[]) : [];
+  const wishMaxVotes = Math.max(1, ...wishByTheme.map((t) => Number(t.votes || 0)));
   const pendPareceres = reviews.filter((r)=>s(r.status)==='aprovado' && !r.published).length;
   const pendPix = payouts.filter((x)=>s(x.status)==='devido').length;
   const central = [
@@ -389,6 +395,7 @@ export default function EducaAdministrador() {
     ['Bolsas', scholarships.length, '#bolsas', 'Criar e acompanhar bolsas'],
     ['Pareceres e créditos de revisor', pendPareceres, '#pareceres', 'Aprovados esperando você publicar o crédito'],
     ['Pagamentos Pix de revisor', pendPix, '#pix-revisor', 'Devidos de 20% a pagar'],
+    ['Votações do banco de desejo', Number(wishVotes.totalVotes || 0), '#votacoes', 'Quem votou, em qual tema e quando'],
     ['Banco de Oportunidades', opportunities.filter((o)=>s(o.stage)==='signal').length, '#oportunidades', 'Sinais do banco de desejo esperando triagem'],
     ['Demandas de empresas', employerDemands.filter((d)=>['pending','needs_info'].includes(s(d.moderationStatus))).length, '#empresas', 'Empresas esperando verificação antes de qualquer conexão'],
     ['Radar · sinais', radarSignals.filter((r)=>s(r.stage)==='signal').length, '#radar-lab-conexoes', 'Sinais de mercado esperando investigação'],
@@ -512,6 +519,71 @@ export default function EducaAdministrador() {
                       <span className="min-w-0 flex-1 font-bold">{label}</span>
                       <span className="text-xs font-bold text-slate-300">inscritos {v.inscritos} · pendentes {v.pendentes} · aprovados {v.aprovados}</span>
                     </a>
+                  ))}
+                </div>
+              )}
+            </section>
+
+            <section className={cardCls}>
+              <h2 id="votacoes" className="scroll-mt-4 text-base font-black">Votações do banco de desejo</h2>
+              <p className="mt-1 text-xs leading-relaxed text-slate-400">
+                Cada voto é uma pessoa tocando “Quero esse” num tema do catálogo e deixando nome, e-mail e
+                WhatsApp. Voto é sinal de desejo, não venda nem demanda comprovada: tema só vira curso com
+                demanda de verdade, revisor real e sua decisão.
+              </p>
+              <div className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                {[
+                  ['Votos no total', wishVotes.totalVotes ?? 0],
+                  ['Pessoas votando', wishVotes.totalPeople ?? 0],
+                  ['Temas votados', wishVotes.themesWithVotes ?? 0],
+                  ['Votos hoje', wishVotes.votesToday ?? 0],
+                  ['Votos em 7 dias', wishVotes.votesLast7 ?? 0],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-2xl border border-[#FACC15]/40 bg-black/30 p-3">
+                    <p className="text-xl font-black text-[#FACC15]">{String(value)}</p>
+                    <p className="text-[11px] font-bold uppercase tracking-wide text-slate-400">{String(label)}</p>
+                  </div>
+                ))}
+              </div>
+              <p className="mt-5 text-sm font-black">Ranking por tema</p>
+              {wishByTheme.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-400">
+                  Nenhum voto ainda. Quando alguém votar em educa.heniza.com/cursos, o tema aparece aqui
+                  com a contagem — e a pessoa recebe a confirmação por e-mail na hora.
+                </p>
+              ) : (
+                <div className="mt-2 space-y-1.5">
+                  {wishByTheme.map((t) => (
+                    <div key={s(t.courseId)} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="min-w-0 flex-1 font-bold">{s(t.title)}</span>
+                        <span className="text-xs font-black text-[#FACC15]">
+                          {s(t.votes)} voto(s) · {s(t.people)} pessoa(s)
+                          {t.lastAt ? ` · último em ${new Date(s(t.lastAt)).toLocaleDateString('pt-BR')}` : ''}
+                        </span>
+                      </div>
+                      <div className="mt-2 h-2 overflow-hidden rounded-full bg-white/10">
+                        <div className="h-full rounded-full bg-[#FACC15]"
+                          style={{ width: `${Math.max(4, Math.round((Number(t.votes || 0) / wishMaxVotes) * 100))}%` }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              <p className="mt-5 text-sm font-black">Votos recentes — quem, tema e data</p>
+              {wishRecent.length === 0 ? (
+                <p className="mt-2 text-sm text-slate-400">Ninguém votou ainda.</p>
+              ) : (
+                <div className="mt-2 space-y-1.5">
+                  {wishRecent.slice(0, 50).map((w, i) => (
+                    <div key={`${s(w.email)}-${s(w.courseId)}-${i}`} className="rounded-xl border border-white/10 bg-black/20 px-3 py-2.5 text-sm">
+                      <span className="font-bold">{s(w.name) || s(w.email)}</span>
+                      <span className="font-bold text-[#FACC15]"> · {s(w.courseTitle)}</span>
+                      <span className="block text-xs text-slate-400">
+                        {w.createdAt ? new Date(s(w.createdAt)).toLocaleString('pt-BR') : ''}
+                        {w.email ? ` · ${s(w.email)}` : ''}{w.whatsapp ? ` · WhatsApp ${s(w.whatsapp)}` : ''}
+                      </span>
+                    </div>
                   ))}
                 </div>
               )}

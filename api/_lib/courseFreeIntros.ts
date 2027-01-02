@@ -17,6 +17,57 @@ import { sendEducaEmail, wishConfirmationEmail } from './educaEmail.js';
  * sobre abertura comercial e próximas aulas gratuitas.
  */
 
+/** Títulos dos 47 temas do banco de desejo (mesmos do catálogo). */
+const WISH_TITLES: Record<string, string> = {
+  'joalheria-ourives': 'Joalheria · Ourives',
+  'relojoaria': 'Relojoaria',
+  'chaveiro': 'Chaveiro',
+  'vidraceiro': 'Vidraceiro',
+  'serralheiro': 'Serralheiro',
+  'tecnico-celular': 'Técnico de celular',
+  'eletroeletronicos': 'Eletroeletrônicos',
+  'culinaria-empresarial': 'Culinária empresarial',
+  'cuidador-animais': 'Cuidador de animais',
+  'cuidador-criancas': 'Cuidador de crianças',
+  'cuidador-idosos': 'Cuidador de idosos',
+  'funilaria-pintura-autos-caminhoes': 'Funilaria e pintura · autos e caminhões',
+  'pedreiro': 'Pedreiro',
+  'marceneiro': 'Marceneiro',
+  'churrasqueiro': 'Churrasqueiro',
+  'eletricista': 'Eletricista',
+  'encanador': 'Encanador',
+  'ar-condicionado': 'Ar-condicionado',
+  'energia-solar': 'Energia solar',
+  'estetica-automotiva': 'Estética automotiva',
+  'barbeiro': 'Barbeiro',
+  'instagram-para-oficina': 'Instagram para oficina',
+  'instagram-para-clinica-beleza': 'Instagram para clínica, beleza e estética',
+  'instagram-para-loja-comercio': 'Instagram para loja e comércio',
+  'tiktok-para-negocios-locais': 'TikTok para negócios locais',
+  'tiktok-para-oficina-estetica-automotiva': 'TikTok para oficina e estética automotiva',
+  'facebook-para-negocios-locais': 'Facebook para negócios locais',
+  'videogame-minecraft': 'Minecraft',
+  'videogame-efootball': 'eFootball',
+  'videogame-gran-turismo': 'Gran Turismo',
+  'youtube-para-negocios': 'YouTube para negócios',
+  'edicao-de-video-celular': 'Edição de vídeo no celular',
+  'excel-para-trabalho-e-negocios': 'Excel para trabalho e negócios',
+  'ingles-para-trabalho-e-viagem': 'Inglês para trabalho e viagem',
+  'vendas-e-atendimento-no-whatsapp': 'Vendas e atendimento no WhatsApp',
+  'fotografia-com-celular-para-negocios': 'Fotografia com celular para negócios',
+  'drone-pilotagem-e-filmagem': 'Drone · pilotagem e filmagem',
+  'ia-para-oficios': 'IA para ofícios',
+  'robotica-aplicada': 'Robótica aplicada',
+  'impressao-3d': 'Impressão 3D',
+  'manutencao-veiculos-eletricos': 'Manutenção de veículos elétricos',
+  'cuidador-digital': 'Cuidador digital',
+  'agro-urbano': 'Agro urbano',
+  'casa-inteligente': 'Casa inteligente',
+  'baterias-e-armazenamento-de-energia': 'Baterias e armazenamento de energia',
+  'reciclagem-eletronica': 'Reciclagem eletrônica',
+  'acessibilidade-digital': 'Acessibilidade digital',
+};
+
 export type FreeIntroTrail = 'Tech' | 'Cult' | 'Art' | 'SANTÉ';
 
 const TRAIL_BY_COURSE: Record<string, { trail: FreeIntroTrail; order: number; color: string }> = {
@@ -381,7 +432,7 @@ export async function courseFreeIntrosHandler(req: VercelRequest, res: VercelRes
   let emailed = false;
   let wishTitle = '';
   if (isWish) {
-    wishTitle = (product?.title || intro?.title
+    wishTitle = (WISH_TITLES[courseId] || product?.title || intro?.title
       || String(body.wishTitle || '').trim().slice(0, 160)
       || courseId.replace(/-/g, ' ')).trim();
     const mail = wishConfirmationEmail(name, wishTitle);
@@ -484,9 +535,11 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
   titles.set('gestao-financeira-pessoal-familiar', 'Gestão Financeira Pessoal e Familiar');
   titles.set('gestao-financeira-empresarial', 'Gestão Financeira Empresarial');
   titles.set('infantil-4-6', 'Infantil 4 a 6 anos');
+  for (const [id, title] of Object.entries(WISH_TITLES)) titles.set(id, title);
 
   const waitlist = await query(
     `SELECT email, course_id, source, created_at, name, whatsapp FROM heniza_educa_waitlist
+     WHERE record_type = 'learning_desire'
      ORDER BY created_at DESC LIMIT 200`,
   );
   const inscritos = await query(
@@ -494,6 +547,32 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
   );
   const people = await query(
     `SELECT COUNT(DISTINCT email)::int AS n FROM heniza_educa_waitlist`,
+  );
+  // Votações do banco de desejo (pedido do Tael, 2027-01-02): só
+  // voto do catálogo, no mesmo banco único, contado por tema com
+  // total, pessoas, hoje/7 dias e recentes (quem, tema, data).
+  const wishByTheme = await query(
+    `SELECT course_id, COUNT(*)::int AS votes,
+            COUNT(DISTINCT email)::int AS people,
+            MAX(created_at) AS last_at
+     FROM heniza_educa_waitlist
+     WHERE source = 'catalogo-desejo'
+     GROUP BY course_id
+     ORDER BY votes DESC, last_at DESC`,
+  );
+  const wishTotals = await query(
+    `SELECT COUNT(*)::int AS votes,
+            COUNT(DISTINCT email)::int AS people,
+            COUNT(DISTINCT course_id)::int AS themes,
+            COUNT(*) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date)::int AS today,
+            COUNT(*) FILTER (WHERE created_at >= (NOW() AT TIME ZONE 'America/Sao_Paulo')::date - 6)::int AS last7
+     FROM heniza_educa_waitlist
+     WHERE source = 'catalogo-desejo'`,
+  );
+  const wishRecent = await query(
+    `SELECT email, course_id, created_at, name, whatsapp FROM heniza_educa_waitlist
+     WHERE source = 'catalogo-desejo'
+     ORDER BY created_at DESC LIMIT 50`,
   );
   // Matrículas vivem na tabela do agente financeiro; se ela ainda
   // não existir, matriculados é zero, sem quebrar o painel.
@@ -546,6 +625,28 @@ export async function educaPanelHandler(req: VercelRequest, res: VercelResponse)
         byDay: (visitsByDay?.rows || []).map((r) => ({ day: String(r.day), visits: Number(r.n) })),
       },
       byCourse,
+      wishVotes: {
+        totalVotes: Number(wishTotals?.rows[0]?.votes || 0),
+        totalPeople: Number(wishTotals?.rows[0]?.people || 0),
+        themesWithVotes: Number(wishTotals?.rows[0]?.themes || 0),
+        votesToday: Number(wishTotals?.rows[0]?.today || 0),
+        votesLast7: Number(wishTotals?.rows[0]?.last7 || 0),
+        byTheme: (wishByTheme?.rows || []).map((r) => ({
+          courseId: String(r.course_id),
+          title: titles.get(String(r.course_id)) || String(r.course_id).replace(/-/g, ' '),
+          votes: Number(r.votes || 0),
+          people: Number(r.people || 0),
+          lastAt: r.last_at ? new Date(r.last_at as string).toISOString() : '',
+        })),
+        recent: (wishRecent?.rows || []).map((r) => ({
+          name: String(r.name || ''),
+          email: String(r.email),
+          whatsapp: String(r.whatsapp || ''),
+          courseId: String(r.course_id),
+          courseTitle: titles.get(String(r.course_id)) || String(r.course_id).replace(/-/g, ' '),
+          createdAt: r.created_at ? new Date(r.created_at as string).toISOString() : '',
+        })),
+      },
       waitlist: (waitlist?.rows || []).map((r) => ({
         name: String(r.name || ''),
         whatsapp: String(r.whatsapp || ''),
